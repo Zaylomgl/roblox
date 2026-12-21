@@ -9,6 +9,10 @@
 	(nom, description, `prix` en Robux, mis en vente) et écrit leur ID ici.
 	`prix` ne sert qu'à la création : le jeu affiche toujours le prix réel lu
 	sur Roblox (il peut avoir été changé depuis sur le Creator Hub).
+
+	`nomEn` / `descriptionEn` : textes montrés dans le jeu aux comptes Roblox qui ne sont
+	pas en français (voir Textes.luau). La fenêtre d'achat de Roblox, elle, affiche le nom
+	enregistré sur Roblox.
 ]]
 
 return {
@@ -18,6 +22,7 @@ return {
 
 	MONNAIE = {
 		nom = "Cristaux",
+		nomEn = "Crystals",
 		icone = "🔮",
 	},
 
@@ -32,7 +37,9 @@ return {
 			cle = "DoubleMonnaie",
 			id = 2062597704,
 			nom = "Cristaux x2",
+			nomEn = "Crystals x2",
 			description = "Chaque cristal ramassé compte double, pour toujours.",
+			descriptionEn = "Every crystal you collect counts twice, forever.",
 			prix = 99,
 			multiplicateurMonnaie = 2,
 		},
@@ -44,7 +51,9 @@ return {
 			cle = "PackPetit",
 			id = 3725192416,
 			nom = "Sac de cristaux",
+			nomEn = "Bag of crystals",
 			description = "+100 cristaux",
+			descriptionEn = "+100 crystals",
 			prix = 25,
 			monnaie = 100,
 		},
@@ -52,7 +61,9 @@ return {
 			cle = "PackGrand",
 			id = 3725192420,
 			nom = "Coffre de cristaux",
+			nomEn = "Chest of crystals",
 			description = "+600 cristaux",
+			descriptionEn = "+600 crystals",
 			prix = 99,
 			monnaie = 600,
 		},

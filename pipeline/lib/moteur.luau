@@ -592,11 +592,13 @@ function Moteur:_creerPersonnage(nom: string)
 	return perso
 end
 
-function Moteur:ajouterJoueur(nom: string, userId: number)
+-- `langue` : langue du compte Roblox (Player.LocaleId), français par défaut dans les tests.
+function Moteur:ajouterJoueur(nom: string, userId: number, langue: string?)
 	local players = self.game:GetService("Players")
 	local joueur = roblox.Instance.new("Player")
 	joueur.Name = nom
 	joueur.UserId = userId
+	joueur.LocaleId = langue or "fr-fr"
 	roblox.Instance.new("PlayerGui").Parent = joueur
 
 	local perso = self:_creerPersonnage(nom)

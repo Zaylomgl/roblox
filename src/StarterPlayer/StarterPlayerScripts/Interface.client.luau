@@ -1,7 +1,8 @@
 --[[
 	Interface du noyau (client) : compteur de monnaie, récompense quotidienne,
 	boutique (passes et produits). Pensée d'abord pour le mobile : gros
-	boutons, tailles relatives à l'écran.
+	boutons, tailles relatives à l'écran. Textes en français ou en anglais selon
+	la langue du compte Roblox (Partage/Textes.luau).
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -10,7 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
-local Configuration = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Configuration"))
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Configuration = require(Partage:WaitForChild("Configuration"))
+local Textes = require(Partage:WaitForChild("Textes"))
+local T = Textes.pour(joueur)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local remoteEtat = Remotes:WaitForChild("EtatJoueur")
 local remoteReclamer = Remotes:WaitForChild("ReclamerRecompense")
@@ -214,7 +218,7 @@ end
 -- Récompense quotidienne
 --------------------------------------------------------------------------------
 
-local cadreCadeau, contenuCadeau = panneau("🎁 Récompense du jour")
+local cadreCadeau, contenuCadeau = panneau(T.cadeauTitre)
 local texteSerie = texte({
 	Size = UDim2.new(1, 0, 0, 30),
 	TextColor3 = COULEURS.texteDoux,
@@ -245,7 +249,7 @@ for i, gain in Configuration.RECOMPENSES_QUOTIDIENNES do
 	trait.Parent = case
 	texte({
 		Size = UDim2.fromScale(1, 0.35),
-		Text = "J" .. i,
+		Text = string.format(T.jour, i),
 		TextColor3 = COULEURS.texteDoux,
 		_max = 18,
 		Parent = case,
@@ -264,7 +268,7 @@ local boutonReclamer = bouton({
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.fromScale(0.5, 1),
 	Size = UDim2.new(0.7, 0, 0, 56),
-	Text = "Réclamer",
+	Text = T.reclamer,
 	Parent = contenuCadeau,
 })
 
@@ -281,13 +285,13 @@ local function afficherRecompense()
 		c.cadre.BackgroundColor3 = if i < indice then COULEURS.fond else COULEURS.fondClair
 	end
 	if r.disponible then
-		texteSerie.Text = `Série : jour {r.serieSiReclamee} — reviens chaque jour pour gagner plus !`
-		boutonReclamer.Text = `Réclamer {MONNAIE}{r.gainSiReclamee}`
+		texteSerie.Text = string.format(T.serieDisponible, r.serieSiReclamee)
+		boutonReclamer.Text = `{T.reclamer} {MONNAIE}{r.gainSiReclamee}`
 		boutonReclamer.BackgroundColor3 = COULEURS.or_
 		boutonReclamer.Active = true
 	else
-		texteSerie.Text = `Série : {r.serieSiReclamee} jour(s) d'affilée 🔥`
-		boutonReclamer.Text = "Prochaine dans " .. formaterDuree(r.secondesAvantProchaine)
+		texteSerie.Text = string.format(T.serieEnCours, r.serieSiReclamee)
+		boutonReclamer.Text = string.format(T.prochaine, formaterDuree(r.secondesAvantProchaine))
 		boutonReclamer.BackgroundColor3 = COULEURS.fondClair
 		boutonReclamer.Active = false
 	end
@@ -302,7 +306,10 @@ boutonReclamer.Activated:Connect(function()
 		return remoteReclamer:InvokeServer()
 	end)
 	if ok and reponse and reponse.ok then
-		notifier(`+{reponse.gain} {Configuration.MONNAIE.nom} ! Série : {reponse.serie} 🔥`, COULEURS.or_)
+		notifier(
+			string.format(T.recu, reponse.gain, Textes.champ(Configuration.MONNAIE, "nom", T.langue), reponse.serie),
+			COULEURS.or_
+		)
 		etat = reponse.etat or etat
 		afficherRecompense()
 	elseif ok and reponse and reponse.etat then
@@ -315,7 +322,7 @@ end)
 -- Boutique
 --------------------------------------------------------------------------------
 
-local cadreBoutique, contenuBoutique = panneau("🛒 Boutique")
+local cadreBoutique, contenuBoutique = panneau(T.boutiqueTitre)
 local liste = creer("ScrollingFrame", {
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
@@ -328,7 +335,7 @@ local liste = creer("ScrollingFrame", {
 
 local boutonsPasses = {}
 
-local function ligneBoutique(ordre: number, nom: string, description: string, action: () -> ())
+local function ligneBoutique(ordre: number, prefixe: string, article: { [string]: any }, action: () -> ())
 	local ligne = creer("Frame", {
 		Size = UDim2.new(1, -8, 0, 76),
 		BackgroundColor3 = COULEURS.fondClair,
@@ -338,7 +345,7 @@ local function ligneBoutique(ordre: number, nom: string, description: string, ac
 	texte({
 		Position = UDim2.new(0, 12, 0, 8),
 		Size = UDim2.new(0.62, -12, 0, 30),
-		Text = nom,
+		Text = prefixe .. Textes.champ(article, "nom", T.langue),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		_max = 24,
 		Parent = ligne,
@@ -346,7 +353,7 @@ local function ligneBoutique(ordre: number, nom: string, description: string, ac
 	texte({
 		Position = UDim2.new(0, 12, 0, 40),
 		Size = UDim2.new(0.62, -12, 0, 26),
-		Text = description,
+		Text = Textes.champ(article, "description", T.langue),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = COULEURS.texteDoux,
 		_max = 18,
@@ -356,7 +363,7 @@ local function ligneBoutique(ordre: number, nom: string, description: string, ac
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		Size = UDim2.new(0.34, 0, 0, 52),
-		Text = "Voir",
+		Text = T.voir,
 		Parent = ligne,
 	})
 	b.Activated:Connect(action)
@@ -367,7 +374,7 @@ local nbArticles = 0
 for i, pass in Configuration.PASSES do
 	if pass.id ~= 0 then
 		nbArticles += 1
-		boutonsPasses[pass.cle] = ligneBoutique(i, "⭐ " .. pass.nom, pass.description, function()
+		boutonsPasses[pass.cle] = ligneBoutique(i, "⭐ ", pass, function()
 			if etat and etat.passes[pass.cle] then
 				return
 			end
@@ -378,7 +385,7 @@ end
 for i, produit in Configuration.PRODUITS do
 	if produit.id ~= 0 then
 		nbArticles += 1
-		ligneBoutique(100 + i, produit.nom, produit.description, function()
+		ligneBoutique(100 + i, "", produit, function()
 			MarketplaceService:PromptProductPurchase(joueur, produit.id)
 		end)
 	end
@@ -386,7 +393,7 @@ end
 if nbArticles == 0 then
 	texte({
 		Size = UDim2.new(1, 0, 0, 40),
-		Text = "La boutique ouvre bientôt !",
+		Text = T.boutiqueVide,
 		TextColor3 = COULEURS.texteDoux,
 		Parent = liste,
 	})
@@ -414,7 +421,7 @@ local function afficherBoutique()
 	end
 	for cle, b in boutonsPasses do
 		if etat.passes[cle] then
-			b.Text = "Possédé ✓"
+			b.Text = T.possede
 			b.BackgroundColor3 = COULEURS.vert
 			b.Active = false
 		end
