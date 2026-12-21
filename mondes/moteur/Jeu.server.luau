@@ -1,0 +1,606 @@
+--[[
+	Chef d'orchestre d'un monde (serveur) : crée le relief, accueille les joueurs, gère ce qui
+	est commun à tous les mondes (découverte des lieux, voyages, éclats, montures,
+	améliorations) et laisse le reste au Mode (pêche, mine, nuits…).
+
+	Le client ne décide de rien : il envoie des demandes, vérifiées ici.
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local API = require(ServerScriptService:WaitForChild("Noyau"):WaitForChild("API"))
+local Definition = require(script.Parent:WaitForChild("Definition"))
+local Mode = require(script.Parent:WaitForChild("Mode"))
+local Relief = require(script.Parent:WaitForChild("Relief"))
+
+local messages = ReplicatedStorage:WaitForChild("MondeMessages")
+local versJoueur = messages:WaitForChild("VersJoueur")
+local versServeur = messages:WaitForChild("VersServeur")
+local monde = workspace:WaitForChild("Monde")
+local montures = ServerStorage:WaitForChild("Montures")
+
+local RAYON_ACCUEIL = 420 -- le joueur apparaît dès que le sol existe à cette distance
+local DELAI_REAPPARITION = 4
+local MESSAGES_PAR_SECONDE = 15
+local VITESSE = 18
+
+local R = Relief.nouveau(Definition)
+if monde:GetAttribute("Empreinte") and math.abs(R.empreinte() - monde:GetAttribute("Empreinte")) > 1 then
+	warn("[Monde] Le relief calculé ici diffère de celui de la construction : maisons et sol ne coïncideront pas.")
+end
+
+local sessions = {} -- [Player] = session
+local pret = false
+
+--------------------------------------------------------------------------------
+-- Outils offerts au Mode
+--------------------------------------------------------------------------------
+
+local ctx = {
+	def = Definition,
+	R = R,
+	API = API,
+	monde = monde,
+	jeu = monde:WaitForChild("Jeu"),
+	montures = montures,
+	sessions = sessions,
+	hasard = Random.new(),
+}
+
+function ctx.envoyer(s, message)
+	versJoueur:FireClient(s.joueur, message)
+end
+
+-- Message à l'écran d'un joueur, ou de tous si `s` est nil. genre : "bien", "mal", "rare" ou nil.
+function ctx.noter(s, fr, en, genre)
+	local message = { type = "note", fr = fr, en = en, genre = genre }
+	if s then
+		ctx.envoyer(s, message)
+	else
+		versJoueur:FireAllClients(message)
+	end
+end
+
+function ctx.niveau(s, cle)
+	return s.donnees.niveaux[cle] or 0
+end
+
+function ctx.gagner(s, montant, raison)
+	return API.ajouterMonnaie(s.joueur, math.max(1, math.floor(montant)), raison) or 0
+end
+
+function ctx.racine(s)
+	local perso = s.joueur.Character
+	return perso and perso:FindFirstChild("HumanoidRootPart")
+end
+
+function ctx.vivant(s)
+	local perso = s.joueur.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	return h ~= nil and h.Health > 0
+end
+
+function ctx.distance(s, point)
+	local racine = ctx.racine(s)
+	return if racine then (racine.CFrame.Position - point).Magnitude else math.huge
+end
+
+function ctx.placer(s, point, regard)
+	local racine = ctx.racine(s)
+	if racine then
+		s.joueur.Character:PivotTo(if regard then CFrame.lookAt(point, regard) else CFrame.new(point))
+	end
+end
+
+-- Bouton d'action qui apparaît près d'un objet. `f(session)` n'est appelée que pour un joueur proche.
+function ctx.invite(piece, options, f)
+	local p = Instance.new("ProximityPrompt")
+	p.ActionText, p.ObjectText = options.en, options.objetEn or ""
+	p:SetAttribute("Fr", options.fr)
+	p:SetAttribute("ObjetFr", options.objetFr or "")
+	p.HoldDuration = options.duree or 0
+	p.MaxActivationDistance = options.distance or 12
+	p.RequiresLineOfSight = false
+	p.KeyboardKeyCode = Enum.KeyCode.E
+	p.Triggered:Connect(function(joueur)
+		local s = sessions[joueur]
+		if
+			s
+			and s.pret
+			and ctx.vivant(s)
+			and ctx.distance(s, piece.CFrame.Position) <= p.MaxActivationDistance + 12
+		then
+			f(s)
+		end
+	end)
+	p.Parent = piece
+	return p
+end
+
+-- Repère lumineux visible d'un seul joueur ; `point` nil l'efface.
+function ctx.repere(s, cle, point, fr, en)
+	if s.reperes[cle] ~= point then
+		s.reperes[cle] = point
+		s.signaux[cle] = if point then { type = "repere", cle = cle, point = point, fr = fr, en = en } else nil
+		ctx.envoyer(s, s.signaux[cle] or { type = "repere", cle = cle })
+	end
+end
+
+-- Accroche un modèle préparé au personnage. `decalage` part du sol sous ses pieds.
+function ctx.accrocher(s, nom, decalage)
+	local racine, modele = ctx.racine(s), montures:FindFirstChild(nom)
+	if not racine or not modele then
+		return nil
+	end
+	local copie = modele:Clone()
+	local soudure = Instance.new("Weld")
+	soudure.Part0, soudure.Part1 = racine, copie.PrimaryPart
+	soudure.C0 = decalage * copie.PrimaryPart.CFrame
+	soudure.Parent = copie.PrimaryPart
+	copie.PrimaryPart.Anchored = false -- une pièce ancrée figerait le joueur sur place
+	copie.Name = "Accroche_" .. nom
+	copie.Parent = s.joueur.Character
+	return copie
+end
+
+function ctx.ajusterVitesse(s)
+	local perso = s.joueur.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	if h then
+		local v = VITESSE + ctx.niveau(s, "vitesse") * (Mode.pasVitesse or 1.5)
+		if s.monture then
+			v = (if Definition.monture == "voiture" then 62 else 40) + ctx.niveau(s, "monture") * 7
+		end
+		h.WalkSpeed = v * (s.facteur or 1)
+	end
+end
+
+function ctx.descendre(s)
+	if s.monture then
+		s.monture:Destroy()
+		s.monture = nil
+		s.joueur.Character:SetAttribute("Monture", nil)
+		local h = s.joueur.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.HipHeight -= s.elevation
+		end
+		ctx.ajusterVitesse(s)
+	end
+end
+
+local function monter(s)
+	if s.monture then
+		return ctx.descendre(s)
+	end
+	if not Definition.monture or not ctx.vivant(s) or (Mode.aPied and Mode.aPied(s)) then
+		return
+	end
+	local voiture = Definition.monture == "voiture"
+	local nom = if voiture then "voiture" .. math.min(4, ctx.niveau(s, "monture") + 1) else Definition.monture
+	s.elevation = if voiture then 0.9 else 3.1
+	s.monture =
+		ctx.accrocher(s, nom, CFrame.new(if voiture then -1.4 else 0, -3 - s.elevation, if voiture then -0.4 else 0))
+	if s.monture then
+		s.joueur.Character:FindFirstChildOfClass("Humanoid").HipHeight += s.elevation
+		s.joueur.Character:SetAttribute("Monture", Definition.monture)
+		ctx.ajusterVitesse(s)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Améliorations : { cle, icone, nom, nomEn, max, base, facteur, effet(niveau) → fr, en }
+--------------------------------------------------------------------------------
+
+local AMELIORATIONS = {}
+for _, a in Mode.ameliorations do
+	AMELIORATIONS[a.cle] = a
+end
+
+local function prix(a, niveau)
+	return math.floor(a.base * a.facteur ^ niveau + 0.5)
+end
+ctx.prix = prix
+
+local function ameliorer(s, cle)
+	local a = type(cle) == "string" and AMELIORATIONS[cle]
+	if not a then
+		return
+	end
+	local n = ctx.niveau(s, cle)
+	if n >= a.max then
+		return
+	end
+	if not API.depenserMonnaie(s.joueur, prix(a, n), "amelioration_" .. cle) then
+		local manque = prix(a, n)
+		return ctx.noter(s, `Il te faut {manque} pour ça`, `You need {manque} for that`, "mal")
+	end
+	s.donnees.niveaux[cle] = n + 1
+	if cle == "monture" and s.monture then -- nouveau modèle
+		ctx.descendre(s)
+		monter(s)
+	end
+	ctx.ajusterVitesse(s)
+	ctx.noter(s, `{a.icone} {a.nom} : niveau {n + 1} !`, `{a.icone} {a.nomEn}: level {n + 1}!`, "bien")
+	if Mode.ameliore then
+		Mode.ameliore(ctx, s, cle)
+	end
+	s.change = true
+end
+
+--------------------------------------------------------------------------------
+-- Éclats cachés : mêmes endroits pour tous, chacun ramasse les siens
+--------------------------------------------------------------------------------
+
+local eclats = {}
+do
+	local essai = 0
+	while #eclats < (Definition.reliques or 0) and essai < 6000 do
+		essai += 1
+		local x, z =
+			(R.N.hasard(essai, 5, 61) - 0.5) * Definition.taille * 0.86,
+			(R.N.hasard(essai, 9, 62) - 0.5) * Definition.taille * 0.86
+		local loin = R.degagement(x, z)
+		if loin > 4 and loin < 95 and R.pente(x, z) < 0.6 then
+			local h, eau = R.hauteur(x, z), R.niveauEau(x, z)
+			local libre = not eau or h > eau + 3
+			for _, e in eclats do
+				libre = libre and (e.X - x) ^ 2 + (e.Z - z) ^ 2 > 130 ^ 2
+			end
+			if libre then
+				table.insert(eclats, Vector3.new(x, h + 3.2, z))
+			end
+		end
+	end
+end
+ctx.eclats = eclats
+
+local function compter(t)
+	local n = 0
+	for _ in t do
+		n += 1
+	end
+	return n
+end
+ctx.compter = compter
+
+local function explorer(s)
+	local racine = ctx.racine(s)
+	if not racine or not ctx.vivant(s) then
+		return
+	end
+	local p = racine.CFrame.Position
+	for _, l in Definition.lieux do
+		if
+			not s.donnees.lieux[l.cle]
+			and (p.X - l.x) ^ 2 + (p.Z - l.z) ^ 2 < (l.r + 8) ^ 2
+			and math.abs(p.Y - l.y) < 70
+		then
+			s.donnees.lieux[l.cle] = true
+			local n = compter(s.donnees.lieux)
+			local gain = if n == 1 then 0 else ctx.gagner(s, (Mode.gainLieu or 40) * n / 2, "decouverte")
+			local suffixe = if gain > 0 then ` +{gain}` else ""
+			ctx.noter(
+				s,
+				`📍 {l.nom} ({n}/{#Definition.lieux}){suffixe}`,
+				`📍 {l.nomEn} ({n}/{#Definition.lieux}){suffixe}`,
+				"rare"
+			)
+			if n == #Definition.lieux and Mode.gainLieu ~= 0 then
+				ctx.gagner(s, (Mode.gainLieu or 40) * 12, "tous_les_lieux")
+				ctx.noter(
+					nil,
+					`🏆 {s.joueur.Name} a découvert tous les lieux !`,
+					`🏆 {s.joueur.Name} found every place!`,
+					"rare"
+				)
+			end
+			s.change = true
+		end
+	end
+	local portee = 7 + ctx.niveau(s, "aimant") * 5
+	for k, e in eclats do
+		if not s.donnees.eclats[tostring(k)] and (e - p).Magnitude < portee + 2 then
+			s.donnees.eclats[tostring(k)] = true
+			local n = compter(s.donnees.eclats)
+			local gain = ctx.gagner(s, 15 + n * 3, "eclat")
+			ctx.envoyer(s, { type = "eclat", k = k })
+			ctx.noter(s, `💠 Éclat {n}/{#eclats} +{gain}`, `💠 Shard {n}/{#eclats} +{gain}`, "bien")
+			if n == #eclats then
+				ctx.gagner(s, 2500, "tous_les_eclats")
+				ctx.noter(
+					nil,
+					`💠 {s.joueur.Name} a trouvé tous les éclats !`,
+					`💠 {s.joueur.Name} found every shard!`,
+					"rare"
+				)
+			end
+			s.change = true
+		end
+	end
+end
+
+local function voyager(s, cle)
+	local l = type(cle) == "string" and R.lieux[cle]
+	if not l or not s.donnees.lieux[cle] or not ctx.vivant(s) then
+		return
+	end
+	if Mode.aPied and Mode.aPied(s) then
+		return ctx.noter(s, "Impossible maintenant", "You can't do that now", "mal")
+	end
+	if os.clock() - (s.voyage or -10) < 3 then
+		return
+	end
+	s.voyage = os.clock()
+	local arrivee = monde.Balises["Balise_" .. cle]:GetAttribute("Arrivee")
+	pcall(function() -- demande au client de charger la zone d'abord (StreamingEnabled)
+		s.joueur:RequestStreamAroundAsync(arrivee, 3)
+	end)
+	ctx.placer(s, arrivee + Vector3.new(0, 2, 0), Vector3.new(l.x, arrivee.Y + 2, l.z))
+end
+
+--------------------------------------------------------------------------------
+-- État envoyé à l'écran du joueur
+--------------------------------------------------------------------------------
+
+local function envoyerEtat(s)
+	local ameliorations, lieux = {}, {}
+	for _, a in Mode.ameliorations do
+		local n = ctx.niveau(s, a.cle)
+		local fr, en = a.effet(n)
+		table.insert(ameliorations, {
+			cle = a.cle,
+			icone = a.icone,
+			fr = a.nom,
+			en = a.nomEn,
+			niveau = n,
+			max = a.max,
+			prix = if n < a.max then prix(a, n) else nil,
+			effetFr = fr,
+			effetEn = en,
+		})
+	end
+	for _, l in Definition.lieux do
+		table.insert(lieux, { cle = l.cle, fr = l.nom, en = l.nomEn, trouve = s.donnees.lieux[l.cle] == true })
+	end
+	local fr, en = Mode.objectif(ctx, s)
+	ctx.envoyer(s, {
+		type = "etat",
+		fr = fr,
+		en = en,
+		jauges = if Mode.jauges then Mode.jauges(ctx, s) else {},
+		ameliorations = ameliorations,
+		lieux = lieux,
+		monture = Definition.monture,
+		planeur = Mode.planeur == true,
+		action = Mode.bouton,
+	})
+end
+
+--------------------------------------------------------------------------------
+-- Joueurs
+--------------------------------------------------------------------------------
+
+local function apparaitre(joueur)
+	if joueur.Parent == Players then
+		joueur:LoadCharacter()
+	end
+end
+
+local function personnage(s, perso)
+	s.monture, s.facteur, s.aile = nil, nil, nil
+	local humanoide = perso:WaitForChild("Humanoid")
+	local racine = perso:WaitForChild("HumanoidRootPart")
+	humanoide.Died:Once(function()
+		if Mode.mort then
+			Mode.mort(ctx, s)
+		end
+		task.delay(DELAI_REAPPARITION, apparaitre, s.joueur)
+	end)
+	task.wait() -- Roblox place d'abord le personnage au point de départ
+	local ou = Mode.apparition and Mode.apparition(ctx, s)
+	if ou and racine.Parent then
+		perso:PivotTo(ou)
+	end
+	ctx.ajusterVitesse(s)
+	if Mode.apparu then
+		Mode.apparu(ctx, s, perso)
+	end
+	s.change = true
+end
+
+-- Le monde part quand le joueur ET son écran sont prêts, dans n'importe quel ordre.
+local function presenter(s)
+	if s.pret and s.ecranPret then
+		ctx.envoyer(s, { type = "monde", eclats = eclats, pris = s.donnees.eclats })
+		for _, signal in s.signaux do
+			ctx.envoyer(s, signal)
+		end
+		s.change = true
+	end
+end
+
+local function accueillir(joueur)
+	if sessions[joueur] then
+		return
+	end
+	local s = { joueur = joueur, reperes = {}, signaux = {}, change = true, messages = 0, pret = false }
+	sessions[joueur] = s
+	local debut = os.clock()
+	while not pret do
+		task.wait(0.2)
+	end
+	local donnees = API.donneesJeu(joueur)
+	while not donnees and joueur.Parent == Players and os.clock() - debut < 60 do
+		task.wait(0.2)
+		donnees = API.donneesJeu(joueur)
+	end
+	if not donnees or joueur.Parent ~= Players then
+		return
+	end
+	donnees.niveaux = donnees.niveaux or {}
+	donnees.lieux = donnees.lieux or {}
+	donnees.eclats = donnees.eclats or {}
+	s.donnees = donnees
+	if Mode.entrer(ctx, s) == false then
+		return
+	end
+	joueur.CharacterAdded:Connect(function(perso)
+		personnage(s, perso)
+	end)
+	s.pret = true
+	presenter(s)
+	apparaitre(joueur)
+end
+
+local function partir(joueur)
+	local s = sessions[joueur]
+	if s and s.pret and Mode.sortir then
+		Mode.sortir(ctx, s)
+	end
+	sessions[joueur] = nil
+end
+
+Players.PlayerAdded:Connect(accueillir)
+Players.PlayerRemoving:Connect(partir)
+for _, joueur in Players:GetPlayers() do
+	task.spawn(accueillir, joueur)
+end
+
+versServeur.OnServerEvent:Connect(function(joueur, action, argument)
+	local s = sessions[joueur]
+	if s and action == "pret" and not s.ecranPret then
+		s.ecranPret = true
+		return presenter(s)
+	elseif not s or not s.pret or type(action) ~= "string" then
+		return
+	end
+	s.messages += 1
+	if s.messages > MESSAGES_PAR_SECONDE then
+		return
+	end
+	if action == "ameliorer" then
+		ameliorer(s, argument)
+	elseif action == "voyager" then
+		voyager(s, argument)
+	elseif action == "monter" then
+		monter(s)
+	elseif action == "planer" and Mode.planeur then
+		if s.aile then
+			s.aile:Destroy()
+			s.aile = nil
+		end
+		if argument == true and not s.monture then
+			s.aile = ctx.accrocher(s, "planeur", CFrame.new(0, -3, 0))
+		end
+	elseif Mode.action then
+		Mode.action(ctx, s, action, argument)
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Relief : écrit bloc par bloc, en partant du point d'apparition
+--------------------------------------------------------------------------------
+
+task.spawn(function()
+	local terrain = workspace.Terrain
+	for nom, c in Definition.couleurs or {} do
+		pcall(function() -- tous les matériaux ne se colorent pas
+			terrain:SetMaterialColor(Enum.Material[nom], Color3.fromRGB(c[1], c[2], c[3]))
+		end)
+	end
+	local palette = setmetatable({}, {
+		__index = function(t, nom)
+			local m = Enum.Material[nom]
+			rawset(t, nom, m)
+			return m
+		end,
+	})
+	-- Modèles 3D d'arbres déposés dans ServerStorage/Modeles : ils remplacent ceux du jeu.
+	local modeles, remplaces = {}, {}
+	for _, m in ServerStorage.Modeles:GetChildren() do
+		if m:IsA("Model") and (Definition.especes or {})[m.Name] then
+			modeles[m.Name], remplaces[m.Name] = m, true
+		end
+	end
+	for _, a in monde.Arbres:GetChildren() do
+		if remplaces[a.Name] then
+			a:Destroy()
+		end
+	end
+	local limite = monde:GetAttribute("RayonRelief") or math.huge -- réglage d'essai : monde réduit
+	local d = R.lieux.depart
+	local ordre = R.ordre(d.x, d.z)
+	local tranche = os.clock()
+	for n, o in ordre do
+		if o.d > limite * limite then
+			break
+		end
+		local b = R.bloc(o.i, o.j, palette, remplaces)
+		local region =
+			Region3.new(Vector3.new(b.x, b.y, b.z), Vector3.new(b.x + b.nx * 4, b.y + b.ny * 4, b.z + b.nz * 4))
+		terrain:WriteVoxels(region, 4, b.matieres, b.occupations)
+		for nom, modele in modeles do
+			for _, a in R.arbres(b.x, b.z, b.x + b.nx * 4, b.z + b.nz * 4) do
+				if a.espece == nom then
+					local copie = modele:Clone()
+					local _, taille = copie:GetBoundingBox()
+					copie:ScaleTo(copie:GetScale() * a.hauteur / math.max(1, taille.Y))
+					copie:PivotTo(CFrame.new(a.x, a.y, a.z) * CFrame.Angles(0, a.tour, 0))
+					copie.Parent = monde.Arbres
+				end
+			end
+		end
+		if not pret and o.d > RAYON_ACCUEIL * RAYON_ACCUEIL then
+			pret = true
+		end
+		if os.clock() - tranche > 0.011 then -- laisser respirer le serveur
+			if not pret then
+				versJoueur:FireAllClients({ type = "chargement", part = math.min(1, math.sqrt(o.d) / RAYON_ACCUEIL) })
+			end
+			task.wait()
+			tranche = os.clock()
+		end
+		monde:SetAttribute("Avancement", n / #ordre)
+	end
+	pret = true
+	monde:SetAttribute("Avancement", 1)
+end)
+
+--------------------------------------------------------------------------------
+-- Boucle du jeu
+--------------------------------------------------------------------------------
+
+Mode.demarrer(ctx)
+
+task.spawn(function()
+	local PAS = 0.25
+	local tour = 0
+	while true do
+		task.wait(PAS)
+		tour += 1
+		Mode.pas(ctx, PAS)
+		if Definition.lumiere.cycle ~= false and not Mode.gereLeCiel then
+			local h = Lighting.ClockTime
+			local allure = if h > 18.5 or h < 5.5 then 3 else 1 -- nuits courtes
+			Lighting.ClockTime = (h + 24 / (26 * 60) * PAS * allure) % 24
+		end
+		for _, s in sessions do
+			if s.pret then
+				if tour % 2 == 0 then
+					explorer(s)
+				end
+				if tour % 4 == 0 then
+					s.messages = 0
+				end
+				if s.change and tour % 2 == 1 then
+					s.change = false
+					envoyerEtat(s)
+				end
+			end
+		end
+	end
+end)

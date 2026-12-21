@@ -184,6 +184,8 @@ function Moteur:avancer(secondes: number, pas: number?)
 		self:_executerDus()
 		local rs = self.game:GetService("RunService")
 		self:signal(rs, "Heartbeat"):Fire(dt)
+		self:signal(rs, "Stepped"):Fire(self.horloge, dt)
+		self:signal(rs, "RenderStepped"):Fire(dt)
 	end
 end
 
@@ -302,6 +304,10 @@ local EVENEMENTS = {
 	RunService = { "Heartbeat", "RenderStepped", "Stepped" },
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
+	ProximityPrompt = { "Triggered" },
+	ProximityPromptService = { "PromptShown" },
+	UserInputService = { "JumpRequest", "InputBegan" },
+	Humanoid = { "Died" },
 	Instance = { "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
 }
 
@@ -419,6 +425,7 @@ local function implementer()
 		courant:signal(remote, "OnClientEvent"):Fire(...)
 	end)
 	M("RemoteEvent", "FireAllClients", function(remote, ...)
+		table.insert(courant.evenementsClient, { args = table.pack(...) }) -- joueur absent : pour tous
 		courant:signal(remote, "OnClientEvent"):Fire(...)
 	end)
 	M("RemoteEvent", "FireServer", function(remote, ...)
@@ -435,6 +442,62 @@ local function implementer()
 	end)
 	M("BindableEvent", "Fire", function(b, ...)
 		courant:signal(b, "Event"):Fire(...)
+	end)
+	-- Position d'un modèle = celle de sa pièce principale (HumanoidRootPart pour un personnage).
+	local function pivot(modele)
+		return modele.PrimaryPart
+			or modele:FindFirstChild("HumanoidRootPart")
+			or modele:FindFirstChildWhichIsA("BasePart", true)
+	end
+	M("Model", "GetPivot", function(modele)
+		return pivot(modele).CFrame
+	end)
+	M("Model", "PivotTo", function(modele, cf)
+		pivot(modele).CFrame = cf
+	end)
+	M("Player", "LoadCharacter", function(joueur)
+		courant:_nouveauPersonnage(joueur)
+	end)
+	M("Player", "RequestStreamAroundAsync", function() end)
+	M("Humanoid", "TakeDamage", function(humanoide, degats)
+		if humanoide.Health > 0 then
+			humanoide.Health = math.max(0, humanoide.Health - degats)
+			if humanoide.Health == 0 then
+				courant:signal(humanoide, "Died"):Fire()
+			end
+		end
+	end)
+	M("Humanoid", "GetState", function()
+		return roblox.Enum.HumanoidStateType.Running
+	end)
+	-- Terrain : on vérifie le format de WriteVoxels (tableaux [x][y][z], région sur la grille
+	-- de 4 studs) et on compte ; le contenu, lui, est vérifié par les tests du relief.
+	M("Terrain", "WriteVoxels", function(_, region, resolution, materiaux, occupations)
+		assert(resolution == 4, "WriteVoxels : la résolution doit être 4")
+		local t, c = region.Size / 4, region.CFrame.Position - region.Size / 2
+		for _, v in { t.X, t.Y, t.Z, c.X / 4, c.Y / 4, c.Z / 4 } do
+			assert(math.abs(v - math.round(v)) < 1e-3, "WriteVoxels : région hors de la grille")
+		end
+		for _, tableau in { materiaux, occupations } do
+			assert(#tableau == t.X and #tableau[1] == t.Y and #tableau[1][1] == t.Z, "WriteVoxels : dimensions fausses")
+		end
+		assert(typeof(materiaux[1][1][1]) == "EnumItem", "WriteVoxels : matériau invalide")
+		courant.voxels = (courant.voxels or 0) + t.X * t.Y * t.Z
+	end)
+	M("Terrain", "SetMaterialColor", function(_, materiau, couleur)
+		assert(typeof(materiau) == "EnumItem" and typeof(couleur) == "Color3", "SetMaterialColor : arguments invalides")
+	end)
+	-- Rayon vers le bas : le test peut fournir la hauteur du sol (moteur.sol = function(x, z)).
+	M("Workspace", "Raycast", function(_, origine, direction)
+		local h = courant.sol and courant.sol(origine.X, origine.Z)
+		if not h or h > origine.Y or h < origine.Y + direction.Y then
+			return nil
+		end
+		return {
+			Position = roblox.Vector3.new(origine.X, h, origine.Z),
+			Normal = roblox.Vector3.new(0, 1, 0),
+			Material = roblox.Enum.Material.Grass,
+		}
 	end)
 	M("ParticleEmitter", "Emit", function() end)
 	M("Sound", "Play", function() end)
@@ -480,6 +543,11 @@ function Moteur:_environnement(script)
 		base.workspace = self.game:GetService("Workspace")
 		base.Workspace = base.workspace
 		base.TweenInfo = TweenInfoShim
+		base.RaycastParams = {
+			new = function()
+				return {}
+			end,
+		}
 		base.task = {
 			wait = function(s)
 				return moteur:wait(s)
@@ -681,7 +749,7 @@ function Moteur:cliquer(bouton)
 end
 
 -- Réapparition : l'ancien personnage disparaît, un nouveau arrive (CharacterAdded).
-function Moteur:reapparaitre(joueur)
+function Moteur:_nouveauPersonnage(joueur)
 	local ancien = joueur.Character
 	if ancien then
 		self:signal(joueur, "CharacterRemoving"):Fire(ancien)
@@ -690,8 +758,28 @@ function Moteur:reapparaitre(joueur)
 	local perso = self:_creerPersonnage(joueur.Name)
 	joueur.Character = perso
 	self:signal(joueur, "CharacterAdded"):Fire(perso)
+	return perso
+end
+
+function Moteur:reapparaitre(joueur)
+	local perso = self:_nouveauPersonnage(joueur)
 	self:avancer(0.5)
 	return perso
+end
+
+-- Appui sur un bouton d'action (ProximityPrompt), le joueur se tenant à côté.
+function Moteur:actionner(piece, joueur)
+	local invite = piece:FindFirstChildOfClass("ProximityPrompt")
+	assert(invite and invite.Enabled, `pas de bouton d'action actif sur {piece.Name}`)
+	joueur.Character:PivotTo(roblox.CFrame.new(piece.CFrame.Position + roblox.Vector3.new(3, 0, 0)))
+	self:signal(invite, "Triggered"):Fire(joueur)
+	self:avancer(0.1)
+end
+
+-- Message envoyé au serveur par un joueur précis (FireServer n'utilise que LocalPlayer).
+function Moteur:demander(remote, joueur, ...)
+	self:signal(remote, "OnServerEvent"):Fire(joueur, ...)
+	self:avancer(0.1)
 end
 
 -- Contact d'une partie du personnage avec une pièce.

@@ -1,5 +1,6 @@
 --[[
 	Lance tous les tests du pipeline : lune run pipeline/test
+	Un seul fichier : lune run pipeline/test mondes. Tous sauf un : lune run pipeline/test -mondes
 	Chaque fichier pipeline/tests/*.test.luau renvoie une table { [nom] = function(t) }.
 ]]
 
@@ -30,7 +31,10 @@ end
 
 local fichiers = {}
 for _, nom in fs.readDir("pipeline/tests") do
-	if string.match(nom, "%.test%.luau$") then
+	local court = string.match(nom, "^(.*)%.test%.luau$")
+	local filtre = process.args[1]
+	local garde = not filtre or filtre == court or (string.sub(filtre, 1, 1) == "-" and string.sub(filtre, 2) ~= court)
+	if court and garde then
 		table.insert(fichiers, nom)
 	end
 end

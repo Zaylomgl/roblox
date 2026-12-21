@@ -1,0 +1,911 @@
+--[[
+	Interface et effets d'un monde (client). Affiche ce que le serveur envoie, transmet les
+	demandes, et anime ce qui n'a pas besoin d'être partagé : éclats, animaux, repères,
+	mini-jeu de pêche, vol plané. Français si le compte Roblox est en français, sinon anglais.
+	Pensée d'abord pour le téléphone : gros boutons à droite, le pouce ne couvre rien.
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local joueur = Players.LocalPlayer
+local messages = ReplicatedStorage:WaitForChild("MondeMessages")
+local versJoueur = messages:WaitForChild("VersJoueur")
+local versServeur = messages:WaitForChild("VersServeur")
+local monde = workspace:WaitForChild("Monde")
+
+local fr = string.sub(string.lower(joueur.LocaleId or "en"), 1, 2) == "fr"
+local function dire(f, e)
+	return if fr then f else e
+end
+
+local FOND = Color3.fromRGB(20, 22, 30)
+local FOND_CLAIR = Color3.fromRGB(44, 48, 62)
+local BLANC = Color3.fromRGB(255, 255, 255)
+local GRIS = Color3.fromRGB(172, 178, 192)
+local OR = Color3.fromRGB(255, 206, 96)
+local VERT = Color3.fromRGB(104, 208, 136)
+local ROUGE = Color3.fromRGB(238, 98, 98)
+local POLICE = Enum.Font.GothamBold
+
+--------------------------------------------------------------------------------
+-- Construction de l'interface
+--------------------------------------------------------------------------------
+
+local function creer(classe, props, enfants)
+	local o = Instance.new(classe)
+	for cle, valeur in props do
+		if cle ~= "Parent" then
+			o[cle] = valeur
+		end
+	end
+	for _, e in enfants or {} do
+		e.Parent = o
+	end
+	o.Parent = props.Parent
+	return o
+end
+
+local function arrondi(r)
+	return creer("UICorner", { CornerRadius = UDim.new(0, r) })
+end
+
+local function texte(props, taille)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = POLICE
+	props.TextScaled = true
+	props.TextColor3 = props.TextColor3 or BLANC
+	return creer("TextLabel", props, { creer("UITextSizeConstraint", { MaxTextSize = taille or 20 }) })
+end
+
+local ecran = creer("ScreenGui", {
+	Name = "Monde",
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = joueur:WaitForChild("PlayerGui"),
+})
+
+-- Écran d'accueil pendant que le serveur crée le relief
+local accueil = creer(
+	"Frame",
+	{ Name = "Accueil", Size = UDim2.fromScale(1, 1), BackgroundColor3 = FOND, ZIndex = 50, Parent = ecran }
+)
+texte({
+	Name = "Titre",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.42),
+	Size = UDim2.fromScale(0.8, 0.14),
+	Text = monde:GetAttribute("Titre") or "",
+	ZIndex = 51,
+	Parent = accueil,
+}, 60)
+local attente = texte({
+	Name = "Attente",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.56),
+	Size = UDim2.fromScale(0.8, 0.05),
+	TextColor3 = GRIS,
+	Text = dire("Création du monde…", "Creating the world…"),
+	ZIndex = 51,
+	Parent = accueil,
+}, 22)
+
+local objectif = texte({
+	Name = "Objectif",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 62),
+	Size = UDim2.new(0.62, 0, 0, 30),
+	BackgroundTransparency = 0.35,
+	BackgroundColor3 = FOND,
+	Text = "",
+	Visible = false,
+	Parent = ecran,
+}, 17)
+arrondi(10).Parent = objectif
+creer("UISizeConstraint", { MaxSize = Vector2.new(560, 30), Parent = objectif })
+
+local pile = creer("Frame", {
+	Name = "Notes",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 100),
+	Size = UDim2.new(0.8, 0, 0, 200),
+	BackgroundTransparency = 1,
+	Parent = ecran,
+}, {
+	creer("UIListLayout", {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local jauges = creer("Frame", {
+	Name = "Jauges",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -12),
+	Size = UDim2.new(0.5, 0, 0, 26),
+	BackgroundTransparency = 1,
+	Parent = ecran,
+}, {
+	creer("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local colonne = creer("Frame", {
+	Name = "Boutons",
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -10, 0.36, 0),
+	Size = UDim2.fromOffset(58, 200),
+	BackgroundTransparency = 1,
+	Parent = ecran,
+}, {
+	creer("UIListLayout", {
+		Padding = UDim.new(0, 8),
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local function bouton(nom, symbole, ordre, f)
+	local b = creer("TextButton", {
+		Name = nom,
+		Size = UDim2.fromOffset(56, 56),
+		BackgroundColor3 = FOND_CLAIR,
+		BackgroundTransparency = 0.15,
+		Text = symbole,
+		TextScaled = true,
+		Font = POLICE,
+		TextColor3 = BLANC,
+		LayoutOrder = ordre,
+		AutoButtonColor = true,
+		Parent = colonne,
+	}, {
+		arrondi(14),
+		creer("UIPadding", {
+			PaddingTop = UDim.new(0, 10),
+			PaddingBottom = UDim.new(0, 10),
+			PaddingLeft = UDim.new(0, 8),
+			PaddingRight = UDim.new(0, 8),
+		}),
+	})
+	b.Activated:Connect(f)
+	return b
+end
+
+--------------------------------------------------------------------------------
+-- Panneaux « Améliorer » et « Carte »
+--------------------------------------------------------------------------------
+
+local etat = nil
+local ouvert = nil -- "ameliorations", "lieux" ou nil
+
+local panneau = creer("Frame", {
+	Name = "Panneau",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.52),
+	Size = UDim2.fromScale(0.86, 0.66),
+	BackgroundColor3 = FOND,
+	BackgroundTransparency = 0.06,
+	Visible = false,
+	ZIndex = 10,
+	Parent = ecran,
+}, {
+	arrondi(18),
+	creer("UISizeConstraint", { MaxSize = Vector2.new(480, 440) }),
+})
+local titrePanneau = texte({
+	Name = "Titre",
+	Position = UDim2.fromOffset(18, 10),
+	Size = UDim2.new(1, -80, 0, 32),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = "",
+	ZIndex = 11,
+	Parent = panneau,
+}, 26)
+local fermer = creer("TextButton", {
+	Name = "Fermer",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -10, 0, 8),
+	Size = UDim2.fromOffset(44, 40),
+	BackgroundColor3 = ROUGE,
+	Text = "X",
+	Font = POLICE,
+	TextColor3 = BLANC,
+	TextSize = 20,
+	ZIndex = 11,
+	Parent = panneau,
+}, { arrondi(12) })
+local liste = creer("ScrollingFrame", {
+	Name = "Liste",
+	Position = UDim2.fromOffset(12, 56),
+	Size = UDim2.new(1, -24, 1, -68),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ZIndex = 11,
+	Parent = panneau,
+}, {
+	creer("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+
+local function ligne(ordre, nom, haut, bas, action, couleur, f)
+	local cadre = creer("Frame", {
+		Name = nom,
+		Size = UDim2.new(1, -8, 0, 62),
+		BackgroundColor3 = FOND_CLAIR,
+		LayoutOrder = ordre,
+		ZIndex = 12,
+		Parent = liste,
+	}, { arrondi(12) })
+	texte({
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.new(1, -150, 0, 24),
+		Text = haut,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 13,
+		Parent = cadre,
+	}, 19)
+	texte({
+		Position = UDim2.fromOffset(12, 34),
+		Size = UDim2.new(1, -150, 0, 18),
+		Text = bas,
+		TextColor3 = GRIS,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 13,
+		Parent = cadre,
+	}, 15)
+	local b = creer("TextButton", {
+		Name = "Action",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(118, 44),
+		BackgroundColor3 = couleur,
+		Text = action,
+		Font = POLICE,
+		TextScaled = true,
+		TextColor3 = if couleur == FOND then GRIS else FOND,
+		AutoButtonColor = f ~= nil,
+		ZIndex = 13,
+		Parent = cadre,
+	}, {
+		arrondi(10),
+		creer("UIPadding", {
+			PaddingTop = UDim.new(0, 11),
+			PaddingBottom = UDim.new(0, 11),
+			PaddingLeft = UDim.new(0, 6),
+			PaddingRight = UDim.new(0, 6),
+		}),
+	})
+	if f then
+		b.Activated:Connect(f)
+	end
+end
+
+local function dessinerPanneau()
+	panneau.Visible = ouvert ~= nil and etat ~= nil
+	if not panneau.Visible then
+		return
+	end
+	for _, e in liste:GetChildren() do
+		if e:IsA("Frame") then
+			e:Destroy()
+		end
+	end
+	if ouvert == "ameliorations" then
+		titrePanneau.Text = dire("⬆️ Améliorations", "⬆️ Upgrades")
+		for k, a in etat.ameliorations do
+			ligne(
+				k,
+				a.cle,
+				`{a.icone} {dire(a.fr, a.en)}  {a.niveau}/{a.max}`,
+				dire(a.effetFr, a.effetEn),
+				if a.prix then tostring(a.prix) else "MAX",
+				if a.prix then VERT else FOND,
+				if a.prix
+					then function()
+						versServeur:FireServer("ameliorer", a.cle)
+					end
+					else nil
+			)
+		end
+	else
+		titrePanneau.Text = dire("🗺️ Voyager", "🗺️ Travel")
+		for k, l in etat.lieux do
+			ligne(
+				k,
+				l.cle,
+				if l.trouve then dire(l.fr, l.en) else "???",
+				if l.trouve
+					then dire("Balise allumée", "Beacon lit")
+					else dire("Pas encore découvert", "Not found yet"),
+				if l.trouve then dire("Y aller", "Go") else "🔒",
+				if l.trouve then VERT else FOND,
+				if l.trouve
+					then function()
+						ouvert = nil
+						dessinerPanneau()
+						versServeur:FireServer("voyager", l.cle)
+					end
+					else nil
+			)
+		end
+	end
+end
+
+local function basculer(nom)
+	ouvert = if ouvert == nom then nil else nom
+	dessinerPanneau()
+end
+fermer.Activated:Connect(function()
+	ouvert = nil
+	dessinerPanneau()
+end)
+
+bouton("Ameliorer", "⬆️", 1, function()
+	basculer("ameliorations")
+end)
+bouton("Carte", "🗺️", 2, function()
+	basculer("lieux")
+end)
+local boutonMonture = bouton("Monture", "🐎", 3, function()
+	versServeur:FireServer("monter")
+end)
+boutonMonture.Visible = false
+
+-- Grand bouton d'action (lancer la ligne…), au-dessus du bouton de saut des téléphones
+local action = creer("TextButton", {
+	Name = "Action",
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -16, 1, -150),
+	Size = UDim2.fromOffset(150, 58),
+	BackgroundColor3 = OR,
+	Text = "",
+	Font = POLICE,
+	TextScaled = true,
+	TextColor3 = FOND,
+	Visible = false,
+	Parent = ecran,
+}, {
+	arrondi(16),
+	creer("UIPadding", {
+		PaddingTop = UDim.new(0, 14),
+		PaddingBottom = UDim.new(0, 14),
+		PaddingLeft = UDim.new(0, 8),
+		PaddingRight = UDim.new(0, 8),
+	}),
+})
+
+--------------------------------------------------------------------------------
+-- Notes
+--------------------------------------------------------------------------------
+
+local COULEURS_NOTE = { bien = VERT, mal = ROUGE, rare = OR }
+local numero = 0
+
+local function noter(m)
+	numero += 1
+	local t = texte({
+		Name = "Note",
+		Size = UDim2.new(1, 0, 0, if m.genre == "rare" then 34 else 26),
+		Text = dire(m.fr, m.en),
+		TextColor3 = COULEURS_NOTE[m.genre] or BLANC,
+		TextStrokeTransparency = 0.45,
+		LayoutOrder = numero,
+		Parent = pile,
+	}, if m.genre == "rare" then 27 else 20)
+	local notes = {}
+	for _, e in pile:GetChildren() do
+		if e:IsA("TextLabel") then
+			table.insert(notes, e)
+		end
+	end
+	if #notes > 5 then
+		table.sort(notes, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		notes[1]:Destroy()
+	end
+	task.delay(if m.genre == "rare" then 4.5 else 2.6, function()
+		if t.Parent then
+			local fin = TweenService:Create(t, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 })
+			fin.Completed:Once(function()
+				t:Destroy()
+			end)
+			fin:Play()
+		end
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- Repères dans le monde
+--------------------------------------------------------------------------------
+
+local reperes = {}
+
+local function reperer(m)
+	if reperes[m.cle] then
+		reperes[m.cle].ancre:Destroy()
+		reperes[m.cle] = nil
+	end
+	if not m.point then
+		return
+	end
+	local ancre = creer("Part", {
+		Name = "Repere",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.new(1, 1, 1),
+		CFrame = CFrame.new(m.point),
+		Parent = workspace,
+	})
+	creer("Part", {
+		Name = "Rayon",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+		Material = Enum.Material.Neon,
+		Color = OR,
+		Transparency = 0.82,
+		Size = Vector3.new(1.6, 260, 1.6),
+		CFrame = CFrame.new(m.point + Vector3.new(0, 130, 0)),
+		Parent = ancre,
+	})
+	local g = creer(
+		"BillboardGui",
+		{ Size = UDim2.fromOffset(170, 44), AlwaysOnTop = true, MaxDistance = 6000, Adornee = ancre, Parent = ancre }
+	)
+	texte({
+		Size = UDim2.fromScale(1, 0.55),
+		Text = dire(m.fr, m.en),
+		TextColor3 = OR,
+		TextStrokeTransparency = 0.4,
+		Parent = g,
+	}, 18)
+	local distance = texte({
+		Position = UDim2.fromScale(0, 0.55),
+		Size = UDim2.fromScale(1, 0.4),
+		Text = "",
+		TextStrokeTransparency = 0.4,
+		Parent = g,
+	}, 15)
+	reperes[m.cle] = { ancre = ancre, point = m.point, distance = distance }
+end
+
+local function racine()
+	local perso = joueur.Character
+	return perso and perso:FindFirstChild("HumanoidRootPart")
+end
+
+--------------------------------------------------------------------------------
+-- Éclats et animaux : propres à chaque joueur, donc sans coût pour le serveur
+--------------------------------------------------------------------------------
+
+local eclats = {}
+local bestiaire = {}
+
+local function preparerMonde(m)
+	for k, point in m.eclats do
+		if not m.pris[tostring(k)] then
+			local p = creer("Part", {
+				Name = "Eclat",
+				Anchored = true,
+				CanCollide = false,
+				CanTouch = false,
+				CastShadow = false,
+				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(120, 214, 255),
+				Size = Vector3.new(1.3, 2.6, 1.3),
+				CFrame = CFrame.new(point),
+				Parent = workspace,
+			}, {
+				creer("PointLight", { Color = Color3.fromRGB(120, 214, 255), Range = 16, Brightness = 1.4 }),
+			})
+			eclats[k] = { piece = p, point = point }
+		end
+	end
+	local modeles = ReplicatedStorage:FindFirstChild("Animaux")
+	for _, modele in modeles and modeles:GetChildren() or {} do
+		for _ = 1, 7 do
+			local copie = modele:Clone()
+			copie.Parent = nil
+			table.insert(
+				bestiaire,
+				{ modele = copie, piece = copie.PrimaryPart, haut = copie.PrimaryPart.CFrame.Position.Y, attente = 0 }
+			)
+		end
+	end
+	accueil.Visible = false
+	objectif.Visible = true
+end
+
+local rayon = RaycastParams.new()
+rayon.FilterType = Enum.RaycastFilterType.Include
+rayon.FilterDescendantsInstances = { workspace.Terrain }
+
+local function sol(x, y, z)
+	local r = workspace:Raycast(Vector3.new(x, y + 70, z), Vector3.new(0, -220, 0), rayon)
+	return r and r.Material ~= Enum.Material.Water and r.Normal.Y > 0.75 and r.Position or nil
+end
+
+local function animerAnimaux(dt, ici)
+	for _, a in bestiaire do
+		local loin = a.point and (a.point - ici).Magnitude or math.huge
+		a.attente -= dt
+		if loin > 330 then -- trop loin : réapparaît ailleurs, hors de la vue proche
+			if a.attente <= 0 then
+				a.attente = 2
+				local angle, d = math.random() * math.pi * 2, math.random(130, 260)
+				local p = sol(ici.X + math.cos(angle) * d, ici.Y, ici.Z + math.sin(angle) * d)
+				a.modele.Parent = if p then workspace else nil
+				a.point, a.but = p, p
+			end
+		else
+			local effraye = loin < 28
+			if effraye or (a.attente <= 0 and (a.but - a.point).Magnitude < 2) then
+				local angle = if effraye
+					then math.atan2(a.point.Z - ici.Z, a.point.X - ici.X)
+					else math.random() * math.pi * 2
+				local d = if effraye then 45 else math.random(12, 40)
+				a.but = Vector3.new(a.point.X + math.cos(angle) * d, a.point.Y, a.point.Z + math.sin(angle) * d)
+				a.attente = if effraye then 0.5 else math.random(3, 9)
+			end
+			local vers = Vector3.new(a.but.X - a.point.X, 0, a.but.Z - a.point.Z)
+			if vers.Magnitude > 1.5 then
+				local pas = math.min(vers.Magnitude, (if effraye then 24 else 5) * dt)
+				local p = a.point + vers.Unit * pas
+				local s = sol(p.X, a.point.Y, p.Z)
+				if s then
+					a.point = s
+					local bond = math.abs(math.sin(os.clock() * (if effraye then 11 else 5)))
+						* (if effraye then 0.7 else 0.15)
+					local centre = s + Vector3.new(0, a.haut + bond, 0)
+					a.piece.CFrame = CFrame.lookAt(centre, centre + vers)
+				else
+					a.but = a.point
+				end
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Pêche : garder le curseur, toucher quand il est dans le vert
+--------------------------------------------------------------------------------
+
+local peche = nil
+local barre = creer("Frame", {
+	Name = "Ferrage",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.66),
+	Size = UDim2.new(0.6, 0, 0, 34),
+	BackgroundColor3 = FOND,
+	Visible = false,
+	Parent = ecran,
+}, { arrondi(12), creer("UISizeConstraint", { MaxSize = Vector2.new(420, 34) }) })
+local zone = creer(
+	"Frame",
+	{ Name = "Zone", Size = UDim2.fromScale(0.3, 1), BackgroundColor3 = VERT, Parent = barre },
+	{ arrondi(12) }
+)
+local curseur = creer("Frame", {
+	Name = "Curseur",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0, 0.5),
+	Size = UDim2.new(0, 8, 1, 10),
+	BackgroundColor3 = BLANC,
+	ZIndex = 3,
+	Parent = barre,
+}, { arrondi(4) })
+texte({
+	Name = "Aide",
+	Position = UDim2.new(0, 0, 0, -28),
+	Size = UDim2.new(1, 0, 0, 24),
+	Text = dire("ÇA MORD ! Touche dans le vert", "FISH ON! Tap in the green"),
+	TextColor3 = OR,
+	TextStrokeTransparency = 0.4,
+	Parent = barre,
+}, 20)
+
+local function positionCurseur()
+	local t = (os.clock() - peche.debut) * peche.vitesse % 2
+	return if t > 1 then 2 - t else t
+end
+
+local function agir()
+	if peche and peche.debut then
+		local x = positionCurseur()
+		local reussi = x >= peche.depart and x <= peche.depart + peche.largeur
+		peche.debut = nil
+		barre.Visible = false
+		versServeur:FireServer("ferrer", reussi)
+	elseif etat and etat.action then
+		versServeur:FireServer(etat.action.action)
+	end
+end
+action.Activated:Connect(agir)
+
+local function ligneDePeche(m)
+	if peche then
+		peche.bouchon:Destroy()
+		peche.fil:Destroy()
+		peche = nil
+	end
+	barre.Visible = false
+	if not m.point then
+		return
+	end
+	local bouchon = creer("Part", {
+		Name = "Bouchon",
+		Anchored = true,
+		CanCollide = false,
+		Shape = Enum.PartType.Ball,
+		Material = Enum.Material.SmoothPlastic,
+		Color = ROUGE,
+		Size = Vector3.new(1, 1, 1),
+		CFrame = CFrame.new(m.point),
+		Parent = workspace,
+	})
+	local fil = creer("Part", {
+		Name = "Fil",
+		Anchored = true,
+		CanCollide = false,
+		CastShadow = false,
+		Color = BLANC,
+		Transparency = 0.35,
+		Size = Vector3.new(0.06, 0.06, 1),
+		Parent = workspace,
+	})
+	peche = { bouchon = bouchon, fil = fil, point = m.point }
+end
+
+--------------------------------------------------------------------------------
+-- Vol plané : sauter une seconde fois en l'air ouvre l'aile
+--------------------------------------------------------------------------------
+
+local plane = false
+
+local function planer(oui)
+	if plane ~= oui then
+		plane = oui
+		versServeur:FireServer("planer", oui)
+	end
+end
+
+UserInputService.JumpRequest:Connect(function()
+	local perso = joueur.Character
+	local h = perso and perso:FindFirstChildOfClass("Humanoid")
+	local r = racine()
+	if not h or not r or not etat or not etat.planeur or perso:GetAttribute("Monture") then
+		return
+	end
+	if h:GetState() == Enum.HumanoidStateType.Freefall and not plane and (peche == nil) then
+		if r.AssemblyLinearVelocity.Y < 8 then
+			planer(true)
+		end
+	end
+end)
+
+UserInputService.InputBegan:Connect(function(entree, pris)
+	if pris then
+		return
+	end
+	if entree.KeyCode == Enum.KeyCode.F or entree.KeyCode == Enum.KeyCode.ButtonX then
+		agir()
+	elseif entree.KeyCode == Enum.KeyCode.G and boutonMonture.Visible then
+		versServeur:FireServer("monter")
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Boucle d'images
+--------------------------------------------------------------------------------
+
+local ASSIS = {
+	LeftHip = CFrame.Angles(1.35, 0, -0.25),
+	RightHip = CFrame.Angles(1.35, 0, 0.25),
+	LeftKnee = CFrame.Angles(-1.2, 0, 0),
+	RightKnee = CFrame.Angles(-1.2, 0, 0),
+}
+
+RunService.Stepped:Connect(function() -- jambes pliées à cheval et en voiture, après l'animation de marche
+	for _, j in Players:GetPlayers() do
+		local perso = j.Character
+		if perso and perso:GetAttribute("Monture") then
+			for _, m in perso:GetDescendants() do
+				if m:IsA("Motor6D") and ASSIS[m.Name] then
+					m.Transform = ASSIS[m.Name]
+				end
+			end
+		end
+	end
+end)
+
+local temps, lent = 0, 0
+RunService.RenderStepped:Connect(function(dt)
+	temps += dt
+	lent += dt
+	local r = racine()
+	if not r then
+		return
+	end
+	local ici = r.CFrame.Position
+	for _, e in eclats do
+		if (e.point - ici).Magnitude < 260 then
+			e.piece.CFrame = CFrame.new(e.point + Vector3.new(0, math.sin(temps * 2 + e.point.X) * 0.4, 0))
+				* CFrame.Angles(0.35, temps * 1.6, 0)
+		end
+	end
+	animerAnimaux(dt, ici)
+	if lent > 0.2 then
+		lent = 0
+		for _, m in reperes do
+			local d = (m.point - ici).Magnitude
+			m.distance.Text = `{math.floor(d)} m`
+			m.ancre.Rayon.Transparency = if d < 60 then 1 else 0.82
+		end
+	end
+	if peche then
+		local main = ici + r.CFrame.LookVector * 3 + Vector3.new(0, 3, 0)
+		local plonge = if peche.debut then -0.7 + math.sin(temps * 18) * 0.3 else math.sin(temps * 2) * 0.12
+		local b = peche.point + Vector3.new(0, plonge, 0)
+		peche.bouchon.CFrame = CFrame.new(b)
+		peche.fil.Size = Vector3.new(0.06, 0.06, (b - main).Magnitude)
+		peche.fil.CFrame = CFrame.lookAt((b + main) / 2, b)
+		if peche.debut then
+			curseur.Position = UDim2.fromScale(positionCurseur(), 0.5)
+		end
+	end
+	if plane then
+		local h = joueur.Character:FindFirstChildOfClass("Humanoid")
+		if not h or h:GetState() ~= Enum.HumanoidStateType.Freefall then
+			planer(false)
+		else
+			local v, camera = r.AssemblyLinearVelocity, workspace.CurrentCamera
+			local cap = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+			if cap.Magnitude > 0.05 then
+				local pousse = cap.Unit * 52
+				local k = math.min(1, dt * 2.4)
+				r.AssemblyLinearVelocity =
+					Vector3.new(v.X + (pousse.X - v.X) * k, math.max(v.Y, -11), v.Z + (pousse.Z - v.Z) * k)
+			end
+		end
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Boutons d'action du monde, dans la langue du joueur
+--------------------------------------------------------------------------------
+
+ProximityPromptService.PromptShown:Connect(function(p)
+	if fr and p:GetAttribute("Fr") then
+		p.ActionText, p.ObjectText = p:GetAttribute("Fr"), p:GetAttribute("ObjetFr") or ""
+	end
+end)
+
+--------------------------------------------------------------------------------
+-- Messages du serveur
+--------------------------------------------------------------------------------
+
+local function afficherEtat(m)
+	etat = m
+	objectif.Text = "  " .. dire(m.fr, m.en) .. "  "
+	boutonMonture.Visible = m.monture ~= nil
+	boutonMonture.Text = if m.monture == "voiture" then "🚗" else "🐎"
+	action.Visible = m.action ~= nil
+	if m.action then
+		action.Text = dire(m.action.fr, m.action.en)
+	end
+	for _, e in jauges:GetChildren() do
+		if e:IsA("Frame") then
+			e:Destroy()
+		end
+	end
+	for k, j in m.jauges do
+		local part = math.clamp(j.valeur / math.max(1, j.max), 0, 1)
+		local cadre = creer("Frame", {
+			Name = "Jauge" .. k,
+			Size = UDim2.fromOffset(132, 26),
+			BackgroundColor3 = FOND,
+			BackgroundTransparency = 0.3,
+			LayoutOrder = k,
+			Parent = jauges,
+		}, { arrondi(10) })
+		creer("Frame", {
+			Name = "Plein",
+			Size = UDim2.fromScale(part, 1),
+			BackgroundColor3 = if part < 0.25 then ROUGE else VERT,
+			BackgroundTransparency = 0.35,
+			Parent = cadre,
+		}, { arrondi(10) })
+		texte({ Size = UDim2.fromScale(1, 1), Text = `{j.icone} {j.valeur}/{j.max}`, ZIndex = 3, Parent = cadre }, 16)
+	end
+	if ouvert then
+		dessinerPanneau()
+	end
+end
+
+local RECEPTION = {
+	chargement = function(m)
+		attente.Text = dire("Création du monde… ", "Creating the world… ") .. `{math.floor(m.part * 100)} %`
+	end,
+	monde = preparerMonde,
+	etat = afficherEtat,
+	note = noter,
+	repere = reperer,
+	ligne = ligneDePeche,
+	touche = function(m)
+		if peche then
+			peche.debut, peche.vitesse, peche.largeur = os.clock(), m.vitesse, m.zone
+			peche.depart = 0.2 + math.random() * (0.75 - m.zone)
+			zone.Position, zone.Size = UDim2.fromScale(peche.depart, 0), UDim2.fromScale(m.zone, 1)
+			barre.Visible = true
+			action.Text = dire("🎣 FERRE !", "🎣 HOOK!")
+		end
+	end,
+	eclat = function(m)
+		if eclats[m.k] then
+			eclats[m.k].piece:Destroy()
+			eclats[m.k] = nil
+		end
+	end,
+	coup = function(m) -- éclats de roche au point d'impact
+		for _ = 1, 4 do
+			local p = creer("Part", {
+				Anchored = true,
+				CanCollide = false,
+				CanQuery = false,
+				Material = Enum.Material.Slate,
+				Color = GRIS,
+				Size = Vector3.new(0.5, 0.5, 0.5),
+				CFrame = CFrame.new(m.point),
+				Parent = workspace,
+			})
+			local but = m.point + Vector3.new(math.random(-5, 5), math.random(1, 5), math.random(-5, 5))
+			local t = TweenService:Create(p, TweenInfo.new(0.35), { CFrame = CFrame.new(but), Transparency = 1 })
+			t.Completed:Once(function()
+				p:Destroy()
+			end)
+			t:Play()
+		end
+	end,
+}
+
+versJoueur.OnClientEvent:Connect(function(m)
+	local f = RECEPTION[m.type]
+	if f then
+		f(m)
+	end
+end)
+
+versServeur:FireServer("pret")
+
+-- La nuit, l'air se bleute légèrement : la couleur du jour n'éclaire plus l'horizon.
+local air = Lighting:FindFirstChildOfClass("Atmosphere")
+if air then
+	local jour, declin = air.Color, air.Decay
+	local bleu = Color3.fromRGB(58, 70, 104)
+	task.spawn(function()
+		while true do
+			local h = Lighting.ClockTime
+			local nuit = math.clamp(math.max((6.2 - h) / 1.2, (h - 18) / 1.2), 0, 1)
+			air.Color, air.Decay = jour:Lerp(bleu, nuit * 0.85), declin:Lerp(bleu, nuit * 0.85)
+			task.wait(0.5)
+		end
+	end)
+end

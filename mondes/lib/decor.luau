@@ -1,0 +1,820 @@
+--[[ Pose les constructions d'un monde : lieux, balises, ponts, arbres proches, objets des jeux. ]]
+
+local roblox = require("@lune/roblox")
+local B = require("./batir")
+
+local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
+
+local D = {}
+
+local function dossier(nom, parent)
+	local f = Instance.new("Folder")
+	f.Name = nom
+	f.Parent = parent
+	return f
+end
+
+-- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
+local function capArrivee(R, lieu)
+	local mieux, dx, dz = math.huge, 0, -1
+	for _, points in R.chemins do
+		for _, p in ipairs(points) do
+			local d = math.sqrt((p.x - lieu.x) ^ 2 + (p.z - lieu.z) ^ 2)
+			if d > lieu.r * 0.7 and d < mieux then
+				mieux, dx, dz = d, (p.x - lieu.x) / d, (p.z - lieu.z) / d
+			end
+		end
+	end
+	return math.atan2(-dx, -dz)
+end
+
+--------------------------------------------------------------------------------
+-- La ville
+--------------------------------------------------------------------------------
+
+local PAS, RUE, MOITIE = 156, 26, 390 -- entraxe des rues, largeur, demi-ville
+
+local function ville(s, monde, def)
+	local objets = dossier("Ville", monde)
+	local rues, batiments, maisons = dossier("Rues", objets), dossier("Batiments", objets), dossier("Maisons", objets)
+	local y = 14 -- niveau du sol de la ville
+	local function pos(x, z, cap)
+		return CFrame.new(x, y, z) * CFrame.Angles(0, cap or 0, 0)
+	end
+	B.dans(rues)
+	-- chaussées, lignes, trottoirs
+	for k = 0, 5 do
+		local t = -MOITIE + k * PAS
+		B.piece({ RUE, 0.5, MOITIE * 2 + RUE }, pos(t, 0) * CFrame.new(0, 0.05, 0), { 62, 64, 68 }, "Asphalt")
+		B.piece({ MOITIE * 2 + RUE, 0.5, RUE }, pos(0, t) * CFrame.new(0, 0.03, 0), { 62, 64, 68 }, "Asphalt")
+		for i = 0, 4 do
+			local m = -MOITIE + (i + 0.5) * PAS
+			for n = -3, 3 do
+				B.piece(
+					{ 0.6, 0.1, 8 },
+					pos(t, m + n * 17) * CFrame.new(0, 0.33, 0),
+					{ 240, 236, 220 },
+					"SmoothPlastic",
+					{ solide = false }
+				)
+				B.piece(
+					{ 8, 0.1, 0.6 },
+					pos(m + n * 17, t) * CFrame.new(0, 0.33, 0),
+					{ 240, 236, 220 },
+					"SmoothPlastic",
+					{ solide = false }
+				)
+			end
+			for _, cote in { -1, 1 } do -- passages piétons
+				for n = -3, 3 do
+					B.piece(
+						{ 1.8, 0.1, 6 },
+						pos(t + n * 3.4, m + cote * 60) * CFrame.new(0, 0.34, 0),
+						{ 244, 242, 236 },
+						"SmoothPlastic",
+						{ solide = false }
+					)
+				end
+			end
+		end
+	end
+	for i = 0, 4 do
+		for j = 0, 4 do
+			local x, z = -MOITIE + (i + 0.5) * PAS, -MOITIE + (j + 0.5) * PAS
+			local t = PAS - RUE
+			for _, c in { 0, 1, 2, 3 } do -- trottoir sur le pourtour de l'îlot
+				B.piece(
+					{ t, 0.9, 9 },
+					pos(x, z, c * math.pi / 2) * CFrame.new(0, 0.2, -t / 2 + 4.5),
+					{ 186, 184, 178 },
+					"Pavement"
+				)
+			end
+			for c = 0, 3 do
+				B.lampadaire(pos(x, z, c * math.pi / 2) * CFrame.new(-t * 0.28, 0.6, -t / 2 + 2), s)
+				B.arbreVille(
+					pos(x, z, c * math.pi / 2) * CFrame.new(t * 0.3, 0.4, -t / 2 + 5),
+					({ { 96, 142, 66 }, { 120, 156, 74 }, { 214, 140, 160 } })[(i + j + c) % 3 + 1]
+				)
+			end
+		end
+	end
+	-- centre : place du Soleil
+	B.dans(batiments)
+	local place = pos(0, 0)
+	B.piece({ 110, 0.8, 110 }, place * CFrame.new(0, 0.1, 0), { 206, 196, 176 }, "Cobblestone")
+	B.colonne(16, 2, place * CFrame.new(0, 0.4, 0), { 200, 194, 180 }, "Marble")
+	B.colonne(
+		14.6,
+		0.5,
+		place * CFrame.new(0, 2, 0),
+		{ 90, 180, 200 },
+		"Glass",
+		{ transparence = 0.3, reflet = 0.25, solide = false }
+	)
+	B.colonne(3, 7, place * CFrame.new(0, 1, 0), { 214, 208, 196 }, "Marble")
+	B.colonne(6, 0.8, place * CFrame.new(0, 7.4, 0), { 214, 208, 196 }, "Marble")
+	local jet = B.boule(1, place * CFrame.new(0, 9.4, 0), { 255, 210, 110 }, "Neon", { solide = false })
+	B.lumiere(jet, { 255, 224, 160 }, 40, 1.4)
+	B.particules(jet, {
+		couleur = { 220, 240, 250 },
+		taille = { 0.8, 2.6 },
+		vie = { 1.2, 1.8 },
+		vitesse = { 14, 18 },
+		debit = 40,
+		transparence = 0.55,
+		angle = 18,
+		poussee = -30,
+	})
+	for c = 0, 7 do
+		B.banc(place * CFrame.Angles(0, c * math.pi / 4, 0) * CFrame.new(0, 0.5, -28), s)
+		B.arbreVille(place * CFrame.Angles(0, c * math.pi / 4 + 0.39, 0) * CFrame.new(0, 0.4, -40), { 96, 142, 66 })
+	end
+	B.ecriteau(place * CFrame.new(12, 0.5, 44), def.titre, s)
+	-- huit immeubles autour de la place, puis les quartiers de maisons
+	local centre = {
+		{ -1, -1, "MAIRIE · CITY HALL", { 222, 214, 200 }, 3, { 74, 104, 150 }, "mairie" },
+		{ 0, -1, "HÔPITAL · HOSPITAL", { 236, 238, 240 }, 4, { 214, 62, 62 }, "medecin" },
+		{ 1, -1, "POLICE", { 176, 186, 200 }, 2, { 48, 82, 160 }, "police" },
+		{ -1, 0, "POMPIERS · FIRE DEPT", { 196, 90, 74 }, 1, { 206, 52, 40 }, "pompier" },
+		{ 1, 0, "BOULANGERIE · BAKERY", { 232, 212, 176 }, 2, { 206, 132, 60 }, "boulanger" },
+		{ -1, 1, "COLIS · DEPOT", { 186, 170, 148 }, 1, { 214, 142, 66 }, "livreur" },
+		{ 0, 1, "MARCHÉ · MARKET", { 210, 200, 184 }, 2, { 92, 156, 84 }, "marche" },
+		{ 1, 1, "CONCESSION · CARS", { 200, 206, 212 }, 1, { 58, 134, 160 }, "voitures" },
+	}
+	for _, b in centre do
+		local x, z = b[1] * PAS, b[2] * PAS
+		-- la façade regarde la place
+		local cap = if b[2] == 0
+			then (if b[1] < 0 then -math.pi / 2 else math.pi / 2)
+			elseif b[2] < 0 then math.pi
+			else 0
+		local q = pos(x, z, cap)
+		local porte = B.immeuble(q * CFrame.new(0, 0, -20), 64, 44, b[5], b[4], b[3], b[6])
+		B.immeuble(q * CFrame.new(-34, 0, 30), 34, 30, b[5] + 2, B.nuance(b[4], 0.9))
+		B.immeuble(q * CFrame.new(28, 0, 32), 40, 28, b[5] + 1, B.nuance(b[4], 1.05))
+		local borne = B.colonne(
+			2.2,
+			0.4,
+			porte * CFrame.new(0, 0.6, -3),
+			b[6],
+			"Neon",
+			{ nom = "Borne", solide = false, transparence = 0.3 }
+		)
+		borne:SetAttribute("Service", b[7])
+		if b[7] == "voitures" then
+			for k = -1, 1 do
+				B.voiture(
+					q * CFrame.new(k * 14, 0.8, -52),
+					({ { 206, 62, 52 }, { 232, 190, 70 }, { 66, 120, 176 } })[k + 2]
+				)
+			end
+		end
+	end
+	local n = 0
+	for i = 0, 4 do
+		for j = 0, 4 do
+			if math.max(math.abs(i - 2), math.abs(j - 2)) == 2 then
+				for _, cote in { -1, 1 } do
+					n += 1
+					local x, z = -MOITIE + (i + 0.5) * PAS, -MOITIE + (j + 0.5) * PAS
+					local m = dossier("Maison" .. n, maisons)
+					B.dans(m)
+					local q = pos(x, z, if (i + j) % 2 == 0 then 0 else math.pi) * CFrame.new(cote * 31, 0.4, -14)
+					local style = table.clone(s)
+					style.mur = s.murs[n % #s.murs + 1]
+					style.toit = ({ s.toit, { 92, 98, 108 }, { 130, 86, 62 } })[n % 3 + 1]
+					local porte = B.maison(q, 34, 26, style, { fumee = n % 4 == 0 })
+					B.cloture((q * CFrame.new(-27, 0, 38)).Position, (q * CFrame.new(27, 0, 38)).Position, s)
+					B.piece({ 6, 0.3, 14 }, q * CFrame.new(0, 0, -23), { 196, 188, 172 }, "Pavement")
+					B.piece(
+						{ 16, 0.4, 12 },
+						q * CFrame.new(-14, 0.1, 27),
+						{ 90, 184, 206 },
+						"Glass",
+						{ transparence = 0.25, reflet = 0.2 }
+					)
+					B.piece({ 18, 0.3, 14 }, q * CFrame.new(-14, 0, 27), { 226, 220, 206 }, "Limestone")
+					B.arbreVille(q * CFrame.new(20, 0, 28), { 104, 150, 70 })
+					local boite = B.piece(
+						{ 1.2, 1.4, 2 },
+						porte * CFrame.new(5, 3, -4),
+						{ 200, 60, 50 },
+						"Metal",
+						{ nom = "Boite" }
+					)
+					B.colonne(0.25, 2.4, porte * CFrame.new(5, 0, -4), { 110, 110, 114 }, "Metal")
+					m:SetAttribute("Porte", (porte * CFrame.new(0, 1.5, 0)).Position)
+					m:SetAttribute("Numero", n)
+					local toit = B.boule(
+						0.5,
+						q * CFrame.new(0, 14, 0),
+						{ 255, 120, 40 },
+						"Neon",
+						{ nom = "Foyer", solide = false, transparence = 1 }
+					)
+					toit.CanQuery = false
+					boite.CanCollide = false
+				end
+			end
+		end
+	end
+	B.dans(batiments)
+	for k = 0, 9 do -- voitures garées
+		local cote = if k % 2 == 0 then 1 else -1
+		B.voiture(
+			pos(cote * (PAS / 2 + 9), -330 + k * 72, 0) * CFrame.new(0, 0.3, 0),
+			({ { 206, 62, 52 }, { 236, 236, 238 }, { 66, 120, 176 }, { 42, 44, 50 }, { 98, 146, 90 } })[k % 5 + 1]
+		)
+	end
+	-- promenade du front de mer
+	for k = -9, 9 do
+		B.piece(
+			{ 40, 0.7, 12 },
+			CFrame.new(k * 40, y, 412),
+			if k % 2 == 0 then { 196, 160, 122 } else { 186, 150, 112 },
+			"WoodPlanks"
+		)
+		if k % 3 == 0 then
+			B.lampadaire(CFrame.new(k * 40, y + 0.4, 417), s)
+			B.banc(CFrame.new(k * 40 + 14, y + 0.4, 410) * CFrame.Angles(0, math.pi, 0), s)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Un constructeur par genre de lieu. (o = centre du lieu, au sol, face au sentier)
+--------------------------------------------------------------------------------
+
+local GENRES = {}
+
+function GENRES.village(o, s, l)
+	B.village(o, l.r, s)
+end
+function GENRES.hameau(o, s, l)
+	B.village(o, l.r, s, 5)
+end
+function GENRES.eglise(o, s)
+	B.eglise(o, s)
+	for _, x in { -14, 14 } do
+		B.lanterne(o * CFrame.new(x, 0, -22), s)
+	end
+	for k = 0, 8 do
+		B.piece(
+			{ 1.8, 3, 0.5 },
+			o
+				* CFrame.new(-26 - (k % 3) * 5, 1, -8 + math.floor(k / 3) * 7)
+				* CFrame.Angles(B.hasard(-0.12, 0.12), 0, B.hasard(-0.1, 0.1)),
+			s.pierre,
+			s.pierreM
+		)
+	end
+end
+function GENRES.belvedere(o, s, l)
+	B.belvedere(o * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, -l.r * 0.42), s)
+	B.rocher(o * CFrame.new(-14, 0, -4), 4, s.pierre, s.pierreM)
+end
+function GENRES.camp(o, s)
+	B.camp(o, s)
+end
+function GENRES.phare(o, s)
+	B.phare(o * CFrame.new(0, 0, 6), s)
+	B.maison(o * CFrame.new(-19, 0, 8) * CFrame.Angles(0, 0.5, 0), 16, 13, s)
+	B.barque(o * CFrame.new(15, 0, -8) * CFrame.Angles(0, 0.8, 0), s)
+end
+function GENRES.ruines(o, s)
+	B.ruines(o, s)
+end
+function GENRES.pierres(o, s)
+	B.pierresLevees(o, s)
+end
+function GENRES.epave(o, s)
+	B.epave(o * CFrame.Angles(0, math.pi / 2, 0), s)
+end
+function GENRES.avion(o, s)
+	B.avion(o * CFrame.Angles(0, 0.9, 0), s)
+end
+function GENRES.temple(o, s)
+	B.temple(o, s)
+	for _, x in { -12, 12 } do
+		B.feu(o * CFrame.new(x, 0, -44), 0.8)
+	end
+end
+function GENRES.sanctuaire(o, s)
+	B.sanctuaire(o, s)
+end
+function GENRES.pagode(o, s)
+	B.pagode(o, s)
+end
+function GENRES.source(o, s)
+	B.sourceChaude(o, s)
+end
+function GENRES.station(o, s)
+	B.station(o, s)
+end
+function GENRES.cabane(o, s)
+	B.maison(o * CFrame.new(0, 0, 4), 20, 16, s)
+	for k = 0, 9 do
+		B.piece(
+			{ 6, 1.5, 1.5 },
+			o * CFrame.new(16, 0.7 + math.floor(k / 4) * 1.4, -4 + (k % 4) * 1.6),
+			{ 110, 84, 62 },
+			"Wood",
+			{ forme = "Cylinder" }
+		)
+	end
+	B.feu(o * CFrame.new(-8, 0, -14), 0.7)
+end
+
+function GENRES.plage(o)
+	local toiles = { { 214, 84, 72 }, { 70, 138, 176 }, { 238, 190, 84 } }
+	for k = 0, 8 do
+		local q = o * CFrame.new(-120 + k * 30, 0, B.hasard(-8, 14)) * CFrame.Angles(0, B.hasard(0, 6), 0)
+		B.colonne(0.2, 8, q, { 240, 236, 226 }, "Metal")
+		for m = 0, 7 do
+			B.piece(
+				{ 3.4, 0.15, 5 },
+				q
+					* CFrame.new(0, 7.8, 0)
+					* CFrame.Angles(0, m * math.pi / 4, 0)
+					* CFrame.new(0, -0.6, -2.4)
+					* CFrame.Angles(-0.3, 0, 0),
+				if m % 2 == 0 then toiles[k % 3 + 1] else { 246, 242, 232 },
+				"Fabric",
+				{ solide = false }
+			)
+		end
+		for _, x in { -3.4, 3.4 } do
+			B.piece({ 2.6, 0.5, 6 }, q * CFrame.new(x, 0.8, 1), { 236, 226, 206 }, "WoodPlanks")
+			B.piece(
+				{ 2.6, 0.5, 3 },
+				q * CFrame.new(x, 1.6, -2.9) * CFrame.Angles(-0.6, 0, 0),
+				{ 236, 226, 206 },
+				"WoodPlanks"
+			)
+		end
+	end
+end
+
+function GENRES.ville(_, s, _, monde, def)
+	ville(s, monde, def)
+end
+
+function GENRES.port(o, s, l, monde, _, R)
+	B.village(o, l.r, s, 5)
+	GENRES.ponton(o, s, l, monde, nil, R)
+end
+
+-- Étal du marchand et ponton orienté vers l'eau la plus proche.
+function GENRES.ponton(o, s, l, monde, _, R)
+	local mieux, cap, bord = math.huge, 0, l.r
+	for k = 0, 35 do
+		local a = k * math.pi / 18
+		for d = l.r * 0.6, l.r + 190, 8 do
+			if R.hauteur(l.x - math.sin(a) * d, l.z - math.cos(a) * d) < R.def.mer - 1 then
+				-- eau franche : il en faut encore 60 studs plus loin
+				if
+					d < mieux
+					and R.hauteur(l.x - math.sin(a) * (d + 60), l.z - math.cos(a) * (d + 60)) < R.def.mer - 6
+				then
+					mieux, cap, bord = d, a, d
+				end
+				break
+			end
+		end
+	end
+	local debut = math.max(l.r * 0.7, bord - 30)
+	local q = CFrame.new(l.x, 0, l.z) * CFrame.Angles(0, cap, 0) * CFrame.new(0, 0, -debut)
+	local sol = R.hauteur(q.X, q.Z)
+	B.ponton(CFrame.new(q.X, math.max(sol + 0.4, R.def.mer + 4), q.Z) * CFrame.Angles(0, cap, 0), bord - debut + 64, s)
+	local e = o * CFrame.new(l.r * 0.45, 0, l.r * 0.2) * CFrame.Angles(0, 0.8, 0)
+	B.etal(e, s, s.accent)
+	local m = B.colonne(
+		2,
+		0.4,
+		e * CFrame.new(0, 0.1, -5),
+		s.accent,
+		"Neon",
+		{ nom = "Marchand", solide = false, transparence = 0.3 }
+	)
+	m.Parent = monde.Jeu
+	if l.genre == "ponton" then
+		B.maison(o * CFrame.new(-l.r * 0.35, 0, l.r * 0.35) * CFrame.Angles(0, 0.3, 0), 18, 15, s)
+		B.barque(o * CFrame.new(-4, 0, -l.r * 0.45) * CFrame.Angles(0, 1, 0), s)
+	end
+	for k = 0, 3 do
+		B.tonneau(e * CFrame.new(6 + k * 2.6, 0, 1), s)
+	end
+end
+
+function GENRES.bourg(o, s, l, monde)
+	B.village(o, l.r, s, 7)
+	local forge = B.forge(o * CFrame.new(-l.r * 0.34, 0, l.r * 0.3) * CFrame.Angles(0, -0.8, 0), s)
+	forge.Parent = monde.Jeu
+	local e = o * CFrame.new(l.r * 0.36, 0, l.r * 0.34) * CFrame.Angles(0, 0.8, 0)
+	B.etal(e, s, { 58, 106, 130 })
+	local m = B.colonne(
+		2,
+		0.4,
+		e * CFrame.new(0, 0.1, -5),
+		{ 255, 205, 90 },
+		"Neon",
+		{ nom = "Marchand", solide = false, transparence = 0.3 }
+	)
+	m.Parent = monde.Jeu
+end
+
+function GENRES.filons(o, s, l, monde, def)
+	local minerai = def.jeu.minerais[l.rang]
+	local f = dossier("Filons" .. l.rang, monde.Jeu)
+	for k = 0, 8 do
+		local q = o * CFrame.Angles(0, k * 0.7 + 0.35, 0) * CFrame.new(0, 0, -l.r * (if k % 2 == 0 then 0.55 else 0.8))
+		B.dans(f)
+		local m = B.filon(q, minerai.couleur, B.nuance(s.pierre, 0.8))
+		m:SetAttribute("Rang", l.rang)
+	end
+	B.dans(monde.Lieux[l.cle])
+	for k = 0, 4 do
+		B.cristaux(
+			o * CFrame.Angles(0, k * 1.3 + 0.2, 0) * CFrame.new(0, 0, -l.r * 1.02),
+			5 + (k % 3) * 2.4,
+			minerai.couleur
+		)
+	end
+	-- treuil et rails
+	for _, x in { -3, 3 } do
+		B.barre((o * CFrame.new(x, 0, 0)).Position, (o * CFrame.new(x * 0.4, 13, 0)).Position, 0.8, s.bois, "Wood")
+	end
+	B.tuyau((o * CFrame.new(-2, 12.6, 0)).Position, (o * CFrame.new(2, 12.6, 0)).Position, 0.8, s.bois, "Wood")
+	B.piece({ 0.2, 10, 0.2 }, o * CFrame.new(0, 7.4, 0), { 150, 130, 100 }, "Fabric", { solide = false })
+	for k = 0, 9 do
+		B.piece({ 5, 0.3, 0.8 }, o * CFrame.new(0, 0.1, -8 - k * 2), B.nuance(s.bois, 0.8), "Wood")
+	end
+	for _, x in { -1.7, 1.7 } do
+		B.piece({ 0.3, 0.4, 21 }, o * CFrame.new(x, 0.4, -17), { 122, 118, 116 }, "Metal")
+	end
+	B.piece({ 4.4, 2.6, 5.6 }, o * CFrame.new(0, 2.2, -15), { 96, 82, 74 }, "CorrodedMetal")
+	for k = 0, 4 do
+		B.piece(
+			{ 1.7, 1.5, 1.7 },
+			o * CFrame.new(-1 + (k % 2) * 2, 3.6, -17 + k) * CFrame.Angles(k, k, 0.4),
+			minerai.couleur,
+			"Slate",
+			{ solide = false }
+		)
+	end
+	B.lampadaire(o * CFrame.new(9, 0, 8), s)
+	B.lampadaire(o * CFrame.new(-9, 0, -20) * CFrame.Angles(0, 2, 0), s)
+end
+
+function GENRES.enclos(_, s, l, monde)
+	local bases = dossier("Enclos", monde.Jeu)
+	local couleurs = {
+		{ 226, 84, 74 },
+		{ 240, 158, 62 },
+		{ 244, 212, 84 },
+		{ 120, 196, 96 },
+		{ 78, 190, 196 },
+		{ 84, 134, 226 },
+		{ 156, 104, 220 },
+		{ 230, 120, 178 },
+	}
+	for k = 0, 7 do -- quatre enclos de chaque côté de l'allée qui mène aux nids
+		local cote = if k % 2 == 0 then -1 else 1
+		local rang = math.floor(k / 2)
+		B.dans(bases)
+		local q = CFrame.new(l.x + cote * 62, l.y, l.z + 82 - rang * 56) * CFrame.Angles(0, cote * math.pi / 2, 0)
+		B.enclos(q, s, couleurs[k + 1]).Name = "Enclos" .. (k + 1)
+	end
+	B.dans(monde.Lieux[l.cle])
+	-- arche d'entrée de la vallée
+	local q = CFrame.new(l.x, l.y, l.z - 128)
+	for _, x in { -17, 17 } do
+		B.colonne(2.6, 26, q * CFrame.new(x, -1, 0), s.bois, "Wood")
+		B.feu(q * CFrame.new(x, 0, 9), 1)
+	end
+	B.barre((q * CFrame.new(-21, 24, 0)).Position, (q * CFrame.new(21, 24, 0)).Position, 2.6, s.bois, "Wood")
+	B.ecriteau(q * CFrame.new(24, 0, 6) * CFrame.Angles(0, math.pi, 0), "→ 🥚", s)
+	local crane = q * CFrame.new(0, 27.5, 1) * CFrame.Angles(0, math.pi, 0)
+	B.piece({ 6, 5, 7 }, crane, { 232, 222, 200 }, "Limestone")
+	B.piece({ 4.6, 3, 7 }, crane * CFrame.new(0, -0.8, -6), { 232, 222, 200 }, "Limestone")
+	for _, x in { -1.7, 1.7 } do
+		B.boule(0.9, crane * CFrame.new(x, 0.9, -3.2), { 255, 150, 60 }, "Neon")
+	end
+	B.puits(CFrame.new(l.x, l.y, l.z + 122), s)
+end
+
+function GENRES.nid(o, _, l, monde, def)
+	local rang = def.jeu.rangs[l.rang]
+	B.nid(o, rang.couleur, { 150, 116, 70 })
+	local f = dossier("Nid" .. l.rang, monde.Jeu)
+	B.dans(f)
+	for k = 0, 2 do
+		local oeuf = B.oeuf(
+			o * CFrame.Angles(0, k * 2.09, 0) * CFrame.new(0, 0.6, -3.6),
+			1.7 + l.rang * 0.12,
+			rang.couleur,
+			rang.tache
+		)
+		oeuf.Name = "Oeuf" .. (k + 1)
+		B.souder(oeuf)
+	end
+	local g = B.dinosaure(o * CFrame.new(0, 0, 15), 1.5 + l.rang * 0.28, def.jeu.dinos[l.rang], rang.couleur)
+	g.Name = "Gardienne"
+	B.souder(g)
+end
+
+function GENRES.feu(o, s, l, monde)
+	local flamme = B.feu(o, 1.7)
+	flamme.Name = "Feu"
+	flamme.Parent = monde.Jeu
+	for k = 0, 3 do
+		B.tente(
+			o * CFrame.Angles(0, 0.8 + k * 1.5, 0) * CFrame.new(0, 0, -34),
+			({ { 150, 96, 60 }, { 84, 100, 78 }, { 118, 66, 54 }, { 92, 90, 110 } })[k + 1],
+			s
+		)
+	end
+	for k = 0, 5 do
+		B.piece(
+			{ 6.4, 1.8, 1.8 },
+			o * CFrame.Angles(0, k * 1.05, 0) * CFrame.new(0, 0.8, -12),
+			{ 92, 70, 52 },
+			"Wood",
+			{ forme = "Cylinder" }
+		)
+	end
+	-- palissade ouverte sur le sentier
+	for k = 3, 57 do
+		if k % 20 > 2 then
+			local h = B.hasard(8, 10.5)
+			local q = o * CFrame.Angles(0, k * math.pi / 30, 0) * CFrame.new(0, -0.8, -l.r * 0.86)
+			B.colonne(1.15, h, q, B.nuance({ 96, 74, 56 }, B.hasard(0.85, 1.1)), "Wood")
+			B.colonne(0.6, 1.2, q * CFrame.new(0, h, 0), { 130, 104, 80 }, "Wood")
+		end
+	end
+	for k = 0, 4 do
+		B.lampadaire(o * CFrame.Angles(0, k * 1.26 + 0.3, 0) * CFrame.new(0, 0, -44), s)
+	end
+	B.etal(o * CFrame.new(20, 0, 18) * CFrame.Angles(0, 0.8, 0), s, { 118, 66, 54 })
+end
+
+--------------------------------------------------------------------------------
+-- Assemblage
+--------------------------------------------------------------------------------
+
+-- Pont de bois sur les points d'un sentier marqués « pont ».
+local function ponts(R, s, parent)
+	B.dans(dossier("Ponts", parent))
+	for _, points in R.chemins do
+		local w = points.largeur + 3
+		for i = 1, #points - 1 do
+			local a, b = points[i], points[i + 1]
+			if a.pont or b.pont then
+				local pa, pb = Vector3.new(a.x, a.y, a.z), Vector3.new(b.x, b.y, b.z)
+				local long = (pb - pa).Magnitude
+				local q = CFrame.lookAt((pa + pb) / 2, pb)
+				local nb = math.max(1, math.floor(long / 5.4))
+				for k = 0, nb - 1 do
+					B.piece(
+						{ w, 0.6, long / nb + 0.05 },
+						q * CFrame.new(0, 0.1, -long / 2 + (k + 0.5) * long / nb),
+						B.nuance(s.bois, 1 + 0.08 * (k % 3)),
+						"WoodPlanks"
+					)
+				end
+				for _, x in { -w / 2, w / 2 } do
+					B.piece({ 0.4, 0.4, long }, q * CFrame.new(x, 3.3, 0), B.nuance(s.bois, 1.1), "Wood")
+					B.piece({ 0.8, 1, long }, q * CFrame.new(x * 0.8, -0.6, 0), B.nuance(s.bois, 0.75), "Wood")
+					local p = (CFrame.lookAt(pa, pb) * CFrame.new(x, 0, 0)).Position
+					if i % 2 == 0 then
+						local fond = R.hauteur(p.X, p.Z) - 3
+						B.colonne(0.7, a.y + 4 - fond, CFrame.new(p.X, fond, p.Z), B.nuance(s.bois, 0.7), "Wood")
+					else
+						B.piece({ 0.5, 4, 0.5 }, CFrame.new(p + Vector3.new(0, 1.6, 0)), B.nuance(s.bois, 0.75), "Wood")
+					end
+				end
+				if i % 6 == 0 then
+					B.lampadaire(
+						CFrame.lookAt(pa, pb) * CFrame.new(w / 2 - 0.4, 0.3, 0) * CFrame.Angles(0, math.pi / 2, 0),
+						s
+					)
+				end
+			end
+		end
+	end
+end
+
+-- Balise d'un lieu : pierre gravée et cristal ; s'allume quand le joueur découvre le lieu.
+local function balise(R, l, cap, s)
+	local d = if l.genre == "ville" then 34 else l.r * 0.82
+	local a = cap + 0.32
+	local x, z = l.x - math.sin(a) * d, l.z - math.cos(a) * d
+	local o = CFrame.new(x, if l.genre == "ville" then 14.4 else R.hauteur(x, z), z) * CFrame.Angles(0, a, 0)
+	return B.modele("Balise_" .. l.cle, function(m)
+		B.colonne(2.6, 0.8, o, s.pierre, s.pierreM)
+		B.piece({ 2.4, 4.4, 1.2 }, o * CFrame.new(0, 2.6, 0), s.pierre, s.pierreM)
+		local c = B.piece(
+			{ 1.1, 2, 1.1 },
+			o * CFrame.new(0, 6.1, 0) * CFrame.Angles(0.6, 0.78, 0.6),
+			s.lumiere,
+			"Neon",
+			{ nom = "Cristal", solide = false }
+		)
+		B.lumiere(c, s.lumiere, 18, 1)
+		m:SetAttribute("Arrivee", (o * CFrame.new(0, 3.4, 6)).Position)
+		return c
+	end)
+end
+
+-- Bâtit tout ce qui n'est pas du Terrain. Renvoie le dossier Workspace.Monde.
+function D.batir(game, R)
+	local def = R.def
+	local s = def.style
+	B.graine(def.graine * 7 + 5)
+	B.nombre = 0
+	local monde = dossier("Monde", game:GetService("Workspace"))
+	local lieux, balises = dossier("Lieux", monde), dossier("Balises", monde)
+	dossier("Jeu", monde)
+	for _, l in def.lieux do
+		local d = dossier(l.cle, lieux)
+		local cap = capArrivee(R, l)
+		B.dans(d)
+		local construire = GENRES[l.genre]
+		assert(construire, `genre de lieu inconnu : {l.genre}`)
+		construire(CFrame.new(l.x, l.y, l.z) * CFrame.Angles(0, cap, 0), s, l, monde, def, R)
+		B.dans(balises)
+		balise(R, l, cap, s)
+	end
+	ponts(R, s, monde)
+
+	-- arbres vus de près (les autres sont du Terrain)
+	local arbres = dossier("Arbres", monde)
+	local especes = def.especes or {}
+	for _, a in R.arbres(-R.demi, -R.demi, R.demi, R.demi) do
+		local e = especes[a.espece]
+		if a.proche or (e.port == "pieces" and R.degagement(a.x, a.z) < 260) then
+			local m = Instance.new("Model")
+			m.Name = a.espece
+			B.dans(m)
+			B.arbre(a, e, def.couleurs)
+			if #m:GetChildren() > 0 then
+				m.PrimaryPart = m:FindFirstChildWhichIsA("BasePart")
+				m.Parent = arbres
+			end
+		end
+	end
+	-- rochers et panneaux le long des sentiers
+	B.dans(dossier("Bords", monde))
+	for _, points in R.chemins do
+		for i = 4, #points - 3, 5 do
+			local p, q = points[i], points[i + 1]
+			if not p.pont and B.hasard() < 0.75 then
+				local cote = if B.hasard() < 0.5 then -1 else 1
+				local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(q.x, 0, q.z))
+					* CFrame.new(cote * (points.largeur + B.hasard(4, 11)), 0, 0)
+				local h = R.hauteur(o.X, o.Z)
+				if R.degagement(o.X, o.Z) > 2 and (not def.mer or h > def.mer + 1) then
+					B.rocher(CFrame.new(o.X, h, o.Z), B.hasard(1.6, 4.4), (def.couleurs.Rock or s.pierre), "Slate")
+				end
+			end
+		end
+	end
+	return monde
+end
+
+-- Modèles rangés pour le serveur et les joueurs : monture, planeur, animaux.
+function D.modeles(game, def)
+	local reserve = dossier("Modeles", game:GetService("ServerStorage"))
+	local prets = dossier("Montures", game:GetService("ServerStorage"))
+	local animaux = dossier("Animaux", game:GetService("ReplicatedStorage"))
+	reserve:SetAttribute(
+		"Aide",
+		"Déposer ici un modèle d'arbre nommé comme l'espèce : il remplace les arbres du jeu."
+	)
+	local o = CFrame.new(0, 0, 0)
+	B.dans(prets)
+	if def.monture == "voiture" then
+		for k, c in { { 206, 62, 52 }, { 66, 120, 176 }, { 236, 190, 70 }, { 40, 42, 48 } } do
+			local v = B.voiture(o, c)
+			v.Name = "voiture" .. k
+			B.souder(v, false)
+		end
+	elseif def.monture then
+		local c = def.robe
+		local m = B.quadrupede(
+			o,
+			{ long = 5.6, haut = 4.6, large = 2.1, cou = 2.6, tete = 1.7, queue = 3.4, couleur = c },
+			prets
+		)
+		m.Name = "cheval"
+		B.dans(m)
+		B.piece({ 2.4, 0.5, 2.6 }, o * CFrame.new(0, 5.8, 0), def.style.accent, "Leather", { solide = false })
+		B.souder(m, false)
+	end
+	B.dans(prets)
+	local aile = B.modele("planeur", function()
+		local p = B.piece({ 0.3, 0.3, 7 }, o * CFrame.new(0, 5, 0), def.style.bois, "Wood")
+		for _, x in { -1, 1 } do
+			B.piece(
+				{ 8, 0.16, 5.6 },
+				o * CFrame.new(x * 3.9, 5.5, 0.6) * CFrame.Angles(0, x * 0.22, x * 0.13),
+				def.style.accent,
+				"Fabric"
+			)
+			B.barre(
+				(o * CFrame.new(0, 5, -3)).Position,
+				(o * CFrame.new(x * 7.6, 6, 1.6)).Position,
+				0.22,
+				def.style.bois,
+				"Wood"
+			)
+			B.barre(
+				(o * CFrame.new(x * 1.1, 2.6, -0.6)).Position,
+				(o * CFrame.new(0, 5, 0)).Position,
+				0.16,
+				def.style.bois,
+				"Wood"
+			)
+		end
+		return p
+	end)
+	B.souder(aile, false)
+	if def.mode == "exploration" then
+		B.dans(animaux)
+		local faune = {
+			fjord = { { nom = "cerf", couleur = { 122, 88, 62 }, bois = 2.6, haut = 4 } },
+			canyon = { { nom = "antilope", couleur = { 186, 138, 92 }, bois = 1.5, haut = 3.4 } },
+			jungle = { { nom = "tapir", couleur = { 72, 66, 66 }, haut = 2.4 } },
+			automne = { { nom = "biche", couleur = { 164, 108, 68 }, haut = 3.4 } },
+			volcan = { { nom = "mouton", couleur = { 226, 220, 206 }, haut = 2.2 } },
+		}
+		for _, f in faune[def.nom] or {} do
+			local m = B.quadrupede(o, {
+				long = f.haut * 1.15,
+				haut = f.haut,
+				large = f.haut * 0.42,
+				cou = f.haut * 0.42,
+				tete = f.haut * 0.32,
+				queue = 0.8,
+				bois = f.bois,
+				couleur = f.couleur,
+			}, animaux)
+			m.Name = f.nom
+			B.souder(m)
+		end
+	end
+	if def.mode == "nuits" then -- la Bête, et les campeurs à retrouver
+		B.dans(prets)
+		local m = B.quadrupede(o, {
+			long = 7.4,
+			haut = 8.4,
+			large = 2.6,
+			cou = 4,
+			tete = 2.6,
+			bois = 5,
+			couleur = { 30, 26, 28 },
+			yeux = { 255, 46, 30 },
+		}, prets)
+		m.Name = "bete"
+		B.souder(m)
+		local hauts = { { 206, 84, 60 }, { 70, 120, 170 }, { 222, 176, 72 }, { 96, 148, 92 } }
+		for k = 1, 4 do
+			B.dans(prets)
+			B.souder(B.personnage("campeur" .. k, o, {
+				peau = ({ { 232, 190, 158 }, { 150, 104, 76 }, { 204, 154, 118 }, { 98, 66, 50 } })[k],
+				haut = hauts[k],
+				bas = { 62, 66, 80 },
+				cheveux = { 58, 42, 34 },
+			}))
+		end
+	elseif def.mode == "ville" then
+		B.dans(prets)
+		B.souder(
+			B.personnage(
+				"passant",
+				o,
+				{ peau = { 214, 168, 132 }, haut = { 122, 168, 190 }, bas = { 74, 84, 110 }, cheveux = { 96, 64, 42 } }
+			)
+		)
+		B.souder(
+			B.personnage(
+				"voleur",
+				o,
+				{ peau = { 206, 160, 128 }, haut = { 40, 42, 48 }, bas = { 40, 42, 48 }, cheveux = { 24, 24, 28 } }
+			)
+		)
+	elseif def.mode == "oeufs" then
+		B.dans(prets)
+		for k, r in def.jeu.rangs do
+			local m = B.dinosaure(o, 0.34 * r.taille, r.couleur, r.tache, prets)
+			m.Name = "petit" .. k
+			B.souder(m)
+			local e = B.oeuf(o, 1.5, r.couleur, r.tache)
+			e.Name = "oeuf" .. k
+			B.souder(e, false)
+		end
+	end
+end
+
+return D

@@ -1,0 +1,68 @@
+--[[ Charge un monde (définition + relief) hors de Roblox, avec le même code que le jeu. ]]
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+
+local M = {}
+
+function M.module(chemin: string, env: { [string]: any }?)
+	return luau.load(
+		fs.readFile(chemin),
+		{ debugName = chemin, codegenEnabled = true, environment = env, injectGlobals = true }
+	)()
+end
+
+M.Relief = M.module("mondes/moteur/Relief.luau")
+
+function M.definition(nom: string)
+	return M.module(`mondes/definitions/{nom}.luau`)
+end
+
+function M.relief(nom: string)
+	return M.Relief.nouveau(M.definition(nom))
+end
+
+function M.noms(): { string }
+	local noms = {}
+	for _, fichier in fs.readDir("mondes/definitions") do
+		local nom = string.match(fichier, "^([%w%-]+)%.luau$")
+		if nom then
+			table.insert(noms, nom)
+		end
+	end
+	table.sort(noms)
+	return noms
+end
+
+-- Matériaux de Terrain, numérotés pour l'aperçu et les mesures.
+M.MATIERES = {
+	"Air",
+	"Water",
+	"Grass",
+	"Slate",
+	"Concrete",
+	"Brick",
+	"Sand",
+	"WoodPlanks",
+	"Rock",
+	"Glacier",
+	"Snow",
+	"Sandstone",
+	"Mud",
+	"Basalt",
+	"Ground",
+	"CrackedLava",
+	"Asphalt",
+	"Cobblestone",
+	"Ice",
+	"LeafyGrass",
+	"Salt",
+	"Limestone",
+	"Pavement",
+}
+M.PALETTE = {}
+for i, nom in M.MATIERES do
+	M.PALETTE[nom] = i - 1
+end
+
+return M
