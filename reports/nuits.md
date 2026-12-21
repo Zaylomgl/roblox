@@ -1,0 +1,38 @@
+# Rapport de validation — nuits
+
+**Statut : ✅ OK** — 0 erreur(s), 2 avertissement(s), 2 info(s).
+
+## Chiffres clés
+
+| Mesure | Valeur |
+|---|---|
+| Pièces | 18799 (dont 73 non ancrées) |
+| Lumières (dont avec ombres) | 41 (3) |
+| Particules / s | 138 |
+| Scripts | 14 |
+| Spawns | 1 |
+| Pads de saut | 0 |
+| Collectibles accessibles | 0 / 0 |
+| Surfaces atteintes depuis le spawn | 0 / 1686 |
+| Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
+| Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
+
+## Problèmes
+
+- ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 18799 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 93 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+  - `Workspace.Monde.Lieux.chapelle.Part (≈3048 studs², Y=42.8)`
+  - `Workspace.Monde.Lieux.chapelle.Part (≈2201 studs², Y=44.1)`
+  - `Workspace.Monde.Lieux.village.Part (≈783 studs², Y=19)`
+  - `Workspace.Monde.Lieux.village.Part (≈760 studs², Y=19)`
+  - `Workspace.Monde.Lieux.village.Part (≈655 studs², Y=19)`
+  - `Workspace.Monde.Lieux.village.Part (≈591 studs², Y=19.2)`
+  - `Workspace.Monde.Lieux.village.Part (≈571 studs², Y=19.2)`
+  - `Workspace.Monde.Lieux.village.Part (≈551 studs², Y=19)`
+  - `Workspace.Monde.Lieux.village.Part (≈496 studs², Y=19.2)`
+  - `Workspace.Monde.Lieux.village.Part (≈456 studs², Y=19)`
+- ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+
+---
+_Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

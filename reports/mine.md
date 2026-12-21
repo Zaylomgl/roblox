@@ -1,0 +1,37 @@
+# Rapport de validation — mine
+
+**Statut : ✅ OK** — 0 erreur(s), 1 avertissement(s), 2 info(s).
+
+## Chiffres clés
+
+| Mesure | Valeur |
+|---|---|
+| Pièces | 2910 (dont 7 non ancrées) |
+| Lumières (dont avec ombres) | 38 (0) |
+| Particules / s | 39 |
+| Scripts | 14 |
+| Spawns | 1 |
+| Pads de saut | 0 |
+| Collectibles accessibles | 0 / 0 |
+| Surfaces atteintes depuis le spawn | 0 / 975 |
+| Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
+| Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
+
+## Problèmes
+
+- ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 94 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+  - `Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)`
+  - `Workspace.Monde.Lieux.depart.Part (≈770 studs², Y=155)`
+  - `Workspace.Monde.Lieux.depart.Part (≈721 studs², Y=155)`
+  - `Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)`
+  - `Workspace.Monde.Lieux.depart.Part (≈611 studs², Y=155)`
+  - `Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=155.2)`
+  - `Workspace.Monde.Lieux.depart.Part (≈559 studs², Y=155)`
+  - `Workspace.Monde.Lieux.depart.Part (≈538 studs², Y=155.2)`
+  - `Workspace.Monde.Lieux.depart.Part (≈499 studs², Y=154.8)`
+  - `Workspace.Monde.Lieux.depart.Part (≈469 studs², Y=155)`
+- ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+
+---
+_Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

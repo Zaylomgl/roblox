@@ -7,7 +7,19 @@ Classé du plus utile au moins utile.
 Rien de payant n'a été utilisé. Outils employés, tous gratuits : Lune, selene,
 StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Actions.
 
-## 0. Essayer dix minutes le premier jeu « évolution »
+## 0. Essayer les dix mondes ouverts
+
+**Pourquoi.** Ils passent tous les tests hors de Roblox, mais aucun n'a encore été vu dans
+le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis.
+
+**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md), cinq
+minutes par monde, en commençant par `dinos` et `automne`. Me dire lesquels vous plaisent,
+avec une capture d'écran si possible.
+
+**Pour aller vers l'hyper réaliste** : quelques modèles 3D d'arbres et de rochers, gratuits et
+libres de droits, choisis dans le Creator Store de Roblox. Rien à acheter.
+
+## 0 bis. Essayer dix minutes le premier jeu « évolution »
 
 **Pourquoi.** C'est le nouveau format, celui de la famille la plus jouée dans nos relevés.
 Tout passe hors de Roblox, mais rien n'a encore tourné dans le vrai moteur : ni

@@ -1,0 +1,87 @@
+{
+  "accessibilite": {
+    "collectiblesAccessibles": 0,
+    "collectiblesTotal": 0,
+    "surfacesAtteintes": 0,
+    "surfacesMarchables": 1178
+  },
+  "ambiance": {
+    "Atmosphere": true,
+    "BloomEffect": true,
+    "ColorCorrectionEffect": true,
+    "Sky": true,
+    "SunRaysEffect": true
+  },
+  "fichier": "build/volcan.rbxl",
+  "map": "volcan",
+  "monde": {
+    "fallenPartsDestroyHeight": -400,
+    "gravite": 196.1999969482422,
+    "hauteurSautTheorique": 6.37,
+    "porteeSautAPlat": 9.17,
+    "vitesseMarche": 18
+  },
+  "problemes": [
+    {
+      "categorie": "Rétention",
+      "code": "PEU_DE_COLLECTIBLES",
+      "gravite": "avertissement",
+      "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
+    },
+    {
+      "categorie": "Accessibilité",
+      "code": "GRANDES_SURFACES_NON_ATTEINTES",
+      "gravite": "info",
+      "message": "132 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "objets": [
+        "Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈695 studs², Y=11.2)",
+        "Workspace.Monde.Lieux.plage.Part (≈692 studs², Y=7.4)",
+        "Workspace.Monde.Lieux.depart.Part (≈647 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈605 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈594 studs², Y=11.2)",
+        "Workspace.Monde.Lieux.phare.Part (≈591 studs², Y=31.5)",
+        "Workspace.Monde.Lieux.depart.Part (≈477 studs², Y=11.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈469 studs², Y=11)"
+      ]
+    },
+    {
+      "categorie": "Rétention",
+      "code": "PAS_DE_BADGES",
+      "gravite": "info",
+      "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    }
+  ],
+  "resume": {
+    "avertissement": 1,
+    "erreur": 0,
+    "info": 2
+  },
+  "statistiques": {
+    "collectibles": 0,
+    "emetteursParticules": 13,
+    "lumieres": 38,
+    "lumieresAvecOmbres": 1,
+    "meshParts": 0,
+    "objets": 1917,
+    "padsDeSaut": 0,
+    "particulesParSeconde": 74,
+    "pieces": 1743,
+    "piecesNonAncrees": 47,
+    "scripts": 14,
+    "sons": 0,
+    "spawns": 1
+  },
+  "statut": "OK",
+  "systemes": {
+    "AdService": false,
+    "BadgeService": false,
+    "DataStoreService": true,
+    "MarketplaceService": true
+  },
+  "terrain": {
+    "operations": 0,
+    "surfacesMarchables": 0
+  }
+}

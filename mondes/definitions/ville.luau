@@ -190,9 +190,9 @@ return {
 		verre = { 160, 200, 216 },
 	},
 	couleurs = {
-		Grass = { 112, 148, 74 },
-		LeafyGrass = { 82, 122, 60 },
-		Sand = { 236, 216, 176 },
+		Grass = { 113, 131, 84 },
+		LeafyGrass = { 87, 107, 68 },
+		Sand = { 203, 186, 151 },
 		Rock = { 134, 128, 118 },
 		Slate = { 116, 118, 120 },
 		Pavement = { 164, 160, 152 },

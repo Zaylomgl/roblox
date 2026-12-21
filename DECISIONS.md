@@ -1,5 +1,16 @@
 # Journal des décisions
 
+## 2026-12-21 — Dix mondes ouverts : cinq pour plaire, cinq pour la beauté
+Demande du propriétaire : « 5 map qui devrait être hyper populaire et 5 map hyper réaliste et belles ». Les cinq premiers reprennent l'idée de jeux qui rapportent (`recherche/rapport-revenus-et-decors.md`), avec des noms, des règles et des décors à nous. Choix des thèmes fait par Claude.
+
+## 2026-12-21 — Relief calculé au lancement plutôt qu'enregistré dans le fichier
+**Ce qu'on pensait** : une map se construit entièrement avant et s'enregistre dans le `.rbxl`.
+**Pourquoi on a tourné** : l'outil de construction ne sait pas écrire le Terrain de Roblox.
+**Ce qui a changé** : le serveur dessine le relief au démarrage, avec le même code que nos tests. Conséquence : dans Studio, le sol n'apparaît qu'après « Play ».
+
+## 2026-12-21 — Pas de hasard payant, pas de jeu de tir, pas d'anime
+Le tirage au sort ne coûte que la monnaie du jeu. Le tir demande des combats impossibles à vérifier sans joueurs, et les personnages d'anime appartiennent à d'autres.
+
 ## 2026-12-21 — Sortir un jeu en une journée : la machine construit, l'humain juge
 Demande du propriétaire : « qu'on puisse sortir un jeu qualitatif en un jour ». Créer un jeu prend déjà quelques secondes ; ce qui manquait, c'était un format plus porteur, une définition de « qualitatif » et un chemin jusqu'à la page Roblox. D'où `JOUR-J.md`, une grille par jeu et une règle d'arrêt : si les premiers joueurs s'ennuient, on ne sort pas.
 

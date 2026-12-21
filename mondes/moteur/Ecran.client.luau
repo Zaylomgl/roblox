@@ -695,7 +695,9 @@ UserInputService.JumpRequest:Connect(function()
 		return
 	end
 	if h:GetState() == Enum.HumanoidStateType.Freefall and not plane and (peche == nil) then
-		if r.AssemblyLinearVelocity.Y < 8 then
+		-- seulement en hauteur : un simple saut ne doit pas ouvrir l'aile
+		local bas = workspace:Raycast(r.CFrame.Position, Vector3.new(0, -16, 0), rayon)
+		if not bas and r.AssemblyLinearVelocity.Y < 8 then
 			planer(true)
 		end
 	end

@@ -11,7 +11,13 @@ un jeu complet, construit, testé et validé. Un jeu de plus, en une commande :
 **[Jour J](JOUR-J.md) : sortir un jeu de qualité en une journée.** Le déroulé heure par
 heure : ce que fait la machine, ce que vous faites, quand s'arrêter.
 
-## Les jeux
+**[Les mondes ouverts](mondes/README.md) : dix grands jeux sur un vrai relief.** Cinq pensés
+pour plaire (dinosaures, mine, pêche, survie, ville), cinq paysages à explorer (fjord,
+canyon, jungle, automne, volcan).
+
+![Aperçu de « Maple Valley »](mondes/apercus/automne.jpg)
+
+## Les jeux de la Fabrique
 
 Sept jeux, six thèmes, trois formats. Tous passent le pipeline sans erreur ni
 avertissement ; « Escape The Prison Run » et « Tower Of Volcano » ont aussi été testés dans le vrai moteur
@@ -42,12 +48,13 @@ Ce dont le projet a besoin de votre part est réuni dans un seul document :
 | Dossier / fichier | Contenu |
 |---|---|
 | [`fabrique/`](fabrique/) | La Fabrique : choix d'après les tendances, thèmes, obstacles, script de jeu, aperçu ([mode d'emploi](fabrique/README.md)) |
+| [`mondes/`](mondes/) | Les dix mondes ouverts et leur moteur de relief ([mode d'emploi](mondes/README.md)) |
 | [`jeux/`](jeux/) | Fiche et aperçu de chaque jeu créé, catalogue |
 | [`src/`](src/) | Noyau commun à tous les jeux : sauvegarde (avec verrou de session), récompense quotidienne, achats, boutique, interface |
 | [`maps/`](maps/) | Scripts de construction des jeux (à coller dans la barre de commande de Roblox Studio, ou à construire avec le pipeline) |
 | [`pipeline/`](pipeline/) | Chaîne automatique : construction hors Studio, tests, rapport de validation ([mode d'emploi](pipeline/README.md)) |
 | [`reports/`](reports/) | Derniers rapports de validation de chaque jeu, et des tests dans le vrai moteur Roblox |
-| [`recherche/`](recherche/) | Recherche de niche à partir des classements officiels Roblox ([dernier rapport](recherche/rapport-niche.md)) |
+| [`recherche/`](recherche/) | Recherche de niche à partir des classements officiels Roblox ([dernier rapport](recherche/rapport-niche.md)), et [ce qui rapporte, ce qui est beau](recherche/rapport-revenus-et-decors.md) |
 | [`PROJECT.md`](PROJECT.md), [`DECISIONS.md`](DECISIONS.md), [`PROGRESS.md`](PROGRESS.md) | Suivi du projet : ce qu'on construit, les décisions, ce qui est fait |
 | [`prompt-map-roblox.md`](prompt-map-roblox.md) | Prompt d'origine pour générer une map |
 

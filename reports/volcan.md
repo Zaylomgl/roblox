@@ -1,0 +1,37 @@
+# Rapport de validation — volcan
+
+**Statut : ✅ OK** — 0 erreur(s), 1 avertissement(s), 2 info(s).
+
+## Chiffres clés
+
+| Mesure | Valeur |
+|---|---|
+| Pièces | 1743 (dont 47 non ancrées) |
+| Lumières (dont avec ombres) | 38 (1) |
+| Particules / s | 74 |
+| Scripts | 14 |
+| Spawns | 1 |
+| Pads de saut | 0 |
+| Collectibles accessibles | 0 / 0 |
+| Surfaces atteintes depuis le spawn | 0 / 1178 |
+| Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
+| Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
+
+## Problèmes
+
+- ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 132 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+  - `Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)`
+  - `Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)`
+  - `Workspace.Monde.Lieux.depart.Part (≈695 studs², Y=11.2)`
+  - `Workspace.Monde.Lieux.plage.Part (≈692 studs², Y=7.4)`
+  - `Workspace.Monde.Lieux.depart.Part (≈647 studs², Y=11)`
+  - `Workspace.Monde.Lieux.depart.Part (≈605 studs², Y=11)`
+  - `Workspace.Monde.Lieux.depart.Part (≈594 studs², Y=11.2)`
+  - `Workspace.Monde.Lieux.phare.Part (≈591 studs², Y=31.5)`
+  - `Workspace.Monde.Lieux.depart.Part (≈477 studs², Y=11.2)`
+  - `Workspace.Monde.Lieux.depart.Part (≈469 studs², Y=11)`
+- ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+
+---
+_Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

@@ -1,5 +1,12 @@
 # Travail accompli
 
+## 2026-12-21 — Version 5 : dix mondes ouverts
+- `mondes/` : moteur de relief, six modes de jeu, interface fr/en, dix définitions, aperçus.
+- `recherche/rapport-revenus-et-decors.md` : jeux qui rapportent, monétisation, techniques de décor (extraits de recherche, estimations de tiers).
+- 50 tests propres aux mondes (relief, sentiers, une partie jouée par monde), lancés par `./pipeline/run.sh` ; huit sabotages essayés, sept détectés, le huitième sans effet pour le joueur.
+- Rythme rééquilibré après calcul : les dinosaures se finissaient en 10 minutes.
+- Non vérifié : tout dans le vrai moteur Roblox (image, sons, vitesse de création du relief, téléphone).
+
 ## 2026-12-21 — Version 4 : un jeu en une journée
 - Format « +1 / évolution » : `gabarits/evolution*.lua`, `formes.luau`, `lib/equilibrage.luau`. Premier jeu : `evolution-volcan` (8 zones, 2185 pièces, 253 objets atteignables, 0 erreur, 0 avertissement).
 - `fabrique/qualite.luau` (grille de sortie), `JOUR-J.md`, commande `/jour-j`.

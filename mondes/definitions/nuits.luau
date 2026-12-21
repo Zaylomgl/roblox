@@ -59,7 +59,7 @@ return {
 		{ lieu = "depart", recul = 70, haut = 22, cap = 200 },
 		{ de = { 430, 190, 560 }, vers = { 60, 40, -60 } },
 		{ lieu = "cabane" },
-		{ lieu = "chapelle" },
+		{ lieu = "lac" },
 	},
 	lieux = {
 		{

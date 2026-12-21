@@ -1,0 +1,87 @@
+{
+  "accessibilite": {
+    "collectiblesAccessibles": 0,
+    "collectiblesTotal": 0,
+    "surfacesAtteintes": 0,
+    "surfacesMarchables": 975
+  },
+  "ambiance": {
+    "Atmosphere": true,
+    "BloomEffect": true,
+    "ColorCorrectionEffect": true,
+    "Sky": true,
+    "SunRaysEffect": true
+  },
+  "fichier": "build/mine.rbxl",
+  "map": "mine",
+  "monde": {
+    "fallenPartsDestroyHeight": -400,
+    "gravite": 196.1999969482422,
+    "hauteurSautTheorique": 6.37,
+    "porteeSautAPlat": 9.17,
+    "vitesseMarche": 18
+  },
+  "problemes": [
+    {
+      "categorie": "Rétention",
+      "code": "PEU_DE_COLLECTIBLES",
+      "gravite": "avertissement",
+      "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
+    },
+    {
+      "categorie": "Accessibilité",
+      "code": "GRANDES_SURFACES_NON_ATTEINTES",
+      "gravite": "info",
+      "message": "94 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "objets": [
+        "Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈770 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈721 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈611 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=155.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈559 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈538 studs², Y=155.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈499 studs², Y=154.8)",
+        "Workspace.Monde.Lieux.depart.Part (≈469 studs², Y=155)"
+      ]
+    },
+    {
+      "categorie": "Rétention",
+      "code": "PAS_DE_BADGES",
+      "gravite": "info",
+      "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    }
+  ],
+  "resume": {
+    "avertissement": 1,
+    "erreur": 0,
+    "info": 2
+  },
+  "statistiques": {
+    "collectibles": 0,
+    "emetteursParticules": 8,
+    "lumieres": 38,
+    "lumieresAvecOmbres": 0,
+    "meshParts": 0,
+    "objets": 3103,
+    "padsDeSaut": 0,
+    "particulesParSeconde": 39,
+    "pieces": 2910,
+    "piecesNonAncrees": 7,
+    "scripts": 14,
+    "sons": 0,
+    "spawns": 1
+  },
+  "statut": "OK",
+  "systemes": {
+    "AdService": false,
+    "BadgeService": false,
+    "DataStoreService": true,
+    "MarketplaceService": true
+  },
+  "terrain": {
+    "operations": 0,
+    "surfacesMarchables": 0
+  }
+}
