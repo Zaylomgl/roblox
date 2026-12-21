@@ -345,7 +345,9 @@ task.spawn(function()
 				local cible = retour(joueur)
 				if racine.CFrame.Position.Y < cible.Position.Y - MARGE_CHUTE then
 					envoyer(perso, cible)
-					debutCourse[joueur] = (progression(joueur).etape == 0) and nil or debutCourse[joueur]
+					if progression(joueur).etape == 0 then
+						debutCourse[joueur] = nil -- ramené avant la ligne : le chronomètre repartira en la franchissant
+					end
 					annoncer(joueur, "↩")
 				end
 			end

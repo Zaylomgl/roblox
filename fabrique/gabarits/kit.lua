@@ -75,9 +75,17 @@ do
 	if ancienne then
 		ancienne:Destroy()
 	end
-	local ancienScript = ServerScriptService:FindFirstChild("Parcours_Jeu")
-	if ancienScript then
-		ancienScript:Destroy()
+	-- Les scripts aussi, y compris ceux d'un jeu d'un autre format collé avant dans la même place.
+	local joueurScripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
+	for _, endroit in ipairs({
+		{ ServerScriptService, "Parcours_Jeu" },
+		{ game:GetService("ReplicatedStorage"), "Parcours_Regles" },
+		{ joueurScripts, "Parcours_Interface" },
+	}) do
+		local ancien = endroit[1] and endroit[1]:FindFirstChild(endroit[2])
+		if ancien then
+			ancien:Destroy()
+		end
 	end
 	for _, enfant in ipairs(Lighting:GetChildren()) do
 		if string.sub(enfant.Name, 1, 4) == "Fab_" then
@@ -832,4 +840,96 @@ function K.secret(position, numero)
 	K.relique(position, dossier)
 	K.lumiere(coeur, C.accent2, 12, 1.6)
 	return coeur
+end
+
+--------------------------------------------------------------------------------
+-- Vide mortel sous la map, brume, point d'apparition, îlots de décor
+--------------------------------------------------------------------------------
+
+function K.vide(centre, taille)
+	local V = THEME.vide
+	-- Une pièce Roblox ne dépasse pas 2048 studs de côté : on pave en longueur si besoin.
+	local nb = math.ceil(taille.Z / 1800)
+	local longueur = taille.Z / nb
+	for n = 1, nb do
+		local milieu = centre + Vector3.new(0, 0, -taille.Z / 2 + (n - 0.5) * longueur)
+		local dalle = Vector3.new(taille.X, taille.Y, longueur)
+		K.piece({
+			Size = dalle,
+			Position = milieu,
+			Color = K.rvb(V.couleur),
+			Material = Enum.Material[V.materiau],
+			Transparency = V.transparence,
+			Reflectance = (V.genre == "eau") and 0.25 or 0,
+			CanCollide = false,
+			CastShadow = false,
+			Parent = D.Dangers,
+			Name = "Vide",
+		})
+		if V.genre == "eau" then
+			K.deco({ Size = dalle, Position = milieu - Vector3.new(0, 6, 0), Color = K.melange(K.rvb(V.couleur), C.noir, 0.6), Name = "Fond" })
+		end
+	end
+	workspace.FallenPartsDestroyHeight = centre.Y - 30
+end
+
+-- Brume qui monte du vide, autour d'un point.
+function K.brume(position, teinte)
+	local source = K.deco({ Size = Vector3.new(30, 1, 30), Position = position, Transparency = 1, CastShadow = false, Name = "Brume" })
+	K.emetteur(source, {
+		Texture = TEXTURE_FUMEE,
+		Color = ColorSequence.new(teinte),
+		Size = NumberSequence.new(9, 14),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.8), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(6, 9),
+		Rate = 1.5,
+		Speed = NumberRange.new(1.5, 3),
+		SpreadAngle = Vector2.new(30, 30),
+	})
+end
+
+-- Point d'apparition (un seul : les étapes suivantes sont gérées par le script de jeu).
+function K.spawn(cf)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Depart"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.CFrame = cf * CFrame.new(0, 0.5, 0)
+	spawn.Color = C.accent
+	spawn.Material = Enum.Material.Neon
+	spawn.Transparency = 0.3
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.Parent = map
+	K.deco({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, 13, 13),
+		CFrame = cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = C.structureAlt,
+		Material = MAT.structureAlt,
+		Name = "Rosace",
+	})
+	return spawn
+end
+
+-- Îlot flottant purement décoratif (sans collision : on ne peut pas s'y coincer).
+function K.ilot(centre, rayon)
+	K.cylindre(centre + Vector3.new(0, -1.2, 0), 2.4, rayon * 2, { Color = K.nuance(C.sol, 0.03), Material = MAT.sol, CanCollide = false, CanTouch = false, Name = "Ilot" })
+	local y = -2.4
+	for i, part in ipairs({ { 4, 1.6 }, { 5, 1 }, { 6, 0.45 } }) do
+		K.cylindre(centre + Vector3.new(K.hasard(-0.6, 0.6), y - part[1] / 2, K.hasard(-0.6, 0.6)), part[1], rayon * part[2], {
+			Color = K.nuance((i == 1) and C.structure or C.structureAlt, 0.04),
+			Material = (i == 1) and MAT.structure or MAT.structureAlt,
+			CanCollide = false,
+			CanTouch = false,
+			Name = "Roche",
+		})
+		y -= part[1] * 0.85
+	end
+	K.decorHasard(centre)
+	if rayon > 8 then
+		local a = K.hasard(0, 6.28)
+		K.rocher(centre + Vector3.new(math.cos(a) * rayon * 0.6, 0, math.sin(a) * rayon * 0.6), 2.2)
+	end
 end

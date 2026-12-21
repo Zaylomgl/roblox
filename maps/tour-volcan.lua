@@ -440,7 +440,9 @@ task.spawn(function()
 				local cible = retour(joueur)
 				if racine.CFrame.Position.Y < cible.Position.Y - MARGE_CHUTE then
 					envoyer(perso, cible)
-					debutCourse[joueur] = (progression(joueur).etape == 0) and nil or debutCourse[joueur]
+					if progression(joueur).etape == 0 then
+						debutCourse[joueur] = nil -- ramené avant la ligne : le chronomètre repartira en la franchissant
+					end
 					annoncer(joueur, "↩")
 				end
 			end
@@ -800,9 +802,17 @@ do
 	if ancienne then
 		ancienne:Destroy()
 	end
-	local ancienScript = ServerScriptService:FindFirstChild("Parcours_Jeu")
-	if ancienScript then
-		ancienScript:Destroy()
+	-- Les scripts aussi, y compris ceux d'un jeu d'un autre format collé avant dans la même place.
+	local joueurScripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
+	for _, endroit in ipairs({
+		{ ServerScriptService, "Parcours_Jeu" },
+		{ game:GetService("ReplicatedStorage"), "Parcours_Regles" },
+		{ joueurScripts, "Parcours_Interface" },
+	}) do
+		local ancien = endroit[1] and endroit[1]:FindFirstChild(endroit[2])
+		if ancien then
+			ancien:Destroy()
+		end
 	end
 	for _, enfant in ipairs(Lighting:GetChildren()) do
 		if string.sub(enfant.Name, 1, 4) == "Fab_" then
@@ -1560,6 +1570,98 @@ function K.secret(position, numero)
 end
 
 --------------------------------------------------------------------------------
+-- Vide mortel sous la map, brume, point d'apparition, îlots de décor
+--------------------------------------------------------------------------------
+
+function K.vide(centre, taille)
+	local V = THEME.vide
+	-- Une pièce Roblox ne dépasse pas 2048 studs de côté : on pave en longueur si besoin.
+	local nb = math.ceil(taille.Z / 1800)
+	local longueur = taille.Z / nb
+	for n = 1, nb do
+		local milieu = centre + Vector3.new(0, 0, -taille.Z / 2 + (n - 0.5) * longueur)
+		local dalle = Vector3.new(taille.X, taille.Y, longueur)
+		K.piece({
+			Size = dalle,
+			Position = milieu,
+			Color = K.rvb(V.couleur),
+			Material = Enum.Material[V.materiau],
+			Transparency = V.transparence,
+			Reflectance = (V.genre == "eau") and 0.25 or 0,
+			CanCollide = false,
+			CastShadow = false,
+			Parent = D.Dangers,
+			Name = "Vide",
+		})
+		if V.genre == "eau" then
+			K.deco({ Size = dalle, Position = milieu - Vector3.new(0, 6, 0), Color = K.melange(K.rvb(V.couleur), C.noir, 0.6), Name = "Fond" })
+		end
+	end
+	workspace.FallenPartsDestroyHeight = centre.Y - 30
+end
+
+-- Brume qui monte du vide, autour d'un point.
+function K.brume(position, teinte)
+	local source = K.deco({ Size = Vector3.new(30, 1, 30), Position = position, Transparency = 1, CastShadow = false, Name = "Brume" })
+	K.emetteur(source, {
+		Texture = TEXTURE_FUMEE,
+		Color = ColorSequence.new(teinte),
+		Size = NumberSequence.new(9, 14),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.8), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(6, 9),
+		Rate = 1.5,
+		Speed = NumberRange.new(1.5, 3),
+		SpreadAngle = Vector2.new(30, 30),
+	})
+end
+
+-- Point d'apparition (un seul : les étapes suivantes sont gérées par le script de jeu).
+function K.spawn(cf)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Depart"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.CFrame = cf * CFrame.new(0, 0.5, 0)
+	spawn.Color = C.accent
+	spawn.Material = Enum.Material.Neon
+	spawn.Transparency = 0.3
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.Parent = map
+	K.deco({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, 13, 13),
+		CFrame = cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = C.structureAlt,
+		Material = MAT.structureAlt,
+		Name = "Rosace",
+	})
+	return spawn
+end
+
+-- Îlot flottant purement décoratif (sans collision : on ne peut pas s'y coincer).
+function K.ilot(centre, rayon)
+	K.cylindre(centre + Vector3.new(0, -1.2, 0), 2.4, rayon * 2, { Color = K.nuance(C.sol, 0.03), Material = MAT.sol, CanCollide = false, CanTouch = false, Name = "Ilot" })
+	local y = -2.4
+	for i, part in ipairs({ { 4, 1.6 }, { 5, 1 }, { 6, 0.45 } }) do
+		K.cylindre(centre + Vector3.new(K.hasard(-0.6, 0.6), y - part[1] / 2, K.hasard(-0.6, 0.6)), part[1], rayon * part[2], {
+			Color = K.nuance((i == 1) and C.structure or C.structureAlt, 0.04),
+			Material = (i == 1) and MAT.structure or MAT.structureAlt,
+			CanCollide = false,
+			CanTouch = false,
+			Name = "Roche",
+		})
+		y -= part[1] * 0.85
+	end
+	K.decorHasard(centre)
+	if rayon > 8 then
+		local a = K.hasard(0, 6.28)
+		K.rocher(centre + Vector3.new(math.cos(a) * rayon * 0.6, 0, math.sin(a) * rayon * 0.6), 2.2)
+	end
+end
+
+--------------------------------------------------------------------------------
 -- MOTEUR DE PARCOURS (formats « tour » et « evasion »)
 --
 -- Un TRACÉ donne, pour une distance `s` parcourue, la position du chemin, sa
@@ -2250,100 +2352,8 @@ function P.construireChemin()
 end
 
 --------------------------------------------------------------------------------
--- Vide mortel sous la map
---------------------------------------------------------------------------------
-
-function P.vide(centre, taille)
-	local V = THEME.vide
-	-- Une pièce Roblox ne dépasse pas 2048 studs de côté : on pave en longueur si besoin.
-	local nb = math.ceil(taille.Z / 1800)
-	local longueur = taille.Z / nb
-	for n = 1, nb do
-		local milieu = centre + Vector3.new(0, 0, -taille.Z / 2 + (n - 0.5) * longueur)
-		local dalle = Vector3.new(taille.X, taille.Y, longueur)
-		K.piece({
-			Size = dalle,
-			Position = milieu,
-			Color = K.rvb(V.couleur),
-			Material = Enum.Material[V.materiau],
-			Transparency = V.transparence,
-			Reflectance = (V.genre == "eau") and 0.25 or 0,
-			CanCollide = false,
-			CastShadow = false,
-			Parent = D.Dangers,
-			Name = "Vide",
-		})
-		if V.genre == "eau" then
-			K.deco({ Size = dalle, Position = milieu - Vector3.new(0, 6, 0), Color = K.melange(K.rvb(V.couleur), C.noir, 0.6), Name = "Fond" })
-		end
-	end
-	workspace.FallenPartsDestroyHeight = centre.Y - 30
-end
-
--- Brume qui monte du vide, autour d'un point.
-function P.brume(position, teinte)
-	local source = K.deco({ Size = Vector3.new(30, 1, 30), Position = position, Transparency = 1, CastShadow = false, Name = "Brume" })
-	K.emetteur(source, {
-		Texture = TEXTURE_FUMEE,
-		Color = ColorSequence.new(teinte),
-		Size = NumberSequence.new(9, 14),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.8), NumberSequenceKeypoint.new(1, 1) }),
-		Lifetime = NumberRange.new(6, 9),
-		Rate = 1.5,
-		Speed = NumberRange.new(1.5, 3),
-		SpreadAngle = Vector2.new(30, 30),
-	})
-end
-
--- Point d'apparition (un seul : les étapes suivantes sont gérées par le script de jeu).
-function P.spawn(cf)
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "Depart"
-	spawn.Anchored = true
-	spawn.Neutral = true
-	spawn.Duration = 0
-	spawn.Size = Vector3.new(8, 1, 8)
-	spawn.CFrame = cf * CFrame.new(0, 0.5, 0)
-	spawn.Color = C.accent
-	spawn.Material = Enum.Material.Neon
-	spawn.Transparency = 0.3
-	spawn.TopSurface = Enum.SurfaceType.Smooth
-	spawn.Parent = map
-	K.deco({
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(0.3, 13, 13),
-		CFrame = cf * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = C.structureAlt,
-		Material = MAT.structureAlt,
-		Name = "Rosace",
-	})
-	return spawn
-end
-
---------------------------------------------------------------------------------
 -- SCÈNES : le décor propre à chaque format, construit autour du chemin
 --------------------------------------------------------------------------------
-
--- Îlot flottant purement décoratif (sans collision : on ne peut pas s'y coincer).
-function P.ilot(centre, rayon)
-	K.cylindre(centre + Vector3.new(0, -1.2, 0), 2.4, rayon * 2, { Color = K.nuance(C.sol, 0.03), Material = MAT.sol, CanCollide = false, CanTouch = false, Name = "Ilot" })
-	local y = -2.4
-	for i, part in ipairs({ { 4, 1.6 }, { 5, 1 }, { 6, 0.45 } }) do
-		K.cylindre(centre + Vector3.new(K.hasard(-0.6, 0.6), y - part[1] / 2, K.hasard(-0.6, 0.6)), part[1], rayon * part[2], {
-			Color = K.nuance((i == 1) and C.structure or C.structureAlt, 0.04),
-			Material = (i == 1) and MAT.structure or MAT.structureAlt,
-			CanCollide = false,
-			CanTouch = false,
-			Name = "Roche",
-		})
-		y -= part[1] * 0.85
-	end
-	K.decorHasard(centre)
-	if rayon > 8 then
-		local a = K.hasard(0, 6.28)
-		K.rocher(centre + Vector3.new(math.cos(a) * rayon * 0.6, 0, math.sin(a) * rayon * 0.6), 2.2)
-	end
-end
 
 local SCENES = {}
 
@@ -2372,7 +2382,7 @@ function SCENES.tour()
 
 	-- Départ : rosace, arche, dalles qui mènent au premier obstacle
 	local depart = P.repere(-14, 7, 0)
-	local spawn = P.spawn(depart)
+	local spawn = K.spawn(depart)
 	P.arche(P.repere(0, 0, 0), 10, "▶")
 	P.ligneDepart(P.repere(0, 0, 0), 10)
 	for i = 0, 3 do
@@ -2553,14 +2563,14 @@ function SCENES.tour()
 	for n = 1, 7 do
 		local angle = n * 0.9 + K.hasard(-0.2, 0.2)
 		local distance = K.hasard(96, 132)
-		P.ilot(Vector3.new(math.cos(angle) * distance, Y_DEPART + K.hasard(-8, (sommet - Y_DEPART) * 0.8), math.sin(angle) * distance), K.hasard(7, 12))
+		K.ilot(Vector3.new(math.cos(angle) * distance, Y_DEPART + K.hasard(-8, (sommet - Y_DEPART) * 0.8), math.sin(angle) * distance), K.hasard(7, 12))
 	end
 
 	local niveauVide = Y_DEPART - 62
-	P.vide(Vector3.new(0, niveauVide, 0), Vector3.new(1800, 2, 1800))
+	K.vide(Vector3.new(0, niveauVide, 0), Vector3.new(1800, 2, 1800))
 	for n = 1, 4 do
 		local angle = n * math.pi / 2
-		P.brume(Vector3.new(math.cos(angle) * 90, niveauVide + 3, math.sin(angle) * 90), K.rvb(THEME.vide.couleur))
+		K.brume(Vector3.new(math.cos(angle) * 90, niveauVide + 3, math.sin(angle) * 90), K.rvb(THEME.vide.couleur))
 	end
 end
 
@@ -2572,7 +2582,7 @@ function SCENES.evasion(sFin)
 	-- Cour de départ : sol jusqu'au premier obstacle, trois murs crénelés, grille au fond
 	local cour = P.repere(-8, 0, 0)
 	P.dalle(cour, 18, 28, { Color = C.solAlt, Material = MAT.solAlt, Name = "Cour" })
-	P.spawn(P.repere(-13, 0, 0))
+	K.spawn(P.repere(-13, 0, 0))
 	local hauteurMur = 10
 	local murs = {
 		{ Vector3.new(18, hauteurMur, 1.4), CFrame.new(0, hauteurMur / 2, 13.3) }, -- fond
@@ -2632,7 +2642,7 @@ function SCENES.evasion(sFin)
 	while s < sFin do
 		for _, cote in ipairs({ -1, 1 }) do
 			local position = P.repere(s + K.hasard(-8, 8), cote * K.hasard(24, 38), K.hasard(-7, 9)).Position
-			P.ilot(position, K.hasard(6, 10))
+			K.ilot(position, K.hasard(6, 10))
 		end
 		s += 62
 	end
@@ -2704,9 +2714,9 @@ function SCENES.evasion(sFin)
 	K.deco({ Size = Vector3.new(26, 4, 4), CFrame = sortie * CFrame.new(0, 18, 0), Color = C.structureAlt, Material = MAT.structureAlt, Name = "Passerelle" })
 	K.deco({ Size = Vector3.new(22, 14, 0.6), CFrame = sortie * CFrame.new(0, 9, 0), Color = C.accent2, Material = Enum.Material.ForceField, CastShadow = false, Name = "Portail" })
 
-	P.vide(Vector3.new(0, niveauVide, sFin / 2), Vector3.new(900, 2, sFin + 700))
+	K.vide(Vector3.new(0, niveauVide, sFin / 2), Vector3.new(900, 2, sFin + 700))
 	for z = 60, sFin, 220 do
-		P.brume(Vector3.new(0, niveauVide + 3, z), K.rvb(THEME.vide.couleur))
+		K.brume(Vector3.new(0, niveauVide + 3, z), K.rvb(THEME.vide.couleur))
 	end
 end
 

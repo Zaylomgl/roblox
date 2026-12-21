@@ -61,10 +61,12 @@ local function construirePlace(source: string)
 	return game
 end
 
+-- Formats du gabarit « parcours » (le format « +1 / évolution » a ses propres tests :
+-- evolution.test.luau).
 local function constructibles()
 	local liste = {}
 	for _, format in formats do
-		if format.gabarit then
+		if format.gabarit == "parcours" then
 			table.insert(liste, format)
 		end
 	end
@@ -643,6 +645,25 @@ M["chrono : pas de record sans être parti de la ligne de départ (course repris
 		moteur:toucher(borne(game, n), alice)
 	end
 	moteur:toucher(parcours(game).LigneDepart, alice) -- revenir toucher la ligne en cours de route ne compte pas
+	moteur:toucher(parcours(game).Arrivee, alice)
+	t.egal(stat(alice, "Victoires"), 1)
+	t.egal(stat(alice, "Record (s)"), 0)
+	sansErreur(moteur)
+end
+
+M["chrono : tomber avant la première borne remet le chronomètre à zéro"] = function(t)
+	local moteur, game = lancer()
+	local alice = moteur:ajouterJoueur("Alice", 1)
+	moteur:avancer(2)
+	moteur:toucher(parcours(game).LigneDepart, alice)
+	local depart = parcours(game).Depart.CFrame
+	racine(alice).CFrame = depart * roblox.CFrame.new(0, -(parcours(game):GetAttribute("MargeChute") + 20), 0)
+	moteur:avancer(1)
+	t.vrai(math.abs(racine(alice).CFrame.Position.Y - depart.Position.Y) < 8) -- bien ramené au départ
+	-- Sans repasser la ligne, la course ne compte plus : victoire, mais pas de record.
+	for n = 1, ETAPES - 1 do
+		moteur:toucher(borne(game, n), alice)
+	end
 	moteur:toucher(parcours(game).Arrivee, alice)
 	t.egal(stat(alice, "Victoires"), 1)
 	t.egal(stat(alice, "Record (s)"), 0)
