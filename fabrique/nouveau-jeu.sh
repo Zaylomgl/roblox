@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Crée un jeu de bout en bout : choix d'après les tendances, script de
-# construction, tests + validation du pipeline, aperçu en images.
+# construction, tests + validation du pipeline, aperçu en images, grille de qualité.
 #
 # Usage : ./fabrique/nouveau-jeu.sh                    (la Fabrique choisit)
 #         ./fabrique/nouveau-jeu.sh --format tour --theme glace --graine 52
@@ -41,4 +41,12 @@ if [ "$apercu" -eq 1 ]; then
 	./fabrique/apercu/apercu.sh "$nom"
 fi
 
-echo "✔ Jeu prêt : maps/$nom.lua · fiche jeux/$nom.md · rapport reports/$nom.md · place build/$nom.rbxl"
+echo "═══ Grille de qualité"
+if [ "$apercu" -eq 1 ]; then
+	lune run fabrique/qualite -- "$nom"
+else
+	lune run fabrique/qualite -- "$nom" --sans-apercu
+fi
+
+echo "✔ Jeu construit : maps/$nom.lua · fiche jeux/$nom.md · rapport reports/$nom.md · place build/$nom.rbxl"
+echo "  Suite : l'essayer dans Roblox Studio, puis jeux/$nom-sortie.md (déroulé complet : JOUR-J.md)"

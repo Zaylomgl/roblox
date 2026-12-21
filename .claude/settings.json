@@ -1,0 +1,20 @@
+{
+  "enabledPlugins": {
+    "ralph-loop@claude-plugins-official": true,
+    "barres-usage@claude-amelioration": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
+    },
+    "claude-amelioration": {
+      "source": {
+        "source": "github",
+        "repo": "Zaylomgl/claude-amelioration"
+      }
+    }
+  }
+}
