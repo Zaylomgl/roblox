@@ -24,7 +24,7 @@ local themes = require("./themes")
 local RAPPORT = "recherche/rapport-niche.json"
 local CATALOGUE = "jeux/catalogue.json"
 
-local options = { etapes = 10 }
+local options = {}
 do
 	local i = 1
 	while i <= #process.args do
@@ -139,10 +139,18 @@ if existant and not options.remplacer then
 	existant = nil
 end
 
--- Au-delà de 12 étapes, le format « evasion » dépasse le seuil de 4000 pièces du
--- validateur (mesuré : jusqu'à 3582 pièces à 12 étapes, 4171 à 14).
-local ETAPES_MAX = 12
-local etapes = math.clamp(math.floor(options.etapes), 3, ETAPES_MAX)
+-- Un jeu régénéré garde sa date de création.
+local creeLe = if existant then catalogue[existant].cree_le else os.date("!%Y-%m-%d")
+
+-- Bornes propres à chaque format (formats.luau). Au-delà de 12 étapes, le format « evasion »
+-- dépasse le seuil de 4000 pièces du validateur (mesuré : 3582 pièces à 12 étapes, 4171 à 14).
+local bornes = format.etapes
+local etapes = math.clamp(math.floor(options.etapes or bornes.defaut), bornes.min, bornes.max)
+if options.etapes and etapes ~= options.etapes then
+	print(
+		`  ⚠ --etapes {options.etapes} ramené à {etapes} (le format {format.cle} accepte de {bornes.min} à {bornes.max})`
+	)
+end
 local jeu = {
 	nom = nom,
 	titre = titre,
@@ -178,7 +186,7 @@ end
 local fiche = {
 	`# {theme.emoji} {titre}`,
 	"",
-	`Jeu créé par la Fabrique le {os.date("!%Y-%m-%d")} — script de construction : [\`maps/{nom}.lua\`](../maps/{nom}.lua).`,
+	`Jeu créé par la Fabrique le {creeLe} — script de construction : [\`maps/{nom}.lua\`](../maps/{nom}.lua).`,
 	"",
 	"| | |",
 	"|---|---|",
@@ -225,9 +233,9 @@ for _, ligne in
 		"## Page Roblox (proposition)",
 		"",
 		`- **Nom** : {theme.emoji} {titre}`,
-		`- **Description** : Climb, jump and dodge your way through {etapes} stages of the {theme.motsTitre[1]} world. Your stage is saved: come back and finish later. Collect gems, reach the top and count your wins!`,
+		`- **Description** : {string.format(format.description, etapes, theme.motsTitre[1])}`,
 		"",
-		"L'interface du jeu (boutique, récompense du jour) est en français ; le titre et la description sont en anglais, comme les noms relevés dans les classements.",
+		"Le titre et la description sont en anglais, comme les noms relevés dans les classements. La boutique et la récompense du jour s'affichent en français pour un compte Roblox en français, en anglais sinon.",
 		"",
 		"## Construire, valider, tester",
 		"",
@@ -250,7 +258,7 @@ local entree = {
 	theme = theme.cle,
 	graine = graine,
 	etapes = etapes,
-	cree_le = os.date("!%Y-%m-%d"),
+	cree_le = creeLe,
 	score_tendance = ligneFormat.score,
 	tendances_jusqu_au = string.sub(tendances.periode[2], 1, 10),
 }
