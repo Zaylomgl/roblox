@@ -12,6 +12,7 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local injection = require("./lib/injection")
 local rbxenv = require("./lib/rbxenv")
@@ -63,6 +64,13 @@ end
 if dossierSrc then
 	local n = injection.injecter(game, dossierSrc)
 	print(`  + {n} script(s) injecté(s) depuis {dossierSrc}/`)
+	-- Un jeu qui a sa propre expérience Roblox a aussi sa propre boutique.
+	local experience = serde.decode("json", fs.readFile("pipeline/experience.json"))
+	local propre = experience.jeux and experience.jeux[nom]
+	if propre then
+		injection.brancherBoutique(game, propre.boutique or {})
+		print(`  + boutique de l'expérience {propre.universeId}`)
+	end
 end
 
 rbxenv.preparerPourEnregistrement(game)
