@@ -1,5 +1,22 @@
 # Journal des décisions
 
+## 2026-12-21 — Sortir un jeu en une journée : la machine construit, l'humain juge
+Demande du propriétaire : « qu'on puisse sortir un jeu qualitatif en un jour ». Créer un jeu prend déjà quelques secondes ; ce qui manquait, c'était un format plus porteur, une définition de « qualitatif » et un chemin jusqu'à la page Roblox. D'où `JOUR-J.md`, une grille par jeu et une règle d'arrêt : si les premiers joueurs s'ennuient, on ne sort pas.
+
+## 2026-12-21 — Nouveau format : « +1 / évolution » plutôt que œufs/collection
+Les parcours pèsent 4 % des joueurs relevés, « Simulation » 41 % (`recherche/rapport-niche.md`). L'évolution se joue sans physique ni affrontement : toute la partie se teste hors de Roblox. Les œufs, un peu mieux placés dans les tendances, demandent inventaire et modèles d'animaux ; ils pourront reprendre les mêmes îles. Choix proposé et fait par Claude, à confirmer par le propriétaire après essai.
+
+## 2026-12-21 — De 6 à 8 zones, prix multipliés par 7
+48 réglages comparés avec le simulateur : les premiers finissaient le jeu en 6 minutes. À 8 zones, le trophée arrive entre 29 et 49 minutes ; à 10, l'attente entre deux récompenses dépasse 10 minutes.
+
+## 2026-12-21 — Une expérience Roblox par jeu, publication refusée sinon
+Publier un jeu de la Fabrique remplaçait Les Îles Célestes. `opencloud.py relier` associe chaque jeu à sa page ; sans elle, `publier` refuse. La boutique suit : identifiants propres à chaque jeu, masqués tant qu'ils n'existent pas.
+
+## 2026-12-21 — Interface en français ou en anglais selon le joueur
+**Ce qu'on pensait** : interface en français, traduction plus tard (2026-11-13).
+**Pourquoi on a tourné** : les titres sont en anglais ; un joueur attiré par un titre anglais tombait sur des boutons en français.
+**Ce qui a changé** : la langue suit celle du compte Roblox, anglais par défaut. Le mot « Cristaux » du classement et les noms enregistrés sur Roblox (pass, produits) restent en français.
+
 ## 2026-11-14 — Rejouabilité : record, reliques secrètes, traînée des vainqueurs
 Retour du propriétaire : « en 20 minutes c'est fait, il faudrait que les gens reviennent, des easter eggs ». Chaque jeu reçoit un chronomètre avec record sauvegardé, cinq reliques cachées sous des paliers (comptées une fois par joueur, pour toujours) et une traînée derrière le joueur selon ses victoires. Idée écartée pour l'instant : une boutique de cosmétiques payés en gemmes (demande une interface côté client).
 

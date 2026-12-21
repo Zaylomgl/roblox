@@ -7,6 +7,16 @@ Classé du plus utile au moins utile.
 Rien de payant n'a été utilisé. Outils employés, tous gratuits : Lune, selene,
 StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Actions.
 
+## 0. Essayer dix minutes le premier jeu « évolution »
+
+**Pourquoi.** C'est le nouveau format, celui de la famille la plus jouée dans nos relevés.
+Tout passe hors de Roblox, mais rien n'a encore tourné dans le vrai moteur : ni
+l'agrandissement du personnage, ni les portails, ni l'interface sur un téléphone.
+
+**Comment.** Suivre l'étape 3 de [`JOUR-J.md`](JOUR-J.md) avec le fichier
+`evolution-volcan.rbxl`, puis remplir [`jeux/evolution-volcan-sortie.md`](jeux/evolution-volcan-sortie.md)
+ou me dicter vos remarques.
+
 ## 1. Rejouer dix minutes aux deux jeux corrigés
 
 Votre premier essai a tout changé : merci. Voici ce que j'en ai fait, et ce que
@@ -56,11 +66,11 @@ expérience, lui ajouter celle-ci avec les mêmes quatre droits.
 ## 3. Une expérience Roblox par jeu à publier
 
 **Pourquoi.** Chaque jeu publié a besoin de sa propre expérience (ses joueurs,
-ses sauvegardes, sa boutique). Aujourd'hui, publier un jeu de la Fabrique
-remplacerait Les Îles Célestes.
+ses sauvegardes, sa boutique). L'outil refuse désormais de publier
+un jeu qui n'a pas la sienne : il remplacerait Les Îles Célestes.
 
-**Ce qu'il me faut.** Me dire **quel jeu publier en premier** parmi les six, et
-me donner l'`universeId` et le `placeId` de l'expérience créée pour lui. Je ne
+**Ce qu'il me faut.** Me dire **quel jeu publier en premier**, et me donner
+le lien de la page Roblox créée pour lui (étape 5 de [`JOUR-J.md`](JOUR-J.md)). Je ne
 publierai jamais une version visible des joueurs sans votre accord.
 
 ## 4. Trois réglages sur GitHub
@@ -71,14 +81,14 @@ publierai jamais une version visible des joueurs sans votre accord.
 | Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, l'agent pousse bien sa branche, mais vous devrez ouvrir la pull request à la main |
 | Fermer la pull request « Photos des classements » | La pull request | Ses relevés sont déjà inclus dans la version 2 |
 
-## 5. Quatre décisions
+## 5. Des décisions
 
 | Décision | Mon avis (étiqueté comme tel) |
 |---|---|
-| Quel format rendre constructible ensuite ? Candidats repérés : ragdoll (score 44), œufs/collection (35), construction (26), vol entre bases (25), +1/évolution (20) | Opinion : œufs/collection ou +1/évolution. « Simulation » réunit 41 % des joueurs relevés, et ces deux formats se testent sans physique ni affrontement entre joueurs, contrairement à ragdoll et vol |
-| Interface du jeu en anglais ? | Opinion : oui avant de publier. Les titres relevés dans les classements sont en anglais ; l'interface actuelle est en français |
+| Ouvrir les jeux aux moins de 16 ans ? | Sans cela, un nouveau jeu n'est proposé qu'aux comptes de 16 ans et plus vérifiés. L'ouverture demande une vérification d'identité et une **dépense** (abonnement ou dépôt remboursable) : détails et sources dans [`JOUR-J.md`](JOUR-J.md). Opinion : attendre qu'un jeu ait plu à de vrais joueurs |
+| Quel format rendre constructible ensuite ? | Opinion : aucun avant d'avoir essayé l'évolution en vrai ; ensuite œufs/collection (score 35), qui peut reprendre ses îles |
 | Que faire de la pull request « RPG Givrecendre » ? | Sans avis : elle est indépendante de la Fabrique |
-| Rythme de l'agent GitHub (un jeu par semaine aujourd'hui) | Opinion : suffisant tant que personne n'a joué aux six premiers |
+| Rythme de l'agent GitHub (un jeu par semaine aujourd'hui) | Opinion : suffisant tant que personne n'a joué aux premiers |
 
 ## 6. Ce qui se crée sur le Creator Hub, pour plus tard
 

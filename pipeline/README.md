@@ -31,7 +31,9 @@ rampe, pad de saut, zone mortelle, etc.
 | `tests/analyse.test.luau` | Le validateur de maps, sur des places artificielles |
 | `tests/noyau.test.luau` | Les modules purs du noyau (`src/ServerScriptService/Noyau`) : profil, récompense quotidienne (jours UTC, séries), achats (jamais de double crédit, jamais de perte), sauvegarde (verrou de session, pannes du DataStore) |
 | `tests/integration.test.luau` | Les **vrais scripts** du jeu (serveur, interface, map) exécutés dans un **moteur Roblox simulé** (`lib/moteur.luau`) avec des joueurs simulés : arrivée, interface, récompense le lendemain, achats, pass x2, collecte de cristaux, départ/retour, panne du DataStore, fermeture du serveur |
-| `tests/fabrique.test.luau` | La Fabrique ([`fabrique/`](../fabrique/README.md)) : choix d'après les tendances, les 12 combinaisons format × thème construites et validées, parcours joueur complet (bornes, mort, chute, victoire, sauvegarde), reliques, record, pièges, sabotages volontaires |
+| `tests/evolution.test.luau` | Le format « +1 / évolution » : règles, durée de la partie, îles des six thèmes, partie complète, robot, sabotages |
+| `tests/opencloud_test.py` | `opencloud.py` sans réseau : une expérience par jeu, refus de publier par-dessus un autre jeu, boutiques séparées |
+| `tests/fabrique.test.luau` | La Fabrique ([`fabrique/`](../fabrique/README.md)) : choix d'après les tendances, les 12 combinaisons parcours × thème construites et validées, parcours joueur complet (bornes, mort, chute, victoire, sauvegarde), reliques, record, pièges, sabotages volontaires |
 
 Le moteur simulé utilise les vraies instances Roblox de Lune : un nom de
 propriété mal écrit ou une valeur du mauvais type fait échouer le test, comme
@@ -53,11 +55,13 @@ repo ; les identifiants de l'expérience sont dans `pipeline/experience.json`.
 | Commande | Effet |
 |---|---|
 | `python3 pipeline/opencloud.py cle` | Vérifie la clé (active, non expirée) et ses 4 droits : `game-pass`, `developer-product`, `universe-places`, `universe.place.luau-execution-session` |
+| `python3 pipeline/opencloud.py relier <jeu> <lien>` | Associe un jeu de la Fabrique à **sa** page Roblox (`pipeline/experience.json`, section `jeux`). Les commandes suivantes visent alors cette page |
+| `python3 pipeline/opencloud.py boutique --jeu <jeu>` | Crée la boutique dans l'expérience de ce jeu ; ses identifiants vont dans `experience.json` et sont mis dans la place à la construction. Les Îles Célestes ne sont pas touchées |
 | `python3 pipeline/opencloud.py boutique` | Crée sur Roblox chaque pass/produit de `Configuration.luau` dont l'`id` vaut 0 (nom, description, `prix`, mis en vente) et écrit son ID dans `Configuration.luau`. Relançable : un objet du même nom déjà sur Roblox est réutilisé, jamais dupliqué |
 | `python3 pipeline/opencloud.py publier build/iles-celestes.rbxl` | Publie la place (version « Published », **visible des joueurs**) et note le numéro de version dans `build/derniere-publication.json` |
 | `python3 pipeline/opencloud.py publier build/iles-celestes.rbxl --brouillon` | Envoie la place en version « Saved » : enregistrée mais **pas publiée**, pour la tester dans le vrai moteur avant les joueurs |
 | `python3 pipeline/opencloud.py tester` | Lance `pipeline/reel/tests.luau` dans le vrai moteur sur la version publiée, affiche le journal du serveur Roblox, écrit `reports/<map>-moteur-reel.md` et `.json`. Code de sortie 1 si un test échoue |
-| `python3 pipeline/opencloud.py tester --map <nom>` | Même chose pour une map donnée. Un jeu de la Fabrique (présent dans `jeux/catalogue.json`) est testé avec `pipeline/reel/tests-parcours.luau` |
+| `python3 pipeline/opencloud.py tester --map <nom>` | Même chose pour une map donnée. Un jeu de la Fabrique (présent dans `jeux/catalogue.json`) est testé avec `pipeline/reel/tests-parcours.luau`, sauf le format « évolution », refusé car ses tests restent à écrire |
 
 Ordre habituel : `boutique` → `./pipeline/run.sh` → `publier --brouillon` →
 `tester` → si tout est vert, `publier` (puis `tester` à nouveau).

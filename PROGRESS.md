@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-21 — Version 4 : un jeu en une journée
+- Format « +1 / évolution » : `gabarits/evolution*.lua`, `formes.luau`, `lib/equilibrage.luau`. Premier jeu : `evolution-volcan` (8 zones, 2185 pièces, 253 objets atteignables, 0 erreur, 0 avertissement).
+- `fabrique/qualite.luau` (grille de sortie), `JOUR-J.md`, commande `/jour-j`.
+- `opencloud.py` : `relier`, `boutique --jeu`, refus de publier par-dessus un autre jeu.
+- Interface en deux langues (`src/ReplicatedStorage/Partage/Textes.luau`).
+- Chronomètre des parcours : une chute avant la première borne ne le remettait pas à zéro (signalé en commentaire sur la PR 6). Corrigé, test ajouté, six jeux régénérés.
+- Aperçus : couleurs corrigées (elles étaient délavées), les sept planches refaites.
+- Tests : 123 en Luau, 4 en Python.
+- Non vérifié : le format évolution dans le vrai moteur Roblox et en jouant ; `relier` et `boutique --jeu` avec la vraie API (pas de clé ici).
+
 ## 2026-11-14 — Version 3 : reprise après le premier essai en jeu
 - Parcours : vides de 4,6 à 6,9 studs, modules sans marche, deux modules de sauts purs par étape, 12 étapes au maximum.
 - Script de jeu : retour à la borne après une chute (sans mourir) ou une mort, dalles de verre qui préviennent 3 secondes, chronomètre et record, cinq reliques secrètes, traînée des vainqueurs, modèles soudés.

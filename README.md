@@ -8,16 +8,20 @@ un jeu complet, construit, testé et validé. Un jeu de plus, en une commande :
 ./fabrique/nouveau-jeu.sh
 ```
 
+**[Jour J](JOUR-J.md) : sortir un jeu de qualité en une journée.** Le déroulé heure par
+heure : ce que fait la machine, ce que vous faites, quand s'arrêter.
+
 ## Les jeux
 
-Six jeux, six thèmes, deux formats. Tous passent le pipeline sans erreur ni
-avertissement ; les deux premiers ont aussi été testés dans le vrai moteur
+Sept jeux, six thèmes, trois formats. Tous passent le pipeline sans erreur ni
+avertissement ; « Escape The Prison Run » et « Tower Of Volcano » ont aussi été testés dans le vrai moteur
 Roblox (21 tests sur 21 chacun). Ils ont été repris après un premier essai en
 jeu du propriétaire : vrais sauts, lumière plus nette, gemmes et coupe
 modélisées, chute qui ramène à la dernière borne, reliques secrètes, record.
 
-| Jeu | Format | Thème | Pièces | Gemmes et reliques atteignables | |
+| Jeu | Format | Thème | Pièces | Objets à ramasser atteignables | |
 |---|---|---|---|---|---|
+| 🌋 [Magma Evolution Simulator](jeux/evolution-volcan.md) | +1 / évolution | volcan | 2185 | 253 / 253 | [aperçu](jeux/apercus/evolution-volcan.jpg) · [rapport](reports/evolution-volcan.md) · [grille de sortie](jeux/evolution-volcan-sortie.md) |
 | 🚨 [Escape The Prison Run](jeux/evasion-prison.md) | Évasion | prison | 2997 | 49 / 49 | [aperçu](jeux/apercus/evasion-prison.jpg) · [rapport](reports/evasion-prison.md) |
 | 🌋 [Tower Of Volcano](jeux/tour-volcan.md) | Tour | volcan | 2283 | 49 / 49 | [aperçu](jeux/apercus/tour-volcan.jpg) · [rapport](reports/tour-volcan.md) |
 | 🌃 [Night City Escape Obby](jeux/evasion-neon.md) | Évasion | neon | 2475 | 49 / 49 | [aperçu](jeux/apercus/evasion-neon.jpg) · [rapport](reports/evasion-neon.md) |
@@ -25,7 +29,7 @@ modélisées, chute qui ramène à la dernière borne, reliques secrètes, recor
 | 🧊 [Tower Of Ice](jeux/tour-glace.md) | Tour | glace | 2358 | 49 / 49 | [aperçu](jeux/apercus/tour-glace.jpg) · [rapport](reports/tour-glace.md) |
 | 🍭 [Escape The Candy Run](jeux/evasion-bonbon.md) | Évasion | bonbon | 2831 | 49 / 49 | [aperçu](jeux/apercus/evasion-bonbon.jpg) · [rapport](reports/evasion-bonbon.md) |
 
-![Aperçu de « Tower Of Volcano »](jeux/apercus/tour-volcan.jpg)
+![Aperçu de « Magma Evolution Simulator »](jeux/apercus/evolution-volcan.jpg)
 
 _Aperçu approximatif (dessiné hors de Roblox) : le rendu réel, avec les
 matériaux et les lumières de Roblox, se voit dans Roblox Studio._
