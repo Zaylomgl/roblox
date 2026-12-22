@@ -680,7 +680,7 @@ local function ponts(R, s, parent)
 end
 
 -- Balise d'un lieu : pierre gravée et cristal ; s'allume quand le joueur découvre le lieu.
-local function balise(R, l, cap, s)
+local function poserBalise(R, l, cap, s)
 	local d = if l.genre == "ville" then 34 else l.r * 0.82
 	local a = cap + 0.32
 	local x, z = l.x - math.sin(a) * d, l.z - math.cos(a) * d
@@ -975,7 +975,7 @@ function D.batir(game, R)
 		assert(construire, `genre de lieu inconnu : {l.genre}`)
 		construire(CFrame.new(l.x, l.y, l.z) * CFrame.Angles(0, cap, 0), s, l, monde, def, R)
 		B.dans(balises)
-		balise(R, l, cap, s)
+		poserBalise(R, l, cap, s)
 	end
 	ponts(R, s, monde)
 	vie(R, s, monde)
