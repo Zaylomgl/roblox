@@ -24,8 +24,21 @@ fs.writeFile(`build/{nom}.rbxl`, roblox.serializePlace(game))
 
 if table.find(process.args, "--pieces") then
 	local liste = {}
-	for _, p in game:GetService("Workspace").Monde:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.97 then
+	local M = game:GetService("Workspace").Monde
+	-- arbres et rochers de secours : l'aperçu montre les modèles 3D qui les remplacent
+	local remplacees, caches = monde.remplacees(R.def), {}
+	for _, a in M.Arbres:GetChildren() do
+		if remplacees[a.Name] then
+			for _, p in a:GetChildren() do
+				caches[p] = true
+			end
+		end
+	end
+	for _, p in M.Bords:GetChildren() do
+		caches[p] = next(remplacees) ~= nil
+	end
+	for _, p in M:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.97 and not caches[p] then
 			local forme = if p.ClassName == "WedgePart" then "Wedge" else p.Shape.Name
 			table.insert(liste, {
 				f = forme,

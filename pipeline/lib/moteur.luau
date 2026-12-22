@@ -103,10 +103,13 @@ function Moteur.nouveau(game, options: Options?)
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
 		fermeture = nil, -- fonction BindToClose
+		_maillages = {}, -- [EditableMesh ou EditableImage] = contenu simulé
 		evenementsClient = {}, -- FireClient : { joueur, args }
 	}, Moteur)
 	courant = self
 	game.JobId = "serveur-de-test"
+	local entrees = game:GetService("UserInputService") -- appareil simulé : un ordinateur
+	entrees.TouchEnabled, entrees.KeyboardEnabled = false, true
 	return self
 end
 
@@ -498,6 +501,82 @@ local function implementer()
 			Normal = roblox.Vector3.new(0, 1, 0),
 			Material = roblox.Enum.Material.Grass,
 		}
+	end)
+	-- Modèles 3D fabriqués en jeu : refusés par défaut, comme dans un jeu publié sans le réglage
+	-- « Allow Mesh / Image APIs ». `moteur.modeles3d = true` les autorise et vérifie leur format.
+	local function maillage(e)
+		local d = courant._maillages[e]
+		assert(d, "EditableMesh : maillage inconnu ou détruit")
+		return d
+	end
+	M("AssetService", "CreateEditableMesh", function()
+		assert(courant.modeles3d, "Mesh / Image APIs non autorisées")
+		local e = roblox.Instance.new("EditableMesh")
+		courant._maillages[e] = { v = {}, n = 0, u = 0, c = 0, f = 0 }
+		return e
+	end)
+	M("EditableMesh", "AddVertex", function(e, p)
+		local d = maillage(e)
+		table.insert(d.v, p)
+		assert(#d.v <= 60000, "EditableMesh : plus de 60 000 sommets")
+		return #d.v
+	end)
+	for nom, champ in { AddNormal = "n", AddUV = "u", AddColor = "c" } do
+		M("EditableMesh", nom, function(e, valeur)
+			assert(typeof(valeur) == ({ n = "Vector3", u = "Vector2", c = "Color3" })[champ], `{nom} : type faux`)
+			local d = maillage(e)
+			d[champ] += 1
+			return d[champ]
+		end)
+	end
+	M("EditableMesh", "AddTriangle", function(e, a, b, c)
+		local d = maillage(e)
+		assert(d.v[a] and d.v[b] and d.v[c], "AddTriangle : sommet inconnu")
+		d.f += 1
+		assert(d.f <= 20000, "EditableMesh : plus de 20 000 triangles")
+		return d.f
+	end)
+	for nom, champ in { SetFaceNormals = "n", SetFaceUVs = "u", SetFaceColors = "c" } do
+		M("EditableMesh", nom, function(e, face, ids)
+			local d = maillage(e)
+			assert(face <= d.f and #ids == 3, `{nom} : face invalide`)
+			for _, id in ids do
+				assert(id >= 1 and id <= d[champ], `{nom} : identifiant inconnu`)
+			end
+		end)
+	end
+	M("AssetService", "CreateMeshPartAsync", function(_, contenu)
+		local d = maillage(contenu.Object)
+		assert(d.f > 0, "CreateMeshPartAsync : maillage vide")
+		local mini, maxi = d.v[1], d.v[1]
+		for _, p in d.v do
+			mini, maxi = mini:Min(p), maxi:Max(p)
+		end
+		local piece = roblox.Instance.new("MeshPart")
+		piece.Size = maxi - mini
+		courant.triangles3d = (courant.triangles3d or 0) + d.f
+		return piece
+	end)
+	M("AssetService", "CreateDataModelContentAsync", function(_, contenu)
+		maillage(contenu.Object)
+		return roblox.Enum.CreateContentResult.Success, contenu
+	end)
+	M("AssetService", "CreateEditableImage", function(_, options)
+		assert(courant.modeles3d, "Mesh / Image APIs non autorisées")
+		local i = roblox.Instance.new("EditableImage")
+		courant._maillages[i] = options.Size
+		return i
+	end)
+	M("EditableImage", "WritePixelsBuffer", function(i, position, taille, tampon)
+		local reel = courant._maillages[i]
+		assert(position.X + taille.X <= reel.X and position.Y + taille.Y <= reel.Y, "WritePixelsBuffer : hors image")
+		assert(buffer.len(tampon) == taille.X * taille.Y * 4, "WritePixelsBuffer : taille du tampon")
+	end)
+	M("AssetService", "CreateSurfaceAppearanceAsync", function(_, cartes)
+		for _, contenu in cartes do
+			assert(courant._maillages[contenu.Object], "CreateSurfaceAppearanceAsync : image inconnue")
+		end
+		return roblox.Instance.new("SurfaceAppearance")
 	end)
 	M("ParticleEmitter", "Emit", function() end)
 	M("Sound", "Play", function() end)

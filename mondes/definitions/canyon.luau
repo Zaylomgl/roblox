@@ -58,16 +58,39 @@ return {
 	end,
 
 	mailleArbres = 34,
+	nature = {
+		herbe = {
+			couleurs = { { 148, 140, 82 }, { 124, 124, 70 }, { 176, 160, 102 } },
+			fleurs = { { 226, 190, 80 }, { 206, 110, 70 }, { 236, 226, 206 } },
+			epis = { 196, 168, 104 },
+		},
+		roche = { genre = "strates", couleur = { 176, 96, 66 }, lichen = { 208, 146, 108 }, relief = 1.7 },
+		sols = {
+			Grass = { { "touffe", 0.5 }, { "fleurs", 0.08 }, { "buisson", 0.02 }, { "rocher", 0.012 } },
+			LeafyGrass = { { "touffe", 0.4 }, { "buisson", 0.04 }, { "souche", 0.004 }, { "rocher", 0.015 } },
+			Sand = { { "touffe", 0.035 }, { "buisson", 0.006 }, { "rocher", 0.03 } },
+			Sandstone = { { "rocher", 0.06, 1.2 }, { "touffe", 0.02 } },
+			Ground = { { "touffe", 0.07 }, { "buisson", 0.01 }, { "rocher", 0.05, 0 } },
+			Limestone = { { "rocher", 0.04 } },
+			Rock = { { "rocher", 0.06, 1.3 } },
+		},
+	},
 	especes = {
 		peuplier = {
+			essence = "erable",
+			nature = {
+				feuillage = { forme = "dent", couleurs = { { 126, 138, 62 }, { 104, 120, 54 }, { 158, 158, 76 } } },
+				ecorce = { couleur = { 148, 134, 118 } },
+			},
 			port = "boule",
 			hauteur = { 24, 40 },
 			rayon = { 9, 14 },
 			matiere = "LeafyGrass",
 			couleurTronc = { 122, 104, 84 },
 		},
-		cactus = { port = "pieces", modele = "cactus", hauteur = { 10, 20 }, rayon = { 3, 4 } },
+		cactus = { essence = "cactus", port = "pieces", modele = "cactus", hauteur = { 10, 20 }, rayon = { 3, 4 } },
 		palmier = {
+			essence = "palmier",
 			port = "pieces",
 			modele = "palmier",
 			hauteur = { 22, 36 },
@@ -304,6 +327,7 @@ return {
 	eau = { couleur = { 40, 132, 128 }, transparence = 0.55, reflet = 0.5, vague = 0.05, vitesse = 6 },
 	lumiere = {
 		heure = 17.1,
+		belle = 17.1,
 		latitude = 26,
 		luminosite = 3,
 		ambiance = { 74, 56, 52 },

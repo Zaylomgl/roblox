@@ -40,8 +40,39 @@ return {
 	end,
 
 	mailleArbres = 28,
+	nature = {
+		herbe = {
+			couleurs = { { 82, 112, 46 }, { 66, 96, 40 }, { 106, 128, 56 } },
+			fleurs = { { 226, 80, 90 }, { 240, 190, 70 }, { 236, 226, 236 } },
+			hauteur = 2.2,
+		},
+		fougere = { { 72, 116, 44 }, { 58, 98, 40 }, { 98, 134, 54 } },
+		roche = { couleur = { 104, 106, 98 }, lichen = { 78, 104, 54 }, force = 1 },
+		sols = {
+			Grass = {
+				{ "touffe", 0.45 },
+				{ "fougere", 0.14 },
+				{ "fleurs", 0.09 },
+				{ "buisson", 0.02 },
+				{ "rocher", 0.012 },
+			},
+			LeafyGrass = {
+				{ "fougere", 0.36 },
+				{ "buisson", 0.07 },
+				{ "touffe", 0.16 },
+				{ "souche", 0.006 },
+				{ "rocher", 0.02 },
+			},
+			Mud = { { "fougere", 0.25 }, { "touffe", 0.1 }, { "rocher", 0.03 } },
+			Ground = { { "touffe", 0.12 }, { "fougere", 0.06 }, { "rocher", 0.03, 0 } },
+			Limestone = { { "rocher", 0.03 }, { "fougere", 0.05 } },
+			Slate = { { "rocher", 0.05 }, { "fougere", 0.06 } },
+			Rock = { { "rocher", 0.06 }, { "fougere", 0.05 } },
+		},
+	},
 	especes = {
 		geant = {
+			essence = "jungle",
 			port = "boule",
 			hauteur = { 38, 66 },
 			rayon = { 14, 23 },
@@ -49,6 +80,7 @@ return {
 			couleurTronc = { 104, 84, 66 },
 		},
 		palmier = {
+			essence = "palmier",
 			port = "pieces",
 			modele = "palmier",
 			hauteur = { 24, 40 },
@@ -271,6 +303,7 @@ return {
 	eau = { couleur = { 24, 146, 150 }, transparence = 0.75, reflet = 0.35, vague = 0.1, vitesse = 9 },
 	lumiere = {
 		heure = 9.8,
+		belle = 9.8,
 		latitude = 12,
 		luminosite = 3,
 		ambiance = { 58, 70, 66 },

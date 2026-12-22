@@ -653,6 +653,39 @@ function Relief.nouveau(def)
 		rangerVolume(f)
 	end
 
+	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
+	local function matiereDuSol(x, z, h, pente, distance, troncon, case)
+		local surface
+		if troncon and distance < troncon.largeur * (0.85 + 0.3 * N.bruit(x, z, 14, 23)) then
+			surface = troncon.sol
+		else
+			surface = matiere(x, z, h, pente, N)
+		end
+		for _, lieu in case and case.lieux or {} do -- place de village, terre battue du camp…
+			if
+				lieu.sol
+				and sqrt((x - lieu.x) ^ 2 + (z - lieu.z) ^ 2) < lieu.r * (0.72 + 0.3 * N.bruit(x, z, 24, 24))
+			then
+				surface = lieu.sol
+			end
+		end
+		return surface
+	end
+
+	-- Sol en un point : hauteur, normale et matériau (ce qu'un rayon trouverait dans le jeu).
+	function R.surface(x, z)
+		local h, d, troncon = complete(x, z)
+		local px = (R.hauteur(x + VOXEL, z) - R.hauteur(x - VOXEL, z)) / (2 * VOXEL)
+		local pz = (R.hauteur(x, z + VOXEL) - R.hauteur(x, z - VOXEL)) / (2 * VOXEL)
+		local l = 1 / sqrt(px * px + pz * pz + 1)
+		local eau = R.niveauEau(x, z)
+		if eau and h < eau + 0.5 then
+			return nil
+		end
+		local case = cases[cle(floor(x / CASE), floor(z / CASE))]
+		return h, -px * l, l, -pz * l, matiereDuSol(x, z, h, sqrt(px * px + pz * pz), d, troncon, case)
+	end
+
 	-- 5. Un bloc de 32 × 32 colonnes ---------------------------------------------------------
 
 	--[[
@@ -722,22 +755,7 @@ function Relief.nouveau(def)
 				local px = hauteurs[a + 2][b + 1] - hauteurs[a][b + 1]
 				local pz = hauteurs[a + 1][b + 2] - hauteurs[a + 1][b]
 				local pente = sqrt(px * px + pz * pz) / (2 * VOXEL)
-				local surface = nil
-				local troncon = sols[a + 1][b + 1]
-				if troncon and distances[a + 1][b + 1] < troncon.largeur * (0.85 + 0.3 * N.bruit(x, z, 14, 23)) then
-					surface = troncon.sol
-				else
-					surface = matiere(x, z, h, pente, N)
-				end
-				for _, lieu in case and case.lieux or {} do -- place de village, terre battue du camp…
-					if
-						lieu.sol
-						and sqrt((x - lieu.x) ^ 2 + (z - lieu.z) ^ 2)
-							< lieu.r * (0.72 + 0.3 * N.bruit(x, z, 24, 24))
-					then
-						surface = lieu.sol
-					end
-				end
+				local surface = matiereDuSol(x, z, h, pente, distances[a + 1][b + 1], sols[a + 1][b + 1], case)
 				local dessus = palette[surface]
 				local eau = if #lacs > 0 then R.niveauEau(x, z) else mer
 				local plein = (h / VOXEL) - y0 -- hauteur du sol en voxels depuis le bas du bloc

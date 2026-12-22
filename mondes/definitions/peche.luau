@@ -52,6 +52,7 @@ return {
 	mailleArbres = 27,
 	especes = {
 		palmier = {
+			essence = "palmier",
 			port = "pieces",
 			modele = "palmier",
 			hauteur = { 22, 38 },
@@ -59,6 +60,7 @@ return {
 			couleurTronc = { 134, 108, 80 },
 		},
 		feuillu = {
+			essence = "erable",
 			port = "boule",
 			hauteur = { 26, 44 },
 			rayon = { 11, 16 },
@@ -66,6 +68,7 @@ return {
 			couleurTronc = { 98, 78, 60 },
 		},
 		sapin = {
+			essence = "epicea",
 			port = "cone",
 			hauteur = { 28, 46 },
 			rayon = { 8, 11 },

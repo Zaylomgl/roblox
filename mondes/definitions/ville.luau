@@ -42,8 +42,15 @@ return {
 	end,
 
 	mailleArbres = 32,
+	nature = { -- pas de rochers : on roule partout
+		sols = {
+			Grass = { { "touffe", 0.4 }, { "fleurs", 0.08 } },
+			LeafyGrass = { { "touffe", 0.35 }, { "fleurs", 0.06 }, { "buisson", 0.02 } },
+		},
+	},
 	especes = {
 		feuillu = {
+			essence = "erable",
 			port = "boule",
 			hauteur = { 26, 42 },
 			rayon = { 11, 16 },
@@ -51,6 +58,7 @@ return {
 			couleurTronc = { 98, 78, 60 },
 		},
 		palmier = {
+			essence = "palmier",
 			port = "pieces",
 			modele = "palmier",
 			hauteur = { 24, 36 },

@@ -99,6 +99,7 @@ function M.creer(options: { silencieux: boolean? }?)
 		Workspace = workspace,
 		Instance = roblox.Instance,
 		Vector3 = roblox.Vector3,
+		Content = roblox.Content,
 		Vector2 = roblox.Vector2,
 		Vector3int16 = roblox.Vector3int16,
 		CFrame = roblox.CFrame,

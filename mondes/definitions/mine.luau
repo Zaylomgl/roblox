@@ -43,6 +43,7 @@ return {
 	mailleArbres = 28,
 	especes = {
 		sapin = {
+			essence = "epicea",
 			port = "cone",
 			hauteur = { 34, 60 },
 			rayon = { 8, 13 },

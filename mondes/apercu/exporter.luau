@@ -13,8 +13,9 @@ local def = R.def
 fs.writeDir("build/mondes")
 
 local morceaux, total = {}, 0
+local remplacees = monde.remplacees(def)
 for _, o in R.ordre(0, 0) do
-	local b = R.bloc(o.i, o.j, monde.PALETTE)
+	local b = R.bloc(o.i, o.j, monde.PALETTE, remplacees)
 	local tampon = buffer.create(16 + b.nx * b.ny * b.nz * 2)
 	buffer.writei32(tampon, 0, o.i)
 	buffer.writei32(tampon, 4, o.j)
@@ -51,6 +52,8 @@ fs.writeFile(
 		taille = def.taille,
 		lieux = lieux,
 		vues = def.vues,
+		photos = def.photos,
+		graine = def.graine,
 	})
 )
 print(`{nom} : {string.format("%.1f", total / 1e6)} M voxels en {string.format("%.1f", os.clock() - debut)} s`)

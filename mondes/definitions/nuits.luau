@@ -33,6 +33,7 @@ return {
 	mailleArbres = 23,
 	especes = {
 		sapin = {
+			essence = "epicea",
 			port = "cone",
 			hauteur = { 44, 78 },
 			rayon = { 9, 14 },
@@ -40,6 +41,7 @@ return {
 			couleurTronc = { 62, 48, 40 },
 		},
 		chene = {
+			essence = "erable",
 			port = "boule",
 			hauteur = { 34, 52 },
 			rayon = { 12, 17 },

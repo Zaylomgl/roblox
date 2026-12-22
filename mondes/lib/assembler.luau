@@ -118,8 +118,17 @@ function A.place(nom: string)
 		fs.readFile("mondes/moteur/Ecran.client.luau"),
 		game:GetService("StarterPlayer").StarterPlayerScripts
 	)
+	script(
+		"LocalScript",
+		"Foret",
+		fs.readFile("mondes/moteur/Foret.client.luau"),
+		game:GetService("StarterPlayer").StarterPlayerScripts
+	)
+	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
+	script("ModuleScript", "Nature", fs.readFile("mondes/moteur/Nature.luau"), nature)
+	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), nature)
 	local remotes = dossier("MondeMessages", game:GetService("ReplicatedStorage"))
-	for _, n in { "VersJoueur", "VersServeur" } do
+	for _, n in { "VersJoueur", "VersServeur", "Foret" } do
 		local r = Instance.new("RemoteEvent")
 		r.Name = n
 		r.Parent = remotes

@@ -9,7 +9,7 @@
 | Pièces | 4574 (dont 592 non ancrées) |
 | Lumières (dont avec ombres) | 13 (2) |
 | Particules / s | 78 |
-| Scripts | 14 |
+| Scripts | 17 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |

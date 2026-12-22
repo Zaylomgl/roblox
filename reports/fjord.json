@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1702
+    "surfacesMarchables": 1891
   },
   "ambiance": {
     "Atmosphere": true,
@@ -32,13 +32,13 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "13299 pièces (seuil interne mobile : 4000)."
+      "message": "19881 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "247 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "248 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.ruines.Part (≈2386 studs², Y=18.8)",
         "Workspace.Monde.Lieux.ruines.Part (≈1719 studs², Y=20.1)",
@@ -70,12 +70,12 @@
     "lumieres": 45,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 13806,
+    "objets": 20582,
     "padsDeSaut": 0,
     "particulesParSeconde": 99,
-    "pieces": 13299,
+    "pieces": 19881,
     "piecesNonAncrees": 55,
-    "scripts": 14,
+    "scripts": 17,
     "sons": 0,
     "spawns": 1
   },

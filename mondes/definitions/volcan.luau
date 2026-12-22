@@ -55,8 +55,26 @@ return {
 	end,
 
 	mailleArbres = 40,
+	nature = {
+		herbe = {
+			couleurs = { { 134, 144, 66 }, { 112, 126, 56 }, { 162, 162, 86 } },
+			fleurs = { { 132, 96, 178 }, { 156, 116, 196 }, { 236, 232, 236 } }, -- lupins
+			epis = { 196, 168, 104 },
+		},
+		roche = { couleur = { 66, 64, 68 }, lichen = { 118, 128, 78 }, force = 0.7, relief = 1.9 },
+		sols = {
+			Grass = { { "touffe", 0.52 }, { "fleurs", 0.16 }, { "rocher", 0.03 } },
+			LeafyGrass = { { "touffe", 0.42 }, { "fleurs", 0.1 }, { "buisson", 0.03 }, { "rocher", 0.03 } },
+			Ground = { { "touffe", 0.12 }, { "rocher", 0.06, 0 } },
+			Basalt = { { "rocher", 0.09, 1.2 }, { "touffe", 0.02 } },
+			Asphalt = { { "rocher", 0.05 } },
+			Slate = { { "rocher", 0.07, 1.2 }, { "touffe", 0.04 } },
+			Rock = { { "rocher", 0.07 } },
+		},
+	},
 	especes = {
 		bouleau = {
+			essence = "bouleau",
 			port = "boule",
 			hauteur = { 18, 28 },
 			rayon = { 7, 10 },
@@ -257,7 +275,8 @@ return {
 	},
 	eau = { couleur = { 30, 60, 74 }, transparence = 0.3, reflet = 0.6, vague = 0.3, vitesse = 14 },
 	lumiere = {
-		heure = 18.2,
+		heure = 16.4,
+		belle = 16.4,
 		latitude = 40,
 		luminosite = 2.4,
 		ambiance = { 58, 56, 66 },

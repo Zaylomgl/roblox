@@ -41,15 +41,37 @@ return {
 	end,
 
 	mailleArbres = 27,
+	nature = {
+		herbe = {
+			couleurs = { { 146, 132, 66 }, { 124, 114, 58 }, { 172, 150, 82 } },
+			fleurs = { { 236, 228, 214 }, { 190, 90, 40 }, { 214, 160, 60 } },
+			epis = { 196, 168, 104 },
+		},
+		fougere = { { 168, 104, 44 }, { 146, 86, 40 }, { 186, 132, 58 } },
+		roche = { couleur = { 122, 118, 112 }, lichen = { 134, 138, 96 }, force = 0.5 },
+	},
 	especes = {
 		erable = {
+			essence = "erable",
+			nature = { feuillage = { couleurs = { { 176, 58, 30 }, { 146, 40, 28 }, { 204, 88, 36 } } } },
 			port = "boule",
 			hauteur = { 26, 46 },
 			rayon = { 10, 17 },
 			matiere = "LeafyGrass",
 			couleurTronc = { 82, 66, 56 },
 		},
+		erableOr = {
+			essence = "erable",
+			nature = { feuillage = { couleurs = { { 214, 122, 36 }, { 196, 98, 32 }, { 226, 156, 52 } } } },
+			port = "boule",
+			hauteur = { 24, 42 },
+			rayon = { 10, 16 },
+			matiere = "Sandstone",
+			couleurTronc = { 82, 66, 56 },
+		},
 		bouleau = {
+			essence = "bouleau",
+			nature = { feuillage = { couleurs = { { 222, 176, 58 }, { 206, 154, 46 }, { 232, 198, 86 } } } },
 			port = "boule",
 			hauteur = { 30, 46 },
 			rayon = { 8, 12 },
@@ -58,6 +80,7 @@ return {
 			tronc = "Limestone",
 		},
 		sapin = {
+			essence = "epicea",
 			port = "cone",
 			hauteur = { 34, 58 },
 			rayon = { 8, 12 },
@@ -74,7 +97,7 @@ return {
 		if h > 170 or melange < -0.42 then
 			return bois * (1 - N.lisse(260, 330, h)), "sapin"
 		end
-		return bois, if melange > 0.18 then "bouleau" else "erable"
+		return bois, if melange > 0.18 then "bouleau" elseif N.bruit(x, z, 46, 17) > 0.1 then "erableOr" else "erable"
 	end,
 
 	vues = { { de = { 430, 170, 560 }, vers = { -180, 30, -220 } } },
@@ -186,7 +209,7 @@ return {
 	},
 	couleurs = {
 		Cobblestone = { 132, 126, 116 },
-		LeafyGrass = { 184, 66, 34 },
+		LeafyGrass = { 158, 84, 42 },
 		Sandstone = { 218, 158, 52 },
 		Mud = { 52, 72, 52 },
 		Grass = { 134, 122, 62 },
@@ -200,6 +223,7 @@ return {
 	eau = { couleur = { 36, 74, 82 }, transparence = 0.4, reflet = 0.85, vague = 0.04, vitesse = 4 },
 	lumiere = {
 		heure = 7.9,
+		belle = 7.9,
 		latitude = 30,
 		luminosite = 2.7,
 		ambiance = { 66, 58, 56 },

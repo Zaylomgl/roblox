@@ -6,6 +6,7 @@
 	Le client ne décide de rien : il envoie des demandes, vérifiées ici.
 ]]
 
+local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,8 @@ local Relief = require(script.Parent:WaitForChild("Relief"))
 local messages = ReplicatedStorage:WaitForChild("MondeMessages")
 local versJoueur = messages:WaitForChild("VersJoueur")
 local versServeur = messages:WaitForChild("VersServeur")
+local foret = messages:WaitForChild("Foret")
+local Nature = require(ReplicatedStorage:WaitForChild("MondeNature"):WaitForChild("Nature"))
 local monde = workspace:WaitForChild("Monde")
 local montures = ServerStorage:WaitForChild("Montures")
 
@@ -502,6 +505,88 @@ versServeur.OnServerEvent:Connect(function(joueur, action, argument)
 end)
 
 --------------------------------------------------------------------------------
+-- Forêt : le serveur donne la liste des arbres, chaque joueur en fait des modèles 3D
+--------------------------------------------------------------------------------
+
+local listeArbres = nil -- { tampon, noms }, ou { false } : arbres en Terrain
+local attendent = {} -- [Player] = true : a demandé la forêt avant qu'elle soit prête
+
+foret.OnServerEvent:Connect(function(joueur)
+	if attendent[joueur] ~= nil then
+		return -- une seule réponse par joueur
+	end
+	attendent[joueur] = true
+	if listeArbres then
+		foret:FireClient(joueur, table.unpack(listeArbres))
+	end
+end)
+Players.PlayerRemoving:Connect(function(joueur)
+	attendent[joueur] = nil
+end)
+
+-- Espèces qui peuvent être des modèles 3D fabriqués en jeu ; vide si Roblox ne le permet pas
+-- (jeu publié sans le réglage « Allow Mesh / Image APIs »).
+local function especesEnModeles()
+	local r = {}
+	local ok, essai = pcall(function()
+		return AssetService:CreateEditableMesh()
+	end)
+	if ok and essai then
+		essai:Destroy()
+		for nom, e in Definition.especes or {} do
+			if Nature.essence(e) then
+				r[nom] = true
+			end
+		end
+	end
+	return r
+end
+
+local function envoyerForet(especes)
+	local noms, numero = {}, {}
+	for nom in especes do
+		table.insert(noms, nom)
+	end
+	table.sort(noms)
+	for k, nom in noms do
+		numero[nom] = k
+	end
+	listeArbres = { false }
+	if #noms > 0 then
+		local arbres = {}
+		local pas, tranche = 256, os.clock()
+		for x = -R.demi, R.demi - 1, pas do
+			for z = -R.demi, R.demi - 1, pas do
+				for _, a in R.arbres(x, z, x + pas, z + pas) do
+					if numero[a.espece] then
+						table.insert(arbres, a)
+					end
+				end
+				if os.clock() - tranche > 0.008 then
+					task.wait()
+					tranche = os.clock()
+				end
+			end
+		end
+		local t = buffer.create(#arbres * 10)
+		for k, a in arbres do
+			local q = (k - 1) * 10
+			buffer.writei16(t, q, math.round(a.x * 16))
+			buffer.writei16(t, q + 2, math.round(a.y * 16))
+			buffer.writei16(t, q + 4, math.round(a.z * 16))
+			buffer.writeu8(t, q + 6, numero[a.espece])
+			buffer.writeu8(t, q + 7, math.min(255, math.round(a.hauteur * 2)))
+			buffer.writeu8(t, q + 8, math.min(255, math.round(a.rayon * 8)))
+			buffer.writeu8(t, q + 9, math.round(a.tour / (2 * math.pi) * 255) % 256)
+		end
+		listeArbres = { t, noms }
+	end
+	for joueur in attendent do
+		foret:FireClient(joueur, table.unpack(listeArbres))
+	end
+end
+
+--------------------------------------------------------------------------------
 -- Relief : écrit bloc par bloc, en partant du point d'apparition
 --------------------------------------------------------------------------------
 
@@ -531,6 +616,22 @@ task.spawn(function()
 			a:Destroy()
 		end
 	end
+	local especes = especesEnModeles()
+	for nom in modeles do
+		especes[nom] = nil -- un modèle déposé dans Studio passe avant
+	end
+	if next(especes) then -- arbres et rochers de secours du fichier : remplacés par la forêt 3D
+		for _, a in monde.Arbres:GetChildren() do
+			if especes[a.Name] then
+				a:Destroy()
+			end
+		end
+		monde.Bords:ClearAllChildren()
+		for nom in especes do
+			remplaces[nom] = true
+		end
+	end
+	task.spawn(envoyerForet, especes)
 	local limite = monde:GetAttribute("RayonRelief") or math.huge -- réglage d'essai : monde réduit
 	local d = R.lieux.depart
 	local ordre = R.ordre(d.x, d.z)
@@ -585,7 +686,8 @@ task.spawn(function()
 		Mode.pas(ctx, PAS)
 		if Definition.lumiere.cycle ~= false and not Mode.gereLeCiel then
 			local h = Lighting.ClockTime
-			local allure = if h > 18.5 or h < 5.5 then 3 else 1 -- nuits courtes
+			local belle = Definition.lumiere.belle -- le temps ralentit à la plus belle heure du monde
+			local allure = if h > 18.5 or h < 5.5 then 3 elseif belle and math.abs(h - belle) < 1 then 0.2 else 1
 			Lighting.ClockTime = (h + 24 / (26 * 60) * PAS * allure) % 24
 		end
 		for _, s in sessions do

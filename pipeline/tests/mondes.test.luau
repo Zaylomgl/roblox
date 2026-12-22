@@ -138,12 +138,13 @@ end
 -- Partie jouée dans le moteur simulé
 --------------------------------------------------------------------------------
 
-local function partie(nom: string, donnees)
+local function partie(nom: string, donnees, reglages)
 	local game, R = assembler.place(nom)
 	local ws = game:GetService("Workspace")
 	ws.Monde:SetAttribute("RayonRelief", 170) -- relief réduit autour du départ : le reste a ses propres tests
 	local m = Moteur.nouveau(game)
 	m.sol = R.hauteur
+	m.modeles3d = reglages and reglages.modeles3d
 	if donnees then
 		m:_datastore("Joueurs_v1").donnees["joueur_1"] = donnees
 	end
@@ -527,6 +528,113 @@ function JEUX.ville(t)
 	p.m:actionner(ville.Maisons.Maison4.Boite, b) -- maison libérée par le départ
 	p.m:avancer(62)
 	p.sansErreur()
+end
+
+--------------------------------------------------------------------------------
+-- Nature en modèles 3D
+--------------------------------------------------------------------------------
+
+for nom in JEUX do
+	if retenu(nom) then
+		M[`{nom} : maillages et textures valides`] = function(t)
+			local Nature = monde.Nature
+			local def = require(`../../mondes/definitions/{nom}`)
+			local catalogue = Nature.catalogue(def)
+			for cle, m in catalogue.modeles do
+				local avant = math.huge
+				for detail = 1, 3 do
+					local total = 0
+					for _, maille in Nature.modele(m, detail) do
+						local n = maille.nb
+						t.egal(#maille.p, n * 3)
+						t.egal(#maille.n, n * 3)
+						t.egal(#maille.u, n * 2)
+						t.egal(#maille.c, n)
+						t.vrai(catalogue.textures[maille.texture] ~= nil)
+						t.vrai(n <= 60000 and #maille.t / 3 <= 20000) -- limites de Roblox
+						for _, i in maille.t do
+							if i < 1 or i > n or i % 1 ~= 0 then
+								error(`{cle} : sommet {i} inexistant`)
+							end
+						end
+						for _, v in maille.p do
+							if v ~= v or math.abs(v) > 200 then
+								error(`{cle} : position {v}`)
+							end
+						end
+						total += #maille.t / 3
+					end
+					t.vrai(total > 0 and total <= avant) -- jamais plus lourd de loin
+					avant = total
+				end
+			end
+			for cle, x in catalogue.textures do
+				local r = Nature.texture({ genre = x.genre, o = x.o, cote = 32 })
+				t.egal(buffer.len(r.couleur), r.cote * r.cote * 4)
+				if x.genre == "feuillage" then -- ni vide ni plein : la feuille est découpée
+					local pleins = 0
+					for k = 3, r.cote * r.cote * 4 - 1, 4 do
+						pleins += if buffer.readu8(r.couleur, k) > 127 then 1 else 0
+					end
+					local part = pleins / (r.cote * r.cote)
+					if part < 0.03 or part > 0.95 then
+						error(`{cle} : feuillage couvert à {part}`)
+					end
+				end
+			end
+		end
+
+		M[`{nom} : forêt 3D, une seule forêt à l'écran`] = function(t)
+			local p = partie(nom, nil, { modeles3d = true })
+			p.monde:SetAttribute("CoteTextures", 32)
+			local a = p.arrive("Lina", 1)
+			p.m:avancer(6)
+			-- près d'un arbre : son tronc doit être solide
+			local rayon = 200
+			local proches = {}
+			while #proches == 0 and rayon < p.R.demi do
+				rayon += 100
+				proches = p.R.arbres(-rayon, -rayon, rayon, rayon)
+			end
+			local arbre = proches[1]
+			p.aller(a, arbre.x + 6, arbre.y + 3, arbre.z)
+			p.m:avancer(3)
+			p.sansErreur()
+			for _, ligne in p.m.journal do
+				if string.find(ligne, "[Nature]", 1, true) then
+					error(ligne)
+				end
+			end
+			t.egal(p.monde:GetAttribute("NaturePrete"), "3d")
+			t.egal(#p.monde.Arbres:GetChildren(), 0) -- arbres de secours retirés
+			t.egal(#p.monde.Bords:GetChildren(), 0)
+			local scene = p.game:GetService("Workspace").NatureLocale
+			local modeles, troncs = 0, 0
+			for _, o in scene:GetChildren() do
+				if o.ClassName == "MeshPart" then
+					modeles += 1
+					t.vrai(o.Anchored and o:FindFirstChildOfClass("SurfaceAppearance") ~= nil)
+				elseif o.Name == "Tronc" then
+					troncs += 1
+				end
+			end
+			t.vrai(modeles > 100)
+			t.vrai(troncs > 0)
+		end
+
+		M[`{nom} : appareil sans modèles 3D, arbres simples`] = function(t)
+			local p = partie(nom, nil, { modeles3d = true })
+			p.m:avancer(1)
+			p.m.modeles3d = false -- le serveur les accepte, l'appareil du joueur non
+			p.arrive("Lina", 1)
+			p.m:avancer(4)
+			p.sansErreur()
+			t.egal(p.monde:GetAttribute("NaturePrete"), "simple")
+			for _, o in p.game:GetService("Workspace").NatureLocale:GetChildren() do
+				t.vrai(o.ClassName == "Part" and o.Anchored)
+			end
+		end
+	end
 end
 
 for nom, jeu in JEUX do

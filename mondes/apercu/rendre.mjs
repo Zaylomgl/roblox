@@ -1,4 +1,8 @@
-// Aperçu en images d'un monde ouvert : node mondes/apercu/rendre.mjs <nom> [sortie.jpg] [--vue n]
+// Aperçu en images d'un monde ouvert : node mondes/apercu/rendre.mjs <nom> [sortie.jpg] [options]
+//   --vue=2                une seule vue, plein cadre (sinon quatre vues)
+//   --taille=3840x2160     taille de l'image
+//   --finesse=2            points calculés par pixel (contours plus doux)
+//   --camera=x,h,z,x,h,z,champ   vue libre ; h = hauteur au-dessus du sol
 //
 // Lit build/mondes/<nom>.bin/.json (relief) et build/mondes/<nom>-pieces.json (constructions).
 //
@@ -11,11 +15,14 @@ import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const ici = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const option = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split("=")[1];
+const [LARGEUR, HAUTEUR] = (option("taille") ?? "1920x1080").split("x").map(Number);
 const nom = args[0];
 const sortie = args[1] ?? `mondes/apercus/${nom}.jpg`;
 const infos = JSON.parse(await readFile(`build/mondes/${nom}.json`, "utf8"));
@@ -207,7 +214,17 @@ function angle(l, recul, haut) {
 const cote = (l) => { const recul = l.r * 1.1 + 26, haut = 15 + l.r * 0.24; return { lieu: l.cle, recul, haut, cap: angle(l, recul, haut) }; };
 const demandes = [...(infos.vues ?? [])];
 for (const l of infos.lieux) if (demandes.length < 4 && !demandes.some((v) => v.lieu === l.cle)) demandes.push(cote(l));
-const vues = demandes.map((v) => {
+const libre = option("camera")?.split(";").map((c) => c.split(",").map(Number));
+const photos = (infos.photos ?? []).map((v) => ({ ...v }));
+const choisie = option("vue");
+let retenues = photos.length ? [...photos, ...demandes].slice(0, 4) : demandes;
+if (choisie) retenues = [retenues[Number(choisie) - 1]];
+if (libre) retenues = libre.map((photo) => ({ photo }));
+const vues = retenues.map((v) => {
+	if (v.photo) { // hauteurs comptées depuis le sol (ou l'eau)
+		const [x, h, z, a, g, b, champ] = v.photo;
+		return { de: [x, hauteur(x, z) + h, z], vers: [a, hauteur(a, b) + g, b], champ: champ ?? 50 };
+	}
 	if (v.lieu && v.cap === undefined) v = { ...cote(lieu(v.lieu)), ...v };
 	if (v.de) for (let t = 0; t < 0.5; t += 0.02) { // caméra relevée si une colline bouche la vue
 		const sol = hauteur(v.de[0] + (v.vers[0] - v.de[0]) * t, v.de[2] + (v.vers[2] - v.de[2]) * t);
@@ -219,119 +236,35 @@ const vues = demandes.map((v) => {
 	return { de: [x, Math.max(l.y + v.haut, hauteur(x, z) + 7), z], vers: [l.x, l.y + (v.vise ?? 10), l.z], champ: v.champ ?? 62 };
 });
 
+// Nature : mêmes modèles et mêmes emplacements que dans le jeu
+const points = vues.flatMap((v) => { const dx = v.vers[0] - v.de[0], dz = v.vers[2] - v.de[2], n = Math.hypot(dx, dz) || 1; return [[v.de[0], v.de[2]], [v.de[0] + dx / n * Math.min(n, 170), v.de[2] + dz / n * Math.min(n, 170)], [v.vers[0], v.vers[2]]]; });
+execFileSync("lune", ["run", "mondes/apercu/nature", nom, points.map((p) => p.map(Math.round).join(",")).join(";")], { stdio: "inherit" });
+const natureInfos = await readFile(`build/mondes/${nom}-nature.json`, "utf8");
+const natureBin = await readFile(`build/mondes/${nom}-nature.bin`);
+
+const config = JSON.stringify({ lumiere: infos.lumiere, eau: infos.eau, S, nuit, vues, mer: infos.mer, taille: infos.taille, finesse: Number(option("finesse") ?? 1.5) });
 const PAGE = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}</style>
-<script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><script type="module">
-import * as THREE from "three";
-const I = ${JSON.stringify({ lumiere: infos.lumiere, eau: infos.eau, S, nuit, vues, mer: infos.mer, taille: infos.taille })};
-const lire = async (u, T) => new T(await (await fetch(u)).arrayBuffer());
-const [pos, nor, col, gen, tri, eau] = await Promise.all([lire("/pos", Float32Array), lire("/nor", Float32Array), lire("/col", Float32Array), lire("/gen", Float32Array), lire("/tri", Uint32Array), lire("/eau", Float32Array)]);
-const pieces = await (await fetch("/pieces")).json();
-const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: false });
-r.setSize(innerWidth, innerHeight); r.setPixelRatio(1); r.autoClear = false; r.setScissorTest(true);
-r.outputColorSpace = THREE.LinearSRGBColorSpace;
-document.body.appendChild(r.domElement);
-const c3 = (c) => new THREE.Vector3(...c.map((v) => Math.pow(v / 255, 2.2)));
-const A = I.lumiere.atmosphere;
-const E = I.lumiere.etalonnage;
-const communs = {
-	S: { value: new THREE.Vector3(...I.S) }, brume: { value: c3(A.couleur) }, declin: { value: c3(A.declin) },
-	densite: { value: 0.00006 + A.densite * A.densite * 0.0021 + A.brume * 0.00006 }, eblouissement: { value: A.eblouissement },
-	amb: { value: c3(I.lumiere.exterieur).multiplyScalar(1.45) }, nuit: { value: I.nuit ? 1 : 0 }, haut: { value: Math.max(0, I.S[1]) },
-	force: { value: I.lumiere.luminosite * (I.nuit ? 0.2 : 0.46) }, nuage: { value: I.lumiere.nuages.couverture }, cNuage: { value: c3(I.lumiere.nuages.couleur) },
-	expo: { value: I.lumiere.exposition ?? 1 }, sat: { value: 1 + E.saturation }, contraste: { value: 1 + E.contraste }, teinte: { value: c3(E.teinte) },
-};
-const OUTILS = \`
-uniform vec3 S, brume, declin, amb, cNuage, teinte; uniform float densite, eblouissement, nuit, haut, force, nuage, expo, sat, contraste;
-float ha(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float br(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(ha(i),ha(i+vec3(1,0,0)),f.x),mix(ha(i+vec3(0,1,0)),ha(i+vec3(1,1,0)),f.x),f.y),mix(mix(ha(i+vec3(0,0,1)),ha(i+vec3(1,0,1)),f.x),mix(ha(i+vec3(0,1,1)),ha(i+vec3(1,1,1)),f.x),f.y),f.z); }
-float fb(vec3 p){ float t=0., a=.5; for(int i=0;i<5;i++){ t+=br(p)*a; p=p*2.03+1.7; a*=.5; } return t; }
-vec3 teinteSoleil(){ return mix(vec3(1.,.62,.36), vec3(1.,.95,.86), smoothstep(.12,.6,haut)) * mix(1., .55, nuit) * mix(vec3(1.), vec3(.6,.75,1.2), nuit); }
-vec3 ciel(vec3 d){
-	float h = max(d.y, 0.);
-	vec3 zenith = mix(vec3(.10,.26,.58), vec3(.004,.008,.022), nuit);
-	zenith = mix(zenith, zenith * vec3(1.1,.8,.8) + declin*.12, 1.-smoothstep(.1,.5,haut));
-	vec3 bas = mix(brume, declin, .35) * mix(1., .12, nuit);
-	vec3 c = mix(bas, zenith, 1.-exp(-h*3.6));
-	float s = max(dot(d,S),0.);
-	c += teinteSoleil() * (pow(s, 900.)*14.*(1.-nuit*.7) + pow(s, 24.)*.32*(.5+eblouissement) + pow(s,5.)*.13*(.5+eblouissement));
-	if (d.y > .015) { vec2 q = d.xz/(d.y+.08)*1.5; float n = fb(vec3(q,3.)); float n2 = fb(vec3(q+S.xz*.16,3.)); float m = smoothstep(1.-nuage*.86, 1.12-nuage*.5, n+.28); vec3 cn = mix(cNuage*.5, cNuage*1.05+teinteSoleil()*.25, clamp(.6+(n-n2)*5.,0.,1.)) * mix(1.,.07,nuit); c = mix(c, cn, m*smoothstep(.015,.16,d.y)*.9); 
-		c += nuit*step(.9975, ha(floor(d*320.)))*(1.-m)*.8; }
-	return c; }
-vec3 voiler(vec3 c, vec3 p, vec3 o){ float dist = length(p-o); float bas = exp(-max(p.y,0.)*.0016); float f = 1.-exp(-pow(dist*densite*mix(.55,1.,bas),1.15)); vec3 d = normalize(p-o); vec3 b = mix(ciel(normalize(vec3(d.x, .03+max(d.y,0.)*.4, d.z))), brume*mix(1.,.1,nuit), .4); return mix(c, b, clamp(f,0.,.985)); }
-vec3 finir(vec3 c){ c *= expo; c = c*teinte; c = (c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); float l = dot(c, vec3(.3,.59,.11)); c = mix(vec3(l), c, sat*.78); c = pow(clamp(c,0.,1.), vec3(1./2.2)); return clamp((c-.5)*contraste+.5, 0., 1.); }
-\`;
-const scene = new THREE.Scene();
-const g = new THREE.BufferGeometry();
-g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-g.setAttribute("col", new THREE.BufferAttribute(col, 4)); g.setAttribute("gen", new THREE.BufferAttribute(gen, 2)); g.setIndex(new THREE.BufferAttribute(tri, 1));
-const terrain = new THREE.ShaderMaterial({ uniforms: communs, side: THREE.DoubleSide,
-	vertexShader: "attribute vec4 col; attribute vec2 gen; varying vec4 vc; varying vec2 vg; varying vec3 vp, vn; void main(){ vc=col; vg=gen; vp=position; vn=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-	fragmentShader: OUTILS + \`varying vec4 vc; varying vec2 vg; varying vec3 vp, vn;
-	void main(){ vec3 n = normalize(vn); float dist = length(vp-cameraPosition); float pres = exp(-dist*.004); vec3 a = vc.rgb; float ge = vg.x;
-		float e = .22; vec3 q = vp*(ge>2.5&&ge<3.5 ? .85 : ge>.5&&ge<1.5 ? 1.5 : .42);
-		float t = fb(q); vec3 grad = vec3(br(q+vec3(e,0,0))-br(q-vec3(e,0,0)), br(q+vec3(0,e,0))-br(q-vec3(0,e,0)), br(q+vec3(0,0,e))-br(q-vec3(0,0,e)));
-		float gros = fb(vp*.035);
-		float relief = ge<.5 ? .9 : ge<1.5 ? .55 : ge<2.5 ? .16 : ge<3.5 ? 1.5 : .6;
-		n = normalize(n - grad*relief*(.25+.75*pres));
-		a *= mix(1., .55+.9*t, (ge<.5?.8:ge<1.5?.6:ge<2.5?.18:.9)*(.35+.65*pres)) * (.78+.44*gros);
-		if (ge<.5) { float str = br(vec3(vp.x*.012, vp.y*.16+br(vp*.02)*3., vp.z*.012)); a *= .8+.42*str; }
-		float dif = max(dot(n,S),0.); if (ge>2.5&&ge<3.5) dif = dif*.75+.18; float o = vc.a;
-		vec3 lum = teinteSoleil()*force*dif*o*2.6 + amb*vg.y*(.62+.38*n.y)*mix(1.,.35,nuit) + mix(vec3(.05,.045,.035),vec3(0.),nuit)*vg.y*(1.-n.y);
-		vec3 c = a*lum;
-		if (ge>3.5) c += vec3(2.6,.55,.08)*smoothstep(.5,.72,fb(vp*.13))*1.4;
-		if (ge>1.5&&ge<2.5) c += teinteSoleil()*pow(max(dot(reflect(-S,n),normalize(cameraPosition-vp)),0.),18.)*.12*o;
-		gl_FragColor = vec4(finir(voiler(c, vp, cameraPosition)), 1.); }\` });
-const maille = new THREE.Mesh(g, terrain); maille.frustumCulled = false; scene.add(maille);
-// eau
-{ const n = eau.length/4, p = new Float32Array(n*12), pr = new Float32Array(n*4), ix = new Uint32Array(n*6);
-	for (let k=0;k<n;k++){ const [x,y,z,d]=eau.subarray(k*4,k*4+4); p.set([x,y,z,x+4,y,z,x+4,y,z+4,x,y,z+4],k*12); pr.fill(d,k*4,k*4+4); const v=k*4; ix.set([v,v+2,v+1,v,v+3,v+2],k*6); }
-	const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.BufferAttribute(p,3)); ge.setAttribute("pr", new THREE.BufferAttribute(pr,1)); ge.setIndex(new THREE.BufferAttribute(ix,1));
-	const loin = new THREE.PlaneGeometry(60000,60000); loin.rotateX(-Math.PI/2);
-	const m = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...communs, cEau: { value: c3(I.eau?.couleur ?? [40,90,110]) }, reflet: { value: I.eau?.reflet ?? .5 }, transp: { value: I.eau?.transparence ?? .4 } },
-		vertexShader: "attribute float pr; varying float vpr; varying vec3 vp; void main(){ vpr=pr; vp=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-		fragmentShader: OUTILS + \`uniform vec3 cEau; uniform float reflet, transp; varying float vpr; varying vec3 vp;
-		void main(){ vec3 v = normalize(vp-cameraPosition); float d = length(vp-cameraPosition); float f1=exp(-d*.0022); vec2 q=vp.xz; vec3 n = normalize(vec3((br(vec3(q*.11,1.))-.5)*.16+(br(vec3(q*.5,2.))-.5)*.14*f1, 1., (br(vec3(q*.11,7.))-.5)*.16+(br(vec3(q*.5,9.))-.5)*.14*f1));
-			float fr = .03+.97*pow(1.-max(dot(-v,n),0.),5.); vec3 rf = reflect(v,n); rf.y=abs(rf.y); vec3 c = cEau*(amb*.9+teinteSoleil()*force*.55)*mix(1.,.3,nuit);
-			c = mix(c, ciel(rf), clamp(fr*(.55+reflet*.6),0.,1.)); c += teinteSoleil()*pow(max(dot(rf,S),0.),220.)*2.2;
-			float ecume = smoothstep(3.2,.4,vpr)*smoothstep(.42,.62,fb(vec3(q*.22,4.))); c = mix(c, vec3(.85)*(amb+teinteSoleil()*force*.5), ecume*.55*(1.-nuit*.8));
-			float al = clamp(1.-transp*exp(-vpr*.09)*1.3, .25, 1.); gl_FragColor = vec4(finir(voiler(c, vp, cameraPosition)), max(al, fr)); }\` });
-	const me = new THREE.Mesh(ge, m); me.frustumCulled=false; scene.add(me);
-	if (I.mer !== undefined && I.mer !== null) { const T=I.taille/2; for (const [x,z,w,h] of [[0,-T-10000,60000,20000],[0,T+10000,60000,20000],[-T-10000,0,20000,I.taille],[T+10000,0,20000,I.taille]]) { const pl=new THREE.PlaneGeometry(w,h); pl.rotateX(-Math.PI/2); pl.translate(x,I.mer,z); pl.setAttribute("pr", new THREE.BufferAttribute(new Float32Array(4).fill(60),1)); const mm=new THREE.Mesh(pl,m); mm.frustumCulled=false; scene.add(mm);} } }
-// ciel
-{ const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: communs, vertexShader: "varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }", fragmentShader: OUTILS + "varying vec3 d; void main(){ gl_FragColor=vec4(finir(ciel(normalize(d))),1.); }" });
-	const me = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); me.frustumCulled=false; me.renderOrder=-1; scene.add(me); }
-// constructions
-{ const cles = new Map(); const P = [];
-	const coins = (f, s) => { const [x,y,z]=s.map(v=>v/2); const F = f==="CornerWedge" ? (([A,B,C,D,S])=>[[A,B,C],[A,C,D],[S,A,B],[S,D,A],[S,B,C],[S,C,D]])([[x,-y,-z],[x,-y,z],[-x,-y,z],[-x,-y,-z],[x,y,-z]]) : (([A,B,C,D,H1,H2])=>[[A,B,C],[A,C,D],[B,H1,H2],[B,H2,C],[A,H1,B],[D,C,H2],[A,D,H2],[A,H2,H1]])([[x,-y,-z],[x,-y,z],[-x,-y,z],[-x,-y,-z],[x,y,z],[-x,y,z]]); const g=new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(F.flat(2),3)); g.computeVertexNormals(); return g; };
-	for (const p of pieces) { if (p.m === "Neon" && p.t > 0.8) continue; const k = p.f + (p.f==="Wedge"||p.f==="CornerWedge" ? "" : ""); if (!cles.has(k)) cles.set(k, []); cles.get(k).push(p); }
-	const m = new THREE.ShaderMaterial({ uniforms: communs, side: THREE.DoubleSide, transparent: true,
-		vertexShader: "attribute vec3 ic; attribute vec4 im; varying vec3 vc, vp, vn; varying vec4 vm; void main(){ vc=ic; vm=im; vec4 p=instanceMatrix*vec4(position,1.); vp=p.xyz; vn=normalize(transpose(inverse(mat3(instanceMatrix)))*normal); gl_Position=projectionMatrix*viewMatrix*p; }",
-		fragmentShader: OUTILS + \`varying vec3 vc, vp, vn; varying vec4 vm; void main(){ vec3 n=normalize(vn); if (dot(n, cameraPosition-vp)<0.) n=-n; float t=fb(vp*vec3(1.1,vm.y>.5?.35:1.1,1.1)*vm.z); vec3 a=vc*mix(1.,.62+.76*t,vm.w); vec3 c=a*(teinteSoleil()*force*max(dot(n,S),0.)*2.6*.92+amb*(.62+.38*n.y)*mix(1.,.35,nuit)+vec3(.03)); if (vm.x>.5) c=vc*mix(1.6,2.6,nuit)+pow(vc,vec3(3.))*.6; gl_FragColor=vec4(finir(voiler(c,vp,cameraPosition)), vm.x<0.?-vm.x*.999:1.); }\` });
-	const bois = /Wood|Planks/;
-	for (const [f, l] of cles) { const g = f==="Ball" ? new THREE.SphereGeometry(.5,14,10) : f==="Cylinder" ? (()=>{const c=new THREE.CylinderGeometry(.5,.5,1,16); c.rotateZ(Math.PI/2); return c;})() : f==="Block" ? new THREE.BoxGeometry(1,1,1) : coins(f,[1,1,1]);
-		const im = new THREE.InstancedMesh(g, m, l.length); const ic=new Float32Array(l.length*3), iq=new Float32Array(l.length*4); const M=new THREE.Matrix4(), e=new THREE.Matrix4();
-		l.sort((a,b)=>(a.t??0)-(b.t??0)); l.forEach((p,i)=>{ const c=p.c; M.set(c[3],c[4],c[5],c[0],c[6],c[7],c[8],c[1],c[9],c[10],c[11],c[2],0,0,0,1); e.makeScale(...p.s); M.multiply(e); im.setMatrixAt(i,M); ic.set(p.k.map(v=>Math.pow(v/255,2.2)),i*3); const neon=p.m==="Neon"; iq.set([neon?1:p.t>0?-(1-p.t):0, bois.test(p.m)?1:0, 1, neon||p.m==="SmoothPlastic"||p.m==="Glass"||p.m==="Fabric"?.12:.75],i*4); });
-		g.setAttribute("ic", new THREE.InstancedBufferAttribute(ic,3)); g.setAttribute("im", new THREE.InstancedBufferAttribute(iq,4)); im.frustumCulled=false; im.renderOrder=0; scene.add(im); } }
-const W=innerWidth/2, Hh=innerHeight/2;
-I.vues.slice(0,4).forEach((v,i)=>{ const cam=new THREE.PerspectiveCamera(v.champ, W/Hh, 1.5, 14000); cam.position.set(...v.de); cam.lookAt(...v.vers); const x=(i%2)*W, y=(i<2?1:0)*Hh; r.setViewport(x,y,W,Hh); r.setScissor(x,y,W,Hh); r.clear(); r.render(scene,cam); });
-document.title="fini";
-</script>`;
+<script type="importmap">{"imports":{"three":"/three.module.min.js"}}</script><script type="module" src="/page.js"></script>`;
 
 const serveur = createServer(async (q, s) => {
 	if (q.url === "/") { s.setHeader("content-type", "text/html"); return s.end(PAGE); }
+	if (q.url === "/config.json") return s.end(config);
+	if (q.url === "/page.js") { s.setHeader("content-type", "text/javascript"); return s.end(await readFile(join(ici, "page.js"))); }
 	if (q.url === "/pieces") return s.end(pieces);
+	if (q.url === "/nature.json") return s.end(natureInfos);
+	if (q.url === "/nature.bin") return s.end(natureBin);
 	if (q.url.startsWith("/three")) { s.setHeader("content-type", "text/javascript"); return s.end(await readFile(join(ici, "../../fabrique/apercu/node_modules/three/build", q.url.slice(1)))); }
 	const d = donnees[q.url];
 	if (d) return s.end(Buffer.from(d.buffer, d.byteOffset, d.byteLength));
 	s.statusCode = 404; s.end();
 }).listen(0);
 const nav = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await nav.newPage({ viewport: { width: 1920, height: 1080 } });
-page.on("console", (m) => { if (m.type() === "error" && !m.text().includes("404")) console.error(m.text().slice(0, 1500)); });
-page.on("pageerror", (e) => console.error(e.message));
+const page = await nav.newPage({ viewport: { width: LARGEUR, height: HAUTEUR } });
+page.on("console", (m) => { if (m.type() === "info") console.log(m.text()); if (m.type() === "error" && !m.text().includes("404")) { console.error(m.text().slice(0, 1500)); process.exit(1); } });
+page.on("pageerror", (e) => { console.error(e.message); process.exit(1); });
 await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
-await page.waitForFunction(() => document.title === "fini", null, { timeout: 240000 });
+await page.waitForFunction(() => document.title === "fini", null, { timeout: 560000 });
 await mkdir(dirname(sortie), { recursive: true });
-await page.screenshot({ path: sortie, quality: 86, type: "jpeg", timeout: 120000 });
+await page.screenshot({ path: sortie, quality: 90, type: "jpeg", timeout: 200000 });
 await nav.close(); serveur.close();
 console.log(`✔ ${sortie}`);

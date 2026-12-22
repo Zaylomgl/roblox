@@ -15,6 +15,7 @@ globals:
   task: { any: true }
   Instance: { any: true }
   Enum: { any: true }
+  Content: { any: true }
   Vector3: { any: true }
   Vector2: { any: true }
   Vector3int16: { any: true }

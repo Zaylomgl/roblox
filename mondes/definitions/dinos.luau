@@ -43,6 +43,7 @@ return {
 	mailleArbres = 30,
 	especes = {
 		fougere = {
+			essence = "palmier",
 			port = "pieces",
 			modele = "palmier",
 			hauteur = { 18, 30 },
@@ -50,6 +51,7 @@ return {
 			couleurTronc = { 98, 78, 58 },
 		},
 		geant = {
+			essence = "jungle",
 			port = "boule",
 			hauteur = { 36, 58 },
 			rayon = { 13, 20 },
@@ -57,6 +59,7 @@ return {
 			couleurTronc = { 92, 72, 54 },
 		},
 		conifere = {
+			essence = "epicea",
 			port = "cone",
 			hauteur = { 34, 56 },
 			rayon = { 9, 13 },

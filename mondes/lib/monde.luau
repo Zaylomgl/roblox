@@ -13,6 +13,7 @@ function M.module(chemin: string, env: { [string]: any }?)
 end
 
 M.Relief = M.module("mondes/moteur/Relief.luau")
+M.Nature = M.module("mondes/moteur/Nature.luau")
 
 function M.definition(nom: string)
 	return M.module(`mondes/definitions/{nom}.luau`)
@@ -20,6 +21,15 @@ end
 
 function M.relief(nom: string)
 	return M.Relief.nouveau(M.definition(nom))
+end
+
+-- Espèces dont les arbres sont des modèles 3D (voir Nature) : pas de houppier en Terrain.
+function M.remplacees(def): { [string]: boolean }
+	local r = {}
+	for nom, e in def.especes or {} do
+		r[nom] = M.Nature.essence(e) ~= nil
+	end
+	return r
 end
 
 function M.noms(): { string }
