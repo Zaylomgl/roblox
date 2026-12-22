@@ -1,0 +1,166 @@
+name: Mondes — nouveau monde
+
+# L'agent qui construit des mondes en continu : il relit les classements Roblox, laisse la fabrique
+# choisir un mode de jeu demandé et un paysage peu vu, garde la plus belle graine, teste le monde,
+# dessine et juge ses images, puis ouvre une pull request (brouillon) à regarder.
+#
+# - Chaque jeudi matin (uniquement une fois ce fichier sur la branche par défaut).
+# - À la demande : onglet Actions → « Mondes — nouveau monde » → Run workflow.
+# - À blanc, sans pull request, quand une pull request touche à la fabrique : on sait ainsi que le
+#   travail du jeudi marche avant de fusionner.
+#
+# Il s'arrête de lui-même quand trois mondes attendent déjà un avis. Rien n'est publié sur Roblox.
+on:
+  schedule:
+    - cron: "41 4 * * 4"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Mode de jeu (vide = choisi d'après les classements)"
+        type: choice
+        options: ["", "exploration", "oeufs", "peche", "mine", "nuits"]
+        default: ""
+      paysage:
+        description: "Paysage (vide = choisi par la fabrique)"
+        type: choice
+        options: ["", "boreal", "cerisiers", "karst", "landes", "lavande", "oasis", "pastel", "savane"]
+        default: ""
+  pull_request:
+    paths:
+      - ".github/workflows/mondes.yml"
+      - "mondes/nouveau-monde.sh"
+      - "mondes/fabriquer.luau"
+      - "mondes/fabrique/**"
+      - "mondes/apercu/**"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: mondes-${{ github.event_name == 'pull_request' && github.ref || 'serie' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  creer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LUNE_VERSION: 0.11.1
+      SELENE_VERSION: 0.31.0
+      STYLUA_VERSION: 2.6.0
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mondes en attente d'un avis
+        id: attente
+        shell: bash
+        run: |
+          gh pr list --state all --limit 200 --json headRefName,state \
+            --jq '[.[] | select(.headRefName | startswith("monde/"))]' > "$RUNNER_TEMP/mondes.json"
+          n="$(jq '[.[] | select(.state == "OPEN")] | length' "$RUNNER_TEMP/mondes.json")"
+          # en attente ou refusés, du plus ancien au plus récent : la fabrique ne les refait pas
+          ailleurs="$(jq -r 'reverse | [.[] | select(.state != "MERGED") | .headRefName
+            | ltrimstr("monde/") | sub("-[0-9]{8}-[0-9]{4}$"; "")] | join(",")' "$RUNNER_TEMP/mondes.json")"
+          echo "ailleurs=$ailleurs" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$n" -ge 3 ]; then
+            echo "::notice::$n mondes attendent déjà un avis : pas de nouveau monde cette semaine."
+            echo "continuer=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "continuer=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache des outils (lune, selene, stylua)
+        if: steps.attente.outputs.continuer == 'oui'
+        id: cache-outils
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin
+          key: outils-${{ runner.os }}-lune${{ env.LUNE_VERSION }}-selene${{ env.SELENE_VERSION }}-stylua${{ env.STYLUA_VERSION }}-luau
+
+      - name: Installation des outils
+        if: steps.attente.outputs.continuer == 'oui' && steps.cache-outils.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked lune@${LUNE_VERSION}
+          cargo install --locked selene@${SELENE_VERSION}
+          cargo install --locked stylua@${STYLUA_VERSION} --features luau
+
+      - uses: actions/setup-node@v4
+        if: steps.attente.outputs.continuer == 'oui'
+        with:
+          node-version: 22
+
+      - name: Outils d'aperçu (three.js, Playwright, Chromium)
+        if: steps.attente.outputs.continuer == 'oui'
+        working-directory: fabrique/apercu
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Classements, choix, composition, tests, images
+        if: steps.attente.outputs.continuer == 'oui'
+        id: monde
+        env:
+          MODE: ${{ inputs.mode }}
+          PAYSAGE: ${{ inputs.paysage }}
+          AILLEURS: ${{ steps.attente.outputs.ailleurs }}
+        shell: bash
+        run: |
+          options=()
+          if [[ "$AILLEURS" =~ ^[a-z0-9,-]+$ ]]; then options+=("--ailleurs=$AILLEURS"); fi
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then options+=(--photo); fi
+          case "$MODE" in exploration|oeufs|peche|mine|nuits) options+=("--mode=$MODE") ;; esac
+          case "$PAYSAGE" in boreal|cerisiers|karst|landes|lavande|oasis|pastel|savane) options+=("--paysage=$PAYSAGE") ;; esac
+          ./mondes/nouveau-monde.sh "${options[@]}" | tee "$RUNNER_TEMP/monde.log"
+          nom="$(sed -n 's/^NOM=//p' "$RUNNER_TEMP/monde.log" | tail -n 1)"
+          [ -n "$nom" ]
+          echo "nom=$nom" >> "$GITHUB_OUTPUT"
+
+      - name: Déposer la place et les images (artefact)
+        if: always() && steps.monde.outputs.nom
+        uses: actions/upload-artifact@v4
+        with:
+          name: monde-${{ steps.monde.outputs.nom }}
+          path: |
+            build/${{ steps.monde.outputs.nom }}.rbxl
+            mondes/definitions/${{ steps.monde.outputs.nom }}.luau
+            mondes/lancement/${{ steps.monde.outputs.nom }}.md
+            mondes/affiches/${{ steps.monde.outputs.nom }}-*
+            mondes/apercus/${{ steps.monde.outputs.nom }}.jpg
+
+      - name: Pull request du nouveau monde
+        if: github.event_name != 'pull_request' && steps.monde.outputs.nom
+        env:
+          NOM: ${{ steps.monde.outputs.nom }}
+        shell: bash
+        run: |
+          branche="monde/$NOM-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branche"
+          git add mondes reports recherche
+          git commit -m "Nouveau monde : $NOM"
+          git push -u origin "$branche"
+          images="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/mondes"
+          titre="$(sed -n '1s/^# //p' "mondes/lancement/$NOM.md")"
+          {
+            echo "![Miniature]($images/affiches/$NOM-miniature.jpg)"
+            echo
+            sed -n 's/^Pourquoi : /**Pourquoi ce monde** : /p' "$RUNNER_TEMP/monde.log" | tail -n 1
+            echo
+            echo "![Quatre vues]($images/apercus/$NOM.jpg)"
+            echo
+            echo "**L'essayer** : télécharger \`monde-$NOM\` en bas de [cette page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID), ouvrir le fichier \`.rbxl\` dans Roblox Studio, puis **Play**."
+            echo
+            echo "**Page Roblox à recopier** : \`mondes/lancement/$NOM.md\` (textes, réglages, boutique)."
+            echo
+            echo "**Le refaire en mieux** : \`./mondes/nouveau-monde.sh --nom=$NOM\`, ou fermer cette pull request."
+            echo
+            echo "Tests, construction et validation : réussis dans ce même travail. Images dessinées hors de Roblox. Rien n'est publié."
+          } > "$RUNNER_TEMP/corps.md"
+          # Demande le réglage « Allow GitHub Actions to create and approve pull requests »
+          # (Settings → Actions → General). Sans lui, la branche est poussée mais la PR est à ouvrir à la main.
+          gh pr create --draft --head "$branche" --title "Nouveau monde : $titre" --body-file "$RUNNER_TEMP/corps.md" \
+            || echo "::warning::Branche $branche poussée, mais la pull request n'a pas pu être ouverte automatiquement."

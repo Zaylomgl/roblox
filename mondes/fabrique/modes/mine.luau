@@ -7,6 +7,8 @@
 local E = {
 	taille = 2048,
 	contenus = require("../contenus/mine"),
+	nom = "mine et forge",
+	mots = { "mine", "mining", "miner", "forge", "dig", "digging", "ore" },
 	note = 1.5, -- l'affiche regarde une fosse, que la note ne compte pas comme un sujet
 	vedettes = { filons = 0.75, bourg = 1 }, -- la fosse vue d'en haut est l'image du jeu
 }

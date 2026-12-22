@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Fabrique un nouveau monde de bout en bout : le mélange le moins vu, la plus belle graine sur
-# douze, les tests, la place Roblox, des images contrôlées, et sa page en français et en anglais.
+# Fabrique un nouveau monde de bout en bout : un mode que les joueurs réclament dans un paysage peu
+# vu, la plus belle graine sur douze, les tests, la place Roblox, des images contrôlées, et sa page
+# en français et en anglais.
 #
 #   ./mondes/nouveau-monde.sh                                 la fabrique choisit
 #   ./mondes/nouveau-monde.sh --mode=peche --paysage=karst    options de mondes/fabriquer.luau
 #   ./mondes/nouveau-monde.sh --nombre=3                      trois mondes à la suite
+#   ./mondes/nouveau-monde.sh --photo                         relit d'abord les classements Roblox
 #   ./mondes/nouveau-monde.sh --sans-images                   ni Node ni Chromium requis
 #
 # Un monde refusé (test en échec, image sombre ou bouchée) est refait avec d'autres graines, trois
@@ -14,6 +16,7 @@ cd "$(dirname "$0")/.."
 
 nombre=1
 images=1
+photo=0
 essais=3
 demande="" # --nom : un monde précis, que l'on refait s'il existe déjà
 options=()
@@ -21,6 +24,7 @@ for a in "$@"; do
 	case "$a" in
 	--nombre=*) nombre="${a#*=}" ;;
 	--sans-images) images=0 ;;
+	--photo) photo=1 ;;
 	--nom=*) demande="${a#*=}" && options+=("$a") ;;
 	--graine=*) essais=1 && options+=("$a") ;; # une graine donne toujours le même monde
 	*) options+=("$a") ;;
@@ -31,12 +35,12 @@ if [ -n "$demande" ] && [ "$nombre" != 1 ]; then echo "✖ --nom et --nombre ne 
 
 fichiers() { # tout ce qu'un monde laisse dans le dépôt
 	printf '%s\n' "mondes/definitions/$1.luau" "mondes/lancement/$1.md" "mondes/apercus/$1.jpg" \
-		"mondes/affiches/$1-icone.png" "mondes/affiches/$1-miniature.jpg"
+		"mondes/affiches/$1-icone.png" "mondes/affiches/$1-miniature.jpg" "reports/$1.json" "reports/$1.md"
 }
 copie="$(mktemp -d)"
 trap 'rm -rf "$copie"' EXIT
 if [ -n "$demande" ]; then
-	fichiers "$demande" | while read -r f; do if [ -e "$f" ]; then cp "$f" "$copie/"; fi; done
+	fichiers "$demande" | while read -r f; do if [ -e "$f" ]; then cp "$f" "$copie/${f//\//_}"; fi; done
 fi
 
 finir() { # échoue si le monde ne vaut pas d'être gardé
@@ -52,6 +56,11 @@ finir() { # échoue si le monde ne vaut pas d'être gardé
 	lune run mondes/fiches || return 1
 	if [ "$images" = 1 ]; then lune run pipeline/test lancement "$1" || return 1; fi
 }
+
+if [ "$photo" = 1 ]; then
+	echo "═══ Photo des classements Roblox"
+	python3 recherche/niche.py
+fi
 
 for _ in $(seq "$nombre"); do
 	nom="$demande"
@@ -71,7 +80,7 @@ for _ in $(seq "$nombre"); do
 		if [ -n "$nom" ]; then
 			fichiers "$nom" | while read -r f; do
 				rm -f "$f"
-				if [ -e "$copie/$(basename "$f")" ]; then cp "$copie/$(basename "$f")" "$f"; fi
+				if [ -e "$copie/${f//\//_}" ]; then cp "$copie/${f//\//_}" "$f"; fi
 			done
 		fi
 		echo "✖ Aucun monde gardé"

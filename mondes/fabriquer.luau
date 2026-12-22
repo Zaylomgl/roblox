@@ -1,9 +1,11 @@
 --[[
 	Fabrique un nouveau monde : lune run mondes/fabriquer [--mode=] [--paysage=] [--relief=]
 	                                                      [--graine=] [--nom=] [--choix=12] [--liste]
-	Sans option, prend le mode et le paysage les moins vus (fabrique/choisir.luau), compose
-	`choix` mondes à partir de graines qui se suivent et garde le plus beau. Avec --graine, refait
-	exactement ce monde-là. Écrit mondes/definitions/<nom>.luau et affiche son nom sur la dernière
+	                                                      [--ailleurs=nom,nom]
+	Sans option, prend un mode que les joueurs réclament (fabrique/demande.luau) dans un paysage peu vu
+	(fabrique/choisir.luau), compose `choix` mondes à partir de graines qui se suivent et garde le plus beau. Avec --graine, refait
+	exactement ce monde-là. --ailleurs : mondes à ne pas refaire bien qu'ils ne soient pas dans le
+	dépôt (pull requests en attente). Écrit mondes/definitions/<nom>.luau et affiche son nom sur la dernière
 	ligne. La suite (vérifier, dessiner, écrire la page) : mondes/nouveau-monde.sh.
 ]]
 
@@ -12,6 +14,7 @@ local process = require("@lune/process")
 
 local choisir = require("./fabrique/choisir")
 local composer = require("./fabrique/composer")
+local demande = require("./fabrique/demande")
 
 local o = {}
 for _, a in process.args do
@@ -23,15 +26,34 @@ for _, a in process.args do
 	o[cle] = valeur
 end
 
-local connus, numero = choisir.connus(o.nom)
+local connus, numero = choisir.connus(o.nom, string.split(o.ailleurs or "", ","))
+local mots = {}
+for _, m in composer.MODES do
+	mots[m] = composer.mode(m).mots
+end
+local classements = demande.lire()
+local mesures = demande.mesurer(classements.jeux, mots)
+local parts = demande.parts(mesures)
+
 if o.liste then
+	if classements.releves > 0 then
+		print(
+			`Jeux « En pleine ascension », {classements.releves} relevés du {classements.debut} au {classements.fin} :`
+		)
+	end
+	for _, m in composer.MODES do
+		print(
+			`  {composer.mode(m).nom} : {demande.compter(mesures[m].nombre)}, `
+				.. `{math.round(parts[m] * 100)} % des prochains mondes ({table.concat(mesures[m].exemples, " · ")})`
+		)
+	end
 	for _, p in composer.possibles() do
 		print(`{p.mode} · {p.paysage}{if choisir.fait(connus, p.mode, p.paysage) then " (déjà fait)" else ""}`)
 	end
 	process.exit(0)
 end
 
-local prochain = choisir.prochain(connus, composer.possibles(), o.mode, o.paysage)
+local prochain = choisir.prochain(connus, composer.possibles(), o.mode, o.paysage, parts)
 if not prochain then
 	print("Aucun mélange possible avec ces options. Voir : lune run mondes/fabriquer --liste")
 	process.exit(1)
@@ -42,6 +64,14 @@ local graine = tonumber(o.graine) or os.time() * 61 % 1000000 -- une seconde plu
 local choix = if o.graine then 1 else tonumber(o.choix) or 12
 numero = numero or choisir.numero(connus)
 print(`{nom} : mode {mode}, paysage {paysage}, à partir de la graine {graine}`)
+if classements.releves > 0 then
+	local m = mesures[mode]
+	print(
+		`Pourquoi : idée « {composer.mode(mode).nom} », {demande.compter(m.nombre)} dans « En pleine ascension » `
+			.. `({classements.releves} relevés des classements Roblox du {classements.debut} au {classements.fin})`
+			.. (if m.exemples[1] then `, par exemple {table.concat(m.exemples, ", ")}.` else ".")
+	)
+end
 
 local mieux, acceptes, debut = nil, 0, os.clock()
 for k = 0, (if o.graine then 0 else choix * 5) do

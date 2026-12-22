@@ -13,6 +13,7 @@ local Creatures = require("../../mondes/lib/creatures")
 local Monstres = require("../../mondes/lib/monstres")
 local choisir = require("../../mondes/fabrique/choisir")
 local composer = require("../../mondes/fabrique/composer")
+local demande = require("../../mondes/fabrique/demande")
 local lancement = require("../../mondes/lib/lancement")
 
 local CFrame, Instance = roblox.CFrame, roblox.Instance
@@ -48,22 +49,84 @@ end
 M["la série reste variée, avec des noms et des titres tous différents"] = function(t)
 	local possibles = composer.possibles()
 	t.vrai(#possibles >= 29)
-	local connus, noms, titres = {}, {}, {}
-	for n = 1, #possibles + 6 do
-		local p = choisir.prochain(connus, possibles)
-		-- pas de mélange refait tant qu'il en reste un neuf
-		t.egal(choisir.fait(connus, p.mode, p.paysage), n > #possibles)
-		local avant = connus[#connus]
-		if avant and n <= 20 then
-			t.faux(avant.mode == p.mode or avant.paysage == p.paysage)
+	-- avec une demande très inégale, puis sans aucun classement
+	local inegale = demande.parts({
+		oeufs = { nombre = 32 },
+		nuits = { nombre = 6 },
+		peche = { nombre = 3 },
+		mine = { nombre = 1 },
+		exploration = { nombre = 0 },
+	})
+	for _, parts in { inegale, false } do
+		local connus, noms, titres, compte = {}, {}, {}, {}
+		for n = 1, #possibles + 6 do
+			local p = choisir.prochain(connus, possibles, nil, nil, parts or nil)
+			-- pas de mélange refait tant qu'il en reste un neuf
+			t.egal(choisir.fait(connus, p.mode, p.paysage), n > #possibles)
+			local avant = connus[#connus]
+			if avant and n <= 15 then
+				t.faux(avant.mode == p.mode or avant.paysage == p.paysage)
+			end
+			local nom = choisir.nom(connus, p.mode, p.paysage)
+			local titre = choisir.titre(connus, composer.titres(p.mode, p.paysage), n * 7)
+			t.faux(noms[nom] or titres[titre])
+			noms[nom], titres[titre] = true, true
+			t.vrai(utf8.len(titre) <= 30) -- au-delà, le titre ne se lit plus sur la miniature
+			table.insert(connus, { nom = nom, mode = p.mode, paysage = p.paysage, titre = titre, numero = n })
+			if n <= 10 then
+				compte[p.mode] = (compte[p.mode] or 0) + 1
+			end
 		end
-		local nom = choisir.nom(connus, p.mode, p.paysage)
-		local titre = choisir.titre(connus, composer.titres(p.mode, p.paysage), n * 7)
-		t.faux(noms[nom] or titres[titre])
-		noms[nom], titres[titre] = true, true
-		t.vrai(utf8.len(titre) <= 30) -- au-delà, le titre ne se lit plus sur la miniature
-		table.insert(connus, { nom = nom, mode = p.mode, paysage = p.paysage, titre = titre, numero = n })
+		for _, mode in composer.MODES do -- dix mondes : personne n'est oublié
+			t.vrai((compte[mode] or 0) >= 1)
+		end
+		t.egal(compte.oeufs, if parts then 4 else 2)
 	end
+end
+
+M["un monde en attente ou refusé n'est pas refait, et le travail du jeudi connaît tout le catalogue"] = function(t)
+	local connus = choisir.connus(nil, { "savane-oeufs", "karst-peche-2", "pas_un_nom" })
+	t.vrai(choisir.fait(connus, "oeufs", "savane") and choisir.fait(connus, "peche", "karst"))
+	t.egal(choisir.numero(connus), choisir.numero(choisir.connus()) + 2)
+	t.faux(choisir.nom(connus, "oeufs", "savane") == "savane-oeufs")
+	-- les listes à cocher du travail GitHub
+	local travail = fs.readFile(".github/workflows/mondes.yml")
+	for _, liste in { composer.MODES, composer.PAYSAGES } do
+		local choix, cas = '"' .. table.concat(liste, '", "') .. '"]', " " .. table.concat(liste, "|") .. ")"
+		t.vrai(string.find(travail, choix, 1, true) ~= nil)
+		t.vrai(string.find(travail, cas, 1, true) ~= nil)
+	end
+end
+
+M["la demande des joueurs se lit dans les classements enregistrés"] = function(t)
+	local mots = {}
+	for _, m in composer.MODES do
+		mots[m] = composer.mode(m).mots
+		t.vrai(#mots[m] >= 3 and #composer.mode(m).nom > 3)
+	end
+	-- un mot entier, une fois par jeu, sans majuscules ni emojis
+	local mesures = demande.mesurer({
+		{ nom = "[🎃] Steal An EGG Egg!", joueurs = 10 },
+		{ nom = "Eggs & Fish 2", joueurs = 50 },
+		{ nom = "Selfish Eggplant", joueurs = 900 },
+	}, mots)
+	t.egal(mesures.oeufs.nombre, 2)
+	t.egal(mesures.oeufs.exemples[1], "Eggs & Fish 2")
+	t.egal(mesures.peche.nombre, 1)
+	t.egal(mesures.mine.nombre, 0)
+	-- les parts font un tout, et aucune idée ne prend toute la place
+	local parts, somme = demande.parts(mesures), 0
+	for _, part in parts do
+		t.vrai(part >= demande.MIN and part <= demande.MAX)
+		somme += part
+	end
+	t.vrai(math.abs(somme - 1) < 1e-9)
+	t.vrai(parts.oeufs > parts.peche and parts.peche > parts.mine)
+	-- les vrais classements du dépôt
+	local r = demande.lire()
+	t.vrai(r.releves >= 1 and r.debut <= r.fin)
+	t.vrai(demande.mesurer(r.jeux, mots).oeufs.nombre >= 1)
+	t.egal(demande.lire("recherche/dossier-absent").releves, 0)
 end
 
 -- Toute table qui a un texte en français a le même en anglais, et inversement.

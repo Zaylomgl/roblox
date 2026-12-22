@@ -7,6 +7,8 @@
 local E = {
 	taille = 2048,
 	contenus = require("../contenus/oeufs"),
+	nom = "œufs à voler",
+	mots = { "egg", "eggs", "hatch", "pet", "pets" },
 	note = 2,
 	vedettes = { nid = 0.8, enclos = 0.6 }, -- la gardienne sur son nid fait l'image
 }

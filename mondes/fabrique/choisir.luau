@@ -1,17 +1,22 @@
 --[[
 	Choisit le prochain monde pour que la série reste variée : jamais deux fois le même mode dans le
-	même paysage tant qu'il reste des mélanges neufs, et ni le mode ni le paysage des derniers mondes.
+	même paysage tant qu'il reste des mélanges neufs, et ni le mode ni le paysage du dernier monde.
 	C'est aussi ce que demande Roblox : des expériences trop semblables sont moins montrées aux joueurs.
-	Ne dépend que des définitions présentes dans le dépôt.
+	À variété égale, un mode que les joueurs réclament revient plus souvent (demande.luau).
+	Ne dépend que des fichiers du dépôt : définitions et classements enregistrés.
 ]]
 
 local monde = require("../lib/monde")
 
 local C = {}
 
--- Les mondes du dépôt : { nom, mode, titre, paysage?, numero? }. `numero` : ordre de fabrication.
--- `sauf` : un monde que l'on refait, à ne pas compter. Rend aussi son numéro.
-function C.connus(sauf: string?)
+--[[
+	Les mondes du dépôt : { nom, mode, titre, paysage?, numero? }. `numero` : ordre de fabrication.
+	`sauf` : un monde que l'on refait, à ne pas compter ; rend aussi son numéro. `ailleurs` : noms de
+	mondes fabriqués qui ne sont pas dans le dépôt (en attente d'un avis, ou refusés), du plus ancien
+	au plus récent : la fabrique ne les refait pas.
+]]
+function C.connus(sauf: string?, ailleurs: { string }?)
 	local r, numero = {}, nil
 	for _, nom in monde.noms() do
 		local def = monde.definition(nom)
@@ -22,7 +27,22 @@ function C.connus(sauf: string?)
 			table.insert(r, { nom = nom, mode = def.mode, titre = def.titre, paysage = f.paysage, numero = f.numero })
 		end
 	end
+	for _, nom in ailleurs or {} do
+		local paysage, mode = string.match(nom, "^(%l+)%-(%l+)")
+		if paysage and nom ~= sauf and not C.nomme(r, nom) then
+			table.insert(r, { nom = nom, mode = mode, titre = "", paysage = paysage, numero = C.numero(r) })
+		end
+	end
 	return r, numero
+end
+
+function C.nomme(connus, nom: string): boolean
+	for _, c in connus do
+		if c.nom == nom then
+			return true
+		end
+	end
+	return false
 end
 
 function C.fait(connus, mode: string, paysage: string): boolean
@@ -44,22 +64,44 @@ function C.numero(connus): number
 end
 
 --[[
-	`possibles` : { mode, paysage } (composer.possibles). Le plus petit score gagne : un mélange déjà
-	fait coûte cher, puis on évite ce qui est récent, puis ce qui revient souvent.
+	`possibles` : { mode, paysage } (composer.possibles). `parts` : { [mode] = part voulue de la série }
+	(demande.parts) ; sans elles, tous les modes se valent. Le plus petit score gagne : un mélange
+	déjà fait coûte cher, puis on évite ce qui est récent, puis on rattrape le mode le plus en retard.
 ]]
-function C.prochain(connus, possibles, mode: string?, paysage: string?)
+function C.prochain(connus, possibles, mode: string?, paysage: string?, parts: { [string]: number }?)
 	local dernier = C.numero(connus) - 1
+	local voulues, fait, total = parts, {}, 1
+	if not voulues then
+		voulues = {}
+		for _, p in possibles do
+			voulues[p.mode] = 0
+		end
+		local n = 0
+		for _ in voulues do
+			n += 1
+		end
+		for m in voulues do
+			voulues[m] = 1 / n
+		end
+	end
+	for _, c in connus do
+		if voulues[c.mode] then
+			fait[c.mode] = (fait[c.mode] or 0) + 1
+			total += 1
+		end
+	end
 	local mieux, score = nil, math.huge
 	for k, p in possibles do
 		if (not mode or p.mode == mode) and (not paysage or p.paysage == paysage) then
 			local s = k * 0.001 -- à égalité, l'ordre de la liste
+			s -= 2 * (voulues[p.mode] * total - (fait[p.mode] or 0)) -- mondes de retard sur sa part
 			for _, c in connus do
 				local age = if c.numero then dernier - c.numero else 99
 				if c.paysage and c.mode == p.mode and c.paysage == p.paysage then
 					s += 100
 				end
-				if c.mode == p.mode then
-					s += (if age < 1 then 20 elseif age < 2 then 8 else 0) + 1
+				if c.mode == p.mode and age < 1 then
+					s += 40
 				end
 				if c.paysage == p.paysage then
 					s += (if age < 1 then 20 elseif age < 3 then 8 else 0) + 2

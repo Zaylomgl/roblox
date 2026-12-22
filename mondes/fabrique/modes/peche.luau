@@ -9,6 +9,8 @@ local decor = require("../../lib/decor")
 local E = {
 	taille = 2560,
 	contenus = require("../contenus/peche"),
+	nom = "pêche",
+	mots = { "fish", "fishing", "fisch", "fishes" },
 	note = 2,
 	pont = 460, -- les ponts d'île en île sont la promenade du jeu
 	vedettes = { port = 1, ponton = 0.8 },

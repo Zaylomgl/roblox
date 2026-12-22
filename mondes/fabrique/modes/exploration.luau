@@ -8,7 +8,11 @@ local MONUMENTS = { "temple", "pagode", "sanctuaire", "eglise", "station", "avio
 local SIMPLES = { "camp", "phare", "pierres", "ruines", "cabane", "source" }
 local RAYONS = { village = 74, belvedere = 30 }
 
-local E = { taille = 4096 }
+local E = {
+	taille = 4096,
+	nom = "exploration",
+	mots = { "explore", "exploration", "hike", "hiking", "horse", "horses" },
+}
 
 function E.titres(ctx)
 	return ctx.B.titres
