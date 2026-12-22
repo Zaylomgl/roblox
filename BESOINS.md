@@ -14,8 +14,9 @@ le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **T
 premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
 
 **Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md), cinq
-minutes par monde : `dinos` et `automne` (écrits à la main), puis un monde de la fabrique,
-`cerisiers-peche`. Me dire lesquels vous plaisent, avec une capture d'écran si possible.
+minutes par monde : d'abord `lavande-oeufs`, un monde de la fabrique (les jeux d'œufs sont les plus
+demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
+avec une capture d'écran si possible.
 
 **Avant de publier un monde** : autoriser les modèles 3D fabriqués par le jeu (« Allow Mesh /
 Image APIs »), sinon les arbres restent simples. Marche à suivre dans `mondes/README.md`.

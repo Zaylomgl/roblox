@@ -150,6 +150,25 @@ do
 	batir.piece({ 1.25, 1.5, 0.6 }, roblox.CFrame.new(0, 3.15, 0.68), { 122, 84, 50 }, "Leather")
 end
 
+-- Où poser les pieds : l'eau, le terrain, ou la dalle posée dessus (chaussée, trottoir, place).
+local function pose(x, z)
+	local sol, eau = R.hauteur(x, z), R.niveauEau(x, z)
+	if eau and eau > sol then
+		return eau
+	end
+	local y = sol
+	for _, p in M:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide and p.Size.Y < 1.5 and p.CFrame.UpVector.Y > 0.99 then
+			local o = p.CFrame:PointToObjectSpace(roblox.Vector3.new(x, p.CFrame.Y, z))
+			local dessus = p.CFrame.Y + p.Size.Y / 2
+			if math.abs(o.X) < p.Size.X / 2 and math.abs(o.Z) < p.Size.Z / 2 and dessus < sol + 1.5 then
+				y = math.max(y, dessus)
+			end
+		end
+	end
+	return y
+end
+
 local liste, ajouter = pieces(R.def, M)
 local chairs = peaux.liste(M)
 local c = affiche.camera
@@ -158,7 +177,7 @@ local n = math.sqrt(dx * dx + dz * dz)
 dx, dz = dx / n, dz / n
 for _, s in affiche.sujets do
 	local x, z = c[1] + dx * s[2] - dz * s[3], c[3] + dz * s[2] + dx * s[3]
-	local y = math.max(R.hauteur(x, z), R.niveauEau(x, z) or -1e9) + (s[5] or 0)
+	local y = pose(x, z) + (s[5] or 0)
 	-- l'avant d'un modèle est -Z : on le tourne vers la caméra
 	local place = roblox.CFrame.new(x, y, z) * roblox.CFrame.Angles(0, math.atan2(dx, dz) + math.rad(s[4]), 0)
 	for _, p in reserve[s[1]]:GetDescendants() do
