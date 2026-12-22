@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Chair = require(dossier:WaitForChild("Chair"))
+require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
 local Maille = require(dossier:WaitForChild("Maille"))
 local monde = workspace:WaitForChild("Monde")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(
@@ -22,6 +23,7 @@ local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Out
 
 local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local PORTEE = if TELEPHONE then 170 else 330 -- au-delà, les pièces simples suffisent
+local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 } -- visibles de loin
 local PRES = if TELEPHONE then 60 else 120 -- animées à chaque image en deçà
 local FINESSE = if TELEPHONE then 0.6 else 1
 local BUDGET = 0.003
@@ -56,8 +58,9 @@ local function sorte(texte, robe)
 			souffler()
 			local p, centre = Maille.piece(m, { finesse = Enum.RenderFidelity.Automatic }, souffler)
 			p.Name = "Peau"
-			p.Material = MATIERES[plan.g] or Enum.Material.SmoothPlastic
-			p.Reflectance = if robe == "dore" then 0.2 else 0
+			p.Material = if m.matiere then Enum.Material[m.matiere] else MATIERES[plan.g] or Enum.Material.SmoothPlastic
+			p.Reflectance = m.reflet or (if robe == "dore" then 0.2 else 0)
+			p.Transparency = m.transparence or 0
 			table.insert(membres, {
 				nom = m.nom,
 				phase = m.phase,
@@ -67,7 +70,7 @@ local function sorte(texte, robe)
 				taille = p.Size,
 			})
 		end
-		sortes[cle] = { plan = plan, membres = membres }
+		sortes[cle] = { plan = plan, membres = membres, chose = Chair.CHOSES[plan.g] and plan.g ~= "voiture" }
 	end
 	return sortes[cle]
 end
@@ -77,6 +80,7 @@ end
 --------------------------------------------------------------------------------
 
 local betes = {} -- [Model] = { racine, membres, plan, … }
+local vivantes = {} -- celles qui bougent : les seules visitées à chaque image
 
 local function habiller(modele)
 	local racine = modele.PrimaryPart
@@ -104,17 +108,22 @@ local function habiller(modele)
 		then 5.6 * (s.plan.k or 1)
 		elseif type(s.plan.haut) == "number" then s.plan.haut
 		else 2.3
-	b.foulee = math.max(0.2, jambes * 0.55 * e)
+	b.foulee = if s.plan.g == "voiture" then 1.35 * e else math.max(0.2, jambes * 0.55 * e)
+	local pose = modele:GetAttribute("Pose") and racine.Anchored -- objet du décor : rien ne bougera
 	for _, m in s.membres do
 		local p = m.piece:Clone()
 		p.Size = m.taille * e
-		p.Anchored, p.Massless = false, true
 		p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 1.2
-		local w = Instance.new("Weld")
-		w.Part0, w.Part1 = racine, p
-		w.C0 = b.repere * CFrame.new(m.centre * e)
-		w.Parent = p
-		p.CFrame = racine.CFrame * w.C0
+		local ou = b.repere * CFrame.new(m.centre * e)
+		p.CFrame = racine.CFrame * ou
+		local w = nil
+		if not pose then
+			p.Anchored, p.Massless = false, true
+			w = Instance.new("Weld")
+			w.Part0, w.Part1 = racine, p
+			w.C0 = ou
+			w.Parent = p
+		end
 		p.Parent = modele
 		table.insert(b.membres, { m = m, soudure = w, piece = p })
 	end
@@ -123,7 +132,11 @@ local function habiller(modele)
 			d.Transparency = 1
 		end
 	end
+	b.immobile = pose or s.chose
 	betes[modele] = b
+	if not b.immobile then
+		vivantes[modele] = b
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -139,7 +152,11 @@ local function animer(b, dt, oeil)
 		avance = 0 -- déplacé d'un coup, pas en marchant
 	end
 	b.t += dt
-	b.pas += avance / b.foulee
+	if b.plan.g == "voiture" and d:Dot(ici.LookVector) < 0 then
+		b.pas -= avance / b.foulee -- marche arrière
+	else
+		b.pas += avance / b.foulee
+	end
 	local vitesse = math.clamp(avance / math.max(dt, 1 / 240) / (b.foulee * 14), 0, 1)
 	b.allure += (vitesse - b.allure) * math.min(1, dt * 7)
 	-- la tête suit le joueur s'il est devant et tout près
@@ -170,7 +187,7 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	local k, part = 0, SELON[O.reglages.finesse] or 1
-	for modele, b in betes do
+	for modele, b in vivantes do
 		k += 1
 		b.dt = (b.dt or 0) + dt
 		if modele.Parent and b.racine.Parent then
@@ -193,7 +210,7 @@ task.spawn(function()
 			else
 				b.absente = (b.absente or 0) + 1
 				if b.absente > 120 then
-					betes[modele] = nil
+					betes[modele], vivantes[modele] = nil, nil
 				end
 			end
 		end
@@ -205,11 +222,12 @@ task.spawn(function()
 				for _, o in b.membres do
 					o.piece:Destroy()
 				end
-				betes[modele], b = nil, nil
+				betes[modele], vivantes[modele], b = nil, nil, nil
 			end
 			if racine and not b and not refus[modele] then
 				local d = (racine.CFrame.Position - oeil).Magnitude
-				if d < PORTEE * (SELON[O.reglages.finesse] or 1) then
+				local genre = string.match(modele:GetAttribute("Chair"), "g=(%w+)")
+				if d < math.max(PORTEE, LOIN[genre] or 0) * (SELON[O.reglages.finesse] or 1) then
 					table.insert(attente, { modele = modele, d = d })
 				end
 			end

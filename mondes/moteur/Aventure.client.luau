@@ -259,6 +259,15 @@ local function tresor(m)
 			Size = Vector3.new(4, 2.6, 2.8),
 			CFrame = CFrame.new(m.ouvert - Vector3.new(0, 2, 0)),
 		})
+		local modele = Instance.new("Model") -- Betes.client lui donne la forme d'un vrai coffre
+		modele.Name = "Tresor"
+		modele.Parent = coffre.Parent
+		coffre.Parent = modele
+		coffre:SetAttribute("Chair", true)
+		modele.PrimaryPart = coffre
+		modele:SetAttribute("Chair", "g=coffre")
+		modele:SetAttribute("Repere", CFrame.new(0, -1.3, 0))
+		modele:AddTag("Chair")
 		creer("PointLight", { Color = O.OR, Range = 22, Brightness = 3, Parent = coffre })
 		local eclats = creer("ParticleEmitter", {
 			Texture = "rbxasset://textures/particles/sparkles_main.dds",
@@ -274,7 +283,7 @@ local function tresor(m)
 			eclats.Enabled = false
 		end)
 		task.delay(5, function()
-			coffre:Destroy()
+			modele:Destroy()
 		end)
 	end
 end

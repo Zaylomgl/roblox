@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 8073 (dont 595 non ancrées) |
+| Pièces | 8033 (dont 595 non ancrées) |
 | Lumières (dont avec ombres) | 97 (1) |
 | Particules / s | 66 |
-| Scripts | 63 |
+| Scripts | 64 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 8073 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 8033 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 696 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)`

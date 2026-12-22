@@ -14,12 +14,13 @@ local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
 local assembler = require("../../mondes/lib/assembler")
+local peauxApercu = require("../../mondes/lib/peaux")
 local miseEnPage = require("../lib/miseEnPage")
 local monde = require("../../mondes/lib/monde")
 local visite = require("../lib/visite")
 
 local M = {}
-local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+local Vector3, CFrame, Instance = roblox.Vector3, roblox.CFrame, roblox.Instance
 
 local choix = process.env.MONDES
 local function retenu(nom: string): boolean
@@ -2794,16 +2795,30 @@ local function creatures(nom)
 								for _, angle in
 									{ Chair.pose(q.nom, q.phase, instant * 1.7, instant * 0.6, allure, 0.5, plan) }
 								do
-									t.vrai(angle == angle and math.abs(angle) < 2.2)
+									t.vrai(angle == angle and math.abs(angle) < (if q.nom == "roue" then 3.15 else 2.2))
 								end
 							end
 						end
 						total += #q.t / 3
 					end
-					if total > 16000 or total < 300 then
+					if total > 16000 or total < (if Chair.CHOSES[plan.g] then 200 else 300) then
 						error(`{m.Name} : {total} triangles`)
 					end
-					if plan.g ~= "poisson" and plan.g ~= "oiseau" and plan.g ~= "pieuvre" and math.abs(bas) > 0.45 then
+					if Chair.CHOSES[plan.g] then -- objet : rien ne flotte, sauf ce qui se porte ou flotte vraiment
+						local suspendu =
+							{ planeur = true, chapeau = true, cape = true, casier = true, epave = true, avion = true }
+						if
+							not suspendu[plan.g]
+							and (bas > 0.3 or bas < (if plan.g == "menhir" or plan.g == "filon" then -1.8 else -0.95))
+						then
+							error(`{m.Name} ({plan.g}) : base à {bas} du sol`)
+						end
+					elseif
+						plan.g ~= "poisson"
+						and plan.g ~= "oiseau"
+						and plan.g ~= "pieuvre"
+						and math.abs(bas) > 0.45
+					then
 						error(`{m.Name} : pieds à {bas} du sol`)
 					end
 				end
@@ -2844,13 +2859,17 @@ local function peaux(nom)
 		for k, w in soudures do
 			avant[k] = w.C0
 		end
+		local plus = {} -- le plus grand écart vu en chemin : une patte peut finir où elle a commencé
 		for k = 1, 10 do
 			c.PrimaryPart.CFrame = ici * CFrame.new(6, 0, -k * 0.7)
 			p.m:avancer(0.05)
+			for n, w in soudures do
+				plus[n] = math.max(plus[n] or 0, (w.C0.LookVector - avant[n].LookVector).Magnitude)
+			end
 		end
 		local bouge = 0
-		for k, w in soudures do
-			bouge += if (w.C0.LookVector - avant[k].LookVector).Magnitude > 0.02 then 1 else 0
+		for _, ecart in plus do
+			bouge += if ecart > 0.02 then 1 else 0
 		end
 		t.vrai(bouge >= 4)
 		-- appareil qui refuse : les pièces simples restent visibles, sans erreur
@@ -2863,6 +2882,133 @@ local function peaux(nom)
 		q.sansErreur()
 		t.egal(q.monde:GetAttribute("Creatures"), "simples")
 		t.vrai(d.PrimaryPart.Transparency < 1 and d:FindFirstChild("Peau") == nil)
+	end
+end
+
+-- Objets du décor et objets qui roulent (moteur/Objets)
+local function objets(nom)
+	return function(t)
+		local p = partie(nom, nil, { modeles3d = true })
+		p.monde:SetAttribute("CoteTextures", 32)
+		p.arrive("Lina", 1)
+		local ws = p.game:GetService("Workspace")
+		local ici = CFrame.new(ws.CurrentCamera.CFrame.Position)
+		local modele, genres, nombre = nil, {}, 0
+		for _, m in p.monde:GetDescendants() do
+			if m:IsA("Model") and m:GetAttribute("Pose") then
+				local g = string.match(m:GetAttribute("Chair"), "g=(%w+)")
+				local seul = true -- un objet simple : sans autre modèle habillé à l'intérieur
+				for _, d in m:GetDescendants() do
+					seul = seul and not d:GetAttribute("Pose")
+				end
+				modele = modele or if seul then m else nil
+				nombre += if genres[g] then 0 else 1
+				genres[g] = true
+				t.vrai(m.PrimaryPart.Anchored)
+				t.egal(m.ModelStreamingMode.Name, "Atomic")
+			end
+		end
+		assert(nombre >= 4, `seulement {nombre} sortes d'objets`)
+		-- agrandis à la demande : ce qu'on voit a la taille de ce qu'on touche
+		local vus = {}
+		for _, m in p.game:GetDescendants() do
+			local g = m:IsA("Model") and m:GetAttribute("Echelle") and string.match(m:GetAttribute("Chair"), "g=(%w+)")
+			if g and (vus[g] or 0) < 6 and not m:FindFirstChild("Peau") then
+				vus[g] = (vus[g] or 0) + 1
+				local vu, touche = { 0, 0 }, { 0, 0 } -- étendue à plat et en hauteur, depuis le centre
+				local repere = m.PrimaryPart.CFrame
+					* CFrame.new(m:GetAttribute("Repere").Position * m:GetAttribute("Echelle"))
+				local function noter(r, q)
+					local d = q - repere.Position
+					r[1] = math.max(r[1], math.sqrt(d.X * d.X + d.Z * d.Z))
+					r[2] = math.max(r[2], d.Y)
+				end
+				for _, q in peauxApercu.liste(m) do
+					for k = 1, #q.p, 3 do
+						noter(vu, Vector3.new(q.p[k], q.p[k + 1], q.p[k + 2]))
+					end
+				end
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") then
+						for coin = 0, 7 do
+							local x, y, z = coin % 2 - 0.5, coin // 2 % 2 - 0.5, coin // 4 - 0.5
+							noter(touche, (d.CFrame * CFrame.new(d.Size * Vector3.new(x, y, z))).Position)
+						end
+					end
+				end
+				for k = 1, 2 do
+					local r = vu[k] / touche[k]
+					assert(r > 0.55 and r < 1.7, `{m:GetFullName()} : {vu[k]} vu pour {touche[k]} touché`)
+				end
+			end
+		end
+		local function copier() -- sans la peau, si le client l'a déjà posée sur l'original
+			local c = modele:Clone()
+			for _, d in c:GetDescendants() do
+				if d.Name == "Peau" then
+					d:Destroy()
+				end
+			end
+			return c
+		end
+		local pose = copier()
+		pose.PrimaryPart.CFrame = ici * CFrame.new(8, 0, 0)
+		pose.Parent = ws
+		-- et le même, porté par quelque chose qui bouge
+		local mobile = copier()
+		mobile:SetAttribute("Pose", nil)
+		mobile.PrimaryPart.Anchored = false
+		mobile.PrimaryPart.CFrame = ici * CFrame.new(-8, 0, 0)
+		mobile.Parent = ws
+		local auto = Instance.new("Model")
+		local chassis = Instance.new("Part")
+		chassis.CFrame, chassis.Anchored = ici * CFrame.new(0, 0, 9), true
+		chassis:SetAttribute("Chair", true)
+		chassis.Parent = auto
+		auto.PrimaryPart = chassis
+		auto:SetAttribute("Chair", monde.Chair.ecrire({ g = "voiture", couleur = { 200, 60, 50 } }))
+		auto:SetAttribute("Repere", CFrame.new())
+		auto:AddTag("Chair")
+		auto.Parent = ws
+		p.m:avancer(8)
+		p.sansErreur()
+		local function peau(m)
+			local liste = {}
+			for _, d in m:GetDescendants() do
+				if d.Name == "Peau" then
+					table.insert(liste, d)
+				elseif d:IsA("BasePart") and d:GetAttribute("Chair") then
+					t.egal(d.Transparency, 1)
+				end
+			end
+			assert(#liste >= 1, `{m.Name} : pas habillé`)
+			return liste
+		end
+		for _, d in peau(pose) do -- posé : ancré, sans soudure à calculer
+			t.vrai(d.Anchored and d:FindFirstChildOfClass("Weld") == nil)
+		end
+		for _, d in peau(mobile) do
+			t.vrai(not d.Anchored and d:FindFirstChildOfClass("Weld").Part0 == mobile.PrimaryPart)
+		end
+		-- les roues tournent quand la voiture avance, la carrosserie non
+		local membres = peau(auto)
+		local avant, plus = {}, {}
+		for k, d in membres do
+			avant[k] = d:FindFirstChildOfClass("Weld").C0
+		end
+		for n = 1, 8 do
+			chassis.CFrame = ici * CFrame.new(0, 0, 9 - n * 0.5)
+			p.m:avancer(0.05)
+			for k, d in membres do
+				local c = d:FindFirstChildOfClass("Weld").C0
+				plus[k] = math.max(plus[k] or 0, (c.LookVector - avant[k].LookVector).Magnitude)
+			end
+		end
+		local tournent = 0
+		for _, ecart in plus do
+			tournent += if ecart > 0.1 then 1 else 0
+		end
+		assert(tournent == 4, `{tournent} roues tournent`)
 	end
 end
 
@@ -2980,6 +3126,7 @@ for nom, jeu in JEUX do
 	if retenu(nom) then
 		M[`{nom} : créatures bien formées`] = creatures(nom)
 		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
+		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
 		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
 		M[`{nom} : bilan d'essai dans Studio`] = bilan(nom)
 		M[`{nom} : aventure commune`] = aventure(nom)

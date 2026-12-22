@@ -98,6 +98,7 @@ article{background:var(--carte);border:1px solid var(--trait);border-radius:12px
 <p class="note">Les paysages, les écrans et les schémas de cette page sont des dessins faits hors de Roblox. Le vrai rendu sera différent. Les durées viennent d'un robot qui joue sans se tromper : un vrai joueur met plus de temps.</p>
 <h2>Le premier essai, pas à pas</h2><p>Il faut un ordinateur. Un téléphone ne suffit pas pour cette étape.</p><ol class="guide">${guide}</ol>
 ${fs.existsSync("build/creatures.jpg") ? `<h2>Les animaux et les habitants</h2><p>Un exemple de chaque sorte. Ils marchent, respirent et tournent la tête vers le joueur.</p><img src="${donnees("build/creatures.jpg")}" alt="Dinosaures, poissons, animaux et personnages des dix mondes">` : ""}
+${fs.existsSync("build/objets.jpg") ? `<h2>Les objets</h2><p>Un exemple de chaque sorte, dessiné hors de Roblox. Si l'appareil du joueur les refuse, une version plus simple reste en place.</p><img src="${donnees("build/objets.jpg")}" alt="Voitures, bateaux, mobilier, trésors et chapeaux des dix mondes">` : ""}
 <h2>Les dix mondes</h2><div class="grille">${cartes}</div></main></body></html>`;
 // espace insécable devant la ponctuation double
 fs.writeFileSync("build/tableau.html", html.replace(/ ([:?!;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"));

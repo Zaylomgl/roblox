@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Cinq séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Six séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -342,3 +342,72 @@ et testé.
 - [x] 248. Animation vérifiée : les pattes bougent quand l'animal avance
 - [x] 249. Guide du premier essai mis à jour avec le bilan
 - [x] 250. Lancer un seul contrôle sur tous les mondes, par son nom
+
+# Sixième série
+
+Après les créatures, les objets : ils étaient encore en blocs, juste à côté d'animaux en peau lisse.
+
+## Des véhicules et des épaves
+- [x] 251. Cabriolet : carrosserie galbée, sièges, volant, pare-brise en verre, chromes
+- [x] 252. Berline avec toit, pour les voitures garées et la circulation
+- [x] 253. Les roues tournent à la vitesse de la voiture, et à l'envers en marche arrière
+- [x] 254. Barque en planches courbées, avec ses rames
+- [x] 255. Voilier aux voiles gonflées
+- [x] 256. Montgolfière à fuseaux de couleur, nacelle en osier
+- [x] 257. Aile volante tendue sur son armature
+- [x] 258. Avion abandonné : tôle, rouille, hublots
+- [x] 259. Drakkar échoué : membrures à nu, voile déchirée
+
+## La nature et les pierres
+- [x] 260. Rochers usés, posés en groupe, à la place des blocs
+- [x] 261. Cristaux taillés en pointe
+- [x] 262. Filons de minerai qui sortent de la roche
+- [x] 263. Menhirs couverts de lichen
+- [x] 264. Pierres chantantes et leur autel sculpté
+- [x] 265. Coraux ramifiés dans l'aquarium
+- [x] 266. Nids en branches tressées
+- [x] 267. Œufs de dinosaure tachetés, de la bonne forme
+
+## Le village et la ville
+- [x] 268. Étals de marché : toile rayée, cagettes de fruits
+- [x] 269. Puits en pierres, toit en bardeaux, treuil et seau
+- [x] 270. Lampadaires en fonte à col de cygne
+- [x] 271. Bancs à lattes et pieds en fer
+- [x] 272. Tonneaux cerclés
+- [x] 273. Caisses en planches
+- [x] 274. Bouche à incendie, corbeille, boîte aux lettres
+- [x] 275. Feux de circulation avec leurs visières
+- [x] 276. Terrasses de café : parasols, tables, chaises
+- [x] 277. Portiques japonais courbés, avec leur corde sacrée
+- [x] 278. Lanternes de pierre
+- [x] 279. Charrette bâchée du marchand
+- [x] 280. Enclume et son marteau à la forge
+- [x] 281. Wagonnet rouillé, plein de minerai
+
+## La maison, le camp et les tenues
+- [x] 282. Tentes en toile tendue, piquets et cordes
+- [x] 283. Feux de camp et torches
+- [x] 284. Coffres au trésor bombés et cloutés, dans les grottes et dans les chasses
+- [x] 285. Balançoire et toboggan
+- [x] 286. Trampoline avec son filet
+- [x] 287. Fontaine de marbre et ses jets d'eau
+- [x] 288. Massif fleuri bordé de pierres
+- [x] 289. Six chapeaux redessinés : paille, bonnet, haut-de-forme, casque, fleurs, couronne
+- [x] 290. Capes à plis avec leur galon
+- [x] 291. Bouée, fanion et casier de pêche
+
+## Fluidité et sécurité
+- [x] 292. Métal, verre, pierre et tissu : chaque partie a sa vraie matière
+- [x] 293. Les objets posés ne sont plus calculés à chaque image
+- [x] 294. Distance d'affichage propre à chaque objet : un ballon se voit de loin, un banc de près
+- [x] 295. Un objet arrive entier, jamais à moitié
+- [x] 296. Étals simplifiés dessous : chaque village compte moins de pièces, plafonds inchangés
+- [x] 297. Si l'appareil refuse, l'ancienne forme simple reste
+
+## Contrôles et images
+- [x] 298. Chaque objet vérifié : faces, taille, posé au sol, et aussi grand qu'il se touche
+- [x] 299. Contrôle dans les dix mondes : posé il ne bouge pas, porté il suit, les roues tournent
+- [x] 300. Planche de tous les objets, et images des dix mondes redessinées
+
+Trouvé en comparant avant et après : l'outil d'aperçu aplatissait les objets agrandis (rochers, œufs).
+Le jeu, lui, les affichait à la bonne taille. Corrigé et testé.

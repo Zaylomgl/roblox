@@ -56,6 +56,7 @@ Planche des animaux et habitants, reprise dans la page si elle existe :
 
 ```bash
 lune run mondes/apercu/creatures && node mondes/apercu/creatures.mjs
+node mondes/apercu/creatures.mjs objets
 ```
 
 Résultat : `build/tableau.html`. Écrans et schémas sont dessinés hors de Roblox.
@@ -112,6 +113,7 @@ lune run mondes/fiches
 | `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
+| `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |

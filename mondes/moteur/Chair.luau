@@ -134,7 +134,9 @@ end
 --[[
 	points : { x, y, z, rx, ry } — centre de l'anneau, demi-largeur (axe X) et demi-hauteur.
 	o.couleur : fonction (s, u, x, y, z) → couleur ; s = avancement 0..1, u = -1 dessous … 1 dessus.
-	o.pas : anneaux entre deux points ; o.cotes : côtés ; o.plat : section aplatie en pointe.
+	o.pas : anneaux entre deux points ; o.cotes : côtés.
+	o.selonX : à donner aux formes couchées le long de X.
+	o.carre : section de plus en plus carrée (1 = ronde) ; o.bout : longueur des bouts arrondis (0 = plats).
 ]]
 local finesse = 1
 local function peau(m, points, o)
@@ -156,6 +158,7 @@ local function peau(m, points, o)
 		end
 	end
 	local couleur = o.couleur
+	local carre = o.carre and 1 / o.carre
 	local premiers = {}
 	local bouts = {}
 	for k, r in anneaux do
@@ -165,6 +168,9 @@ local function peau(m, points, o)
 		tx, ty, tz = tx / l, ty / l, tz / l
 		-- côté : l'axe X redressé ; dessus : perpendiculaire aux deux
 		local cx, cy, cz = 1 - tx * tx, -tx * ty, -tx * tz
+		if o.selonX then -- forme couchée le long de X : la « largeur » est sa profondeur
+			cx, cy, cz = -tz * tx, -tz * ty, 1 - tz * tz
+		end
 		l = max(1e-6, sqrt(cx * cx + cy * cy + cz * cz))
 		cx, cy, cz = cx / l, cy / l, cz / l
 		local hx, hy, hz = cy * tz - cz * ty, cz * tx - cx * tz, cx * ty - cy * tx
@@ -172,6 +178,10 @@ local function peau(m, points, o)
 		for i = 0, cotes - 1 do
 			local a = i / cotes * 2 * pi
 			local ca, sa = cos(a), sin(a)
+			if carre then
+				ca = (if ca < 0 then -1 else 1) * abs(ca) ^ carre
+				sa = (if sa < 0 then -1 else 1) * abs(sa) ^ carre
+			end
 			local x = r[1] + cx * r[4] * ca + hx * r[5] * sa
 			local y = r[2] + cy * r[4] * ca + hy * r[5] * sa
 			local z = r[3] + cz * r[4] * ca + hz * r[5] * sa
@@ -179,7 +189,7 @@ local function peau(m, points, o)
 		end
 		if k == 1 or k == #anneaux then
 			local c = if type(couleur) == "function" then couleur(r.s, 0, r[1], r[2], r[3]) else couleur
-			local e = (if k == 1 then -1 else 1) * min(r[4], r[5]) * 0.45 -- bout arrondi
+			local e = (if k == 1 then -1 else 1) * min(r[4], r[5]) * (o.bout or 0.45)
 			table.insert(bouts, sommet(m, r[1] + tx * e, r[2] + ty * e, r[3] + tz * e, c))
 		end
 	end
@@ -1414,7 +1424,9 @@ end
 ]]
 function Chair.pose(nom: string, phase: number?, t: number, pas: number, allure: number, regard: number, plan)
 	local prefixe = string.sub(nom, 1, 4)
-	if prefixe == "patt" or prefixe == "jamb" then
+	if prefixe == "roue" then
+		return (pi - pas) % (2 * pi) - pi, 0, 0
+	elseif prefixe == "patt" or prefixe == "jamb" then
 		return sin(pas + (phase or 0)) * (0.12 + 0.5 * allure) * min(1, allure * 6), 0, 0
 	elseif prefixe == "bras" then
 		if plan and plan.poseBras then -- les mains tiennent quelque chose
@@ -1435,5 +1447,18 @@ function Chair.pose(nom: string, phase: number?, t: number, pas: number, allure:
 	end
 	return sin(t * 1.4) * 0.006, 0, 0 -- respiration
 end
+
+-- Outils partagés avec la fabrique d'objets (Objets.luau)
+Chair.outils = {
+	bruit = bruit,
+	meler = meler,
+	nuance = nuance,
+	lisse = lisse,
+	membre = membre,
+	sommet = sommet,
+	triangle = triangle,
+	peau = peau,
+	boule = boule,
+}
 
 return Chair

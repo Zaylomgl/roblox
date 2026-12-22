@@ -56,7 +56,7 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "5137 pièces (seuil interne mobile : 4000)."
+      "message": "5122 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -67,7 +67,7 @@
         "Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈695 studs², Y=11.2)",
-        "Workspace.Monde.Lieux.plage.Part (≈692 studs², Y=7.4)",
+        "Workspace.Monde.Lieux.plage.Navire.Part (≈692 studs², Y=7.4)",
         "Workspace.Monde.Lieux.depart.Part (≈647 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=28.5)",
         "Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=28.5)",
@@ -103,12 +103,12 @@
     "lumieres": 87,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 6172,
+    "objets": 6496,
     "padsDeSaut": 0,
     "particulesParSeconde": 681,
-    "pieces": 5137,
+    "pieces": 5122,
     "piecesNonAncrees": 589,
-    "scripts": 63,
+    "scripts": 64,
     "sons": 0,
     "spawns": 1
   },

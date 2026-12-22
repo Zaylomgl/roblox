@@ -448,20 +448,23 @@ return function(B, Details)
 	function M.cafe(o, couleur)
 		for k = -1, 1 do
 			local q = o * CFrame.new(k * 9, 0, 0)
-			B.colonne(0.14, 2.6, q, METAL, "Metal")
-			B.colonne(1.5, 0.16, q * CFrame.new(0, 2.6, 0), { 236, 232, 222 }, "Marble")
-			for c = 0, 1 do
-				local a = q * CFrame.Angles(0, c * math.pi + 0.3, 0) * CFrame.new(0, 0, -2.4)
-				piece({ 1.4, 0.16, 1.4 }, a * CFrame.new(0, 1.7, 0), { 168, 124, 84 }, "WoodPlanks", LIBRE)
-				piece({ 1.4, 1.6, 0.14 }, a * CFrame.new(0, 2.7, -0.7), { 168, 124, 84 }, "WoodPlanks", LIBRE)
-				for _, x in { -0.55, 0.55 } do
-					piece({ 0.12, 1.7, 1.2 }, a * CFrame.new(x, 0.85, 0), METAL, "Metal", FIN)
+			local plan = { g = "terrasse", couleur = couleur, parasol = if k ~= 0 then 1 else nil }
+			B.objet("Terrasse", q, plan, function()
+				B.colonne(0.14, 2.6, q, METAL, "Metal")
+				B.colonne(1.5, 0.16, q * CFrame.new(0, 2.6, 0), { 236, 232, 222 }, "Marble")
+				for c = 0, 1 do
+					local a = q * CFrame.Angles(0, c * math.pi + 0.3, 0) * CFrame.new(0, 0, -2.4)
+					piece({ 1.4, 0.16, 1.4 }, a * CFrame.new(0, 1.7, 0), { 168, 124, 84 }, "WoodPlanks", LIBRE)
+					piece({ 1.4, 1.6, 0.14 }, a * CFrame.new(0, 2.7, -0.7), { 168, 124, 84 }, "WoodPlanks", LIBRE)
+					for _, x in { -0.55, 0.55 } do
+						piece({ 0.12, 1.7, 1.2 }, a * CFrame.new(x, 0.85, 0), METAL, "Metal", FIN)
+					end
 				end
-			end
-			if k ~= 0 then
-				B.colonne(0.12, 8.6, q * CFrame.new(0, 0, 0), { 232, 228, 220 }, "Metal", FIN)
-				B.cone(q * CFrame.new(0, 7.2, 0), 4.4, 1.7, couleur, "Fabric", LIBRE)
-			end
+				if k ~= 0 then
+					B.colonne(0.12, 8.6, q * CFrame.new(0, 0, 0), { 232, 228, 220 }, "Metal", FIN)
+					B.cone(q * CFrame.new(0, 7.2, 0), 4.4, 1.7, couleur, "Fabric", LIBRE)
+				end
+			end)
 		end
 	end
 

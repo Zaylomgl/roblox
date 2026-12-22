@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 4947 (dont 501 non ancrées) |
+| Pièces | 4927 (dont 501 non ancrées) |
 | Lumières (dont avec ombres) | 74 (1) |
 | Particules / s | 78 |
-| Scripts | 63 |
+| Scripts | 64 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,15 +31,15 @@
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 4947 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 4927 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 74 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)`
   - `Workspace.Monde.Lieux.depart.Part (≈848 studs², Y=172)`
   - `Workspace.Monde.Lieux.depart.Part (≈770 studs², Y=155)`
   - `Workspace.Monde.Lieux.depart.Part (≈755 studs², Y=172)`
   - `Workspace.Monde.Lieux.depart.Part (≈721 studs², Y=155)`
-  - `Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)`
   - `Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=165.1)`
+  - `Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)`
   - `Workspace.Monde.Lieux.depart.Part (≈664 studs², Y=179.6)`
   - `Workspace.Monde.Lieux.depart.Part (≈664 studs², Y=179.6)`
   - `Workspace.Monde.Lieux.depart.Part (≈616 studs², Y=178.8)`

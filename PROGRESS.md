@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-22 — Version 11 : les objets quittent les cubes
+- `AMELIORATIONS.md`, 251 à 300 : faits et cochés.
+- Quarante-neuf sortes d'objets redessinés (`mondes/moteur/Objets.luau`) : voitures, bateaux, mobilier, trésors, chapeaux, jeux de jardin. Même principe que les créatures : posés chez le joueur, pièces simples gardées en secours.
+- Un objet du décor est ancré et n'est plus visité à chaque image ; seuls ceux qui se déplacent le sont.
+- Défaut trouvé : l'outil d'aperçu aplatissait les objets agrandis. Corrigé.
+- Un test de plus par monde : objets posés ou mobiles, roues, taille vue égale à la taille touchée.
+- « nuits » dépassait son plafond de quatre pièces : étals allégés, plafond inchangé.
+- Non vérifié : tout cela dans le vrai moteur Roblox, en particulier la mémoire sur téléphone et le chargement d'un objet d'un seul bloc.
+
 ## 2026-12-22 — Version 10 : des créatures vivantes, un premier lancement plus sûr
 - `AMELIORATIONS.md`, 201 à 250 : faits et cochés.
 - Animaux, dinosaures, poissons et habitants en peau lisse (`mondes/moteur/Chair.luau`), posés et animés chez chaque joueur (`Betes.client.luau`). Les pièces simples restent en secours.

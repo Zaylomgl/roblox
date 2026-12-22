@@ -29,18 +29,20 @@ function V.grottes(R, s, monde)
 		local cap = math.atan2(c.gx, c.gz) -- le coffre regarde l'entrée
 		local salle = CFrame.new(c.cx, sol, c.cz) * CFrame.Angles(0, cap, 0)
 		local m = B.modele("Grotte" .. k, function()
-			local caisse = B.piece({ 4.6, 2, 3 }, salle * CFrame.new(0, 1, 12), { 116, 78, 46 }, "WoodPlanks")
-			B.colonne(
-				1.5,
-				4.6,
-				salle * CFrame.new(2.3, 2, 12) * CFrame.Angles(0, 0, math.pi / 2),
-				{ 134, 92, 54 },
-				"WoodPlanks"
-			)
-			for _, x in { -1.7, 0, 1.7 } do
-				B.piece({ 0.4, 3.3, 3.2 }, salle * CFrame.new(x, 1.5, 12), { 196, 156, 74 }, "Metal")
-			end
-			return caisse
+			return B.objet("Coffre", salle * CFrame.new(0, 0, 12), { g = "coffre" }, function()
+				local caisse = B.piece({ 4.6, 2, 3 }, salle * CFrame.new(0, 1, 12), { 116, 78, 46 }, "WoodPlanks")
+				B.colonne(
+					1.5,
+					4.6,
+					salle * CFrame.new(2.3, 2, 12) * CFrame.Angles(0, 0, math.pi / 2),
+					{ 134, 92, 54 },
+					"WoodPlanks"
+				)
+				for _, x in { -1.7, 0, 1.7 } do
+					B.piece({ 0.4, 3.3, 3.2 }, salle * CFrame.new(x, 1.5, 12), { 196, 156, 74 }, "Metal")
+				end
+				return caisse
+			end)
 		end)
 		B.dans(m)
 		for n = 0, 5 do
@@ -231,17 +233,21 @@ function V.pierres(R, s, monde)
 	local pierre = B.nuance(s.pierre, 0.86)
 	B.modele("Autel", function()
 		local o = CFrame.new(c.x, c.y, c.z)
-		B.colonne(7, 1.4, o * CFrame.new(0, -0.9, 0), pierre, "Cobblestone")
-		local table_ = B.colonne(3.6, 2.6, o * CFrame.new(0, 0.4, 0), B.nuance(s.pierre, 1.05), "Slate")
-		B.colonne(2.4, 0.16, o * CFrame.new(0, 3, 0), s.lumiere, "Neon", { solide = false, transparence = 0.3 })
-		return table_
+		return B.objet("Table", o, { g = "autel", couleur = B.nuance(s.pierre, 1.05) }, function()
+			B.colonne(7, 1.4, o * CFrame.new(0, -0.9, 0), pierre, "Cobblestone")
+			local table_ = B.colonne(3.6, 2.6, o * CFrame.new(0, 0.4, 0), B.nuance(s.pierre, 1.05), "Slate")
+			B.colonne(2.4, 0.16, o * CFrame.new(0, 3, 0), s.lumiere, "Neon", { solide = false, transparence = 0.3 })
+			return table_
+		end, nil, true)
 	end)
 	for k = 1, 5 do
 		local a = k * math.pi * 2 / 5
 		local x, z = c.x + math.sin(a) * 15, c.z - math.cos(a) * 15
 		local o = CFrame.new(x, R.hauteur(x, z), z) * CFrame.Angles(0, -a, 0)
-		B.modele("Pierre" .. k, function()
-			local haut = 9 + k * 1.1
+		local haut = 9 + k * 1.1
+		local plan =
+			{ g = "menhir", haut = haut * 1.2 - 1.2, large = 2.3, epais = 1.25, couleur = s.pierre, graine = k }
+		local m = B.modele("Pierre" .. k, function()
 			local socle = B.piece({ 4.4, haut * 0.62, 2.8 }, o * CFrame.new(0, haut * 0.31 - 1.2, 0), pierre, "Slate")
 			B.piece(
 				{ 3.7, haut * 0.5, 2.3 },
@@ -267,6 +273,7 @@ function V.pierres(R, s, monde)
 			end
 			return socle
 		end)
+		B.habiller(m, o, plan, nil, true)
 	end
 end
 
@@ -411,37 +418,46 @@ end
 function V.marchand(o, s)
 	return B.modele("marchand", function()
 		local bois = B.nuance(s.bois, 0.95)
-		local plateau = B.piece({ 11, 0.6, 5 }, o * CFrame.new(0, 2.6, 1.6), bois, "WoodPlanks")
-		for _, z in { -0.8, 4 } do
-			B.piece({ 11, 1.2, 0.3 }, o * CFrame.new(0, 3.3, z), B.nuance(s.bois, 1.15), "WoodPlanks")
-		end
-		for _, x in { -5.9, 5.9 } do -- roues : jante, moyeu, rayons
-			local c = o * CFrame.new(x, 1.9, 1.6)
-			for n = 0, 11 do
-				B.piece(
-					{ 0.4, 1.06, 0.36 },
-					c * CFrame.Angles(n * math.pi / 6, 0, 0) * CFrame.new(0, 0, 1.75),
-					B.nuance(s.bois, 0.7),
-					"Wood"
-				)
-			end
-			for n = 0, 3 do
-				B.piece({ 0.24, 3.4, 0.24 }, c * CFrame.Angles(n * math.pi / 4, 0, 0), bois, "Wood")
-			end
-			B.boule(0.42, c, B.nuance(s.bois, 0.6), "Wood")
-		end
-		for _, x in { -5, 5 } do
+		local plateau = B.objet("Charrette", o, { g = "charrette", bois = s.bois, couleur = s.accent }, function()
+			local fond = B.piece({ 11, 0.6, 5 }, o * CFrame.new(0, 2.6, 1.6), bois, "WoodPlanks")
 			for _, z in { -0.8, 4 } do
-				B.barre((o * CFrame.new(x, 2.8, z)).Position, (o * CFrame.new(x, 8.6, z)).Position, 0.3, bois, "Wood")
+				B.piece({ 11, 1.2, 0.3 }, o * CFrame.new(0, 3.3, z), B.nuance(s.bois, 1.15), "WoodPlanks")
 			end
-		end
-		for n = 0, 5 do -- bâche rayée, légèrement bombée
-			local x = -5 + n * 2
-			local c = if n % 2 == 0 then s.accent else { 246, 238, 220 }
-			B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 0) * CFrame.Angles(0.28, 0, 0), c, "Fabric")
-			B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 3.2) * CFrame.Angles(-0.28, 0, 0), c, "Fabric")
-			B.piece({ 2.02, 1, 0.16 }, o * CFrame.new(x, 7.9, -1.66), c, "Fabric")
-		end
+			for _, x in { -5.9, 5.9 } do -- roues : jante, moyeu, rayons
+				local c = o * CFrame.new(x, 1.9, 1.6)
+				for n = 0, 11 do
+					B.piece(
+						{ 0.4, 1.06, 0.36 },
+						c * CFrame.Angles(n * math.pi / 6, 0, 0) * CFrame.new(0, 0, 1.75),
+						B.nuance(s.bois, 0.7),
+						"Wood"
+					)
+				end
+				for n = 0, 3 do
+					B.piece({ 0.24, 3.4, 0.24 }, c * CFrame.Angles(n * math.pi / 4, 0, 0), bois, "Wood")
+				end
+				B.boule(0.42, c, B.nuance(s.bois, 0.6), "Wood")
+			end
+			for _, x in { -5, 5 } do
+				for _, z in { -0.8, 4 } do
+					B.barre(
+						(o * CFrame.new(x, 2.8, z)).Position,
+						(o * CFrame.new(x, 8.6, z)).Position,
+						0.3,
+						bois,
+						"Wood"
+					)
+				end
+			end
+			for n = 0, 5 do -- bâche rayée, légèrement bombée
+				local x = -5 + n * 2
+				local c = if n % 2 == 0 then s.accent else { 246, 238, 220 }
+				B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 0) * CFrame.Angles(0.28, 0, 0), c, "Fabric")
+				B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 3.2) * CFrame.Angles(-0.28, 0, 0), c, "Fabric")
+				B.piece({ 2.02, 1, 0.16 }, o * CFrame.new(x, 7.9, -1.66), c, "Fabric")
+			end
+			return fond
+		end)
 		for k, t in { { -3.6, { 226, 92, 150 } }, { 0, { 96, 190, 104 } }, { 3.6, { 250, 190, 80 } } } do
 			local c = o * CFrame.new(t[1], 0, -2.6)
 			B.piece(
@@ -497,7 +513,7 @@ function V.lointain(game, def)
 		}
 	do
 		B.dans(d)
-		B.souder(B.modele("ballon" .. k, function()
+		local ballon = B.modele("ballon" .. k, function()
 			local centre = B.boule(12, o * CFrame.new(0, 26, 0), c[1], "Fabric")
 			for n = 0, 7 do -- fuseaux de couleur, puis le col resserré
 				B.boule(9.4, o * CFrame.Angles(0, n * math.pi / 4, 0) * CFrame.new(0, 26, 3.3), c[n % 2 + 1], "Fabric")
@@ -514,25 +530,24 @@ function V.lointain(game, def)
 			local flamme = B.boule(0.7, o * CFrame.new(0, 7.4, 0), { 255, 170, 80 }, "Neon")
 			B.lumiere(flamme, { 255, 180, 100 }, 30, 1.4)
 			return centre
-		end))
+		end)
+		B.souder(B.habiller(ballon, o, { g = "ballon", couleur = c[1], autre = c[2] }, nil, true))
 	end
 	local montures = game:GetService("ServerStorage").Montures
 	B.dans(montures)
-	B.souder(
-		B.modele("barque", function(m)
-			B.barque(o, s)
-			for _, x in { -1, 1 } do -- rames
-				B.barre(Vector3.new(x * 1.6, 2.2, 0.2), Vector3.new(x * 5.4, 0.2, 1.4), 0.2, s.bois, "Wood")
-				B.piece({ 0.16, 0.8, 1.9 }, o * CFrame.new(x * 5.7, 0.1, 1.5), B.nuance(s.bois, 1.2), "Wood")
-			end
-			return m:GetChildren()[1]
-		end),
-		false
-	)
+	local barque = B.modele("barque", function(m)
+		B.barqueSimple(o, s)
+		for _, x in { -1, 1 } do -- rames
+			B.barre(Vector3.new(x * 1.6, 2.2, 0.2), Vector3.new(x * 5.4, 0.2, 1.4), 0.2, s.bois, "Wood")
+			B.piece({ 0.16, 0.8, 1.9 }, o * CFrame.new(x * 5.7, 0.1, 1.5), B.nuance(s.bois, 1.2), "Wood")
+		end
+		return m:GetChildren()[1]
+	end)
+	B.souder(B.habiller(barque, o, { g = "barque", couleur = B.nuance(s.bois, 1.1), rames = 1 }), false)
 	B.dans(montures)
 	B.souder(V.marchand(o, s))
 	B.dans(d)
-	B.souder(B.modele("voilier", function()
+	local voilier = B.modele("voilier", function()
 		local coque = B.piece({ 6, 2.6, 18 }, o * CFrame.new(0, 0.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")
 		for _, x in { -1, 1 } do
 			B.piece(
@@ -561,12 +576,13 @@ function V.lointain(game, def)
 			)
 		end
 		return coque
-	end))
+	end)
+	B.souder(B.habiller(voilier, o, { g = "voilier", couleur = B.nuance(s.bois, 1.1), accent = s.accent }))
 	if def.mode == "ville" then
 		for k, c in
 			{ { 224, 226, 230 }, { 58, 92, 140 }, { 196, 60, 54 }, { 60, 64, 70 }, { 240, 196, 72 }, { 90, 140, 110 } }
 		do
-			local v = B.voiture(o, c)
+			local v = B.voiture(o, c, k ~= 3)
 			v.Name = "auto" .. k
 			B.souder(v)
 		end

@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2033
+    "surfacesMarchables": 2029
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,7 +50,7 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "20189 pièces (seuil interne mobile : 4000)."
+      "message": "20173 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -60,14 +60,14 @@
       "objets": [
         "Workspace.Monde.Lieux.chapelle.Part (≈3178 studs², Y=50.8)",
         "Workspace.Monde.Lieux.chapelle.Part (≈2296 studs², Y=52.1)",
-        "Workspace.Monde.Lieux.village.Part (≈783 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈760 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈654 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈591 studs², Y=23.2)",
-        "Workspace.Monde.Lieux.village.Part (≈571 studs², Y=23.2)",
-        "Workspace.Monde.Lieux.village.Part (≈552 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈540 studs², Y=40)",
-        "Workspace.Monde.Lieux.village.Part (≈527 studs², Y=40.7)"
+        "Workspace.Monde.Lieux.village.Part (≈822 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈699 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈688 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈675 studs², Y=40)",
+        "Workspace.Monde.Lieux.village.Part (≈632 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈625 studs², Y=23.2)",
+        "Workspace.Monde.Lieux.village.Part (≈592 studs², Y=40.2)",
+        "Workspace.Monde.Lieux.village.Part (≈592 studs², Y=40.2)"
       ]
     },
     {
@@ -97,12 +97,12 @@
     "lumieres": 77,
     "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 21532,
+    "objets": 21624,
     "padsDeSaut": 0,
     "particulesParSeconde": 117,
-    "pieces": 20189,
+    "pieces": 20173,
     "piecesNonAncrees": 455,
-    "scripts": 63,
+    "scripts": 64,
     "sons": 0,
     "spawns": 1
   },
