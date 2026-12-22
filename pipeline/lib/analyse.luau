@@ -18,6 +18,40 @@ local physique = require("./physique")
 
 local M = {}
 
+-- Parmi `libres`, les pièces qu'aucune soudure ni articulation ne relie, de proche en proche, à une
+-- pièce ancrée : celles-là tomberont.
+local function sansAttache(descendants, libres)
+	local voisines, tenue, pile = {}, {}, {}
+	for _, o in descendants do
+		if o:IsA("WeldConstraint") or o:IsA("JointInstance") then
+			local a, b = o.Part0, o.Part1
+			if a and b then
+				voisines[a], voisines[b] = voisines[a] or {}, voisines[b] or {}
+				table.insert(voisines[a], b)
+				table.insert(voisines[b], a)
+			end
+		elseif o:IsA("BasePart") and o.Anchored then
+			tenue[o] = true
+			table.insert(pile, o)
+		end
+	end
+	while #pile > 0 do
+		for _, o in voisines[table.remove(pile)] or {} do
+			if not tenue[o] then
+				tenue[o] = true
+				table.insert(pile, o)
+			end
+		end
+	end
+	local tombent = {}
+	for _, o in libres do
+		if not tenue[o] then
+			table.insert(tombent, o)
+		end
+	end
+	return tombent
+end
+
 function M.analyser(game, nom: string)
 	local workspace = game:GetService("Workspace")
 
@@ -170,7 +204,7 @@ function M.analyser(game, nom: string)
 				-- un modèle rangé en réserve (ServerStorage…) n'est pas dans le monde : il ne tombe pas
 				local enReserve = string.match(cheminDe(objet), "^%a+Storage%.") ~= nil
 				if not enReserve and not aUnAncetreNomme(objet, config.DOSSIERS_PHYSIQUE_AUTORISEE) then
-					table.insert(nonAncreesHorsDossier, cheminDe(objet))
+					table.insert(nonAncreesHorsDossier, objet)
 				end
 			end
 			if objet.Parent == workspace then
@@ -643,13 +677,17 @@ function M.analyser(game, nom: string)
 			`{math.floor(stats.particulesParSeconde)} particules/s au total (seuil interne : {S.PARTICULES_PAR_SECONDE_AVERTISSEMENT}).`
 		)
 	end
-	if #nonAncreesHorsDossier > 0 then
-		local liste = table.move(nonAncreesHorsDossier, 1, math.min(10, #nonAncreesHorsDossier), 1, {})
+	local tombent = sansAttache(descendants, nonAncreesHorsDossier)
+	if #tombent > 0 then
+		local liste = {}
+		for i = 1, math.min(10, #tombent) do
+			liste[i] = cheminDe(tombent[i])
+		end
 		signaler(
 			"avertissement",
 			"Performance",
 			"PIECES_NON_ANCREES",
-			`{#nonAncreesHorsDossier} pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.`,
+			`{#tombent} pièce(s) ni ancrée(s) ni soudée(s) à une pièce ancrée, hors d'un dossier de physique : elles vont tomber et coûter du calcul.`,
 			liste
 		)
 	end
