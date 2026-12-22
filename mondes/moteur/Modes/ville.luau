@@ -584,7 +584,8 @@ function M.pas(ctx, dt)
 				s.salaire -= dt
 				if s.salaire <= 0 then
 					s.salaire = SALAIRE
-					local gain = ctx.gagner(s, s.metier.salaire * multiplicateur(ctx, s), "salaire")
+					local paie = s.metier.salaire * multiplicateur(ctx, s) * ctx.achat(s, "salaire")
+					local gain = ctx.gagner(s, paie, "salaire")
 					ctx.signaler(s, "salaire", 1)
 					ctx.noter(s, `💵 Salaire +{gain}`, `💵 Salary +{gain}`, "bien")
 				end

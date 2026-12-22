@@ -205,13 +205,41 @@ M["boutique : le pass ouvre la fenêtre d'achat Roblox, puis s'affiche « Possé
 	moteur:cliquer(Moteur.trouver(alice.PlayerGui, function(d)
 		return d:IsA("TextButton") and d.Text == "🛒"
 	end))
-	local boutonPass = boutonTexte(alice, "R$ ")
-	t.vrai(boutonPass ~= nil)
+	local titre = Moteur.trouver(alice.PlayerGui, function(d)
+		return d:IsA("TextLabel") and string.find(d.Text, "Cristaux x2", 1, true) ~= nil
+	end)
+	local boutonPass = titre.Parent:FindFirstChildOfClass("TextButton")
+	t.egal(boutonPass.Text, "R$ 99")
 	moteur:cliquer(boutonPass)
 	t.egal(#moteur.invitesAchat, 1)
 	t.egal(moteur.invitesAchat[1].id, PASS_X2)
 	moteur:acheterPass(alice, PASS_X2)
 	t.egal(boutonPass.Text, "Possédé ✓")
+	sansErreur(t, moteur)
+end
+
+M["pass : Roblox en panne à l'arrivée, on redemande ; le joueur retrouve ce qu'il a payé"] = function(t)
+	local moteur, game = construire()
+	moteur.passesPossedes[1] = { [PASS_X2] = true }
+	moteur.passesEnPanne = 2
+	local alice = moteur:ajouterJoueur("Alice", 1)
+	local API = moteur:requerir(game:GetService("ServerScriptService").Noyau.API)
+	t.faux(API.possedePass(alice, "DoubleMonnaie"))
+	moteur:avancer(8, 0.5)
+	t.vrai(API.possedePass(alice, "DoubleMonnaie"))
+	t.vrai(boutonTexte(alice, "Possédé ✓") ~= nil)
+	sansErreur(t, moteur)
+end
+
+M["boutique : les produits montrent leur prix, comme les passes"] = function(t)
+	local moteur = construire()
+	local alice = moteur:ajouterJoueur("Alice", 1)
+	local prix = 0
+	for _, d in alice.PlayerGui:GetDescendants() do
+		prix += if d:IsA("TextButton") and string.sub(d.Text, 1, 3) == "R$ " then 1 else 0
+	end
+	t.egal(prix, 3)
+	t.egal(boutonTexte(alice, "Voir"), nil)
 	sansErreur(t, moteur)
 end
 

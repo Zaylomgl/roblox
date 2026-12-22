@@ -73,18 +73,26 @@ M.ameliorations = {
 }
 
 function M.capacite(ctx, s)
-	return 8 + 4 * ctx.niveau(s, "sac")
+	return (8 + 4 * ctx.niveau(s, "sac")) * ctx.achat(s, "sac")
 end
 
--- Rareté tirée au sort : `v` entre 0 et 1, la canne augmente la part des raretés élevées.
-function M.rarete(ctx, niveau, v)
+-- Chance de chaque rareté pour une canne de ce niveau, entre 0 et 1 ; affichées dans la fiche.
+function M.chances(ctx, niveau)
 	local total, poids = 0, {}
 	for k, r in ctx.def.jeu.raretes do
 		poids[k] = r.chance * (if k == 1 then 1 else 1 + 0.2 * niveau)
 		total += poids[k]
 	end
-	local seuil = v * total
 	for k, p in poids do
+		poids[k] = p / total
+	end
+	return poids
+end
+
+-- Rareté tirée au sort : `v` entre 0 et 1, la canne augmente la part des raretés élevées.
+function M.rarete(ctx, niveau, v)
+	local seuil = v
+	for k, p in M.chances(ctx, niveau) do
 		seuil -= p
 		if seuil < 0 then
 			return k
@@ -442,6 +450,15 @@ function M.fiche(ctx, s)
 			part = n / 5,
 		})
 	end
+	table.insert(
+		lignes,
+		ctx.Contenu.ligneChances(
+			"🎲 Tes chances à chaque prise",
+			"🎲 Your odds on every catch",
+			ctx.def.jeu.raretes,
+			M.chances(ctx, ctx.niveau(s, "canne"))
+		)
+	)
 	return { lignes = lignes }
 end
 

@@ -109,15 +109,32 @@ remoteMiseAJour.Name = "MiseAJour"
 remoteMiseAJour.Parent = dossierRemotes
 dossierRemotes.Parent = ReplicatedStorage
 
+-- Gains de la récompense du jour pour ce joueur ; le jeu peut les faire suivre sa progression.
+local function recompenses(joueur: Player): { number }
+	local ok, fois = pcall(function()
+		return if API._recompense then API._recompense(joueur) else 1
+	end)
+	if not ok or type(fois) ~= "number" or not (fois > 1 and fois < 1e9) then
+		return Configuration.RECOMPENSES_QUOTIDIENNES
+	end
+	local liste = {}
+	for jour, gain in Configuration.RECOMPENSES_QUOTIDIENNES do
+		liste[jour] = math.floor(gain * fois)
+	end
+	return liste
+end
+
 local function etatPourClient(joueur: Player)
 	local session = sessions[joueur]
 	if not session then
 		return nil
 	end
 	local p = session.profil
+	local gains = recompenses(joueur)
 	return {
 		monnaie = p.monnaie,
-		recompense = RecompenseQuotidienne.etat(p.recompense, os.time(), Configuration.RECOMPENSES_QUOTIDIENNES),
+		recompense = RecompenseQuotidienne.etat(p.recompense, os.time(), gains),
+		recompenses = gains,
 		passes = session.passes,
 		sauvegardeActive = sauvegardeReelle and session.sauvegardable,
 	}
@@ -148,13 +165,39 @@ local function sauvegarderJoueur(joueur: Player, liberer: boolean): boolean
 	return sauvegarde:sauvegarder(cleDe(joueur), p, liberer)
 end
 
+-- Le jeu applique les effets des passes : prévenu quand on les connaît, puis à chaque achat.
+local function prevenirPasses(joueur: Player)
+	for _, f in API._surPasses do
+		task.spawn(f, joueur)
+	end
+end
+
+-- Roblox répond parfois par une erreur : on redemande, sinon un joueur perdrait ce qu'il a payé
+-- pour toute la partie.
+local ESSAIS_PASS = 4
 local function verifierPasses(joueur: Player, session: Session)
 	for _, pass in Configuration.PASSES do
 		if pass.id ~= 0 then
-			local ok, possede = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, pass.id)
+			task.spawn(function()
+				for essai = 1, ESSAIS_PASS do
+					local ok, possede = pcall(function()
+						return MarketplaceService:UserOwnsGamePassAsync(joueur.UserId, pass.id)
+					end)
+					if sessions[joueur] ~= session then
+						return -- parti entre-temps
+					elseif ok then
+						if possede then
+							session.passes[pass.cle] = true
+							rafraichir(joueur)
+							prevenirPasses(joueur)
+						end
+						return
+					elseif essai < ESSAIS_PASS then
+						task.wait(2 ^ essai)
+					end
+				end
+				journal(`Pass {pass.cle} : Roblox ne répond pas, vérification abandonnée pour {joueur.UserId}`)
 			end)
-			session.passes[pass.cle] = ok and possede == true
 		end
 	end
 end
@@ -263,8 +306,7 @@ remoteReclamer.OnServerInvoke = function(joueur: Player)
 	if not session then
 		return { ok = false, raison = "pas_charge" }
 	end
-	local gain =
-		RecompenseQuotidienne.reclamer(session.profil.recompense, os.time(), Configuration.RECOMPENSES_QUOTIDIENNES)
+	local gain = RecompenseQuotidienne.reclamer(session.profil.recompense, os.time(), recompenses(joueur))
 	if not gain then
 		return { ok = false, raison = "deja_reclamee", etat = etatPourClient(joueur) }
 	end
@@ -284,9 +326,14 @@ end)
 
 local gestionnaires = {}
 for _, produit in Configuration.PRODUITS do
-	if produit.id ~= 0 and produit.monnaie then
+	if produit.id ~= 0 then
 		gestionnaires[produit.id] = function(profil)
-			return Profil.ajouterMonnaie(profil, produit.monnaie)
+			if produit.monnaie then
+				return Profil.ajouterMonnaie(profil, produit.monnaie)
+			end
+			-- effet propre au jeu ; s'il n'est pas encore branché, Roblox renverra le reçu
+			local effet = API._produits[produit.cle]
+			return effet ~= nil and effet(profil.jeu) == true
 		end
 	end
 end
@@ -337,6 +384,7 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur: Playe
 		end
 	end
 	rafraichir(joueur)
+	prevenirPasses(joueur)
 end)
 
 --------------------------------------------------------------------------------
@@ -386,6 +434,7 @@ API._brancher({
 		local session = sessions[joueur]
 		return session ~= nil and session.passes[cle] == true
 	end,
+	actualiser = rafraichir,
 })
 
 journal(`Prêt (sauvegarde {if sauvegardeReelle then "DataStore" else "en mémoire"})`)

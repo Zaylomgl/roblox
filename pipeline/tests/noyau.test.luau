@@ -282,4 +282,16 @@ M["achats : gestionnaire qui plante → profil restauré, rien crédité"] = fun
 	t.faux(Profil.achatDejaTraite(profil, "A5"))
 end
 
+M["achats : après un échec, le jeu écrit toujours dans la même table de progression"] = function(t)
+	local traiter, profil = montageAchats({ true })
+	profil.jeu.niveaux = { vitesse = 3 }
+	local jeu, niveaux = profil.jeu, profil.jeu.niveaux
+	t.egal(traiter({ PlayerId = 1, PurchaseId = "A6", ProductId = 222 }), Achats.PAS_ENCORE)
+	t.vrai(profil.jeu == jeu)
+	t.vrai(profil.jeu.niveaux == niveaux)
+	t.egal(niveaux.vitesse, 3)
+	niveaux.vitesse = 4 -- la suite de la partie est bien dans le profil sauvegardé
+	t.egal(profil.jeu.niveaux.vitesse, 4)
+end
+
 return M

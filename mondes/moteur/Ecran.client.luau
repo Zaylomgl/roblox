@@ -796,7 +796,8 @@ local function afficherEtat(m)
 			BackgroundTransparency = 0.35,
 			Parent = cadre,
 		}, { arrondi(10) })
-		texte({ Size = UDim2.fromScale(1, 1), Text = `{j.icone} {j.valeur}/{j.max}`, ZIndex = 3, Parent = cadre }, 16)
+		local lu = if j.minutes then `{j.icone} {j.valeur} min` else `{j.icone} {j.valeur}/{j.max}`
+		texte({ Size = UDim2.fromScale(1, 1), Text = lu, ZIndex = 3, Parent = cadre }, 16)
 	end
 	if ouvert then
 		dessinerPanneau()

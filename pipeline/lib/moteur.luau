@@ -115,6 +115,7 @@ function Moteur.nouveau(game, options: Options?)
 		datastores = {},
 		datastoreEnPanne = false,
 		passesPossedes = {}, -- [userId] = { [passId] = true }
+		passesEnPanne = 0, -- nombre de prochaines questions « a-t-il ce pass ? » qui échoueront
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
 		avantDeplacement = nil, -- appelée avant que `actionner` place le joueur près d'un objet
@@ -323,6 +324,7 @@ local EVENEMENTS = {
 	GuiButton = { "Activated", "MouseButton1Click" },
 	BasePart = { "Touched", "TouchEnded" },
 	RunService = { "Heartbeat", "RenderStepped", "Stepped" },
+	LogService = { "MessageOut" },
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
 	ProximityPrompt = { "Triggered" },
@@ -456,6 +458,10 @@ local function implementer()
 		courant:retirerJoueur(joueur)
 	end)
 	M("MarketplaceService", "UserOwnsGamePassAsync", function(_, userId, passId)
+		if courant.passesEnPanne > 0 then
+			courant.passesEnPanne -= 1
+			error("Roblox ne répond pas (panne simulée)")
+		end
 		local possedes = courant.passesPossedes[userId]
 		return possedes ~= nil and possedes[passId] == true
 	end)
@@ -465,7 +471,7 @@ local function implementer()
 	M("MarketplaceService", "PromptProductPurchase", function(_, joueur, produitId)
 		table.insert(courant.invitesAchat, { type = "produit", joueur = joueur, id = produitId })
 	end)
-	M("MarketplaceService", "GetProductInfo", function(_, id)
+	M("MarketplaceService", "GetProductInfoAsync", function(_, id)
 		return { PriceInRobux = 99, Name = `Article {id}` }
 	end)
 	M("AnalyticsService", "LogOnboardingFunnelStepEvent", function(_, joueur, etape, nom)
@@ -694,6 +700,9 @@ function Moteur:_environnement(script)
 			cancel = function() end,
 		}
 		base.wait = base.task.wait
+		base.version = function()
+			return "simulé"
+		end
 		base.os = setmetatable({
 			time = function(t)
 				if t then
@@ -757,6 +766,26 @@ function Moteur:executer(script)
 	if not ok then
 		self:_erreur(script:GetFullName(), err, co)
 	end
+end
+
+-- Exécute un script d'essai (Luau Execution) jusqu'au bout et renvoie sa valeur.
+function Moteur:evaluer(source: string, nom: string)
+	local resultat, fini
+	local co = coroutine.create(function()
+		local f = luau.load(source, { debugName = nom, environment = self:_environnement(nil) })
+		resultat, fini = f(), true
+	end)
+	self:_reprendre(co)
+	for _ = 1, 4000 do
+		if fini or #self.erreurs > 0 then
+			break
+		end
+		self:avancer(0.1, 0.1)
+	end
+	if not fini then
+		error(self.erreurs[1] or `{nom} : jamais terminé`)
+	end
+	return resultat
 end
 
 -- Lance les Scripts serveur (comme Roblox : ServerScriptService et Workspace).

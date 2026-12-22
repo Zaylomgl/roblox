@@ -127,6 +127,11 @@ function ctx.niveau(s, cle)
 	return s.donnees.niveaux[cle] or 0
 end
 
+-- Facteur d'un pass acheté (« sac », « selle »… voir Boutique.luau), 1 sinon.
+function ctx.achat(s, effet)
+	return s.achats[effet] or 1
+end
+
 -- Tous les gains passent ici : amis, repos, compagnon, heure dorée… s'y multiplient.
 function ctx.gagner(s, montant, raison)
 	for _, fois in s.bonus do
@@ -224,6 +229,7 @@ function ctx.ajusterVitesse(s)
 		if s.monture then
 			-- jamais plus lent en selle qu'à pied, même avec une vitesse très améliorée
 			v = math.max(v * 1.2, (if Definition.monture == "voiture" then 62 else 40) + ctx.niveau(s, "monture") * 7)
+				* ctx.achat(s, "selle")
 		end
 		for _, fois in s.allures do
 			v *= fois
@@ -584,6 +590,7 @@ local function accueillir(joueur)
 		signaux = {},
 		bonus = {}, -- multiplicateurs de gains, par cause
 		allures = {}, -- multiplicateurs de vitesse, par cause
+		achats = {}, -- effets des passes achetés, voir Systemes/Achats
 		change = true,
 		messages = 0,
 		pret = false,

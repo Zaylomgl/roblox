@@ -24,6 +24,7 @@ do
 	TYPES[cle] = "table"
 end
 TYPES.tresors, TYPES.renaissances = "number", "number"
+TYPES.elan, TYPES.fetes = "number", "number" -- achats à consommer, voir Achats
 
 -- Listes d'objets : tout ce qui n'en est pas un est retiré.
 local LISTES = { dinos = "table", objets = "table", casiers = "table", panier = "number" }

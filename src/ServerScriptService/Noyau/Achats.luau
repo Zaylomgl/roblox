@@ -26,6 +26,23 @@ export type Dependances = {
 	journal: ((string) -> ())?,
 }
 
+-- Remet `cible` dans l'état de `modele` sans remplacer les tables elles-mêmes : le jeu garde des
+-- références vers elles (progression du joueur) et doit continuer à écrire au bon endroit.
+local function restaurer(cible, modele)
+	for cle in cible do
+		if modele[cle] == nil then
+			cible[cle] = nil
+		end
+	end
+	for cle, valeur in modele do
+		if type(valeur) == "table" and type(cible[cle]) == "table" then
+			restaurer(cible[cle], valeur)
+		else
+			cible[cle] = valeur
+		end
+	end
+end
+
 function Achats.creerTraitement(deps: Dependances)
 	local journal = deps.journal or function() end
 	-- Achats crédités en mémoire mais pas encore confirmés par une sauvegarde.
@@ -61,12 +78,7 @@ function Achats.creerTraitement(deps: Dependances)
 		local avant = deps.copieProfonde(profil)
 		local ok, resultat = pcall(gestionnaire, profil)
 		if not ok or resultat == false then
-			for cle in profil do
-				profil[cle] = nil
-			end
-			for cle, valeur in avant do
-				profil[cle] = valeur
-			end
+			restaurer(profil, avant)
 			journal(`Achat {purchaseId} : échec du crédit ({if ok then "refusé" else tostring(resultat)})`)
 			return Achats.PAS_ENCORE
 		end

@@ -83,7 +83,7 @@ function M.force(ctx, s)
 end
 
 function M.capacite(ctx, s)
-	return math.floor((12 + 5 * ctx.niveau(s, "sac")) * (1 + porte(s, 5)))
+	return math.floor((12 + 5 * ctx.niveau(s, "sac")) * (1 + porte(s, 5)) * ctx.achat(s, "sac"))
 end
 
 local function charge(s)
@@ -94,15 +94,23 @@ local function charge(s)
 	return n
 end
 
--- Tirage de la qualité. `v` entre 0 et 1 ; la chance rapproche des pièces rares.
-function M.qualite(ctx, niveau, v)
+-- Chance de chaque qualité pour une forge de ce niveau, entre 0 et 1 ; affichées dans la fiche.
+function M.chances(ctx, niveau)
 	local total, poids = 0, {}
 	for k, q in ctx.def.jeu.qualites do
 		poids[k] = q.chance * (if k == 1 then 1 else 1 + 0.15 * niveau)
 		total += poids[k]
 	end
-	local seuil = v * total
 	for k, p in poids do
+		poids[k] = p / total
+	end
+	return poids
+end
+
+-- Tirage de la qualité. `v` entre 0 et 1 ; la chance rapproche des pièces rares.
+function M.qualite(ctx, niveau, v)
+	local seuil = v
+	for k, p in M.chances(ctx, niveau) do
 		seuil -= p
 		if seuil < 0 then
 			return k
@@ -577,6 +585,15 @@ function M.fiche(ctx, s)
 			argument = k,
 		})
 	end
+	table.insert(
+		lignes,
+		ctx.Contenu.ligneChances(
+			"🎲 Tes chances à la forge",
+			"🎲 Your odds at the forge",
+			jeu.qualites,
+			M.chances(ctx, ctx.niveau(s, "forge"))
+		)
+	)
 	return { lignes = lignes }
 end
 

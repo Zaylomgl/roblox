@@ -528,7 +528,7 @@ local function deposer(ctx, s)
 	local r, dore = s.porte.rang, s.porte.dore
 	local rang = rangs(ctx)[r]
 	lacher(ctx, s)
-	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")))
+	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")) * ctx.achat(s, "eclosion"))
 	ctx.signaler(s, "oeuf", 1)
 	if dore then
 		ctx.signaler(s, "dore", 1)
@@ -672,6 +672,19 @@ function M.fiche(ctx, s)
 			couleur = rang.couleur,
 		})
 	end
+	local chances = {}
+	for k, m in M.MUTATIONS do
+		chances[k] = m.chance / 100
+	end
+	table.insert(
+		lignes,
+		ctx.Contenu.ligneChances(
+			"🎲 Chances de mutation à l'éclosion",
+			"🎲 Mutation odds when an egg hatches",
+			M.MUTATIONS,
+			chances
+		)
+	)
 	return { lignes = lignes }
 end
 

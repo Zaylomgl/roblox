@@ -331,6 +331,7 @@ local COULEURS = {
 	glace = Color3.fromRGB(150, 226, 255),
 	braise = Color3.fromRGB(255, 126, 60),
 	nuit = Color3.fromRGB(160, 120, 255),
+	comete = Color3.fromRGB(255, 240, 190),
 }
 local suivent = {} -- [Player] = { cle, modele, point }
 local sol = RaycastParams.new()
@@ -434,11 +435,14 @@ local function collection(genre, base)
 			l(base + k, {
 				nom = c.cle,
 				haut = `{c.icone} {dire(c.fr, c.en)}{bonus}`,
-				bas = if c.eu then dire("À toi", "Yours") else dire(`Niveau {c.niveau}`, `Level {c.niveau}`),
+				bas = if c.eu
+					then dire("À toi", "Yours")
+					elseif not c.prix then dire("Pass « Ami du monde »", "“World supporter” pass")
+					else dire(`Niveau {c.niveau}`, `Level {c.niveau}`),
 				action = if c.porte
 					then dire("Retirer", "Remove")
 					elseif c.eu then dire("Prendre", "Use")
-					else tostring(c.prix),
+					else tostring(c.prix or "🛒"),
 				fond = if c.porte then O.GRIS else nil,
 				f = function()
 					versServeur:FireServer(genre, c.cle)

@@ -92,7 +92,7 @@ function M.apparu(_, s, perso)
 	local t = Instance.new("TextLabel")
 	t.Size, t.BackgroundTransparency, t.TextScaled = UDim2.fromScale(1, 1), 1, true
 	t.Font, t.TextStrokeTransparency = Enum.Font.FredokaOne, 0.4
-	t.Text = `⭐{s.niveau} {titre.en}`
+	t.Text = `{if s.achats.soutien then "💛 " else ""}⭐{s.niveau} {titre.en}`
 	t.TextColor3 = Color3.fromRGB(titre.couleur[1], titre.couleur[2], titre.couleur[3])
 	t.Parent = g
 	g.Parent = perso

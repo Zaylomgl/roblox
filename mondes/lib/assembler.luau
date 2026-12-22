@@ -2,8 +2,8 @@
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
-local serde = require("@lune/serde")
 
+local boutique = require("./boutique")
 local carte = require("./carte")
 local decor = require("./decor")
 local injection = require("../../pipeline/lib/injection")
@@ -82,30 +82,8 @@ local function dossier(nom, parent)
 	return f
 end
 
--- La monnaie du monde remplace les « Cristaux » du noyau.
-local function monnaie(game, m)
-	local module = game:GetService("ReplicatedStorage").Partage.Configuration
-	local s = module.Source
-	local function remplacer(ancien, nouveau)
-		assert(string.find(s, ancien, 1, true), `Configuration a changé : « {ancien} » introuvable`)
-		s = string.gsub(s, ancien, (string.gsub(nouveau, "%%", "%%%%")))
-	end
-	remplacer('nom = "Cristaux"', `nom = "{m.nom}"`)
-	remplacer('nomEn = "Crystals"', `nomEn = "{m.nomEn}"`)
-	remplacer("🔮", m.icone)
-	remplacer("Cristaux x2", `{m.nom} x2`)
-	remplacer("Crystals x2", `{m.nomEn} x2`)
-	remplacer("Chaque cristal ramassé compte double", "Chaque gain compte double")
-	remplacer("Every crystal you collect counts twice", "Everything you earn counts twice")
-	local bas, basEn = string.lower(m.nom), string.lower(m.nomEn)
-	if m.nom == "Éclats" then
-		bas = "éclats"
-	end
-	s = string.gsub(string.gsub(s, "cristaux", bas), "crystals", basEn)
-	module.Source = s
-end
-
-function A.place(nom: string)
+-- `options.boutique` : identifiants d'articles pour les tests, à la place de ceux d'experience.json.
+function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	local R = monde.relief(nom)
 	local def = R.def
 	local _, game = rbxenv.creer({ silencieux = true })
@@ -118,10 +96,8 @@ function A.place(nom: string)
 
 	-- 1. Scripts communs (sauvegarde, boutique, récompense du jour), puis ceux du monde
 	injection.injecter(game, "src")
-	local experience = serde.decode("json", fs.readFile("pipeline/experience.json"))
-	local propre = experience.jeux and experience.jeux[nom]
-	injection.brancherBoutique(game, propre and propre.boutique or {})
-	monnaie(game, def.monnaie)
+	game:GetService("ReplicatedStorage").Partage.Configuration.Source =
+		boutique.source(def, options and options.boutique)
 	local serveur = dossier("Monde", game:GetService("ServerScriptService"))
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), serveur)

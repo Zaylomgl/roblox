@@ -366,4 +366,31 @@ C.STATS = {
 	{ "renaissance", "🌅", "Renaissances", "Rebirths" },
 }
 
+-- 0.0734 → « 7,3 % » et « 7.3% ».
+function C.pourcent(part: number): (string, string)
+	local n = math.floor(part * 1000 + 0.5) / 10
+	if n == 0 and part > 0 then
+		return "< 0,1 %", "< 0.1%"
+	end
+	local s = if n % 1 == 0 then tostring(n) else string.format("%.1f", n)
+	return `{string.gsub(s, "%.", ",")} %`, `{s}%`
+end
+
+-- Ligne de fiche qui donne les vraies chances d'un tirage, en chiffres. `noms[k]` = { nom, nomEn },
+-- `chances[k]` entre 0 et 1.
+function C.ligneChances(fr: string, en: string, noms, chances: { number })
+	local a, b = {}, {}
+	for k, part in chances do
+		local pcFr, pcEn = C.pourcent(part)
+		a[k], b[k] = `{noms[k].nom} {pcFr}`, `{noms[k].nomEn} {pcEn}`
+	end
+	return {
+		cle = "Chances",
+		fr = fr,
+		en = en,
+		basFr = table.concat(a, "  ·  "),
+		basEn = table.concat(b, "  ·  "),
+	}
+end
+
 return C
