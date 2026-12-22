@@ -164,7 +164,7 @@ export async function construire(paquet, avance) {
 			const N = l.length, A = new Float32Array(N * 4), B = new Float32Array(N * 4), C = new Float32Array(N * 4), centre = l.map((p) => [p.c[0], p.c[1], p.c[2], E.sortes[s].rayon * p.e]);
 			const tables = l.map((p) => { const c = p.c, e = p.e; return [[c[3] * e, c[4] * e, c[5] * e, c[0]], [c[6] * e, c[7] * e, c[8] * e, c[1]], [c[9] * e, c[10] * e, c[11] * e, c[2]]]; });
 			const mailles = peaux[s].map((m) => { const g = repeter(m.g, { iA: [A, 4], iB: [B, 4], iC: [C, 4] }, 0), vue = poser(scene, g, M.peau(U, { verre: m.verre, ech: m.e, opaque: m.opaque })); if (m.verre) vue.renderOrder = 5; else poser(ombres, g, M.ombrePeau(m.e)); return { g, vue }; });
-			objets.push({ centre, tables, A, B, C, mailles });
+			const o = { centre, tables, A, B, C, mailles, cache: [] }; l.forEach((p, k) => { p.ou = [o, k]; }); objets.push(o);
 		}
 	}
 	avance(0.68); await souffle();
@@ -291,7 +291,7 @@ export async function construire(paquet, avance) {
 			let n = 0;
 			o.centre.forEach(([a, b, c, r], k) => {
 				const d = Math.hypot(a - x, b - y, c - z);
-				if (d > Math.max(q.objets, r * 45)) return;
+				if (o.cache[k] || d > Math.max(q.objets, r * 45)) return;
 				boule.center.set(a, b, c); boule.radius = r + 2;
 				if (d > 110 && !cone.intersectsSphere(boule)) return;
 				o.A.set(o.tables[k][0], n * 4); o.B.set(o.tables[k][1], n * 4); o.C.set(o.tables[k][2], n * 4); n++;
@@ -315,11 +315,12 @@ export async function construire(paquet, avance) {
 		U.avecOmbre.value = 1;
 	}
 	function lumiere(rendu, nuit) {
-		M.eclairer(U, E, nuit);
-		U.cielCube.value = null; oeilCiel.update(rendu, sceneCiel); U.cielCube.value = cube.texture;
+		M.eclairer(U, E, nuit); ciel(rendu);
 	}
 	avance(1);
 	const feuillage = (x, y, z, r) => { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of cases.get(`${Math.floor(x / CASE) + i},${Math.floor(z / CASE) + j}`)?.l ?? []) if (Math.hypot(p[0] - x, p[2] - z) < r * p[4] && y < p[1] + 60 * p[5]) n++; return n; };
-	return { feuillage, E, U, scene, ombres, terrain, niveauEau, peaux, vivants, garnir, ombrer, lumiere };
+	const cacher = (n, oui) => { const [o, k] = E.poses[n - 1].ou; o.cache[k] = oui; }; // un œuf volé, un filon vidé
+	const ciel = (rendu) => { U.cielCube.value = null; oeilCiel.update(rendu, sceneCiel); U.cielCube.value = cube.texture; };
+	return { cacher, ciel, feuillage, E, U, scene, ombres, terrain, niveauEau, peaux, vivants, garnir, ombrer, lumiere };
 }
 function petiteToile(l, h) { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(l, h); const c = document.createElement("canvas"); c.width = l; c.height = h; return c; }

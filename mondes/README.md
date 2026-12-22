@@ -64,7 +64,9 @@ Résultat : `build/tableau.html`. Écrans et schémas sont dessinés hors de Rob
 ## Visiter les mondes sans Roblox
 
 `mondes/visite/` est une page à ouvrir dans un navigateur, sur téléphone ou ordinateur : on marche,
-on vole, on suit une visite guidée et on note son avis. Elle est dessinée hors de Roblox.
+on vole, on joue une version courte de chaque jeu et on note son avis. Elle est dessinée hors de Roblox.
+Prix, gains et vitesses viennent du code du jeu ; on y est seul, et l'histoire, les courses et les
+événements partagés n'y sont pas.
 
 Tout refaire (environ quatre minutes), dans `build/visite/site` :
 
@@ -79,17 +81,25 @@ NODE_PATH=$(npm root -g) node mondes/visite/essai.mjs
 ```
 
 ```bash
+NODE_PATH=$(npm root -g) node mondes/visite/essai-jeux.mjs
+```
+
+```bash
 NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 ```
 
 | Fichier | Rôle |
 |---|---|
 | `exporter.luau`, `images.py`, `emballer.mjs` | Sortent un monde construit et le rangent dans un seul fichier |
-| `verifier.mjs` | Compare les gestes de la page à ceux du jeu |
+| `verifier.mjs` | Compare les gestes et les règles de la page à ceux du jeu |
+| `regles.luau`, `regles.js` | Règles sorties du jeu, puis les mêmes calculs dans la page |
+| `jouer.js`, `modes.js` | La partie (bourse, améliorations, défis), puis chaque sorte de jeu |
+| `sons.js`, `effets.js` | Sons fabriqués par le navigateur ; météo et étincelles |
 | `donnees.js`, `terrain.js`, `scene.js`, `rendu.js`, `vie.js`, `gestes.js` | Lecture, sol et murs, décor, couleurs et lumière, habitants, mouvements |
 | `index.html`, `style.css`, `visite.js` | La page, ses boutons et le visiteur |
 | `matieres.py`, `matieres.js` | Les douze matières vues de près : calcul des images, puis lecture par la carte graphique |
-| `site.mjs`, `affiches.mjs`, `essai.mjs` | Réunissent la page, font les images de l'accueil, l'essaient |
+| `site.mjs`, `affiches.mjs` | Réunissent la page, font les images de l'accueil |
+| `essai.mjs`, `essai-jeux.mjs`, `serveur.mjs` | Essaient la page, puis jouent à chaque jeu |
 
 ## Arbres, rochers et sous-bois
 

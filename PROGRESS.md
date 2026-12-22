@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-22 — Version 16 : la visite devient jouable
+- `AMELIORATIONS.md`, 501 à 550 : faits et cochés.
+- Visite (`mondes/visite/`) : une version courte de chaque jeu, dans le navigateur (`jouer.js`, `modes.js`), avec sons fabriqués sur place (`sons.js`) et météo (`effets.js`). Bourse, améliorations, défis et partie gardée.
+- Les règles viennent du code du vrai jeu (`regles.luau`) : `verifier.mjs` compare tirages, qualités, prix et chances, et échoue s'ils diffèrent.
+- `essai-jeux.mjs` : un robot joue à chaque sorte de jeu et doit réussir. À lancer à la main, il ne tourne pas sur GitHub.
+- Simplifié par rapport au jeu : on y est seul, sans histoire en chapitres, sans courses, sans compagnons ni événements partagés.
+- Les mondes Roblox n'ont pas changé : les fichiers `.rbxl` de la version 15 restent valables.
+- Non vérifié : le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité et sons).
+
 ## 2026-12-22 — Version 15 : des matières qui tiennent de près
 - `AMELIORATIONS.md`, 451 à 500 : faits et cochés.
 - Visite : douze matières calculées par `mondes/visite/matieres.py` (aucune photo, aucun droit), lues par `mondes/visite/matieres.js`. Brins d'herbe dressés, ombres douces, pied des murs assombri, mots des panneaux.

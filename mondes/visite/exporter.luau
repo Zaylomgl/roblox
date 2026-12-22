@@ -12,6 +12,7 @@ local serde = require("@lune/serde")
 
 local assembler = require("../lib/assembler")
 local monde = require("../lib/monde")
+local regles = require("./regles")
 
 local nom = process.args[1]
 local game, R = assembler.place(nom)
@@ -64,11 +65,12 @@ local function placer(m)
 end
 
 -- 1. Ce qui est posé dans le monde
-local poses, murs = {}, {}
+local poses, murs, rangDe = {}, {}, {}
 for _, m in game:GetService("Workspace"):GetDescendants() do
 	if m:IsA("Model") and m:GetAttribute("Chair") then
 		local cf, ech = placer(m)
 		table.insert(poses, { s = sorte(m), c = { cf:GetComponents() }, e = ech })
+		rangDe[m] = #poses
 		for _, p in m:GetDescendants() do -- la peau ne se touche pas : ses pièces simples, oui
 			if p:IsA("BasePart") and p.CanCollide and p:GetAttribute("Chair") then
 				table.insert(murs, { c = { p.CFrame:GetComponents() }, s = { p.Size.X, p.Size.Y, p.Size.Z } })
@@ -79,11 +81,16 @@ end
 
 -- 2. Ce que le jeu fait vivre pendant la partie : rangé en réserve, posé ensuite par la visite
 local reserve = {}
+-- objets sans vie que la visite fait bouger
+local OUTILS = { planeur = true, torche = true, voiture1 = true, voiture2 = true, voiture3 = true, voiture4 = true }
+for r = 1, 5 do
+	OUTILS["oeuf" .. r] = true
+end
 for _, service in { "ReplicatedStorage", "ServerStorage" } do
 	for _, m in game:GetService(service):GetDescendants() do
 		if m:IsA("Model") and m:GetAttribute("Chair") and m.PrimaryPart then
 			local plan = Chair.lire(m:GetAttribute("Chair"))
-			if not Chair.CHOSES[plan.g] then
+			if not Chair.CHOSES[plan.g] or OUTILS[m.Name] then
 				local cf, ech = placer(m)
 				local axe = m.PrimaryPart.CFrame
 				local ecart = axe:ToObjectSpace(cf)
@@ -162,7 +169,10 @@ end
 
 local lieux = {}
 for _, l in def.lieux do
-	table.insert(lieux, { cle = l.cle, nom = l.nom, x = l.x, y = l.y, z = l.z, r = l.r, genre = l.genre })
+	table.insert(
+		lieux,
+		{ cle = l.cle, nom = l.nom, x = l.x, y = l.y, z = l.z, r = l.r, genre = l.genre, rang = l.rang }
+	)
 end
 local depart = game:GetService("Workspace").Monde.Depart.CFrame.Position
 
@@ -180,6 +190,8 @@ fs.writeFile(
 		murs = murs,
 		ecrits = ecrits,
 		reserve = reserve,
+		jeu = regles.lire(game, R, rangDe),
+		regles = regles.temoins(R),
 		temoins = temoins,
 	})
 )

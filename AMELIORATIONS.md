@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Dix séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Onze séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -668,3 +668,73 @@ la vraie lumière, ni les missions, ni les récompenses. Outils : `mondes/visite
 - [x] 498. Test : aucun rocher dans une maison
 - [x] 499. Test : le classement ne bouche plus la place et a un dos
 - [x] 500. Essai automatique de la page : matières, brins d'herbe et mots des panneaux
+
+## Onzième série : la visite devient jouable
+
+### Une vraie partie, dans les dix mondes
+- [x] 501. Une phrase dit toujours quoi faire, avec une flèche et la distance
+- [x] 502. Une bourse, avec les gains du vrai jeu
+- [x] 503. Un gros bouton orange apparaît quand on peut agir, et dit ce qu'il fait
+- [x] 504. Le doigt gardé sur le bouton répète les coups de pioche
+- [x] 505. Améliorations à acheter, aux vrais prix du jeu et avec leur effet écrit
+- [x] 506. Panneau « Ma partie » : bourse, améliorations, sac et défis
+- [x] 507. Carnet de défis propre à chaque sorte de jeu, avec récompenses
+- [x] 508. La partie est gardée d'une visite à l'autre
+- [x] 509. « Recommencer à zéro », avec confirmation
+- [x] 510. Découvrir un lieu rapporte
+- [x] 511. Une colonne de lumière montre de loin l'endroit à rejoindre
+- [x] 512. Petits messages : bonne nouvelle, danger ou trouvaille rare, chacun sa couleur
+
+### Paysages
+- [x] 513. Trente éclats à ramasser dans chaque paysage, à leur vraie place
+- [x] 514. Un cheval à monter, qui ne broute plus sous son cavalier
+- [x] 515. Une aile pour planer : sauter, puis toucher « Sauter » en l'air
+- [x] 516. Les habitants parlent, avec leurs vraies phrases
+- [x] 517. Porter un paquet d'un habitant à un autre
+
+### Œufs de dinosaures
+- [x] 518. Prendre un œuf : la gardienne se réveille et poursuit le voleur
+- [x] 519. Vitesses du vrai jeu : le premier œuf se rapporte à pied, sans rien acheter
+- [x] 520. Enclos de huit places, éclosion et revenu par seconde
+- [x] 521. Mutations rares, avec les chances du vrai jeu
+- [x] 522. Monter son dinosaure
+
+### Mine et forge
+- [x] 523. Piocher au bon rythme, avec un coup critique tous les cinq coups
+- [x] 524. Filons qui se vident et repoussent, pioche exigée pour les plus durs
+- [x] 525. Forger une pièce, avec les qualités du vrai jeu
+- [x] 526. Vendre au marchand
+
+### Pêche
+- [x] 527. Lancer, attendre la touche, puis tirer dans la zone verte
+- [x] 528. Les vingt-cinq espèces du jeu, selon l'eau où l'on pêche
+- [x] 529. Panier, série de réussites et vente aux marchands
+
+### Nuits dans la forêt
+- [x] 530. Ramasser du bois et nourrir un feu qui baisse
+- [x] 531. Le feu éclaire vraiment autour de lui, et son cercle protège
+- [x] 532. La Bête rôde la nuit et mord celui qui s'éloigne
+- [x] 533. Campeurs à ramener et coffres à ouvrir
+- [x] 534. Planter une torche pour s'abriter plus loin
+
+### Vie en ville
+- [x] 535. Huit métiers, chacun avec ses missions jusqu'au bout
+- [x] 536. Conduire une voiture
+- [x] 537. Choisir sa maison
+- [x] 538. Salaire, pourboire et série de missions
+- [x] 539. Des flammes à la porte de la maison à éteindre
+
+### Sons et temps qu'il fait
+- [x] 540. Bruit des pas différent sur l'herbe, la pierre, la neige, le sable, le bois et l'eau
+- [x] 541. Vent, vagues, pluie, feu, oiseaux et grillons selon l'endroit
+- [x] 542. Un air calme différent dans chaque monde
+- [x] 543. Un son pour chaque action ; sons et musique se coupent dans les réglages
+- [x] 544. Pluie, orage, neige, brume, cendres, sable et feuilles au vent
+- [x] 545. À l'abri d'un toit, il ne pleut plus sur le visiteur
+- [x] 546. Choisir le temps dans les réglages, ou le laisser changer seul
+
+### Avis et contrôles
+- [x] 547. Avis : « C'est amusant », « C'est trop dur », « Je ne sais pas quoi faire », avec le temps joué
+- [x] 548. Contrôle : tirages, qualités, prix et chances comparés au code du vrai jeu
+- [x] 549. Contrôle : un robot joue à chaque sorte de jeu et doit réussir (`mondes/visite/essai-jeux.mjs`)
+- [x] 550. Contrôle : boutons assez grands et sans chevauchement sur quatre tailles d'écran, avec les nouveaux boutons

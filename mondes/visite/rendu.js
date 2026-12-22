@@ -61,13 +61,13 @@ export function eclairer(U, E, nuit) {
 export function uniformes() {
 	const v3 = () => ({ value: new THREE.Vector3() }), f = (v = 0) => ({ value: v });
 	return { S: v3(), brume: v3(), declin: v3(), amb: v3(), cNuage: v3(), teinte: v3(), densite: f(), eblouissement: f(), nuit: f(), haut: f(), force: f(), nuage: f(), expo: f(1), sat: f(1), contraste: f(1),
-		grain: f(null), matieres: f(textureMatieres()), leger: f(0), cielCube: f(null), carte1: f(null), carte2: f(null), foret: f(null), contact: f(null), taille: f(1), temps: f(), pres: { value: 4 }, loinArbres: f(500), ombres: f(null), versOmbre: f(new THREE.Matrix4()), avecOmbre: f(), pas: f(1 / 1024), lampe: v3() };
+		grain: f(null), matieres: f(textureMatieres()), leger: f(0), cielCube: f(null), carte1: f(null), carte2: f(null), foret: f(null), contact: f(null), taille: f(1), temps: f(), pres: { value: 4 }, loinArbres: f(500), ombres: f(null), versOmbre: f(new THREE.Matrix4()), avecOmbre: f(), pas: f(1 / 1024), lampe: v3(), foyer: { value: new THREE.Vector4() } };
 }
 
 export const OUTILS = `
 precision highp float; precision highp sampler2D; uniform float leger;
 uniform sampler2D contact, grain, carte1, carte2, foret, ombres; uniform samplerCube cielCube; uniform mat4 versOmbre;
-uniform vec3 S, brume, declin, amb, cNuage, teinte, lampe;
+uniform vec3 S, brume, declin, amb, cNuage, teinte, lampe; uniform vec4 foyer;
 uniform float densite, eblouissement, nuit, haut, force, nuage, expo, sat, contraste, taille, temps, loinArbres, avecOmbre, pas;
 float ha(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 vec3 teinteSoleil(){ return mix(vec3(1.,.62,.36),vec3(1.,.95,.86),smoothstep(.12,.6,haut))*mix(1.,.55,nuit)*mix(vec3(1.),vec3(.6,.75,1.2),nuit); }
@@ -86,11 +86,12 @@ float portee(vec3 p){ if(avecOmbre<.5) return 1.; vec3 q=(versOmbre*vec4(p,1.)).
 	float a=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))*6.283, l=0.; int nb=leger>.5?4:9; for(int i=0;i<nb;i++){ float r=sqrt((float(i)+.5)/float(nb))*2.3*pas, t=a+float(i)*2.4; l+=un(q+vec3(cos(t)*r,sin(t)*r,0.)); }
 	return mix(1.,l/float(nb),smoothstep(0.,.1,bord)); }
 vec4 gr(vec3 p, vec3 n, float e){ vec3 a=abs(n); vec2 u=a.y>.62?p.xz:(a.x>a.z?p.zy:p.xy); return texture2D(grain,u*e); }
-vec3 veilleuse(vec3 p, vec3 n){ vec3 v=lampe-p; float d=length(v); return nuit*vec3(1.,.72,.42)*max(.25+.75*dot(n,v/max(d,.01)),0.)*.9*exp(-d*.075); }
+vec3 feuVu(vec3 p, vec3 n){ vec3 v=foyer.xyz-p; float d=length(v); return nuit*vec3(1.,.58,.24)*(.45+.55*max(dot(n,v/max(d,.01)),0.))*2.2*(1.-smoothstep(foyer.w*.55,foyer.w,d))*(1.+.06*sin(temps*9.)+.04*sin(temps*23.)); }
+vec3 veilleuse(vec3 p, vec3 n){ vec3 v=lampe-p; float d=length(v); return nuit*vec3(1.,.72,.42)*max(.25+.75*dot(n,v/max(d,.01)),0.)*.9*exp(-d*.075)+(foyer.w>0.?feuVu(p,n):vec3(0.)); }
 ${LIRE_MATIERE}`;
 const OCTA = "vec3 octa(vec2 e){ e/=127.; vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y); if(n.y<0.) n.xz=(1.-abs(n.zx))*vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.); return normalize(n); }";
 const projeter = "gl_Position=projectionMatrix*viewMatrix*vec4(vp,1.);";
-const matiere = (U, vertexShader, fragmentShader, plus = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...(plus.uniforms ?? {}) }, vertexShader, fragmentShader: OUTILS + fragmentShader, ...plus.options });
+export const matiere = (U, vertexShader, fragmentShader, plus = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...(plus.uniforms ?? {}) }, vertexShader, fragmentShader: OUTILS + fragmentShader, ...plus.options });
 
 // ------------------------------------------------------------------ sol
 // genres : 0 roche, 1 herbe, 2 neige, 3 litière, 4 lave, 5 pavés, 6 sable, 7 terre, 8 bitume
