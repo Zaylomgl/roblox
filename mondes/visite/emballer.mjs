@@ -60,7 +60,7 @@ for (const b of blocs.values()) {
 		if (i === undefined) {
 			cle.set(k, (i = P.length / 3));
 			P.push(x, y, z); N.push(m.nor[v * 3], m.nor[v * 3 + 1], m.nor[v * 3 + 2]);
-			C.push(m.col[v * 4], m.col[v * 4 + 1], m.col[v * 4 + 2]); G.push(m.gen[v * 2]);
+			C.push(m.col[v * 4], m.col[v * 4 + 1], m.col[v * 4 + 2]); G.push(m.fin[v]);
 		}
 		local[v] = i;
 	}

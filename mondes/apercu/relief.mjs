@@ -32,6 +32,9 @@ export async function charger(nom) {
 	// genre de texture : 0 roche, 1 herbe, 2 neige/sable, 3 feuillage, 4 lave, 5 pavés (écrit -1 : jamais mêlé à la lave au bord)
 	const genres = nomsMat.map((n) => ({ Grass: 1, LeafyGrass: 3, Snow: 2, Sand: 2, Salt: 2, Ice: 2, Glacier: 2, CrackedLava: 4, Cobblestone: 5 })[n] ?? 0);
 
+	// genre plus fin, pour la visite : 6 sable, 7 terre, 8 bitume et dallage
+	const genresFins = nomsMat.map((n, k) => ({ Sand: 6, Salt: 6, Ground: 7, Mud: 7, Asphalt: 8, Concrete: 8, Pavement: 8 })[n] ?? genres[k]);
+
 	function lire(x, k, z) {
 		const b = blocs.get(Math.floor(x / COTE) * 4096 + Math.floor(z / COTE));
 		if (!b) return [0, 0];
@@ -94,7 +97,7 @@ export async function charger(nom) {
 			}
 		}
 		const idx = new Int32Array(D.length).fill(-1);
-		const pos = [], nor = [], col = [], gen = [], tri = [];
+		const pos = [], nor = [], col = [], gen = [], fin = [], tri = [];
 		for (let a = 0; a < nx; a++) for (let k = 0; k < ny; k++) for (let c = 0; c < nz; c++) {
 			let masque = 0, sx = 0, sy = 0, sz = 0, n = 0;
 			const v = [];
@@ -108,11 +111,11 @@ export async function charger(nom) {
 				sx += (e & 1) + (bit === 1 ? t : 0); sy += ((e >> 1) & 1) + (bit === 2 ? t : 0); sz += (e >> 2) + (bit === 4 ? t : 0); n++;
 			}
 			const px = X0 + a + sx / n + 0.5, py = (K0 + k + sy / n + 0.5) * V, pz = Z0 + c + sz / n + 0.5;
-			let gx = 0, gy = 0, gz = 0; const cc = [0, 0, 0]; let poids = 0; const gg = [0, 0, 0, 0, 0, 0];
+			let gx = 0, gy = 0, gz = 0; const cc = [0, 0, 0]; let poids = 0; const gg = [0, 0, 0, 0, 0, 0], gf = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 			for (let e = 0; e < 8; e++) {
 				gx += v[e] * (e & 1 ? -1 : 1); gy += v[e] * ((e >> 1) & 1 ? -1 : 1); gz += v[e] * (e >> 2 ? -1 : 1);
 				const m = Mt[ix(a + (e & 1), k + ((e >> 1) & 1), c + (e >> 2))];
-				if (m > 1) { const w = v[e] * ((e >> 1) & 1 ? 2 : 1); poids += w; for (let q = 0; q < 3; q++) cc[q] += couleurs[m][q] * w; gg[genres[m]] += w; }
+				if (m > 1) { const w = v[e] * ((e >> 1) & 1 ? 2 : 1); poids += w; for (let q = 0; q < 3; q++) cc[q] += couleurs[m][q] * w; gg[genres[m]] += w; gf[genresFins[m]] += w; }
 			}
 			const g = Math.hypot(gx, gy, gz) || 1;
 			const nn = [gx / g, gy / g, gz / g];
@@ -122,6 +125,7 @@ export async function charger(nom) {
 			col.push(cc[0] / poids, cc[1] / poids, cc[2] / poids, o);
 			let gm = 0; for (let q = 1; q < 6; q++) if (gg[q] > gg[gm]) gm = q;
 			gen.push(gm === 5 ? -1 : gm, ao);
+			fin.push(gf.indexOf(Math.max(...gf)));
 		}
 		for (let a = 0; a < nx; a++) for (let k = 0; k < ny; k++) for (let c = 0; c < nz; c++) {
 			const s = D[ix(a, k, c)] > 0.5;
@@ -147,7 +151,7 @@ export async function charger(nom) {
 				}
 			}
 		}
-		return { i: b.i, j: b.j, pos: new Float32Array(pos), nor: new Float32Array(nor), col: new Float32Array(col), gen: new Float32Array(gen), tri: new Uint32Array(tri), eau: new Float32Array(eau) };
+		return { i: b.i, j: b.j, pos: new Float32Array(pos), nor: new Float32Array(nor), col: new Float32Array(col), gen: new Float32Array(gen), fin, tri: new Uint32Array(tri), eau: new Float32Array(eau) };
 	}
 	return { infos, V, COTE, demi, L, S, nuit, blocs, sommet, lire, ombre, occlusion, couleurs, genres, mailler };
 }

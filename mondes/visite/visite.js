@@ -1,6 +1,7 @@
 // La visite : choisir un monde, s'y promener, rencontrer ses habitants, noter son avis.
 import * as THREE from "three";
 import { lireMonde } from "./donnees.js";
+import { chargerMatieres } from "./matieres.js";
 import { construire } from "./scene.js";
 import { Vie } from "./vie.js";
 
@@ -55,6 +56,7 @@ async function ouvrir(m) {
 			$("vue").addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (jeu) { jeu.fini = true; montrer("attente"); etat("Votre appareil manque de mémoire. Fermez d'autres pages, puis rouvrez celle-ci.", 0); } });
 		}
 		const paquet = await lireMonde(`${m.nom}.bin`, m.octets, (v) => moi === demande && etat(`Téléchargement : ${Math.round((v * m.octets) / 1e5) / 10} Mo sur ${Math.round(m.octets / 1e5) / 10}`, v * 0.6));
+		await chargerMatieres("matieres.webp");
 		if (moi !== demande) return;
 		const monde = await construire(paquet, (v) => moi === demande && etat("Création du monde…", 0.6 + v * 0.4));
 		if (moi !== demande) return;

@@ -1,6 +1,7 @@
 // Matières de la visite. Même éclairage que les aperçus (mondes/apercu/page.js), allégé pour un
 // téléphone : le grain vient d'une petite image répétée, le ciel est dessiné une fois pour toutes.
 import * as THREE from "three";
+import { LIRE_MATIERE, textureMatieres } from "./matieres.js";
 
 export const lineaire = (c) => new THREE.Vector3(...c.map((v) => Math.pow(v / 255, 2.2)));
 
@@ -54,18 +55,18 @@ export function eclairer(U, E, nuit) {
 	U.nuage.value = l.nuages.couverture;
 	U.cNuage.value.copy(lineaire(l.nuages.couleur));
 	U.expo.value = (l.exposition ?? 1) * (inverse && nuit ? 1.25 : 1);
-	if (!nuit) U.expo.value *= Math.min(1, (1.9 / (Math.max(1, clarte) + 2.6 * U.force.value * U.haut.value)) ** 0.8); // comme l'œil, qui se ferme au grand soleil
+	if (!nuit) U.expo.value *= Math.min(1, (1.55 / (Math.max(1, clarte) + 2.6 * U.force.value * U.haut.value)) ** 0.85); // comme l'œil, qui se ferme au grand soleil
 	U.sat.value = 1 + C.saturation; U.contraste.value = 1 + C.contraste; U.teinte.value.copy(lineaire(C.teinte));
 }
 export function uniformes() {
 	const v3 = () => ({ value: new THREE.Vector3() }), f = (v = 0) => ({ value: v });
 	return { S: v3(), brume: v3(), declin: v3(), amb: v3(), cNuage: v3(), teinte: v3(), densite: f(), eblouissement: f(), nuit: f(), haut: f(), force: f(), nuage: f(), expo: f(1), sat: f(1), contraste: f(1),
-		grain: f(null), cielCube: f(null), carte1: f(null), carte2: f(null), foret: f(null), taille: f(1), temps: f(), pres: { value: 4 }, loinArbres: f(500), ombres: f(null), versOmbre: f(new THREE.Matrix4()), avecOmbre: f(), pas: f(1 / 1024), lampe: v3() };
+		grain: f(null), matieres: f(textureMatieres()), cielCube: f(null), carte1: f(null), carte2: f(null), foret: f(null), contact: f(null), taille: f(1), temps: f(), pres: { value: 4 }, loinArbres: f(500), ombres: f(null), versOmbre: f(new THREE.Matrix4()), avecOmbre: f(), pas: f(1 / 1024), lampe: v3() };
 }
 
 export const OUTILS = `
 precision highp float; precision highp sampler2D;
-uniform sampler2D grain, carte1, carte2, foret, ombres; uniform samplerCube cielCube; uniform mat4 versOmbre;
+uniform sampler2D contact, grain, carte1, carte2, foret, ombres; uniform samplerCube cielCube; uniform mat4 versOmbre;
 uniform vec3 S, brume, declin, amb, cNuage, teinte, lampe;
 uniform float densite, eblouissement, nuit, haut, force, nuage, expo, sat, contraste, taille, temps, loinArbres, avecOmbre, pas;
 float ha(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -79,38 +80,44 @@ vec3 voiler(vec3 c, vec3 p){ vec3 v=p-cameraPosition; float dist=length(v); floa
 vec3 finir(vec3 c){ c*=expo; c*=teinte; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat*.78); c=pow(clamp(c,0.,1.),vec3(1./2.2)); return clamp((c-.5)*contraste+.5,0.,1.); }
 vec3 sage(vec3 a){ return a*mix(1.,.54,smoothstep(.16,.8,dot(a,vec3(.3,.59,.11)))); } // un sol clair en plein soleil n'est pas une ampoule
 vec2 surCarte(vec3 p){ return p.xz/taille+.5; }
+float appuis(vec3 p){ float a=texture2D(contact,surCarte(p),1.).r*.5+texture2D(contact,surCarte(p),2.5).r*.5; return 1.-.62*a; } // sous les murs et les objets, le ciel éclaire moins
 float un(vec3 q){ return step(q.z,texture2D(ombres,q.xy).r); }
 float portee(vec3 p){ if(avecOmbre<.5) return 1.; vec3 q=(versOmbre*vec4(p,1.)).xyz; vec2 e=min(q.xy,1.-q.xy); float bord=min(e.x,e.y); if(bord<0.||q.z>1.) return 1.; q.z-=.0012;
-	float a=ha(vec3(gl_FragCoord.xy*.37,1.))*6.28; vec2 r=vec2(cos(a),sin(a))*pas*1.4, t=vec2(-r.y,r.x);
-	return mix(1.,(un(q+vec3(r,0.))+un(q-vec3(r,0.))+un(q+vec3(t,0.))+un(q-vec3(t,0.)))*.25,smoothstep(0.,.1,bord)); }
+	float a=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))*6.283, l=0.; for(int i=0;i<9;i++){ float r=sqrt((float(i)+.5)/9.)*2.3*pas, t=a+float(i)*2.4; l+=un(q+vec3(cos(t)*r,sin(t)*r,0.)); }
+	return mix(1.,l/9.,smoothstep(0.,.1,bord)); }
 vec4 gr(vec3 p, vec3 n, float e){ vec3 a=abs(n); vec2 u=a.y>.62?p.xz:(a.x>a.z?p.zy:p.xy); return texture2D(grain,u*e); }
 vec3 veilleuse(vec3 p, vec3 n){ vec3 v=lampe-p; float d=length(v); return nuit*vec3(1.,.72,.42)*max(.25+.75*dot(n,v/max(d,.01)),0.)*.9*exp(-d*.075); }
-`;
+${LIRE_MATIERE}`;
 const OCTA = "vec3 octa(vec2 e){ e/=127.; vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y); if(n.y<0.) n.xz=(1.-abs(n.zx))*vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.); return normalize(n); }";
 const projeter = "gl_Position=projectionMatrix*viewMatrix*vec4(vp,1.);";
 const matiere = (U, vertexShader, fragmentShader, plus = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...(plus.uniforms ?? {}) }, vertexShader, fragmentShader: OUTILS + fragmentShader, ...plus.options });
 
 // ------------------------------------------------------------------ sol
+// genres : 0 roche, 1 herbe, 2 neige, 3 litière, 4 lave, 5 pavés, 6 sable, 7 terre, 8 bitume
 export const sol = (U, E) => matiere(U,
-	`${OCTA} uniform float taille; attribute vec4 couleur; attribute vec2 oct; varying vec3 vp, vn, vc; varying vec4 vg; varying float vpave;
-	void main(){ vp=position/16.+vec3(-taille*.5,${E.y0.toFixed(1)},-taille*.5); vn=octa(oct); vc=couleur.rgb/255.; float g=couleur.a; vg=vec4(float(g>.5&&g<1.5),float(g>1.5&&g<2.5),float(g>2.5&&g<3.5),float(g>3.5&&g<4.5)); vpave=float(g>4.5); ${projeter} }`,
-	`varying vec3 vp, vn, vc; varying vec4 vg; varying float vpave;
+	`${OCTA} uniform float taille; attribute vec4 couleur; attribute vec2 oct; varying vec3 vp, vn, vc; varying vec4 vg, vh;
+	void main(){ vp=position/16.+vec3(-taille*.5,${E.y0.toFixed(1)},-taille*.5); vn=octa(oct); vc=couleur.rgb/255.; float g=floor(couleur.a+.5); vg=vec4(g==1.,g==2.,g==3.,g==4.); vh=vec4(g==5.,g==6.,g==7.,g==8.); ${projeter} }`,
+	`varying vec3 vp, vn, vc; varying vec4 vg, vh;
+	const float COUCHE[9]=float[9](0.,1.,2.,3.,0.,9.,4.,5.,6.), TAILLE[9]=float[9](.05,.12,.055,.075,.05,.1,.075,.085,.09), RELIEF[9]=float[9](1.1,.75,.5,.8,1.1,.5,.65,.9,.6);
 	void main(){ vec3 n=normalize(vn); float dist=length(vp-cameraPosition), pres=exp(-dist*.006); vec2 uv=surCarte(vp);
 		float plat=smoothstep(.35,.7,n.y); vec3 a=pow(mix(vc,texture2D(carte1,uv).rgb,plat),vec3(2.2)); vec3 dc=texture2D(carte2,uv+n.xz*(1.-plat)*8./taille).rgb;
-		float roche=1.-min(1.,vg.x+vg.y+vg.z+vg.w+vpave);
-		vec4 g1=gr(vp,n,.021), g2=gr(vp,n,.13); float gros=texture2D(grain,vp.xz*.0017).r;
-		float fort=roche*.9+vg.x*.5+vg.y*.16+vg.z*1.1+vg.w*.6+vpave*.3;
-		vec2 pente=(g1.gb-.5)*1.2+(g2.gb-.5)*1.5*pres; vec3 h=abs(n.y)>.62?vec3(pente.x,0.,pente.y):(abs(n.x)>abs(n.z)?vec3(0.,pente.y,pente.x):vec3(pente.x,pente.y,0.)); n=normalize(n-h*fort);
-		a*=mix(1.,.5+g1.r,.75*(roche*.8+vg.x*.6+vg.y*.2+vg.z*.9+vg.w+vpave*.4))*(.72+.58*gros);
-		a*=mix(1.,.45+1.1*g2.a,pres*(vg.y*.3+(1.-vg.y)*.75));
-		if(vg.x>.3){ float brin=texture2D(grain,vp.xz*.9).a; a*=mix(1.,.55+.9*brin,vg.x*exp(-dist*.03)); }
+		float w[9]; w[1]=vg.x; w[2]=vg.y; w[3]=vg.z; w[4]=vg.w; w[5]=vh.x; w[6]=vh.y; w[7]=vh.z; w[8]=vh.w; w[0]=max(0.,1.-vg.x-vg.y-vg.z-vg.w-vh.x-vh.y-vh.z-vh.w);
+		// les deux matières les plus présentes ; la plus haute recouvre l'autre, comme l'herbe au bord d'un chemin
+		int i1=0, i2=0; float p1=-1., p2=-1.; for(int i=0;i<9;i++){ if(w[i]>p1){ p2=p1; i2=i1; p1=w[i]; i1=i; } else if(w[i]>p2){ p2=w[i]; i2=i; } }
+		float dune=texture2D(grain,vp.xz*.0017).r, large=texture2D(grain,vp.xz*.011).a;
+		Mat m=enveloppe(vp,n,TAILLE[i1],COUCHE[i1]); float fort=RELIEF[i1];
+		if(p2>.06&&dist<420.){ Mat q=enveloppe(vp,n,TAILLE[i2],COUCHE[i2]); float t=smoothstep(-.14,.14,(p2-p1)*.9+(q.haut-m.haut)*.55); m.pente=mix(m.pente,q.pente,t); m.clair=mix(m.clair,q.clair,t); fort=mix(fort,RELIEF[i2],t); }
+		float roche=w[0]+w[4];
+		vec4 g1=gr(vp,n,.021); vec3 h=abs(n.y)>.62?vec3(g1.g-.5,0.,g1.b-.5):(abs(n.x)>abs(n.z)?vec3(0.,g1.b-.5,g1.g-.5):vec3(g1.g-.5,g1.b-.5,0.));
+		n=normalize(n-h*1.1*roche-m.pente*fort*mix(.35,1.,pres));
+		a*=mix(1.,m.clair,mix(.85,1.,pres))*(.74+.52*dune)*(.86+.3*large);
 		if(roche>.2){ a*=mix(1.,.76+.48*texture2D(grain,vec2((vp.x+vp.z)*.003,vp.y*.035+g1.r*.12)).r,roche*(1.-plat*.6)); }
-		if(vpave>.5&&dist<170.){ vec2 g=vp.xz*.95, gi=floor(g); float d1=9., d2=9., id=0.; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ vec2 c=gi+vec2(float(i),float(j)); vec2 w=c+.5+.32*(vec2(ha(vec3(c,1.)),ha(vec3(c,7.)))*2.-1.); float l=length(g-w); if(l<d1){d2=d1;d1=l;id=ha(vec3(c,3.));} else if(l<d2) d2=l; } a*=mix(1.,mix(.48,.82+.4*id,smoothstep(.04,.17,d2-d1)),exp(-dist*.014)); }
+		if(w[5]>.5&&dist<170.){ vec2 g=vp.xz*.95, gi=floor(g), vers=vec2(0.); float d1=9., d2=9., id=0.; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ vec2 c=gi+vec2(float(i),float(j)); vec2 q=g-(c+.5+.32*(vec2(ha(vec3(c,1.)),ha(vec3(c,7.)))*2.-1.)); float l=length(q); if(l<d1){d2=d1;d1=l;vers=q;id=ha(vec3(c,3.));} else if(l<d2) d2=l; } float net=exp(-dist*.014), joint=smoothstep(.03,.2,d2-d1); a*=mix(1.,mix(.42,.84+.36*id,joint),net); n=normalize(n+vec3(vers.x,0.,vers.y)*.55*(1.-smoothstep(.12,.4,d2-d1))*net); }
 		vec4 bois=texture2D(foret,uv); float loin=smoothstep(loinArbres*.75,loinArbres,dist); a=mix(a,bois.rgb*bois.rgb*(.5+.8*g1.r),bois.a*loin*.9*step(.2,vn.y));
-		a=sage(a); float o=dc.r*portee(vp+vn*.3)*(1.-.35*bois.a*(1.-loin)*(1.-avecOmbre));
-		vec3 lum=teinteSoleil()*force*max(dot(n,S),0.)*o*2.6+amb*dc.g*mix(.74,1.,o)*(.62+.38*n.y)*mix(1.,.35,nuit)+vec3(.05,.045,.035)*(1.-nuit)*dc.g*(1.-n.y)+veilleuse(vp,n);
-		vec3 c=a*lum; c+=vg.w*vec3(2.6,.55,.08)*smoothstep(.45,.75,texture2D(grain,vp.xz*.02+temps*.002).r)*1.6;
-		c+=vg.y*teinteSoleil()*pow(max(dot(reflect(-S,n),normalize(cameraPosition-vp)),0.),18.)*.12*o;
+		a=sage(a); float o=dc.r*portee(vp+vn*.3)*(1.-.35*bois.a*(1.-loin)*(1.-avecOmbre)), pied=appuis(vp);
+		vec3 lum=teinteSoleil()*force*max(dot(n,S),0.)*o*2.6+amb*dc.g*pied*mix(.74,1.,o)*(.62+.38*n.y)*mix(1.,.35,nuit)+vec3(.05,.045,.035)*(1.-nuit)*dc.g*(1.-n.y)+veilleuse(vp,n);
+		vec3 c=a*lum; c+=w[4]*vec3(2.6,.55,.08)*smoothstep(.45,.75,texture2D(grain,vp.xz*.02+temps*.002).r)*1.6;
+		float mouille=w[2]*.12+(w[6]+w[7])*.02; c+=mouille*teinteSoleil()*pow(max(dot(reflect(-S,n),normalize(cameraPosition-vp)),0.),18.)*o;
 		gl_FragColor=vec4(finir(voiler(c,vp)),1.); }`, { options: { side: THREE.DoubleSide } });
 
 // ------------------------------------------------------------------ eau
@@ -136,20 +143,24 @@ export const ciel = (U) => matiere(U, CIEL_V, `varying vec3 d; void main(){ vec3
 	vec3 e=floor(v*210.); float h=ha(e); c+=nuit*step(.9965,h)*smoothstep(.04,.2,v.y)*(.5+.5*sin(temps*2.+h*900.))*.8*smoothstep(.5,.1,length(fract(v*210.)-.5)); gl_FragColor=vec4(finir(c),1.); }`, { options: { side: THREE.DoubleSide, depthWrite: false } });
 
 // ------------------------------------------------------------------ constructions
-const PIECE_V = `attribute vec3 iP, iT; attribute vec4 iQ, iC; attribute vec2 iM; varying vec3 vp, vn, vc, vl, vq; varying vec2 vm;
+const PIECE_V = `attribute vec3 iP, iT; attribute vec4 iQ, iC; attribute vec2 iM; varying vec3 vp, vn, vc, vl, vq; varying vec2 vm; varying mat3 tourne;
 	vec3 tourner(vec3 v){ return v+2.*cross(iQ.xyz,cross(iQ.xyz,v)+iQ.w*v); }
-	void main(){ vl=position*iT; vq=normal; vp=tourner(vl)+iP; vn=normalize(tourner(normal/iT)); vc=iC.rgb; vm=iM; ${projeter} }`;
-export const piece = (U, verre) => matiere(U, PIECE_V, `varying vec3 vp, vn, vc, vl, vq; varying vec2 vm;
+	void main(){ vl=position*iT; vq=normal; vp=tourner(vl)+iP; vn=normalize(tourner(normal/iT)); vc=iC.rgb; vm=iM; tourne=mat3(tourner(vec3(1.,0.,0.)),tourner(vec3(0.,1.,0.)),tourner(vec3(0.,0.,1.))); ${projeter} }`;
+export const piece = (U, verre) => matiere(U, PIECE_V, `varying vec3 vp, vn, vc, vl, vq; varying vec2 vm; varying mat3 tourne;
 	void main(){ vec3 n=normalize(vn), v=cameraPosition-vp; float dist=length(v); if(dot(n,v)<0.) n=-n; vec3 aq=abs(vq); vec2 f=aq.y>.6?vl.xz:aq.x>aq.z?vl.zy:vl.xy; float k=1., m=vm.x;
-		vec4 g=gr(vp,n,.11); float net=exp(-dist*.012);
-		if(m<.5) k=.72+.56*g.r;
-		else if(m<1.5) k=.66+.68*mix(texture2D(grain,f*vec2(.5,.05)).r,texture2D(grain,f*vec2(.05,.5)).a,.5);
-		else if(m<2.5){ float r=floor(f.y/1.1+.5), id=ha(vec3(r,floor(vp.x*.1),3.)), j=abs(fract(f.y/1.1+.5)-.5)*2.; k=(.74+.5*texture2D(grain,vec2(f.x*.04+id,f.y*.5)).r)*(.88+.24*id)*(1.-.6*net*smoothstep(.86,.97,j)); }
-		else if(m<4.5){ float pas=m<3.5?.75:.95, lar=m<3.5?.62:.9, r=floor(f.y/pas); vec2 u=vec2(f.x/lar+.5*mod(r,2.),f.y/pas), q=fract(u); float id=ha(vec3(floor(u.x),r,7.)); float j=smoothstep(0.,.2,q.y)*mix(1.,.8+.2*sin(q.x*3.14159),m<3.5?1.:.35)*smoothstep(0.,.07,min(q.x,1.-q.x)+.02); k=(.5+.5*mix(.8,j,net))*(.78+.44*id*net+.22*(1.-net))*(.8+.4*g.r); }
-		else if(m<5.5){ float r=floor(f.y/.62); vec2 u=vec2(f.x/1.5+.5*mod(r,2.),f.y/.62), q=fract(u); float id=ha(vec3(floor(u.x),r,9.)), j=smoothstep(0.,.12,min(q.y,1.-q.y))*smoothstep(0.,.05,min(q.x,1.-q.x)); k=mix(.95,mix(1.25,.72+.4*id,j),net)*(.85+.3*g.r); }
-		else if(m<6.5) k=.68+.36*g.r+.3*g.a;
-		else if(m<7.5) k=.8+.3*g.r;
+		vec4 g=gr(vp,n,.11); float net=exp(-dist*.012), couche=-1.; vec2 u2=f; float releve=.5; // matière vue de près
+		if(m<.5){ k=.8+.4*g.r; couche=9.; u2=f*.12; }
+		else if(m<1.5) k=.66+.68*mix(texture2D(grain,f*vec2(.5,.05)).r,texture2D(grain,f*vec2(.05,.5)).a,.5); if(m>.5&&m<1.5){ couche=7.; vec3 L=abs(vq); bool debout=aq.y<.6; u2=(debout?f:f.yx)*.22; k=.5+.5*k; }
+		else if(m<2.5){ float r=floor(f.y/1.1+.5), id=ha(vec3(r,floor(vp.x*.1),3.)), j=abs(fract(f.y/1.1+.5)-.5)*2.; k=(.74+.5*texture2D(grain,vec2(f.x*.04+id,f.y*.5)).r)*(.88+.24*id)*(1.-.6*net*smoothstep(.86,.97,j)); couche=7.; u2=vec2(f.y*.24+id*7.,f.x*.17+id*3.); k=.45+.55*k; }
+		else if(m<4.5){ float pas=m<3.5?.75:.95, lar=m<3.5?.62:.9, r=floor(f.y/pas); vec2 u=vec2(f.x/lar+.5*mod(r,2.),f.y/pas), q=fract(u); float id=ha(vec3(floor(u.x),r,7.)); float j=smoothstep(0.,.2,q.y)*mix(1.,.8+.2*sin(q.x*3.14159),m<3.5?1.:.35)*smoothstep(0.,.07,min(q.x,1.-q.x)+.02); k=(.5+.5*mix(.8,j,net))*(.78+.44*id*net+.22*(1.-net))*(.8+.4*g.r); couche=9.; u2=f*.2; releve=.4; }
+		else if(m<5.5){ float r=floor(f.y/.62); vec2 u=vec2(f.x/1.5+.5*mod(r,2.),f.y/.62), q=fract(u); float id=ha(vec3(floor(u.x),r,9.)), j=smoothstep(0.,.12,min(q.y,1.-q.y))*smoothstep(0.,.05,min(q.x,1.-q.x)); k=mix(.95,mix(1.25,.72+.4*id,j),net)*(.85+.3*g.r); couche=9.; u2=f*.25; }
+		else if(m<6.5){ k=.68+.36*g.r+.3*g.a; couche=9.; u2=f*.12; }
+		else if(m<7.5){ k=.88+.18*g.r; couche=8.; u2=f*.1; releve=.35; }
+		else if(m<8.5){ k=.94+.1*g.r; }
+		else if(m<9.5){ couche=11.; u2=f*.11; releve=.3; }
+		else if(m>12.5&&m<13.5){ couche=10.; u2=f*.4; releve=.4; }
 		else k=.94+.1*g.r;
+		if(couche>=0.&&dist<260.){ vec4 t=fine(u2,couche); k*=mix(1.,t.b,.8); vec3 e1=aq.x>.6&&aq.x>aq.z?vec3(0.,0.,1.):vec3(1.,0.,0.), e2=aq.y>.6?vec3(0.,0.,1.):vec3(0.,1.,0.); vec2 r=couche>6.5&&couche<7.5&&m>1.5?t.gr:t.rg; n=normalize(n-(tourne*(e1*r.x+e2*r.y))*releve*exp(-dist*.01)); }
 		vec3 a=sage(vc*vc*k); float o=portee(vp+n*.15)*texture2D(carte2,surCarte(vp)).r;
 		vec3 c=a*(teinteSoleil()*force*max(dot(n,S),0.)*2.4*o+amb*mix(.72,1.,o)*(.62+.38*n.y)*mix(1.,.35,nuit)+vec3(.03)*(1.-nuit)+veilleuse(vp,n));
 		if(m>11.) c=vc*vc*mix(1.6,2.6,nuit)+pow(vc,vec3(6.))*.6; // néon
@@ -169,6 +180,7 @@ export const peau = (U, { os = 0, verre = false, ech = 1, opaque = 1 } = {}) => 
 		float feuille=1.; if(e>6.5&&e<7.5){ float pres=1.-smoothstep(35.,80.,distance(vp,cameraPosition)); if(pres>0.){ vec3 q=vp*3., b=floor(q-.5), pli=vec3(0.); float haut=-1., teinte=.34; for(int i=0;i<8;i++){ vec3 k=b+vec3(mod(float(i),2.),mod(floor(float(i)*.5),2.),floor(float(i)*.25)), r=vec3(ha(k),ha(k+7.),ha(k+13.)), w=q-(k+.2+.6*r);
 			w-=n*dot(w,n); vec3 s=normalize(r.zxy-.5+vec3(.01)); s=normalize(s-n*dot(s,n)+vec3(1e-4)); vec3 t=cross(n,s); float u=dot(w,s)/.78, v=dot(w,t)/(.36*(1.-.45*u)), l=u*u+v*v, p=ha(k+3.); if(l<1.&&p>haut){ haut=p; teinte=(.72+.62*p)*(1.-.35*l*l)*(1.+.22*(1.-smoothstep(.03,.12,abs(v)))); pli=t*(v>0.?.38:-.38)+s*(p-.5)*.7; } }
 			feuille=mix(1.,teinte,pres); n=normalize(n+pli*pres); } }
+		${os ? "" : "float couche=e>3.5&&e<4.5?7.:e>4.5&&e<5.5?9.:e>5.5&&e<6.5?10.:-1.; if(couche>0.&&distance(vp,cameraPosition)<130.){ Mat t=enveloppe(vp,n,couche<7.5?.3:couche<9.5?.14:.42,couche); feuille=mix(1.,t.clair,.75); n=normalize(n-t.pente*.45); }"}
 		float o=portee(vp+n*.12)*texture2D(carte2,surCarte(vp)).r; vec3 a=vc*vc*feuille*(1.-bg.y*.5+bg.y*gr(vp,n,.4).r);
 		vec3 c=a*(teinteSoleil()*force*max(dot(n,S)*.88+.12,0.)*2.5*o+amb*mix(.72,1.,o)*(.66+.34*n.y)*mix(1.,.35,nuit)+veilleuse(vp,n));
 		c+=teinteSoleil()*force*o*pow(max(dot(normalize(v+S),n),0.),24.+bg.x*60.)*bg.x; vec3 r=reflect(-v,n); float fr=.04+.96*pow(1.-max(dot(v,n),0.),5.); c+=cielVu(vec3(r.x,abs(r.y),r.z))*bg.x*(.1+fr*.6);
@@ -190,6 +202,26 @@ export function plante(U, t) {
 			float dif=max(dot(n,S),0.); ${t.decoupe ? "dif=dif*.85+.1;" : ""} vec3 c=a*(teinteSoleil()*force*dif*o*2.6+amb*mix(.62,1.,o)*mix(.75,1.,vk)*(.66+.34*n.y)*mix(1.,.35,nuit)+veilleuse(vp,n)); gl_FragColor=vec4(finir(voiler(c,vp)),1.); }`, { uniforms }),
 		ombre: new THREE.ShaderMaterial({ uniforms: { temps: U.temps, ...uniforms }, side: THREE.DoubleSide, vertexShader: NATURE_V, fragmentShader: `precision highp float; uniform sampler2D carte; varying vec2 vu; void main(){ ${t.decoupe ? TROU : ""} gl_FragColor=vec4(1.); }` }),
 	};
+}
+// Brins d'herbe dressés, à la couleur du sol qui les porte.
+export const brins = (U) => matiere(U, `uniform sampler2D carte1; uniform float temps, taille; attribute vec4 iA; attribute vec2 iE; attribute vec4 brin; varying vec3 vp, va; varying float vh;
+	void main(){ vh=position.y; float c=cos(iA.w), s=sin(iA.w); vec3 p=position; p.xz*=iE.x; p.y*=iE.y; vp=vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c)+iA.xyz;
+		float v=vh*vh*iE.y*(.10*sin(temps*1.7+iA.x*.11+iA.z*.07)+.05*sin(temps*4.3+iA.x*.9+brin.x*9.)); vp.x+=v; vp.z+=v*.6;
+		vec3 sol=texture2D(carte1,iA.xz/taille+.5).rgb; va=pow(sol,vec3(2.2))*(.75+.6*brin.x)*mix(vec3(1.),vec3(1.14,1.05,.72),brin.y*.8); ${projeter} }`,
+	`varying vec3 vp, va; varying float vh;
+	void main(){ float o=portee(vp+vec3(0.,.3,0.))*texture2D(carte2,surCarte(vp)).r; vec3 v=normalize(cameraPosition-vp), n=vec3(0.,1.,0.); vec3 a=sage(va*mix(.42,1.5,vh));
+		float travers=pow(max(dot(-v,S),0.),3.)*vh; // le soleil passe à travers la pointe
+		vec3 c=a*(teinteSoleil()*force*o*(max(S.y,0.)*2.4+travers*2.2)+amb*mix(.72,1.,o)*mix(.55,1.,vh)*mix(1.,.35,nuit)+veilleuse(vp,n)); gl_FragColor=vec4(finir(voiler(c,vp)),1.); }`, { options: { side: THREE.DoubleSide } });
+export function touffeDeBrins(nb = 9) {
+	const p = [], b = [], t = [];
+	for (let k = 0; k < nb; k++) {
+		const a = k * 2.4, r = 0.62 * Math.sqrt((k + 0.4) / nb), cap = a * 1.7, h = 0.6 + 0.4 * ((k * 0.618) % 1), l = 0.045, plie = 0.16 + 0.3 * ((k * 0.37) % 1), x = Math.cos(a) * r, z = Math.sin(a) * r, v = p.length / 3, g = [(k * 0.618) % 1, (k * 0.271) % 1, 0, 0];
+		for (const [u, w] of [[0, 1], [0.55, 0.75]]) for (const e of [-1, 1]) { p.push(x + Math.cos(cap) * plie * u * u + Math.sin(cap) * l * w * e, h * u, z + Math.sin(cap) * plie * u * u - Math.cos(cap) * l * w * e); b.push(...g); }
+		p.push(x + Math.cos(cap) * plie, h, z + Math.sin(cap) * plie); b.push(...g);
+		t.push(v, v + 1, v + 2, v + 2, v + 1, v + 3, v + 2, v + 3, v + 4);
+	}
+	const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("brin", new THREE.Float32BufferAttribute(b, 4)); g.setIndex(t);
+	return g;
 }
 // Ombre seule (dessinée depuis le soleil)
 export const ombrePiece = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: PIECE_V, fragmentShader: "precision highp float; void main(){ gl_FragColor=vec4(1.); }" });

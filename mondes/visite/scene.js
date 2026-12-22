@@ -6,7 +6,7 @@ import { Terrain } from "./terrain.js";
 const souffle = () => new Promise((r) => setTimeout(r));
 const GENRE_PETIT = /^(touffe|fleurs|fougere|rocher|buisson|souche|champignons|chicot|roseau)/;
 // Roblox : quel motif pour quelle matière (voir le dessin des pièces dans rendu.js)
-const MOTIF = { Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 7, SmoothPlastic: 8, Metal: 8, Glass: 10, Neon: 12 };
+const MOTIF = { Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
 
 function formes() {
 	const lire = (F) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(F.flat(2), 3)); g.computeVertexNormals(); return g; };
@@ -38,6 +38,13 @@ export async function construire(paquet, avance) {
 		return t;
 	};
 	[U.carte1.value, U.carte2.value] = await Promise.all(E.cartes.map((c) => texture(c, false)));
+
+	// ---------------------------------------------------------------- pied des murs et des objets
+	{ const F = 2048, t = document.createElement("canvas"); t.width = t.height = F; const c = t.getContext("2d"), k = F / T;
+		c.fillStyle = "#000"; c.fillRect(0, 0, F, F); c.fillStyle = "#fff";
+		U.contact.value = new THREE.CanvasTexture(t); U.contact.value.flipY = false; U.contact.value.generateMipmaps = true; U.contact.value.minFilter = THREE.LinearMipmapLinearFilter;
+		U.contact.value.emprise = (x, z, l, p, cap) => { c.save(); c.translate((x + T / 2) * k, (z + T / 2) * k); c.rotate(-cap); c.fillRect((-l / 2) * k, (-p / 2) * k, l * k, p * k); c.restore(); };
+	}
 
 	// ---------------------------------------------------------------- sol
 	const terrain = new Terrain(T), lots = [], matSol = M.sol(U, E);
@@ -95,6 +102,12 @@ export async function construire(paquet, avance) {
 			if (v === "1") o.renderOrder = 4; else poser(ombres, g, noire, boule);
 		}
 		terrain.constructions(dures);
+		const r = {};
+		for (const d of dures) { // ce qui touche le sol
+			if (d.s[0] < 1 || d.s[2] < 1) continue;
+			const [a, , c, w] = d.q, b2 = d.q[1]; if (1 - 2 * (a * a + c * c) < 0.97) continue;
+			terrain.sol(d.x, d.z, d.y + d.s[1], r); if (Math.abs(d.y - d.s[1] / 2 - r.y) < 2.5 || (d.y - d.s[1] / 2 < r.y && d.y + d.s[1] / 2 > r.y)) U.contact.value.emprise(d.x, d.z, d.s[0], d.s[2], Math.atan2(2 * (w * b2 + a * c), 1 - 2 * (a * a + b2 * b2)));
+		}
 	}
 	avance(0.55); await souffle();
 
@@ -112,6 +125,7 @@ export async function construire(paquet, avance) {
 	{ const par = new Map();
 		for (const p of E.poses) { const s = p.s - 1; if (!E.sortes[s].plan.chose) vivants.push(p); else { if (!par.has(s)) par.set(s, []); par.get(s).push(p); } }
 		for (const [s, l] of par) {
+			for (const p of l) { const r = Math.min(E.sortes[s].rayon * p.e * 0.95, 9); if (r > 0.7) U.contact.value.emprise(p.c[0], p.c[2], r, r, Math.atan2(p.c[5], p.c[3])); }
 			const N = l.length, A = new Float32Array(N * 4), B = new Float32Array(N * 4), C = new Float32Array(N * 4), centre = l.map((p) => [p.c[0], p.c[1], p.c[2], E.sortes[s].rayon * p.e]);
 			const tables = l.map((p) => { const c = p.c, e = p.e; return [[c[3] * e, c[4] * e, c[5] * e, c[0]], [c[6] * e, c[7] * e, c[8] * e, c[1]], [c[9] * e, c[10] * e, c[11] * e, c[2]]]; });
 			const mailles = peaux[s].map((m) => { const g = repeter(m.g, { iA: [A, 4], iB: [B, 4], iC: [C, 4] }, 0), vue = poser(scene, g, M.peau(U, { verre: m.verre, ech: m.e, opaque: m.opaque })); if (m.verre) vue.renderOrder = 5; else poser(ombres, g, M.ombrePeau(m.e)); return { g, vue }; });
@@ -188,17 +202,20 @@ export async function construire(paquet, avance) {
 		return lotsNature.get(cle);
 	};
 
-	// herbe semée autour du visiteur, comme l'herbe animée de Roblox
-	const touffe = E.noms.indexOf("touffe"), fleurs = E.noms.indexOf("fleurs"), herbe = new Map(), CH = 16;
+	// herbe semée autour du visiteur, comme l'herbe animée de Roblox : des brins, et quelques fleurs
+	const fleurs = E.noms.indexOf("fleurs"), herbe = new Map(), CH = 12, BRINS = 9000, brinA = new Float32Array(BRINS * 4), brinE = new Float32Array(BRINS * 2);
+	const pre = repeter(M.touffeDeBrins(), { iA: [brinA, 4], iE: [brinE, 2] }, 0); poser(scene, pre, M.brins(U));
+	for (const e of ["iA", "iE"]) pre.attributes[e].setUsage(THREE.DynamicDrawUsage);
 	const semer = (i, j) => {
 		let h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0;
 		const hasard = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296), l = [], r = {};
-		for (let k = 0; k < 80; k++) {
-			const x = (i + hasard()) * CH, z = (j + hasard()) * CH, tour = hasard() * 6.28, e = 0.34 + hasard() * 0.3, f = hasard();
+		for (let k = 0; k < 130; k++) {
+			const x = (i + hasard()) * CH, z = (j + hasard()) * CH, tour = hasard() * 6.28, e = hasard(), f = hasard();
 			terrain.sol(x, z, 5000, r);
-			if (r.genre !== 1 || r.ny < 0.72 || r.y === -Infinity) continue;
+			if (r.genre !== 1 && !(r.genre === 3 && f > 0.6) || r.ny < 0.72 || r.y === -Infinity || r.y < niveauEau(x, z)) continue;
 			if (terrain.pres(x, z).some((p) => Terrain.dessus(terrain.pieces[p], x, r.y + 3, z) > r.y - 0.2)) continue;
-			l.push([x, r.y - 0.05, z, tour, e * (f < 0.06 ? 1.3 : 1.9), e * (f < 0.06 ? 1.1 : 0.62), f < 0.06 && fleurs >= 0 ? fleurs : touffe, true]);
+			const haut = 0.55 + 0.45 * Math.sin(x * 0.07) * Math.cos(z * 0.09); // des coins plus fournis que d'autres
+			l.push(f < 0.012 && fleurs >= 0 ? [x, r.y - 0.05, z, tour, 0.6 + e * 0.4, 0.5 + e * 0.3, fleurs] : [x, r.y - 0.04, z, tour, 0.8 + e * 0.7, 0.35 + e * 0.5 + haut * 0.45, -1]);
 		}
 		return l;
 	};
@@ -219,15 +236,21 @@ export async function construire(paquet, avance) {
 			for (const p of c.l) { const e = Math.hypot(p[0] - x, p[1] - y, p[2] - z); if (e < q.arbres) { lotNature(p[6], e < q.fin ? 0 : e < q.moyen ? 1 : 2).mettre(p); arbres++; } }
 			if (d < q.petits + 70) for (const p of c.p) { const e = Math.hypot(p[0] - x, p[2] - z); if (e < q.petits * (p[4] > 1.4 ? 1.6 : 1)) lotNature(p[6], e < q.fin * 0.6 ? 0 : e < 70 ? 1 : 2).mettre(p); }
 		}
-		if (q.herbe && touffe >= 0) {
+		let nb = 0;
+		if (q.herbe) {
 			const ci = Math.floor(x / CH), cj = Math.floor(z / CH), R = Math.ceil(q.herbe / CH);
 			for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
-				if (Math.hypot(i, j) > R) continue;
+				const d = Math.hypot((ci + i + 0.5) * CH - x, (cj + j + 0.5) * CH - z);
+				if (d > q.herbe) continue;
 				const cle = (ci + i) * 65536 + cj + j;
 				if (!herbe.has(cle)) { if (herbe.size > 900) herbe.delete(herbe.keys().next().value); herbe.set(cle, semer(ci + i, cj + j)); }
-				for (const p of herbe.get(cle)) lotNature(p[6], 1).mettre(p);
+				const l = herbe.get(cle), part = l.length * Math.min(1, 1.5 * (1 - d / q.herbe) + 0.12); // de moins en moins de brins au loin
+				boule.center.set((ci + i + 0.5) * CH, l[0]?.[1] ?? y, (cj + j + 0.5) * CH); boule.radius = CH;
+				if (!cone.intersectsSphere(boule) && d > CH * 2) continue;
+				for (let k = 0; k < part; k++) { const p = l[k]; if (p[6] >= 0) { lotNature(p[6], 1).mettre(p); continue; } if (nb === BRINS) break; brinA[nb * 4] = p[0]; brinA[nb * 4 + 1] = p[1]; brinA[nb * 4 + 2] = p[2]; brinA[nb * 4 + 3] = p[3]; brinE[nb * 2] = p[4]; brinE[nb * 2 + 1] = p[5]; nb++; }
 			}
 		}
+		pre.instanceCount = nb; pre.attributes.iA.needsUpdate = pre.attributes.iE.needsUpdate = true;
 		for (const l of lotsNature.values()) l.finir();
 		for (const o of objets) {
 			let n = 0;
