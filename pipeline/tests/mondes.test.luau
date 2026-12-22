@@ -617,6 +617,8 @@ function JEUX.nuits(t)
 	t.egal(p.profil(a).record, 1)
 	t.egal(p.profil(b).record, 0) -- dévoré : pas de prime
 	-- à terre près du feu d'une amie : relevé, il survit, et tout le camp touche la prime
+	E.reste = 60
+	p.m:avancer(6) -- Tom réapparaît avant le coucher du soleil
 	E.feu, E.reste = 100, 0.2
 	p.vers(a, "depart")
 	p.vers(b, "depart")
