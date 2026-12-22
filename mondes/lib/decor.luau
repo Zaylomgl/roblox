@@ -4,6 +4,7 @@ local roblox = require("@lune/roblox")
 local B = require("./batir")
 local Mondes = require("./monde")
 local V = require("./voyage")
+local Places = require("./places")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
@@ -138,11 +139,16 @@ local function ville(s, monde, def)
 				elseif genre == 1 then
 					B.Rue.boiteLettres(q * CFrame.new(-10, 0, 0) * CFrame.Angles(0, math.pi, 0))
 					B.Rue.arceaux(q * CFrame.new(6, 0, 0.6))
+					if (i + j) % 2 == 0 then
+						Places.poser("velo", q * CFrame.new(11, 0, 1) * CFrame.Angles(0, math.pi / 2, 0), s, 0)
+					end
 				elseif genre == 2 then
 					B.banc(q * CFrame.new(-6, 0, 3.4), s)
 					B.Rue.poubelle(q * CFrame.new(-11, 0, 2.6))
 				elseif genre == 3 and (i + j) % 2 == 0 then
 					B.Rue.abribus(q * CFrame.new(4, 0, 1.6), s)
+				elseif genre == 4 and (i + j) % 2 == 0 then
+					Places.poser("jardiniere", q * CFrame.new(5, 0, 3), s, 0)
 				end
 				if i % 2 == 1 or j % 2 == 1 then
 					B.Rue.feu(q * CFrame.new(-t / 2 + 2.4, 0, -0.9))
@@ -182,6 +188,7 @@ local function ville(s, monde, def)
 		B.arbreVille(place * CFrame.Angles(0, c * math.pi / 4 + 0.39, 0) * CFrame.new(0, 0.4, -40), { 96, 142, 66 })
 	end
 	B.ecriteau(place * CFrame.new(12, 0.5, 44), def.titre, s)
+	Places.poser("horloge", place * CFrame.new(-14, 0.5, 44), s, 0)
 	-- huit immeubles autour de la place, puis les quartiers de maisons
 	local centre = {
 		{ -1, -1, "MAIRIE · CITY HALL", { 222, 214, 200 }, 3, { 74, 104, 150 }, "mairie" },
@@ -1069,6 +1076,7 @@ function vie(R, s, monde, game)
 			return borne
 		end)
 	end
+	return evites
 end
 
 -- Panneaux aux sorties des lieux : « où mène ce sentier ? »
@@ -1212,7 +1220,7 @@ function D.batir(game, R)
 	V.pierres(R, s, monde)
 	V.amarres(R, s, monde)
 	V.reperes(R, monde)
-	vie(R, s, monde, game)
+	local evites = vie(R, s, monde, game)
 	panneaux(R, s, monde)
 	if def.mode == "exploration" and def.cascades ~= 0 then
 		B.dans(dossier("Cascades", monde))
@@ -1253,6 +1261,7 @@ function D.batir(game, R)
 			end
 		end
 	end
+	Places.garnir(R, s, monde, evites)
 	return monde
 end
 

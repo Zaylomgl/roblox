@@ -190,6 +190,18 @@ function M.ajouter(genre, f)
 	GENRES[genre] = f
 end
 
+-- Un coin de vie (moteur/Places) occupe déjà cet endroit ?
+local function occupe(ctx, x, z)
+	local places = ctx.monde:FindFirstChild("Places")
+	for _, o in places and places:GetChildren() or {} do
+		local p = o:IsA("Model") and o.PrimaryPart and o.PrimaryPart.CFrame.Position
+		if p and (p.X - x) ^ 2 + (p.Z - z) ^ 2 < 49 then
+			return true
+		end
+	end
+	return false
+end
+
 -- Endroit libre, sec et presque plat au bord du lieu le plus proche de `s` ; nil s'il n'y en a pas.
 function M.place(ctx, s, pres, loin)
 	local racine = ctx.racine(s).CFrame.Position
@@ -200,12 +212,17 @@ function M.place(ctx, s, pres, loin)
 			lieu, mieux = l, d
 		end
 	end
-	for _ = 1, 60 do
+	for essai = 1, 80 do -- les vingt derniers : mieux vaut un peu serré que pas d'événement
 		local a, d = ctx.hasard:NextNumber(0, math.pi * 2), lieu.r * ctx.hasard:NextNumber(pres, loin)
 		local x, z = lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d
 		local eau = ctx.R.niveauEau(x, z)
 		local h = ctx.R.hauteur(x, z)
-		if (not eau or h > eau + 1.5) and ctx.R.pente(x, z) < 0.35 and math.abs(h - lieu.y) < 24 then
+		if
+			(not eau or h > eau + 1.5)
+			and ctx.R.pente(x, z) < 0.35
+			and math.abs(h - lieu.y) < 24
+			and (essai > 60 or not occupe(ctx, x, z))
+		then
 			return Vector3.new(x, h, z), lieu
 		end
 	end

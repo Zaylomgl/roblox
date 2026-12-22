@@ -2769,8 +2769,10 @@ local function creatures(nom)
 				t.vrai(m:HasTag("Chair") and m.PrimaryPart ~= nil and m:GetAttribute("Repere") ~= nil)
 				local plan = Chair.lire(texte)
 				t.egal(Chair.ecrire(plan), texte) -- le plan voyage sans se déformer
-				for _, fin in { 1, 0.6 } do
+				local de_pres, taille = nil, nil
+				for _, fin in { 1, 0.6, 0.35 } do
 					local total, bas = 0, math.huge
+					local etendue = { 0, 0, 0 }
 					for _, q in Chair.creature(plan, fin) do
 						t.egal(#q.p, q.nb * 3)
 						t.egal(#q.n, q.nb * 3)
@@ -2784,6 +2786,9 @@ local function creatures(nom)
 							local x, y, z = q.p[k], q.p[k + 1], q.p[k + 2]
 							t.vrai(x == x and y == y and z == z)
 							bas = math.min(bas, y)
+							for axe, v in { x, y, z } do
+								etendue[axe] = math.max(etendue[axe], math.abs(v))
+							end
 							local n = q.n[k] ^ 2 + q.n[k + 1] ^ 2 + q.n[k + 2] ^ 2
 							t.vrai(math.abs(n - 1) < 0.02)
 						end
@@ -2800,6 +2805,25 @@ local function creatures(nom)
 							end
 						end
 						total += #q.t / 3
+					end
+					if fin == 0.35 then -- vue de loin : bien plus légère, même silhouette
+						if
+							(total > de_pres * 0.75 + 60 and math.max(table.unpack(taille)) > 2)
+							or total < 90
+							or total > 6000
+						then
+							error(`{m.Name} ({plan.g}) de loin : {total} triangles pour {de_pres} de près`)
+						end
+						for axe = 1, 3 do
+							local r = etendue[axe] / math.max(0.4, taille[axe])
+							if r < 0.6 or r > 1.4 then
+								error(`{m.Name} ({plan.g}) de loin : silhouette × {r} sur l'axe {axe}`)
+							end
+						end
+						continue
+					end
+					if fin == 1 then
+						de_pres, taille = total, etendue
 					end
 					if total > 16000 or total < (if Chair.CHOSES[plan.g] then 200 else 300) then
 						error(`{m.Name} : {total} triangles`)
@@ -3012,6 +3036,146 @@ local function objets(nom)
 	end
 end
 
+-- Deux versions selon la distance, et les pièces simples hors de portée
+local function eloignement(nom)
+	return function(t)
+		local p = partie(nom, nil, { modeles3d = true })
+		p.monde:SetAttribute("CoteTextures", 32)
+		p.arrive("Lina", 1)
+		local ws = p.game:GetService("Workspace")
+		local c = p.game:GetService("ReplicatedStorage").Compagnons.renard:Clone()
+		local simples = {}
+		for _, d in c:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Chair") then
+				simples[d] = d.Transparency
+			end
+		end
+		c.Parent = ws
+		local function a(distance)
+			c.PrimaryPart.CFrame = CFrame.new(ws.CurrentCamera.CFrame.Position) * CFrame.new(distance, 0, 0)
+			p.m:avancer(6)
+			p.sansErreur()
+			local peau = 0
+			for _, d in c:GetDescendants() do
+				peau += if d.Name == "Peau" then 1 else 0
+			end
+			for d, avant in simples do
+				t.egal(d.Transparency, if peau > 0 then 1 else avant)
+			end
+			return c:GetAttribute("Detail"), peau
+		end
+		-- finesse « Équilibrée », celle du départ : limites à 63 et 231 studs
+		local detail, pres = a(10)
+		t.egal(detail, 1)
+		t.vrai(pres >= 6)
+		t.egal((a(70)), 1) -- un pas au-delà de la limite : on ne rechange pas pour si peu
+		local loin
+		detail, loin = a(120)
+		t.egal(detail, 2)
+		t.vrai(loin >= 1 and loin <= pres) -- l'ancienne peau est bien partie
+		t.egal((a(66)), 2)
+		t.egal((a(40)), 1)
+		detail, loin = a(900)
+		t.egal(detail, nil)
+		t.egal(loin, 0)
+		p.m:avancer(200) -- la sorte est oubliée, puis refaite à la demande
+		detail, loin = a(10)
+		t.egal(detail, 1)
+		t.egal(loin, pres)
+	end
+end
+
+-- Coins de vie : posés, variés, sans gêner personne ; et la vue la plus chargée reste supportable
+local PLAFOND_TRIANGLES = 175000
+local function coins(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local m = game:GetService("Workspace").Monde
+		local places = m:FindFirstChild("Places")
+		if nom ~= "ville" then
+			local genres, nombre = {}, 0
+			local depart = m.Depart.CFrame.Position
+			for _, o in places:GetChildren() do
+				t.vrai(o:IsA("Model") and o.PrimaryPart ~= nil)
+				local q = o:GetAttribute("Repere")
+				local pied = if q
+					then (o.PrimaryPart.CFrame * q).Position
+					else o:GetAttribute("Pied") or o.PrimaryPart.CFrame.Position
+				if o.Name ~= "Bac" then
+					nombre += if genres[o.Name] then 0 else 1
+					genres[o.Name] = true
+					local h = R.hauteur(pied.X, pied.Z)
+					assert(math.abs(h - pied.Y) < 0.6, `{o.Name} : pied à {pied.Y - h} du sol`)
+				end
+				assert((pied - depart).Magnitude > 7, `{o.Name} : sur le point de départ`)
+				for _, points in R.chemins do
+					for _, c in ipairs(points) do
+						local d = math.sqrt((c.x - pied.X) ^ 2 + (c.z - pied.Z) ^ 2)
+						assert(d > (points.largeur or 7), `{o.Name} : au milieu d'un sentier`)
+					end
+				end
+			end
+			assert(nombre >= (if nom == "nuits" then 4 else 10), `seulement {nombre} sortes d'objets sur les places`)
+		end
+		-- vue la plus chargée, finesse « Belle » (voir Betes.client : 90 et 330 studs)
+		local Chair, poids, liste = monde.Chair, {}, {}
+		local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 }
+		local GRANDS = { ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
+		for _, o in m:GetDescendants() do
+			local c = o:IsA("Model") and o:GetAttribute("Chair")
+			if c and o.PrimaryPart then
+				if not poids[c] then
+					poids[c] = {}
+					for k, fin in { 1, 0.35 } do
+						local n = 0
+						for _, q in Chair.creature(Chair.lire(c), fin) do
+							n += #q.t / 3
+						end
+						poids[c][k] = n
+					end
+				end
+				table.insert(liste, { c = poids[c], g = string.match(c, "g=(%w+)"), p = o.PrimaryPart.CFrame.Position })
+			end
+		end
+		local pire = 0
+		for i = 1, #liste, 3 do
+			local n = 0
+			for _, b in liste do
+				local d = (liste[i].p - b.p).Magnitude
+				if d < math.max(330, LOIN[b.g] or 0) then
+					n += b.c[if d > 90 * (GRANDS[b.g] or 1) then 2 else 1]
+				end
+			end
+			pire = math.max(pire, n)
+		end
+		assert(pire < PLAFOND_TRIANGLES, `{pire} triangles d'objets dans une seule vue`)
+	end
+end
+
+-- Un village : place pavée, terre et herbe entre les maisons
+local function village(nom)
+	return function(t)
+		local _, R = assembler.place(nom)
+		for _, l in R.def.lieux do
+			if ({ village = true, bourg = true, port = true })[l.genre] then
+				local vus = {}
+				for k = 1, 400 do
+					local d, a = math.sqrt(k / 400) * l.r * 0.7, k * 2.4
+					local _, _, _, _, matiere = R.surface(l.x + math.cos(a) * d, l.z + math.sin(a) * d)
+					if matiere then
+						vus[matiere] = (vus[matiere] or 0) + 1
+						if d < l.r * 0.28 then
+							t.egal(matiere, "Cobblestone")
+						end
+					end
+				end
+				t.vrai((vus.Cobblestone or 0) > 60)
+				t.vrai((vus.Grass or 0) > 25)
+			end
+		end
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Premier lancement : quoi que Roblox refuse, le joueur entre dans le monde
 --------------------------------------------------------------------------------
@@ -3127,6 +3291,9 @@ for nom, jeu in JEUX do
 		M[`{nom} : créatures bien formées`] = creatures(nom)
 		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
 		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
+		M[`{nom} : versions proche et lointaine`] = eloignement(nom)
+		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
+		M[`{nom} : sol des villages`] = village(nom)
 		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
 		M[`{nom} : bilan d'essai dans Studio`] = bilan(nom)
 		M[`{nom} : aventure commune`] = aventure(nom)

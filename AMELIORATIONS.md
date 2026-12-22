@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Six séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Sept séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -411,3 +411,63 @@ Après les créatures, les objets : ils étaient encore en blocs, juste à côt�
 
 Trouvé en comparant avant et après : l'outil d'aperçu aplatissait les objets agrandis (rochers, œufs).
 Le jeu, lui, les affichait à la bonne taille. Corrigé et testé.
+
+## Septième série
+
+### Légèreté : la vue la plus chargée de la ville passe de 439 000 à 172 000 triangles d'objets
+- [x] 301. Deux versions de chaque animal et objet : fine de près, légère de loin
+- [x] 302. Changement de version sans clignotement quand on hésite à la limite
+- [x] 303. Hors de portée, le modèle détaillé est retiré et rend sa mémoire
+- [x] 304. Une sorte que plus personne ne montre est oubliée après trois minutes
+- [x] 305. Nombre d'objets détaillés limité sur téléphone, les plus proches d'abord
+- [x] 306. L'ordre est refait en route quand le joueur se déplace pendant le chargement
+- [x] 307. De loin, les petites ombres ne sont plus calculées
+- [x] 308. Un animal garde son pas quand il change de version
+- [x] 309. Planches, anneaux et toiles simplifiés de loin
+- [x] 310. Nids, œufs et étals allégés, même de près
+- [x] 311. Un petit objet ne disparaît jamais de loin : version moyenne à la place
+- [x] 312. Même silhouette de loin : contrôlée pour chaque sorte, dans les dix mondes
+- [x] 313. Plafond de triangles par vue, contrôlé dans les dix mondes
+
+### Des villages habités
+- [x] 314. Grande place pavée au centre de chaque village
+- [x] 315. Herbe et terre battue entre les maisons
+- [x] 316. Sable moins éblouissant dans les îles et la jungle
+- [x] 317. Grands arbres de place dans leur bac de pierre
+- [x] 318. Coins de vie posés aux endroits les plus vides, jamais sur un sentier ni au départ
+- [x] 319. Ambiance propre à chaque monde : port, mine, désert, ferme, sous-bois
+- [x] 320. Camps, belvédères, phares et sanctuaires garnis eux aussi
+- [x] 321. Les événements du jeu évitent ces coins de vie
+
+### Vingt-huit nouveaux objets
+- [x] 322. Tas de bois coupé
+- [x] 323. Bottes de foin et fourche
+- [x] 324. Brouette pleine
+- [x] 325. Épouvantail
+- [x] 326. Ruches de paille
+- [x] 327. Potager : choux, carottes, tomates
+- [x] 328. Linge qui sèche
+- [x] 329. Filets de pêche et flotteurs
+- [x] 330. Poissons qui sèchent, dans le Nord
+- [x] 331. Ancre rouillée et sa chaîne
+- [x] 332. Casiers à homards et cordage
+- [x] 333. Râtelier d'outils de mineur
+- [x] 334. Marmite sur son trépied
+- [x] 335. Sièges en rondins
+- [x] 336. Billot, hache et bûches fendues
+- [x] 337. Jarres peintes
+- [x] 338. Table de pique-nique garnie
+- [x] 339. Citrouilles
+- [x] 340. Totem sculpté
+- [x] 341. Hamac rayé
+- [x] 342. Abreuvoir et sa pompe
+- [x] 343. Crâne de dinosaure
+- [x] 344. Paniers de fruits
+- [x] 345. Cairns de pierres
+- [x] 346. Roue de chariot contre sa barrière
+- [x] 347. Vélos sur les trottoirs
+- [x] 348. Jardinières fleuries
+- [x] 349. Horloge de la place du Soleil
+
+### Images
+- [x] 350. Pavés dessinés dans les aperçus, et images des dix mondes refaites

@@ -157,7 +157,7 @@ function A.place(nom: string)
 		)
 	end
 	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
-	for _, n in { "Nature", "Maille", "Chair", "Objets" } do
+	for _, n in { "Nature", "Maille", "Chair", "Objets", "Places" } do
 		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), nature)
 	end
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), nature)

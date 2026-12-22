@@ -3,6 +3,9 @@
 	portent l'étiquette « Chair » reçoivent ici une peau lisse (voir Chair.luau), des pattes qui
 	marchent, une queue qui balance et une tête qui suit le joueur des yeux.
 
+	Deux versions de chaque sorte : fine de près, légère de loin. Hors de portée, la peau est retirée
+	et les pièces simples reviennent.
+
 	Rien ne change pour le serveur. Si Roblox ou l'appareil refuse les modèles fabriqués en jeu, les
 	pièces simples restent visibles.
 ]]
@@ -15,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Chair = require(dossier:WaitForChild("Chair"))
 require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
+require(dossier:WaitForChild("Places"))(Chair) -- ce qui remplit les places
 local Maille = require(dossier:WaitForChild("Maille"))
 local monde = workspace:WaitForChild("Monde")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(
@@ -25,8 +29,13 @@ local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.Keyboar
 local PORTEE = if TELEPHONE then 170 else 330 -- au-delà, les pièces simples suffisent
 local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 } -- visibles de loin
 local PRES = if TELEPHONE then 60 else 120 -- animées à chaque image en deçà
-local FINESSE = if TELEPHONE then 0.6 else 1
+local FINESSE = { if TELEPHONE then 0.6 else 1, 0.35 } -- de près, de loin
+local FIN = if TELEPHONE then 45 else 90 -- distance où l'on passe à la version légère
+local GRANDS = { ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 } -- détaillés de plus loin
+local MARGE = 1.15 -- on ne rechange pas pour deux pas en arrière
 local BUDGET = 0.003
+local AU_PLUS = if TELEPHONE then 90 else 400 -- modèles habillés à la fois, les plus proches d'abord
+local OUBLI = 180 -- une sorte que plus personne ne porte rend sa mémoire après ce temps (secondes)
 local SELON = { 0.4, 0.7, 1 } -- finesse du décor, baissée toute seule si l'appareil peine (Ensemble)
 local MATIERES = {
 	dino = Enum.Material.Leather,
@@ -48,13 +57,13 @@ end
 
 local sortes = {} -- [plan écrit] = { plan, membres = { { nom, phase, pivot, piece, centre } } }
 
-local function sorte(texte, robe)
-	local cle = texte .. "|" .. (robe or "")
+local function sorte(texte, robe, detail)
+	local cle = `{texte}|{robe or ""}|{detail}`
 	if not sortes[cle] then
 		local plan = Chair.lire(texte)
 		plan.robe = robe or plan.robe
 		local membres = {}
-		for _, m in Chair.creature(plan, FINESSE) do
+		for _, m in Chair.creature(plan, FINESSE[detail]) do
 			souffler()
 			local p, centre = Maille.piece(m, { finesse = Enum.RenderFidelity.Automatic }, souffler)
 			p.Name = "Peau"
@@ -72,6 +81,7 @@ local function sorte(texte, robe)
 		end
 		sortes[cle] = { plan = plan, membres = membres, chose = Chair.CHOSES[plan.g] and plan.g ~= "voiture" }
 	end
+	sortes[cle].vue = os.clock()
 	return sortes[cle]
 end
 
@@ -80,27 +90,67 @@ end
 --------------------------------------------------------------------------------
 
 local betes = {} -- [Model] = { racine, membres, plan, … }
+local habillees = 0
 local vivantes = {} -- celles qui bougent : les seules visitées à chaque image
 
-local function habiller(modele)
+-- Retire la peau ; `simples` : les pièces d'origine se revoient.
+local function deshabiller(modele, simples: boolean?)
+	local b = betes[modele]
+	for _, o in b.membres do
+		o.piece:Destroy()
+	end
+	if simples then
+		for piece, transparence in b.cachees do
+			piece.Transparency = transparence
+		end
+	end
+	betes[modele], vivantes[modele] = nil, nil
+	habillees -= 1
+	modele:SetAttribute("Detail", nil)
+end
+
+-- Rend la mémoire des sortes que plus personne ne porte.
+local function oublier()
+	local maintenant = os.clock()
+	for _, b in betes do
+		b.sorte.vue = maintenant
+	end
+	for cle, s in sortes do
+		if maintenant - s.vue > OUBLI then
+			for _, m in s.membres do
+				m.piece:Destroy()
+			end
+			sortes[cle] = nil
+		end
+	end
+end
+
+local function habiller(modele, detail)
 	local racine = modele.PrimaryPart
 	local repere = modele:GetAttribute("Repere")
-	local s = sorte(modele:GetAttribute("Chair"), modele:GetAttribute("Robe"))
+	local s = sorte(modele:GetAttribute("Chair"), modele:GetAttribute("Robe"), detail)
 	if not racine or not racine.Parent or not modele:IsDescendantOf(workspace) then
 		return -- parti pendant la fabrication
 	end
 	local e = modele:GetAttribute("Echelle") or 1
+	local ancien = betes[modele] -- l'autre version : on garde son allure et sa foulée
+	if ancien then
+		deshabiller(modele)
+	end
 	local b = {
+		detail = detail,
+		sorte = s,
+		cachees = ancien and ancien.cachees or {},
 		racine = racine,
 		plan = s.plan,
 		membres = {},
 		repere = CFrame.new(repere.Position * e) * repere.Rotation,
 		e = e,
 		avant = racine.CFrame.Position,
-		pas = math.random() * 6,
-		t = math.random() * 60,
-		allure = 0,
-		regard = 0,
+		pas = ancien and ancien.pas or math.random() * 6,
+		t = ancien and ancien.t or math.random() * 60,
+		allure = ancien and ancien.allure or 0,
+		regard = ancien and ancien.regard or 0,
 		foulee = 1,
 	}
 	-- longueur d'un pas : la moitié des jambes environ
@@ -113,7 +163,7 @@ local function habiller(modele)
 	for _, m in s.membres do
 		local p = m.piece:Clone()
 		p.Size = m.taille * e
-		p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 1.2
+		p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) > (if detail == 1 then 1.2 else 5) -- de loin, on ne voit pas les petites ombres
 		local ou = b.repere * CFrame.new(m.centre * e)
 		p.CFrame = racine.CFrame * ou
 		local w = nil
@@ -129,11 +179,16 @@ local function habiller(modele)
 	end
 	for _, d in modele:GetDescendants() do
 		if d:IsA("BasePart") and d:GetAttribute("Chair") then
+			if b.cachees[d] == nil then
+				b.cachees[d] = d.Transparency
+			end
 			d.Transparency = 1
 		end
 	end
 	b.immobile = pose or s.chose
 	betes[modele] = b
+	habillees += 1
+	modele:SetAttribute("Detail", detail)
 	if not b.immobile then
 		vivantes[modele] = b
 	end
@@ -211,6 +266,7 @@ task.spawn(function()
 				b.absente = (b.absente or 0) + 1
 				if b.absente > 120 then
 					betes[modele], vivantes[modele] = nil, nil
+					habillees -= 1
 				end
 			end
 		end
@@ -219,24 +275,38 @@ task.spawn(function()
 			local racine = modele:IsDescendantOf(workspace) and modele.PrimaryPart
 			local b = betes[modele]
 			if b and b.racine ~= racine and racine then -- le modèle est revenu avec d'autres pièces
-				for _, o in b.membres do
-					o.piece:Destroy()
-				end
-				betes[modele], vivantes[modele], b = nil, nil, nil
+				deshabiller(modele)
+				b = nil
 			end
-			if racine and not b and not refus[modele] then
+			if racine and not refus[modele] then
 				local d = (racine.CFrame.Position - oeil).Magnitude
 				local genre = string.match(modele:GetAttribute("Chair"), "g=(%w+)")
-				if d < math.max(PORTEE, LOIN[genre] or 0) * (SELON[O.reglages.finesse] or 1) then
-					table.insert(attente, { modele = modele, d = d })
+				local part = SELON[O.reglages.finesse] or 1
+				local portee = math.max(PORTEE, LOIN[genre] or 0) * part
+				local fin = FIN * (GRANDS[genre] or 1) * part
+				if b then
+					if d > portee * MARGE * 1.1 then
+						deshabiller(modele, true)
+					elseif (b.detail == 1 and d > fin * MARGE) or (b.detail == 2 and d < fin) then
+						table.insert(attente, { modele = modele, d = d, detail = 3 - b.detail })
+					end
+				elseif d < portee then
+					table.insert(attente, { modele = modele, d = d, detail = if d < fin then 1 else 2 })
 				end
 			end
 		end
 		table.sort(attente, function(a, b)
 			return a.d < b.d
 		end)
+		local debut = os.clock()
 		for _, o in attente do
-			local ok, erreur = pcall(habiller, o.modele)
+			if os.clock() - debut > 1.5 then
+				break -- le joueur a bougé : on refait la liste, les plus proches d'abord
+			end
+			if habillees >= AU_PLUS and not betes[o.modele] then
+				continue
+			end
+			local ok, erreur = pcall(habiller, o.modele, o.detail)
 			if ok then
 				reussies += 1
 				monde:SetAttribute("Creatures", "3d")
@@ -254,6 +324,7 @@ task.spawn(function()
 			end
 			souffler()
 		end
+		oublier()
 		task.wait(0.4)
 	end
 end)

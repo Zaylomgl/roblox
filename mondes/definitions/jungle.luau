@@ -308,11 +308,12 @@ return {
 		lumiere = { 255, 206, 120 },
 	},
 	couleurs = {
+		Cobblestone = { 150, 140, 120 },
 		Grass = { 83, 101, 61 },
 		LeafyGrass = { 61, 80, 48 },
 		Limestone = { 170, 164, 148 },
 		Slate = { 112, 116, 108 },
-		Sand = { 194, 179, 148 },
+		Sand = { 166, 148, 114 },
 		Mud = { 88, 68, 50 },
 		Ground = { 122, 98, 70 },
 		Rock = { 128, 126, 116 },

@@ -11,6 +11,7 @@ local CFrame, Vector3, Color3, Enum, Instance =
 	roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.Instance
 local Chair = require("../moteur/Chair")
 require("../moteur/Objets")(Chair)
+require("../moteur/Places")(Chair)
 
 local B = {}
 
@@ -2338,7 +2339,7 @@ end
 
 -- Arbre de rue. Le tronc et le feuillage forment un modèle : le serveur les remplace par un
 -- arbre 3D (espèce « Espece ») quand Roblox permet d'en fabriquer.
-function B.arbreVille(o, couleur)
+function B.arbreVille(o, couleur, espece: string?)
 	piece({ 6, 0.4, 6 }, o * CFrame.new(0, 0.2, 0), { 92, 72, 54 }, "Ground")
 	local m = B.modele("ArbreVille", function()
 		local tronc = B.colonne(0.7, 10, o, { 96, 76, 60 }, "Wood")
@@ -2357,7 +2358,7 @@ function B.arbreVille(o, couleur)
 		end
 		return tronc
 	end)
-	m:SetAttribute("Espece", if couleur[1] > 200 then "cerisier" else "tilleul")
+	m:SetAttribute("Espece", espece or if couleur[1] > 200 then "cerisier" else "tilleul")
 	m:SetAttribute("Pied", o.Position)
 end
 

@@ -64,6 +64,7 @@ const terrain = new THREE.ShaderMaterial({ uniforms: communs, side: THREE.Double
 		n = normalize(n - grad*relief*(.25+.75*pres));
 		if (pres>.05) { float fin=fb(vp*3.7), fin2=br(vp*13.); a *= mix(1., (ge<.5?.55:.5)+.7*fin+.32*fin2, pres*(ge>1.5&&ge<2.5?.35:.8)); }
 		a *= mix(1., .55+.9*t, (ge<.5?.8:ge<1.5?.6:ge<2.5?.18:.9)*(.35+.65*pres)) * (.78+.44*gros);
+		if (ge<-.5) { vec2 g=vp.xz*.95, gi=floor(g); float d1=9., d2=9., id=0.; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ vec2 c=gi+vec2(i,j); vec2 w=c+.5+.32*(vec2(ha(vec3(c,1.)),ha(vec3(c,7.)))*2.-1.); float l=length(g-w); if(l<d1){d2=d1;d1=l;id=ha(vec3(c,3.));} else if(l<d2) d2=l; } float joint=smoothstep(.04,.17,d2-d1); a *= mix(1., mix(.48,.82+.4*id,joint), exp(-dist*.012)); }
 		if (ge<.5) { float str = br(vec3(vp.x*.012, vp.y*.16+br(vp*.02)*3., vp.z*.012)); a *= .8+.42*str; }
 		float dif = max(dot(n,S),0.); if (ge>2.5&&ge<3.5) dif = dif*.8; float po = portee(vp+n*.25); float o = vc.a*po;
 		vec3 lum = teinteSoleil()*force*dif*o*2.6 + amb*vg.y*mix(.72,1.,po)*(.62+.38*n.y)*mix(1.,.35,nuit) + mix(vec3(.05,.045,.035),vec3(0.),nuit)*vg.y*(1.-n.y);

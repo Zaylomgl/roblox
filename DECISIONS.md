@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-22 — Septième liste : alléger avant d'ajouter
+Les objets redessinés à la sixième liste demandaient jusqu'à 439 000 triangles dans une seule vue de la ville. Choix de Claude : deux versions selon la distance et un plafond testé, puis seulement ensuite remplir les places de village, trop vides sur les images. Aucune nouvelle règle de jeu.
+
 ## 2026-12-22 — Sixième liste : les objets, sans nouvelle règle de jeu
 Des animaux en peau lisse marchaient à côté de voitures et de rochers en blocs. Choix de Claude : finir ce qui se voit de près, et ne rien ajouter aux règles tant que le jeu n'a pas été essayé.
 

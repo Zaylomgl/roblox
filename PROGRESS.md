@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-22 — Version 12 : plus léger, et des villages habités
+- `AMELIORATIONS.md`, 301 à 350 : faits et cochés.
+- Deux versions de chaque créature et objet selon la distance (`Betes.client.luau`), retrait hors de portée. Vue la plus chargée, finesse « Belle » : ville de 439 000 à 172 000 triangles d'objets, malgré les ajouts ; les neuf autres mondes entre 65 000 et 163 000.
+- Vingt-huit nouveaux objets (`mondes/moteur/Places.luau`), posés par `mondes/lib/places.luau` dans les endroits les plus vides.
+- Sol des villages refait dans `Relief.luau` : place pavée, terre, herbe.
+- Défaut trouvé par les nouveaux tests : de loin, un chapeau de fleurs disparaissait entièrement. Corrigé.
+- Défaut trouvé pendant le travail : les bacs d'arbres empêchaient les événements de démarrer. Corrigé avant tout envoi.
+- Trois tests de plus par monde : versions proche et lointaine, coins de vie et charge d'affichage, sol des villages.
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les triangles sont comptés, la fluidité ne l'est pas.
+
 ## 2026-12-22 — Version 11 : les objets quittent les cubes
 - `AMELIORATIONS.md`, 251 à 300 : faits et cochés.
 - Quarante-neuf sortes d'objets redessinés (`mondes/moteur/Objets.luau`) : voitures, bateaux, mobilier, trésors, chapeaux, jeux de jardin. Même principe que les créatures : posés chez le joueur, pièces simples gardées en secours.

@@ -139,8 +139,18 @@ end
 	o.carre : section de plus en plus carrée (1 = ronde) ; o.bout : longueur des bouts arrondis (0 = plats).
 ]]
 local finesse = 1
+local loin = false -- vu de loin (finesse sous 0,5) : ni bille ni fil trop fin pour un pixel
 local function peau(m, points, o)
-	local cotes = max(5, floor((o.cotes or 16) * finesse + 0.5))
+	if loin then
+		local gros = 0
+		for _, q in points do
+			gros = max(gros, q[4], q[5])
+		end
+		if gros < 0.07 then
+			return
+		end
+	end
+	local cotes = max(if loin then 4 else 5, floor((o.cotes or 16) * finesse + 0.5))
 	local pas = max(1, floor((o.pas or 3) * finesse + 0.5))
 	local anneaux = {}
 	local nb = #points
@@ -210,9 +220,13 @@ local function peau(m, points, o)
 end
 
 local function boule(m, x, y, z, rx, ry, rz, c, cotes: number?)
+	if loin and max(rx, ry, rz) < 0.13 then
+		return
+	end
 	local pts = {}
-	for k = 0, 4 do
-		local a = -pi / 2 + (0.12 + k / 4 * 0.76) * pi
+	local rangs = if loin then 2 else 4
+	for k = 0, rangs do
+		local a = -pi / 2 + (0.12 + k / rangs * 0.76) * pi
 		table.insert(pts, { x, y, z + sin(a) * rz, cos(a) * rx, cos(a) * ry })
 	end
 	peau(m, pts, { couleur = c, cotes = cotes or 10, pas = 1 })
@@ -1409,12 +1423,23 @@ end
 
 --------------------------------------------------------------------------------
 
--- Tous les membres d'une créature. `fin` : 1 = de près, 0,6 = téléphone.
+-- Tous les membres d'une créature. `fin` : 1 = de près, 0,6 = téléphone, 0,35 = vu de loin.
 function Chair.creature(plan, fin: number?)
 	local f = GENRES[plan.g]
 	assert(f, `créature inconnue : {plan.g}`)
 	finesse = fin or 1
-	return finir(f(plan))
+	loin = finesse < 0.5
+	local membres, faces = {}, 0
+	for _, m in f(plan) do -- de loin, un membre trop fin n'a plus rien à montrer
+		if m.nb > 0 then
+			table.insert(membres, m)
+			faces += #m.t / 3
+		end
+	end
+	if loin and faces < 90 then -- petit objet tout en détails : il disparaîtrait
+		return Chair.creature(plan, 0.6)
+	end
+	return finir(membres)
 end
 
 --[[
@@ -1459,6 +1484,9 @@ Chair.outils = {
 	triangle = triangle,
 	peau = peau,
 	boule = boule,
+	loin = function()
+		return loin
+	end,
 }
 
 return Chair

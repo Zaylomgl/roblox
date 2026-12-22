@@ -910,6 +910,17 @@ function Relief.nouveau(def)
 	end
 
 	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
+	-- Sol d'un village : place pavée au centre, puis terre battue et herbe entre les maisons.
+	local VILLAGES = { village = true, hameau = true, bourg = true, port = true }
+	local function solDeVillage(lieu, x, z, d, surSentier)
+		if d < lieu.r * (0.36 + 0.07 * N.bruit(x, z, 9, 26)) then
+			return "Cobblestone"
+		elseif not surSentier and d > lieu.r * 0.42 and N.bruit(x, z, 19, 27) > 0.02 then
+			return "Grass"
+		end
+		return if lieu.sol == "Cobblestone" then "Ground" else lieu.sol
+	end
+
 	local function matiereDuSol(x, z, h, pente, distance, troncon, case, px, pz)
 		local surface
 		if troncon and distance < troncon.largeur * (0.85 + 0.3 * N.bruit(x, z, 14, 23)) then
@@ -936,11 +947,11 @@ function Relief.nouveau(def)
 			end
 		end
 		for _, lieu in case and case.lieux or {} do -- place de village, terre battue du camp…
-			if
-				lieu.sol
-				and sqrt((x - lieu.x) ^ 2 + (z - lieu.z) ^ 2) < lieu.r * (0.72 + 0.3 * N.bruit(x, z, 24, 24))
-			then
-				surface = lieu.sol
+			local dl = sqrt((x - lieu.x) ^ 2 + (z - lieu.z) ^ 2)
+			if lieu.sol and dl < lieu.r * (0.72 + 0.3 * N.bruit(x, z, 24, 24)) then
+				surface = if VILLAGES[lieu.genre]
+					then solDeVillage(lieu, x, z, dl, troncon and distance < troncon.largeur)
+					else lieu.sol
 			end
 		end
 		return surface

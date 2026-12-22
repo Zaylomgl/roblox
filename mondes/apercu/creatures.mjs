@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const NOM = process.argv[2] === "objets" ? "objets" : "creatures";
-const COLONNES = 7;
+const COLONNES = process.argv[2] === "objets" ? 9 : 7;
 const THREE = "fabrique/apercu/node_modules/three/build/";
 const html=`<body style=margin:0><script type=importmap>{"imports":{"three":"/three.js"}}</script><script type=module>
 import * as THREE from "three"; const D=await (await fetch("/creatures.json")).json(); const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; r.toneMapping=THREE.ACESFilmicToneMapping; document.body.append(r.domElement); r.setScissorTest(true);
@@ -25,7 +25,7 @@ const serveur = createServer(async (q, s) => {
 	s.end(existsSync(f) ? await readFile(f) : "");
 }).listen(0);
 const nav = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
-const page = await nav.newPage({ viewport: { width: 2100, height: 1500 } });
+const page = await nav.newPage({ viewport: { width: 2100, height: NOM === "objets" ? 2700 : 1500 } });
 page.on("pageerror", (e) => { console.error(e.message); process.exit(1); });
 await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
 await page.waitForFunction(() => document.title === "fini", null, { timeout: 200000 });
