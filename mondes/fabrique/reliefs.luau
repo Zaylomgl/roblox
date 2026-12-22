@@ -1,0 +1,423 @@
+--[[
+	Reliefs de la fabrique. Chaque recette reçoit un tirage au sort `T`, la moitié de la taille du
+	monde, et rend :
+	  entete   lignes placées avant la définition (rivières, oasis…), ou nil
+	  forme    le code de la fonction forme(x, z, N), voir moteur/Relief.luau
+	  ravines  sillons creusés par l'eau sur les hauteurs, ou nil
+
+	Le code est écrit en toutes lettres dans la définition du monde : elle se suffit à elle-même,
+	et se retouche ensuite à la main comme les mondes écrits un par un.
+]]
+
+local F = {}
+
+-- Remplace {NOM} par sa valeur dans un morceau de code.
+local function remplir(code: string, valeurs: { [string]: any }): string
+	return (
+		string.gsub(code, "{(%u[%u%d]*)}", function(cle)
+			return tostring(assert(valeurs[cle], `valeur manquante : {cle}`))
+		end)
+	)
+end
+F.remplir = remplir
+
+local function ecrirePoints(liste): string
+	local r = {}
+	for _, p in liste do
+		table.insert(r, `\{ {math.round(p[1])}, {math.round(p[2])} }`)
+	end
+	return `\{ {table.concat(r, ", ")} }`
+end
+
+-- Ajoute un point entre deux autres, sur une courbe : une rivière n'a pas de coudes.
+local function adoucir(liste)
+	local r = {}
+	for i = 1, #liste - 1 do
+		local a, b, c, d = liste[math.max(1, i - 1)], liste[i], liste[i + 1], liste[math.min(#liste, i + 2)]
+		table.insert(r, b)
+		local m = {}
+		for k = 1, 2 do
+			m[k] = (9 * (b[k] + c[k]) - a[k] - d[k]) / 16
+		end
+		table.insert(r, m)
+	end
+	table.insert(r, liste[#liste])
+	return r
+end
+
+-- Rivière qui traverse la carte en passant près du centre, dans une direction tirée au sort.
+local function riviere(T, demi, ecart, meandre)
+	local cap = T.entre(0, math.pi)
+	local dx, dz = math.cos(cap), math.sin(cap)
+	local liste, avant = {}, 0
+	local n = 6
+	for k = 0, n do
+		local t = (k / n * 2 - 1) * demi * 1.15
+		avant = avant * -0.3 + T.entre(-1, 1) * meandre
+		table.insert(liste, { dx * t - dz * (ecart + avant), dz * t + dx * (ecart + avant) })
+	end
+	return `local RIVIERE = {ecrirePoints(adoucir(liste))}`
+end
+
+-- Centre du cirque de montagnes, décalé : d'un côté elles sont proches, de l'autre la vue porte loin.
+local function centre(T, valeurs)
+	local a, d = T.entre(0, math.pi * 2), T.entre(220, 480)
+	valeurs.OX, valeurs.OZ = math.round(math.cos(a) * d / 10) * 10, math.round(math.sin(a) * d / 10) * 10
+	return valeurs
+end
+
+local BORD = [[
+	local bord = math.sqrt((x - {OX}) ^ 2 + (z - {OZ}) ^ 2) + 460 * N.collines(x, z, 900, 2, 3)]]
+
+local R = {}
+
+-- Un grand lac au pied de hautes montagnes, et la rivière qui s'en échappe.
+function R.vallee(T, demi)
+	local lx, lz = T.entier(-240, 240, 10), T.entier(-240, 240, 10)
+	local cap = T.entre(0, math.pi * 2)
+	local bras = { { lx, lz } }
+	local x, z = lx, lz
+	while math.max(math.abs(x), math.abs(z)) < demi * 1.1 do
+		cap += T.entre(-0.7, 0.7)
+		local pas = T.entre(430, 620)
+		x, z = x + math.cos(cap) * pas, z + math.sin(cap) * pas
+		table.insert(bras, { x, z })
+	end
+	return {
+		entete = `local RIVIERE = {ecrirePoints(adoucir(bras))}`,
+		ravines = { bas = 80, haut = 230, force = T.entier(48, 66), taille = T.entier(170, 230, 10) },
+		forme = remplir(
+			[[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, {ONDE}, {TORD})
+	local lac = math.sqrt((tx - {LX}) ^ 2 + ((tz - {LZ}) * {APLATI}) ^ 2) + 90 * N.collines(x, z, 380, 3, 3)
+	local rx, rz = N.tordre(tx, tz, 230, 60, 6)
+	local d = N.versLigne(rx, rz, RIVIERE)
+	local vallee = N.lisse({RAYON} + 90, {RAYON} + {LARGE}, math.min(lac, d * 1.5 + {RAYON}))
+	local mont = 80 + N.cretes(tx, tz, {CRETE}, 5) * {HAUT} + N.collines(x, z, 240, 4, 2) * 40
+	local pied = 15 + N.collines(x, z, 230, 4, 1) * 17
+	local h = pied + (mont - pied) * vallee ^ 1.4
+	h += (-30 - h) * (1 - N.lisse({RAYON}, {RAYON} + 95, lac))
+	return h + (-12 - h) * (1 - N.lisse(24, 58, d + 12 * N.bruit(x, z, 240, 6)))
+end]],
+			{
+				ONDE = T.entier(480, 640, 20),
+				TORD = T.entier(100, 150, 10),
+				LX = lx,
+				LZ = lz,
+				APLATI = T.entier(80, 150, 5) / 100,
+				RAYON = T.entier(250, 370, 10),
+				LARGE = T.entier(860, 1080, 20),
+				CRETE = T.entier(1100, 1450, 50),
+				HAUT = T.entier(400, 520, 10),
+			}
+		),
+	}
+end
+
+-- Collines douces, étangs et rivière lente ; les montagnes restent à l'horizon.
+function R.collines(T, demi)
+	return {
+		entete = riviere(T, demi, T.entier(-240, 240, 10), 300),
+		ravines = { bas = 150, haut = 280, force = T.entier(40, 56), taille = T.entier(170, 220, 10) },
+		forme = remplir(
+			`function(x, z, N)\n{BORD}\n`
+				.. [[
+	local tx, tz = N.tordre(x, z, {ONDE}, 90)
+	local rx, rz = N.tordre(tx, tz, 230, 60, 6)
+	local d = N.versLigne(rx, rz, RIVIERE) + 14 * N.bruit(x, z, 260, 9)
+	local h = 40 + N.collines(tx, tz, {TAILLE}, 4, 1) * {HAUT} + N.collines(x, z, 170, 3, 2) * 8
+	h += N.lisse(0.12, 0.62, N.collines(tx, tz, 760, 2, 7)) * {BUTTE} -- hautes collines isolées
+	h = 12 + (math.max(h, 10) - 12) * N.lisse(40, {BERGE}, d)
+	h += N.lisse(1150, 1980, bord) * (30 + {MONT} * N.cretes(tx, tz, {CRETE}, 5, 4))
+	h += (-14 - h) * N.lisse(0.4, 0.56, N.collines(x, z, {ETANG}, 2, 6)) -- étangs
+	return h + (-12 - h) * (1 - N.lisse({LIT}, {LIT} + 34, d))
+end]],
+			centre(T, {
+				ONDE = T.entier(420, 560, 20),
+				TAILLE = T.entier(480, 640, 20),
+				HAUT = T.entier(60, 80, 2),
+				BUTTE = T.entier(80, 120, 10),
+				BERGE = T.entier(320, 460, 20),
+				MONT = T.entier(340, 460, 10),
+				CRETE = T.entier(860, 1100, 20),
+				ETANG = T.entier(480, 620, 20),
+				LIT = T.entier(28, 50, 2),
+			})
+		),
+	}
+end
+
+-- Versants en gradins, comme des rizières, de part et d'autre d'une rivière.
+function R.terrasses(T, demi)
+	return {
+		entete = riviere(T, demi, T.entier(-200, 200, 10), 320),
+		ravines = { bas = 210, haut = 330, force = T.entier(44, 60), taille = T.entier(180, 230, 10) },
+		forme = remplir(
+			`function(x, z, N)\n{BORD}\n`
+				.. [[
+	local tx, tz = N.tordre(x, z, {ONDE}, 130)
+	local rx, rz = N.tordre(tx, tz, 230, 60, 6)
+	local d = N.versLigne(rx, rz, RIVIERE) + 16 * N.bruit(x, z, 260, 9)
+	local loin = N.lisse(50, {LARGE}, d)
+	local h = 11 + loin ^ 1.2 * ({HAUT} + 80 * N.collines(tx, tz, 700, 3, 1))
+	h += N.collines(x, z, 260, 3, 2) * (4 + 18 * loin)
+	local net = N.lisse(-0.35, 0.1, N.collines(x, z, 560, 2, 5)) * (1 - N.lisse(190, 250, h))
+	h += (N.marches(h, {MARCHE}, 0.68) - h) * net
+	h += N.lisse(1100, 1950, bord) * (20 + {MONT} * N.cretes(tx, tz, {CRETE}, 5, 4))
+	return h + (-12 - h) * (1 - N.lisse({LIT}, {LIT} + 34, d))
+end]],
+			centre(T, {
+				ONDE = T.entier(480, 600, 20),
+				LARGE = T.entier(820, 1060, 20),
+				HAUT = T.entier(150, 200, 10),
+				MARCHE = T.entier(11, 15),
+				MONT = T.entier(300, 400, 10),
+				CRETE = T.entier(860, 1100, 20),
+				LIT = T.entier(32, 56, 2),
+			})
+		),
+	}
+end
+
+-- Plaine semée de grandes tables de roche en gradins.
+function R.mesas(T, demi)
+	return {
+		entete = riviere(T, demi, T.entier(-240, 240, 10), 300),
+		ravines = { bas = 90, haut = 200, force = T.entier(12, 18), taille = T.entier(150, 190, 10) },
+		forme = remplir(
+			`function(x, z, N)\n{BORD}\n`
+				.. [[
+	local tx, tz = N.tordre(x, z, {ONDE}, 110)
+	tx, tz = N.tordre(tx, tz, 130, 24, 4)
+	local rx, rz = N.tordre(tx, tz, 230, 60, 6)
+	local d = N.versLigne(rx, rz, RIVIERE) + 14 * N.bruit(x, z, 260, 9)
+	local tables = N.lisse({SEUIL}, {SEUIL} + 0.13, N.collines(tx, tz, {TAILLE}, 3, 5)) * N.lisse(150, 330, d)
+	local loin = N.lisse(1200, 1900, bord)
+	local fond = 18 + N.lisse(60, 560, d) * 34 + N.collines(x, z, 170, 3, 6) * 9
+	local plateau = {HAUT} + N.collines(x, z, 900, 3, 1) * 90 + loin * 120
+	local h = fond + (plateau - fond) * math.max(tables, loin * (0.35 + 0.5 * tables))
+	h = N.marches(h, {MARCHE}, 0.72) * 0.84 + h * 0.16 + N.collines(x, z, 60, 3, 8) * 4
+	return h + (-14 - h) * (1 - N.lisse({LIT}, {LIT} + 36, d))
+end]],
+			centre(T, {
+				ONDE = T.entier(400, 500, 20),
+				TAILLE = T.entier(480, 620, 20),
+				SEUIL = T.entier(12, 20) / 100,
+				HAUT = T.entier(190, 240, 10),
+				MARCHE = T.entier(34, 46, 2),
+				LIT = T.entier(30, 50, 2),
+			})
+		),
+	}
+end
+
+-- Mer de dunes : versant doux au vent, versant raide derrière la crête ; des oasis au creux.
+function R.dunes(T)
+	local cap = T.entre(0, math.pi)
+	local oasis, tour = {}, T.entre(0, math.pi * 2)
+	for k = 0, 2 do
+		local a, d = tour + k * 2.09 + T.entre(-0.4, 0.4), T.entre(260, 760)
+		table.insert(oasis, { math.cos(a) * d, math.sin(a) * d })
+	end
+	return {
+		entete = `local OASIS = {ecrirePoints(oasis)}`,
+		forme = remplir(
+			`function(x, z, N)\n{BORD}\n`
+				.. [[
+	local tx, tz = N.tordre(x, z, 700, 190)
+	local u, w = tx * {COS} + tz * {SIN}, tz * {COS} - tx * {SIN}
+	local k = u / {LONG} + N.bruit(u, w, 620, 5) * 0.9
+	local f = k - math.floor(k)
+	local dune = if f < 0.64 then N.lisse(0, 0.64, f) else 1 - ((f - 0.64) / 0.36) ^ 0.85
+	local ampleur = {HAUT} * (0.62 + 0.5 * N.collines(x, z, 760, 2, 1))
+	local h = 24 + math.max(0, dune) * ampleur + N.collines(x, z, 300, 3, 2) * 8
+	local roche = N.lisse(1200, 1900, bord)
+	h += roche * (N.marches({MONT} * N.cretes(tx, tz, 900, 4, 4) + 30, 38, 0.6) - h * 0.4)
+	local eau = math.huge
+	for _, o in OASIS do
+		eau = math.min(eau, math.sqrt((tx - o[1]) ^ 2 + (tz - o[2]) ^ 2))
+	end
+	eau += 70 * N.collines(x, z, 260, 2, 6)
+	h = 13 + (h - 13) * N.lisse({CUVE}, {CUVE} + 330, eau)
+	return h + (-16 - h) * (1 - N.lisse({CUVE} - 90, {CUVE} - 20, eau))
+end]],
+			centre(T, {
+				COS = string.format("%.3f", math.cos(cap)),
+				SIN = string.format("%.3f", math.sin(cap)),
+				LONG = T.entier(400, 480, 10),
+				HAUT = T.entier(92, 122, 2),
+				MONT = T.entier(300, 400, 10),
+				CUVE = T.entier(180, 230, 10),
+			})
+		),
+	}
+end
+
+-- Tours de calcaire groupées en massifs, dans une plaine arrosée par une rivière.
+function R.pitons(T, demi)
+	return {
+		entete = riviere(T, demi, T.entier(-200, 200, 10), 300),
+		forme = remplir(
+			`function(x, z, N)\n{BORD}\n`
+				.. [[
+	local tx, tz = N.tordre(x, z, 340, 60)
+	local rx, rz = N.tordre(tx, tz, 230, 60, 6)
+	local d = N.versLigne(rx, rz, RIVIERE) + 16 * N.bruit(x, z, 260, 9)
+	local h = 14 + N.lisse(50, 760, d) * 34 + N.collines(x, z, 260, 4, 1) * 14
+	-- une tour au plus par case ; elles se serrent par endroits et laissent des clairières
+	local px, pz = N.tordre(tx, tz, 95, 30, 5)
+	local tour, ci, cj = 0, px // {CASE}, pz // {CASE}
+	for i = ci - 1, ci + 1 do
+		for j = cj - 1, cj + 1 do
+			local ax, az = (i + 0.1 + 0.8 * N.hasard(i, j, 52)) * {CASE}, (j + 0.1 + 0.8 * N.hasard(i, j, 53)) * {CASE}
+			local massif = N.collines(ax, az, 700, 2, 6)
+			if N.hasard(i, j, 51) < 0.24 + 1.5 * massif then
+				local gros = {GROS} + 74 * N.hasard(i, j, 54) * N.lisse(-0.1, 0.35, massif)
+				local cap = N.hasard(i, j, 56) * 3.14
+				local u = (px - ax) * math.cos(cap) + (pz - az) * math.sin(cap)
+				local w = (pz - az) * math.cos(cap) - (px - ax) * math.sin(cap)
+				local e = math.sqrt(u * u + w * w * 2) / gros
+				if e < 1.5 then
+					local haut = ({HAUT} + 170 * N.hasard(i, j, 55)) * (1 - 0.2 * e * e)
+					tour = math.max(tour, haut * (1 - N.lisse(0.5, 1, e)) + 22 * (1 - N.lisse(0.85, 1.5, e)))
+				end
+			end
+		end
+	end
+	h += tour * N.lisse(60, 130, d)
+	h += N.lisse(1300, 2000, bord) * (20 + {MONT} * N.cretes(tx, tz, 900, 5, 4))
+	return h + (-13 - h) * (1 - N.lisse({LIT}, {LIT} + 34, d))
+end]],
+			centre(T, {
+				CASE = T.entier(170, 210, 10),
+				GROS = T.entier(48, 60, 2),
+				HAUT = T.entier(110, 150, 10),
+				MONT = T.entier(240, 330, 10),
+				LIT = T.entier(40, 66, 2),
+			})
+		),
+	}
+end
+
+-- Une grande île découpée et ses sommets, une baie abritée, des îlots au large.
+function R.ile(T)
+	local a = T.entre(0, math.pi * 2)
+	local pics = {}
+	for k = 0, 2 do
+		local b, d = a + k * T.entre(1.7, 2.4), T.entre(320, 720)
+		table.insert(pics, {
+			math.round(math.cos(b) * d / 10) * 10,
+			math.round(math.sin(b) * d / 10) * 10,
+			T.entier(430, 640, 10),
+			if k == 0 then T.entier(340, 420, 10) else T.entier(180, 280, 10),
+		})
+	end
+	local lignes = {}
+	for _, p in pics do
+		table.insert(lignes, `\t\{ {table.concat(p, ", ")} },`)
+	end
+	local b = a + math.pi + T.entre(-0.4, 0.4)
+	local rayon = T.entier(940, 1080, 20)
+	return {
+		entete = `-- \{ x, z, rayon, hauteur }\nlocal PICS = \{\n{table.concat(lignes, "\n")}\n}`,
+		ravines = { bas = 90, haut = 220, force = T.entier(44, 60), taille = T.entier(170, 220, 10) },
+		forme = remplir(
+			[[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, {ONDE}, 170)
+	local d = math.sqrt(tx * tx + (tz * {APLATI}) ^ 2) + 420 * N.collines(x, z, 720, 4, 3)
+	local ile = 1 - N.lisse({RAYON}, {RAYON} + 460, d)
+	local h = -50 + ile * 74 + N.collines(x, z, 270, 4, 1) * 14 * ile
+	for _, p in PICS do
+		local e = math.sqrt((tx - p[1]) ^ 2 + (tz - p[2]) ^ 2) / p[3]
+		if e < 1 then
+			h += p[4] * ile * (1 - e) ^ 1.5 * (0.62 + 0.75 * N.cretes(tx, tz, 620, 4, 4))
+		end
+	end
+	h += math.max(0, N.collines(x, z, 380, 3, 6) - 0.34) * 210 * (1 - ile) -- îlots
+	local baie = math.sqrt((tx - {BX}) ^ 2 + (tz - {BZ}) ^ 2) + 80 * N.collines(x, z, 300, 3, 7)
+	return h + (-24 - h) * (1 - N.lisse({BAIE}, {BAIE} + 170, baie))
+end]],
+			{
+				ONDE = T.entier(480, 620, 20),
+				APLATI = T.entier(80, 125, 5) / 100,
+				RAYON = rayon,
+				BX = math.round(math.cos(b) * rayon * 0.082) * 10,
+				BZ = math.round(math.sin(b) * rayon * 0.082) * 10,
+				BAIE = T.entier(240, 340, 10),
+			}
+		),
+	}
+end
+
+-- La mer d'un côté, plages et falaises, puis des hauteurs de plus en plus fortes.
+function R.cote(T)
+	local cap = T.entre(0, math.pi * 2)
+	local retrait = T.entier(320, 460, 20)
+	return {
+		ravines = { bas = 110, haut = 250, force = T.entier(44, 60), taille = T.entier(170, 220, 10) },
+		forme = remplir(
+			[[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, {ONDE}, 170)
+	local s = tx * {COS} + tz * {SIN} + {RETRAIT} + 420 * N.collines(x, z, 820, 4, 3) -- distance au rivage
+	local h = -44 + 56 * N.lisse(-300, 70, s) + N.collines(x, z, 250, 4, 1) * (5 + 13 * N.lisse(60, 600, s))
+	h += N.lisse(12, 60, s) * {FALAISE} * N.lisse(-0.05, 0.22, N.collines(x, z, 640, 2, 5)) -- falaises
+	h += N.lisse(120, 1250, s) * (34 + 40 * N.collines(tx, tz, 520, 3, 2))
+	h += N.lisse(700, 2100, s) * (30 + {MONT} * N.cretes(tx, tz, {CRETE}, 5, 4))
+	h += math.max(0, N.collines(x, z, 420, 3, 6) - 0.32) * 220 * (1 - N.lisse(-420, -160, s)) -- îlots
+	local crique = math.sqrt((tx - {BX}) ^ 2 + (tz - {BZ}) ^ 2) + 60 * N.collines(x, z, 260, 3, 7)
+	return h + (-18 - h) * (1 - N.lisse({CRIQUE}, {CRIQUE} + 130, crique))
+end]],
+			{
+				ONDE = T.entier(560, 700, 20),
+				COS = string.format("%.3f", math.cos(cap)),
+				SIN = string.format("%.3f", math.sin(cap)),
+				RETRAIT = retrait,
+				FALAISE = T.entier(34, 52, 2),
+				MONT = T.entier(440, 560, 10),
+				CRETE = T.entier(1000, 1300, 20),
+				BX = math.round(-math.cos(cap) * retrait / 10) * 10,
+				BZ = math.round(-math.sin(cap) * retrait / 10) * 10,
+				CRIQUE = T.entier(150, 230, 10),
+			}
+		),
+	}
+end
+
+-- Petite forêt fermée par des hauteurs, avec un lac : pour survivre autour d'un feu.
+function R.clairiere(T)
+	local a, d = T.entre(0, math.pi * 2), T.entre(380, 520)
+	return {
+		ravines = { bas = 60, haut = 160, force = T.entier(28, 40), taille = T.entier(140, 180, 10) },
+		forme = remplir(
+			[[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, {ONDE}, 80)
+	local d = math.sqrt(x * x + z * z)
+	local h = 26 + N.collines(tx, tz, {TAILLE}, 5, 1) * {HAUT}
+	h += N.cretes(tx, tz, 420, 4, 2) * {DOS} * N.lisse(160, 420, d)
+	h += N.lisse(780, 1000, d) * (70 + {MONT} * N.cretes(x, z, 300, 4, 5))
+	h = math.max(h, 7)
+	local lac = math.sqrt((tx - {LX}) ^ 2 + ((tz - {LZ}) * {APLATI}) ^ 2) + 40 * N.collines(x, z, 180, 2, 6)
+	return h + (-18 - h) * (1 - N.lisse({RAYON}, {RAYON} + 120, lac))
+end]],
+			{
+				ONDE = T.entier(280, 380, 20),
+				TAILLE = T.entier(260, 340, 20),
+				HAUT = T.entier(20, 30, 2),
+				DOS = T.entier(28, 46, 2),
+				MONT = T.entier(130, 190, 10),
+				LX = math.round(math.cos(a) * d / 10) * 10,
+				LZ = math.round(math.sin(a) * d / 10) * 10,
+				APLATI = T.entier(80, 130, 5) / 100,
+				RAYON = T.entier(100, 160, 10),
+			}
+		),
+	}
+end
+
+F.recettes = R
+
+return F

@@ -1,0 +1,308 @@
+--[[
+	Choisit les photos d'un monde (aperçu, miniature, icône). Une bonne image : un sujet (village,
+	temple…), de l'eau, un horizon découpé, de la profondeur, et rien devant l'objectif.
+	Tout se mesure sur le relief, avec les arbres, avant de dessiner quoi que ce soit.
+]]
+
+local K = {}
+
+local sqrt, max, min, abs = math.sqrt, math.max, math.min, math.abs
+
+-- Ce qu'un lieu apporte à une image : un beau bâtiment vaut mieux qu'un banc.
+K.SUJETS = {
+	village = 1,
+	temple = 1,
+	pagode = 1,
+	eglise = 0.95,
+	sanctuaire = 0.8,
+	hameau = 0.7,
+	ruines = 0.65,
+	phare = 0.6,
+	enclos = 0.8,
+	bourg = 1,
+	port = 1,
+	feu = 0.9,
+	station = 0.25,
+	avion = 0.5,
+	epave = 0.5,
+	pierres = 0.45,
+	source = 0.45,
+	ponton = 0.45,
+	nid = 0.4,
+	filons = 0.35,
+	cabane = 0.35,
+	camp = 0.3,
+	belvedere = 0.25,
+}
+
+-- Arbres rangés par cases de 32 studs : { x, z, r, haut = altitude de la cime }.
+local function ranger(R)
+	local cases = {}
+	local nb = 0
+	for _, a in R.arbres(-R.demi, -R.demi, R.demi, R.demi) do
+		local r = a.rayon
+		local o = { x = a.x, z = a.z, r = r * 0.85, haut = a.y + a.hauteur * 0.94 }
+		for i = (a.x - r) // 32, (a.x + r) // 32 do
+			for j = (a.z - r) // 32, (a.z + r) // 32 do
+				local k = i * 1024 + j
+				cases[k] = cases[k] or {}
+				table.insert(cases[k], o)
+			end
+		end
+		nb += 1
+	end
+	return cases, nb
+end
+
+--[[
+	`R` relief fini, `c` sa grille (carte.luau), `soleil` direction du soleil { x, y, z }, y = 0 à
+	l'horizon. `portes` : { x, y, z, cap } des arches de course, à ne pas avoir devant l'objectif.
+	Rend K.voir(cadre) → mesures et note, pour un cadre { x, h, z, x, h, z, champ }.
+]]
+function K.nouveau(R, c, soleil, portes)
+	local arbres, nb = ranger(R)
+	local o = { nbArbres = nb }
+	local mer = c.mer
+	for _, a in R.arches do -- voûtes de roche : on les évite aussi de loin, elles bouchent la vue
+		for k = -36, 36, 12 do
+			local x, z = a.x + math.cos(a.cap) * k, a.z + math.sin(a.cap) * k
+			for i = (x - 12) // 32, (x + 12) // 32 do
+				for j = (z - 12) // 32, (z + 12) // 32 do
+					local cle = i * 1024 + j
+					arbres[cle] = arbres[cle] or {}
+					table.insert(arbres[cle], { x = x, z = z, r = 12, haut = a.y + a.haut + 12, gene = 200 })
+				end
+			end
+		end
+	end
+	for _, p in portes do
+		for k = -12, 12, 6 do
+			local x, z = p.x + math.cos(p.cap) * k, p.z - math.sin(p.cap) * k
+			local cle = (x // 32) * 1024 + z // 32
+			arbres[cle] = arbres[cle] or {}
+			table.insert(arbres[cle], { x = x, z = z, r = 4, haut = p.y + 14 })
+		end
+	end
+
+	local function sol(x, z)
+		return if abs(x) < c.demi and abs(z) < c.demi then c.h(x, z) else mer - 20
+	end
+
+	-- Au soleil, ou à l'ombre d'une montagne ?
+	local plan = max(1e-3, sqrt(soleil[1] ^ 2 + soleil[3] ^ 2))
+	local function eclaire(x, z, y)
+		local d = 16
+		while d < 1400 do
+			if sol(x + soleil[1] / plan * d, z + soleil[3] / plan * d) > y + d * soleil[2] / plan then
+				return 0
+			end
+			d *= 1.12
+		end
+		return 1
+	end
+
+	local AZ, EL = 13, 12
+	function o.voir(cadre)
+		local x, z, champ = cadre[1], cadre[3], cadre[7]
+		local y = max(R.hauteur(x, z), mer) + cadre[2]
+		local ax, az = cadre[4], cadre[6]
+		local ay = max(R.hauteur(ax, az), mer) + cadre[5]
+		local loin = max(1, sqrt((ax - x) ^ 2 + (az - z) ^ 2))
+		local cap, incline = math.atan2(ax - x, az - z), math.atan2(ay - y, loin)
+		local demiH = math.rad(champ) * 0.5
+		local demiL = math.atan(math.tan(demiH) * 16 / 9)
+		local v = { ciel = 0, eau = 0, loin = 0, pres = 0, foret = 0, sol = 0, horizon = 0, sujet = 0 }
+		local cretes = {}
+		for a = 0, AZ - 1 do
+			local dir = cap + (a / (AZ - 1) - 0.5) * 2 * demiL * 0.96
+			local dx, dz = math.sin(dir), math.cos(dir)
+			local e, d, crete = 0, 5, -9
+			local bas, haut = incline - demiH, incline + demiH
+			while d < 2600 and e < EL do
+				local px, pz = x + dx * d, z + dz * d
+				local h = sol(px, pz)
+				local genre = if h < mer then "eau" elseif d < 26 then "sol" elseif d > 520 then "loin" else "sol"
+				local sommet = max(h, mer)
+				if d < 700 then
+					for _, t in arbres[(px // 32) * 1024 + pz // 32] or {} do
+						if t.haut > sommet and (t.x - px) ^ 2 + (t.z - pz) ^ 2 < t.r * t.r then
+							sommet, genre = t.haut, if d < (t.gene or 60) then "pres" else "foret"
+						end
+					end
+				end
+				local angle = math.atan2(sommet - y, d)
+				if genre ~= "pres" and genre ~= "foret" then
+					crete = max(crete, angle)
+				end
+				while e < EL and bas + (haut - bas) * (e + 0.5) / EL < angle do
+					e += 1
+					v[genre] += 1
+				end
+				d += max(4, d * 0.055)
+			end
+			v.ciel += EL - e
+			table.insert(cretes, crete)
+		end
+		for _, cle in { "ciel", "eau", "loin", "pres", "foret", "sol" } do
+			v[cle] /= AZ * EL
+		end
+		local moyenne, ecart = 0, 0
+		for _, k in cretes do
+			moyenne += k / AZ
+		end
+		for _, k in cretes do
+			ecart += (k - moyenne) ^ 2 / AZ
+		end
+		v.horizon = sqrt(ecart)
+
+		-- lieux visibles dans le cadre : ni trop près, ni cachés par une butte ou un bois
+		for _, l in R.def.lieux do
+			local lx, lz = l.x - x, l.z - z
+			local d = sqrt(lx * lx + lz * lz)
+			local ecartCap = abs((math.atan2(lx, lz) - cap + math.pi) % (2 * math.pi) - math.pi)
+			if d > l.r + 6 and d < 620 and ecartCap < demiL * 0.8 then
+				local vus = 0
+				for k, cote in { -0.55, 0, 0.55 } do
+					local cx, cz = l.x + lz / d * l.r * cote, l.z - lx / d * l.r * cote
+					local cy, libre = l.y + 13, true
+					for t = 0.06, 0.94, 0.04 do
+						if d * (1 - t) > l.r then
+							local px, pz = x + (cx - x) * t, z + (cz - z) * t
+							local py = y + (cy - y) * t
+							libre = libre and max(sol(px, pz), mer) < py
+							for _, a in libre and arbres[(px // 32) * 1024 + pz // 32] or {} do
+								libre = libre and not (a.haut > py and (a.x - px) ^ 2 + (a.z - pz) ^ 2 < a.r * a.r)
+							end
+						end
+					end
+					vus += if libre then (if k == 2 then 0.5 else 0.25) else 0
+				end
+				local taille = min(1, l.r * 3.2 / d) -- un village au loin ne remplit pas l'image
+				v.sujet += vus * (K.SUJETS[l.genre] or 0.3) * taille * (1 - ecartCap / demiL * 0.5)
+			end
+		end
+		-- soleil de côté ou dans le dos : les façades sont éclairées
+		local face = ((x - ax) * soleil[1] + (z - az) * soleil[3]) / loin / plan
+		local devant = min(40, loin * 0.3)
+		local dx, dz = (ax - x) / loin * devant, (az - z) / loin * devant
+		v.clair = eclaire(ax, az, ay) * 0.6 + eclaire(x + dx, z + dz, max(sol(x + dx, z + dz), mer) + 4) * 0.4
+		v.note = min(v.sujet, 1.15) * 1.5
+			+ min(v.eau, 0.26) * 2.6
+			+ min(v.loin, 0.26) * 2.2
+			+ min(v.horizon, 0.08) * 7
+			+ min(v.foret, 0.3) * 0.5
+			- abs(v.ciel - 0.34) * 2
+			- max(0, v.pres - 0.02) * 3.4
+			- max(0, v.foret - 0.4) * 1.6
+			- max(0, v.sol - 0.5) * 1.4
+			- abs(face - 0.3) * 0.22
+			+ v.clair * 0.6
+		return v
+	end
+	return o
+end
+
+-- Place libre pour les personnages d'une affiche, à `d` studs devant l'objectif et `cote` à droite.
+local function dehors(R, cadre, d, cote)
+	local dx, dz = cadre[4] - cadre[1], cadre[6] - cadre[3]
+	local n = max(1, sqrt(dx * dx + dz * dz))
+	dx, dz = dx / n, dz / n
+	local x, z = cadre[1] + dx * d - dz * cote, cadre[3] + dz * d + dx * cote
+	return x, z, R.hauteur(x, z)
+end
+
+--[[
+	Quatre cadres différents, du meilleur au moins bon : le premier sert d'affiche (près du sol,
+	avec de la place pour un cavalier), un autre au moins est pris de haut.
+]]
+function K.choisir(R, c, soleil, portes)
+	local o = K.nouveau(R, c, soleil, portes)
+	local candidats = {}
+	local function essayer(genre, cadre, lieu)
+		for k = 1, 6 do
+			cadre[k] = math.round(cadre[k])
+		end
+		if max(abs(cadre[1]), abs(cadre[3])) > R.demi - 90 then
+			return
+		end
+		local v = o.voir(cadre)
+		table.insert(candidats, { cadre = cadre, genre = genre, lieu = lieu, mesures = v, note = v.note })
+	end
+
+	for _, l in R.def.lieux do
+		if (K.SUJETS[l.genre] or 0) >= 0.3 then
+			-- depuis les sentiers qui arrivent au lieu : le sol est dégagé, la vue aussi
+			for _, points in R.chemins do
+				for i = 1, #points, 2 do
+					local p = points[i]
+					local d = sqrt((p.x - l.x) ^ 2 + (p.z - l.z) ^ 2)
+					if d > l.r + 14 and d < l.r + 230 and R.degagement(p.x, p.z) < 0 then
+						for _, vise in { -0.6, 0, 0.6 } do
+							local lx, lz = l.x - p.x, l.z - p.z
+							local ax, az = l.x - lz * vise, l.z + lx * vise
+							essayer("sol", { p.x, if p.pont then 14 else 7, p.z, ax, 15, az, 56 }, l.cle)
+						end
+					end
+				end
+			end
+			-- en tournant autour, à hauteur de toit puis d'oiseau
+			for k = 0, 17 do
+				local a = k * math.pi / 9
+				for _, e in { { 34, 17 }, { 80, 30 }, { 160, 60 }, { 260, 95 } } do
+					local d = l.r + e[1]
+					essayer(
+						if e[2] > 40 then "haut" else "drone",
+						{ l.x + math.sin(a) * d, e[2], l.z + math.cos(a) * d, l.x, 10, l.z, 58 },
+						l.cle
+					)
+				end
+			end
+		end
+	end
+	table.sort(candidats, function(a, b)
+		return if a.note == b.note then a.cadre[1] < b.cadre[1] else a.note > b.note
+	end)
+
+	local gardes = {}
+	local function garder(filtre)
+		for _, m in candidats do
+			local libre = filtre(m)
+			for _, g in gardes do
+				local memeVue = (g.cadre[1] - m.cadre[1]) ^ 2 + (g.cadre[3] - m.cadre[3]) ^ 2 < 260 ^ 2
+				libre = libre and g.lieu ~= m.lieu and not memeVue
+			end
+			if libre then
+				table.insert(gardes, m)
+				return true
+			end
+		end
+		return false
+	end
+	garder(function(m) -- l'affiche : au ras du sol, et le cavalier ne doit pas être dans un arbre
+		if m.genre ~= "sol" or m.mesures.pres > 0.12 then
+			return false
+		end
+		local x, z, y = dehors(R, m.cadre, 17, 5)
+		return R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5
+	end)
+	garder(function(m)
+		return m.genre == "haut"
+	end)
+	garder(function(m)
+		return m.genre ~= "haut"
+	end)
+	for _ = #gardes + 1, 4 do
+		garder(function()
+			return true
+		end)
+	end
+	return gardes, o
+end
+
+-- Direction du soleil à cette heure, comme dans apercu/rendre.mjs.
+function K.soleil(l)
+	local a = (l.heure - 6) / 12 * math.pi
+	return { math.cos(a), max(0.16, math.sin(a)), 0.5 * (l.latitude or 20) / 40 + 0.15 }
+end
+
+return K

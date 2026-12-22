@@ -327,7 +327,14 @@ function RAMEAUX.herbe(c, z, h, o, zone)
 			x, y = qx, qy
 			a += courbe
 		end
-		if o.epis and k % 5 == 0 then
+		if o.floraison and k % 2 == 0 then -- lavande, bruyère : un épi serré au bout de presque chaque tige
+			local r1, v1, l1 = varier(h, o.floraison, 0.8 + 0.35 * k / 90)
+			for s = 0, 3 do
+				local t = 1 - s * 0.24
+				local ox, oy = x - cos(a) * H * 0.07 * s, y - sin(a) * H * 0.07 * s
+				feuille(c, z, ox, oy + 6, a + h(-0.5, 0.5), H * 0.12, L * 0.022, "ovale", r1 * t, v1 * t, l1 * t)
+			end
+		elseif o.epis and k % 5 == 0 then
 			feuille(c, z, x, y + 6, a, H * 0.13, L * 0.014, "lance", o.epis[1], o.epis[2], o.epis[3])
 		end
 	end
@@ -1451,6 +1458,26 @@ function Nature.catalogue(def)
 		graine = 6,
 		textures = { herbe = "herbe" },
 	}
+	-- tapis fleuri (lavande, bruyère…) sur le matériau `nat.massif.sol`
+	if nat.massif then
+		local f = nat.massif
+		textures.massif = {
+			genre = "feuillage",
+			o = {
+				genre = "herbe",
+				graine = 21,
+				couleurs = f.couleurs,
+				tige = { 90, 90, 50 },
+				floraison = f.fleurs,
+				fleurs = f.fleurs,
+			},
+		}
+		modeles.massif = {
+			essence = { port = "touffe", H = f.hauteur or 2.2, R = 1.9 },
+			graine = 22,
+			textures = { herbe = "massif" },
+		}
+	end
 	-- bords d'eau : roseaux, et nénuphars là où la définition les demande
 	modeles.roseau = {
 		essence = { port = "touffe", H = 5.4, R = 1.5 },
@@ -1543,6 +1570,9 @@ local SOLS = {
 	Rock = { { "rocher", 0.05 } },
 }
 
+-- Tapis fleuri : serré, avec quelques pierres.
+local MASSIF = { { "massif", 0.74 }, { "rocher", 0.008 } }
+
 -- Berge : roseaux par bouquets et galets, à la place de l'herbe ordinaire.
 local BERGE = { { "roseau", 0.34 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
 
@@ -1564,6 +1594,7 @@ end
 function Nature.semis(def, cat, i, j, sol, part: number?)
 	local nat = def.nature or {}
 	local sols = nat.sols or SOLS
+	local tapis = nat.massif and nat.massif.sol
 	local g = def.graine
 	local pas = nat.pas or 3.4
 	local nb = floor(Nature.CARREAU / pas)
@@ -1577,7 +1608,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 				local x = (ci + grain(ci, cj, g + 3)) * pas
 				local z = (cj + grain(ci, cj, g + 4)) * pas
 				local y, nx, ny, nz, matiere = sol(x, z)
-				local choix = y and sols[matiere]
+				local choix = y and (if matiere == tapis then MASSIF else sols[matiere])
 				local eau = niveauEau(def, x, z)
 				local dense = 1
 				if y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
@@ -1605,7 +1636,8 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 					local cumul = 0
 					for _, q in choix do
 						local nom, dens = q[1], q[2] * (if choix == BERGE then dense else 1)
-						cumul += if nom == "rocher" or nom == "souche" or choix == BERGE then dens else dens * plaque
+						local regulier = nom == "rocher" or nom == "souche" or choix == BERGE or choix == MASSIF
+						cumul += if regulier then dens else dens * plaque
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)
 							local echelle = 0.7 + 0.65 * r
