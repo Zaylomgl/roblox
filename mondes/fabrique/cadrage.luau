@@ -66,24 +66,31 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 	local arbres, nb = ranger(R)
 	local o = { nbArbres = nb }
 	local mer = c.mer
+	local function gener(x, z, r, haut, gene: number?)
+		for i = (x - r) // 32, (x + r) // 32 do
+			for j = (z - r) // 32, (z + r) // 32 do
+				local cle = i * 1024 + j
+				arbres[cle] = arbres[cle] or {}
+				table.insert(arbres[cle], { x = x, z = z, r = r, haut = haut, gene = gene })
+			end
+		end
+	end
 	for _, a in R.arches do -- voûtes de roche : on les évite aussi de loin, elles bouchent la vue
 		for k = -36, 36, 12 do
-			local x, z = a.x + math.cos(a.cap) * k, a.z + math.sin(a.cap) * k
-			for i = (x - 12) // 32, (x + 12) // 32 do
-				for j = (z - 12) // 32, (z + 12) // 32 do
-					local cle = i * 1024 + j
-					arbres[cle] = arbres[cle] or {}
-					table.insert(arbres[cle], { x = x, z = z, r = 12, haut = a.y + a.haut + 12, gene = 200 })
-				end
-			end
+			gener(a.x + math.cos(a.cap) * k, a.z + math.sin(a.cap) * k, 12, a.y + a.haut + 12, 200)
 		end
 	end
 	for _, p in portes do
 		for k = -12, 12, 6 do
-			local x, z = p.x + math.cos(p.cap) * k, p.z - math.sin(p.cap) * k
-			local cle = (x // 32) * 1024 + z // 32
-			arbres[cle] = arbres[cle] or {}
-			table.insert(arbres[cle], { x = x, z = z, r = 4, haut = p.y + 14 })
+			gener(p.x + math.cos(p.cap) * k, p.z - math.sin(p.cap) * k, 4, p.y + 14)
+		end
+	end
+	for _, points in R.chemins do -- portiques des ponts suspendus, aux deux bouts de chaque travée
+		for i = 2, #points do
+			if points[i].pont ~= points[i - 1].pont then
+				local p = points[if points[i].pont then i - 1 else i]
+				gener(p.x, p.z, 9, p.y + 18)
+			end
 		end
 	end
 

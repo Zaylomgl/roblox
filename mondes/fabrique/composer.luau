@@ -21,7 +21,7 @@ local tirage = require("./tirage")
 
 local C = {}
 
-C.MODES = { "exploration", "oeufs" }
+C.MODES = { "exploration", "oeufs", "peche" }
 C.NOTE = 2.3 -- note minimale de la meilleure photo (voir cadrage.luau)
 
 local function lister(dossier: string): { string }
@@ -189,7 +189,7 @@ function C.controler(R, m, mesures, mode: string): string?
 		end
 	end
 	mesures.sentiers, mesures.ponts = total, pont / total
-	if long > 300 then
+	if long > (C.mode(mode).pont or 300) then
 		return `pont de {math.round(long)} studs`
 	elseif not m.cercle and mode ~= "nuits" then
 		return "pas de place pour les pierres chantantes"

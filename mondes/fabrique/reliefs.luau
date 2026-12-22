@@ -547,4 +547,185 @@ function(x, z, N)
 	}
 end
 
+--------------------------------------------------------------------------------
+-- Archipel de pêche (2560 studs)
+--------------------------------------------------------------------------------
+
+--[[
+	Cinq îles en couronne autour d'un lagon ; l'île 1 est celle du port.
+	  style  large (la mer partout), lac (des montagnes tout autour) ou piliers (tours de roche dans l'eau)
+	Rend aussi iles[k] = { x, z, rayon, hauteur }, dans l'ordre des eaux, et tour, l'ordre du circuit.
+]]
+function F.archipel(T, style: string)
+	local ordre = { 1, 2, 4, 5, 3 } -- les eaux difficiles sont les plus loin du port
+	local a0, sens = T.entre(0, math.pi * 2), T.signe()
+	local iles = {}
+	for n, k in ordre do
+		local a = a0 + sens * ((n - 1) * math.pi * 0.4 + T.entre(-0.1, 0.1))
+		local d = T.entre(490, 590)
+		iles[k] = {
+			math.round(math.cos(a) * d),
+			math.round(math.sin(a) * d),
+			if k == 1 then T.entier(305, 335, 5) else T.entier(238, 285, 5),
+			if k == 1 then T.entier(26, 44, 2) else T.entier(44, 120, 4),
+		}
+	end
+	local circuit, lignes = {}, {}
+	for n, k in ordre do
+		local i, j = iles[k], iles[ordre[n % 5 + 1]]
+		table.insert(circuit, k)
+		table.insert(circuit, { math.round((i[1] + j[1]) / 2 * 1.08), math.round((i[2] + j[2]) / 2 * 1.08) })
+	end
+	for k, i in iles do
+		lignes[k] = `\t\{ {table.concat(i, ", ")} },`
+	end
+	local entete = `-- \{ x, z, rayon, hauteur }, dans l'ordre des eaux de pêche\nlocal ILES = \{\n{table.concat(
+		lignes,
+		"\n"
+	)}\n}\n` .. "-- L'île la plus proche, et la distance à son rivage (1 = au bord)\n" .. "local function PROCHE(x: number, z: number): (number, number)\n" .. "\tlocal mieux, ile = math.huge, 1\n" .. "\tfor k, i in ILES do\n" .. "\t\tlocal d = math.sqrt((x - i[1]) ^ 2 + (z - i[2]) ^ 2) / i[3]\n" .. "\t\tif d < mieux then\n\t\t\tmieux, ile = d, k\n\t\tend\n\tend\n" .. "\treturn ile, mieux\nend"
+	if style == "piliers" then
+		local points = {}
+		for _, p in circuit do
+			table.insert(points, if type(p) == "number" then { iles[p][1], iles[p][2] } else p)
+		end
+		table.insert(points, points[1])
+		entete ..= `\n-- Le circuit des ponts : aucune tour de roche ne pousse dessus\nlocal CIRCUIT = {ecrirePoints(
+			points
+		)}`
+	end
+	return {
+		iles = iles,
+		circuit = circuit,
+		entete = entete,
+		forme = remplir([[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, 260, 80)
+	tx, tz = N.tordre(tx, tz, 90, 16, 4)
+	local h = -46 + N.collines(x, z, 300, 3, 1) * 12
+	for k, i in ILES do
+		local d = math.sqrt((tx - i[1]) ^ 2 + (tz - i[2]) ^ 2) / i[3]
+		local ile = 1 - N.lisse(0.35, 1.15, d)
+		-- la colline se dresse côté large : le village regarde le lagon
+		local c = math.sqrt((tx - i[1] * 1.2) ^ 2 + (tz - i[2] * 1.2) ^ 2) / i[3]
+		local haut = i[4] * (0.5 + 0.7 * N.lisse(-0.2, 0.5, N.collines(x, z, 150, 4, 5 + k)))
+		h = math.max(h, -46 + ile * 58 + N.lisse(0.72, 0.06, c) * ile * haut * 1.2)
+	end
+]] .. (if style == "lac"
+			then [[
+	local loin = math.sqrt(x * x + z * z) + 90 * N.collines(x, z, 420, 3, 8)
+	h = math.max(h, -46 + N.lisse(900, 1200, loin) * (70 + {MONT} * N.cretes(tx, tz, 520, 5, 4)))
+]]
+			elseif style == "piliers" then [[
+	local px, pz = N.tordre(x, z, 90, 24, 6)
+	local tour, ci, cj = 0, px // {CASE}, pz // {CASE}
+	for i = ci - 1, ci + 1 do
+		for j = cj - 1, cj + 1 do
+			local ax, az = (i + 0.15 + 0.7 * N.hasard(i, j, 52)) * {CASE}, (j + 0.15 + 0.7 * N.hasard(i, j, 53)) * {CASE}
+			local gros = 30 + 38 * N.hasard(i, j, 54)
+			if N.hasard(i, j, 51) < {PLEIN} and N.versLigne(ax, az, CIRCUIT) > gros + 66 then
+				local d = math.sqrt((px - ax) ^ 2 + (pz - az) ^ 2) / gros
+				tour = math.max(tour, (70 + {TOUR} * N.hasard(i, j, 55)) * (1 - 0.2 * d * d) * (1 - N.lisse(0.62, 1, d)))
+			end
+		end
+	end
+	h = if tour > 1 then math.max(h, -8) + tour else h
+]]
+			else "") .. [[
+	return h
+end]], {
+			MONT = T.entier(320, 430, 10),
+			CASE = T.entier(170, 200, 10),
+			PLEIN = T.entier(40, 56, 2) / 100,
+			TOUR = T.entier(90, 150, 10),
+		}),
+	}
+end
+
+--------------------------------------------------------------------------------
+-- Îles volantes
+--------------------------------------------------------------------------------
+
+--[[
+	Rochers suspendus dans le ciel, coiffés d'herbe et d'un arbre : des volumes posés sur le relief.
+	`n` îles entre r1 et r2 studs du centre, à plus de `ecart` des lieux donnés.
+]]
+function F.volantes(T, n: number, r1: number, r2: number, matieres, lieux)
+	local liste, poses = {}, {}
+	for _ = 1, n * 8 do
+		if #poses >= n then
+			break
+		end
+		local a, d = T.entre(0, math.pi * 2), T.entre(r1, r2)
+		local x, z = math.round(math.cos(a) * d), math.round(math.sin(a) * d)
+		local r, y = T.entier(30, 58, 2), T.entier(180, 270, 5)
+		local libre = true
+		for _, l in lieux do
+			libre = libre and (l.x - x) ^ 2 + (l.z - z) ^ 2 > (l.r + r + 40) ^ 2
+		end
+		for _, p in poses do
+			libre = libre and (p[1] - x) ^ 2 + (p[2] - z) ^ 2 > 240 ^ 2
+		end
+		if libre then
+			table.insert(poses, { x, z })
+			local fond = math.round(r * T.entre(1.1, 1.6))
+			local function poser(v)
+				table.insert(liste, v)
+			end
+			poser({
+				genre = "cone",
+				x = x,
+				y = y - fond,
+				z = z,
+				rx = 5,
+				r2 = r,
+				ry = fond,
+				courbe = 0.62,
+				rugueux = 6,
+				grain = 19,
+				matiere = matieres.roche,
+			})
+			poser({
+				genre = "ellipsoide",
+				x = x,
+				y = y,
+				z = z,
+				rx = r + 3,
+				ry = 9,
+				rugueux = 2,
+				grain = 15,
+				matiere = matieres.herbe,
+			})
+			for k = 1, 2 do -- arbres ronds, taillés dans le Terrain
+				local b, e = T.entre(0, math.pi * 2), T.entre(0.15, 0.55) * r
+				local ax, az = math.round(x + math.cos(b) * e), math.round(z + math.sin(b) * e)
+				local haut = T.entier(16, 26)
+				poser({
+					genre = "tube",
+					x = ax,
+					y = y + 4,
+					z = az,
+					x2 = ax + 1,
+					y2 = y + haut,
+					z2 = az,
+					rx = 2.6,
+					r2 = 2,
+					matiere = matieres.tronc,
+				})
+				poser({
+					genre = "ellipsoide",
+					x = ax,
+					y = y + haut + 5,
+					z = az,
+					rx = T.entier(9, 13),
+					ry = 9,
+					rugueux = 3,
+					grain = 8,
+					matiere = if k == 1 then matieres.feuille else matieres.feuille2 or matieres.feuille,
+				})
+			end
+		end
+	end
+	return liste
+end
+
 return F
