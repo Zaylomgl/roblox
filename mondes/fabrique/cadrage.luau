@@ -242,6 +242,10 @@ function K.choisir(R, c, soleil, portes, options)
 	local vedettes = options.vedettes or {}
 	local o = K.nouveau(R, c, soleil, portes, vedettes)
 	local candidats = {}
+	local volumes = R.def.volumes or {}
+	if type(volumes) == "function" then -- un monde écrit à la main peut les calculer
+		volumes = volumes(R, R.N)
+	end
 	local function essayer(genre, cadre, lieu, bonus: number?)
 		for k = 1, 6 do
 			cadre[k] = math.round(cadre[k])
@@ -249,8 +253,8 @@ function K.choisir(R, c, soleil, portes, options)
 		if max(abs(cadre[1]), abs(cadre[3])) > R.demi - 90 then
 			return
 		end
-		for _, i in R.def.volumes or {} do -- sous une île volante, l'objectif serait posé sur son toit
-			if (cadre[1] - i.x) ^ 2 + (cadre[3] - i.z) ^ 2 < (i.rx + 14) ^ 2 then
+		for _, i in volumes do -- sous une île volante, l'objectif serait posé sur son toit
+			if i.x and (cadre[1] - i.x) ^ 2 + (cadre[3] - i.z) ^ 2 < ((i.rx or i.r or 0) + 14) ^ 2 then
 				return
 			end
 		end

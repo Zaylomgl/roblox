@@ -80,6 +80,7 @@ return {
 			if N.hasard(x, z, 9) < 0.3 then "fougere" elseif z > 220 then "conifere" else "geant"
 	end,
 
+	photos = { { photo = { 8, 7, -71, 50, 15, -130, 56 } } },
 	vues = {
 		{ de = { 150, 150, 900 }, vers = { 0, 20, 300 } },
 		{ lieu = "depart", recul = 150, haut = 60, cap = 25 },
@@ -97,7 +98,6 @@ return {
 			y = 16,
 			fixe = true,
 			genre = "enclos",
-			sol = "Ground",
 		},
 		{
 			cle = "nid1",
