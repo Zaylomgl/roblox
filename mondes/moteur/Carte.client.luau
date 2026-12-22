@@ -392,6 +392,7 @@ boutonPhoto("Flou", "💧", 2, function()
 end)
 boutonPhoto("Moins", "➖", 3, zoomer(8))
 boutonPhoto("Declencher", "📸", 4, function()
+	versServeur:FireServer("photo") -- défis photo : seuls le lieu et le moment comptent
 	ecranPhoto.Enabled = false
 	task.wait(0.1) -- une image sans aucun bouton
 	local ok = pcall(function()

@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5240 (dont 849 non ancrées) |
+| Pièces | 5285 (dont 861 non ancrées) |
 | Lumières (dont avec ombres) | 28 (2) |
 | Particules / s | 78 |
-| Scripts | 45 |
+| Scripts | 52 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 1163 |
+| Surfaces atteintes depuis le spawn | 0 / 1180 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,8 +31,8 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5240 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 36 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5285 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 37 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)`
@@ -41,8 +41,8 @@
   - `Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)`
   - `Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 
 ---

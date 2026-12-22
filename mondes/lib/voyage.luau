@@ -216,6 +216,95 @@ function V.tyroliennes(R, s, monde)
 end
 
 --------------------------------------------------------------------------------
+-- Pierres chantantes et amarres des barques (places : Parcours.merveilles)
+--------------------------------------------------------------------------------
+
+local NOTES = { { 255, 120, 110 }, { 255, 204, 100 }, { 130, 226, 140 }, { 110, 190, 255 }, { 206, 140, 255 } }
+
+function V.pierres(R, s, monde)
+	local c = R.merveilles.cercle
+	if not c then
+		return
+	end
+	local d = dossier("Pierres", monde)
+	B.dans(d)
+	local pierre = B.nuance(s.pierre, 0.86)
+	B.modele("Autel", function()
+		local o = CFrame.new(c.x, c.y, c.z)
+		B.colonne(7, 1.4, o * CFrame.new(0, -0.9, 0), pierre, "Cobblestone")
+		local table_ = B.colonne(3.6, 2.6, o * CFrame.new(0, 0.4, 0), B.nuance(s.pierre, 1.05), "Slate")
+		B.colonne(2.4, 0.16, o * CFrame.new(0, 3, 0), s.lumiere, "Neon", { solide = false, transparence = 0.3 })
+		return table_
+	end)
+	for k = 1, 5 do
+		local a = k * math.pi * 2 / 5
+		local x, z = c.x + math.sin(a) * 15, c.z - math.cos(a) * 15
+		local o = CFrame.new(x, R.hauteur(x, z), z) * CFrame.Angles(0, -a, 0)
+		B.modele("Pierre" .. k, function()
+			local haut = 9 + k * 1.1
+			local socle = B.piece({ 4.4, haut * 0.62, 2.8 }, o * CFrame.new(0, haut * 0.31 - 1.2, 0), pierre, "Slate")
+			B.piece(
+				{ 3.7, haut * 0.5, 2.3 },
+				o * CFrame.new(0.15, haut * 0.8 - 1.2, 0) * CFrame.Angles(0.03, 0.06, 0.05),
+				B.nuance(s.pierre, 0.93),
+				"Slate"
+			)
+			B.piece(
+				{ 2.4, haut * 0.22, 1.7 },
+				o * CFrame.new(0.4, haut * 1.1 - 1.2, 0) * CFrame.Angles(0, 0.1, 0.14),
+				B.nuance(s.pierre, 0.98),
+				"Slate"
+			)
+			for n = 0, k - 1 do -- la note se compte aussi en traits, pas seulement en couleur
+				local rune = B.piece(
+					{ 1.6 - (n % 2) * 0.5, 0.28, 0.2 },
+					o * CFrame.new(0, 2 + n * 0.8, 1.42),
+					NOTES[k],
+					"Neon",
+					{ solide = false, transparence = 0.75 }
+				)
+				rune.Name = "Rune"
+			end
+			return socle
+		end)
+	end
+end
+
+function V.amarres(R, s, monde)
+	local d = dossier("Amarres", monde)
+	for k, a in R.merveilles.amarres do
+		B.dans(d)
+		local o = CFrame.lookAt(Vector3.new(a.x, a.eau + 1.6, a.z), Vector3.new(a.x + a.dx, a.eau + 1.6, a.z + a.dz))
+		local m = B.modele("Amarre" .. k, function()
+			for n = 0, 7 do
+				B.piece(
+					{ 6, 0.5, 2.8 },
+					o * CFrame.new(0, 0, 3 - n * 3),
+					B.nuance(s.bois, 1 + n % 3 * 0.07),
+					"WoodPlanks"
+				)
+			end
+			for _, x in { -2.8, 2.8 } do
+				for _, z in { 0, -9, -18 } do
+					B.colonne(0.7, 14, o * CFrame.new(x, -11.6, z), B.nuance(s.bois, 0.8), "Wood")
+				end
+			end
+			-- la terre est parfois plus haute que l'eau : quelques marches
+			local marches = math.max(0, math.ceil((a.y - a.eau - 1.6) / 1.1))
+			for n = 1, marches do
+				B.piece({ 6, 1.2, 2 }, o * CFrame.new(0, n * 1.05 - 0.4, 4.4 + n * 1.7), s.bois, "WoodPlanks")
+			end
+			B.lanterne(o * CFrame.new(-2.2, 0.2, -17), s)
+			local bitte = B.colonne(1, 2.4, o * CFrame.new(2.2, 0.2, -16), B.nuance(s.bois, 0.7), "Wood")
+			B.barque(o * CFrame.new(6.4, -2.2, -14), s)
+			return bitte
+		end)
+		m:SetAttribute("Depart", Vector3.new(a.x + a.dx * 32, a.eau, a.z + a.dz * 32))
+		m:SetAttribute("Vers", Vector3.new(a.dx, 0, a.dz))
+	end
+end
+
+--------------------------------------------------------------------------------
 -- Points notés pour les écrans : courants d'air chaud, trajets des voiliers
 --------------------------------------------------------------------------------
 
@@ -343,6 +432,19 @@ function V.lointain(game, def)
 			return centre
 		end))
 	end
+	local montures = game:GetService("ServerStorage").Montures
+	B.dans(montures)
+	B.souder(
+		B.modele("barque", function(m)
+			B.barque(o, s)
+			for _, x in { -1, 1 } do -- rames
+				B.barre(Vector3.new(x * 1.6, 2.2, 0.2), Vector3.new(x * 5.4, 0.2, 1.4), 0.2, s.bois, "Wood")
+				B.piece({ 0.16, 0.8, 1.9 }, o * CFrame.new(x * 5.7, 0.1, 1.5), B.nuance(s.bois, 1.2), "Wood")
+			end
+			return m:GetChildren()[1]
+		end),
+		false
+	)
 	B.dans(d)
 	B.souder(B.modele("voilier", function()
 		local coque = B.piece({ 6, 2.6, 18 }, o * CFrame.new(0, 0.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")

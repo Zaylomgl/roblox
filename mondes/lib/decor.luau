@@ -1057,6 +1057,8 @@ function D.batir(game, R)
 	ponts(R, s, monde)
 	V.grottes(R, s, monde)
 	V.tyroliennes(R, s, monde)
+	V.pierres(R, s, monde)
+	V.amarres(R, s, monde)
 	V.reperes(R, monde)
 	vie(R, s, monde, game)
 	panneaux(R, s, monde)
@@ -1505,9 +1507,9 @@ function D.tenues(o)
 end
 
 function D.modeles(game, def)
-	V.lointain(game, def)
 	local reserve = dossier("Modeles", game:GetService("ServerStorage"))
 	local prets = dossier("Montures", game:GetService("ServerStorage"))
+	V.lointain(game, def)
 	local animaux = dossier("Animaux", game:GetService("ReplicatedStorage"))
 	reserve:SetAttribute(
 		"Aide",

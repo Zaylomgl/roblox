@@ -571,7 +571,13 @@ function Relief.nouveau(def)
 	end
 
 	-- Aucun arbre dans l'entrée d'une grotte ni dans le pied d'une arche.
+	R.libres = {} -- { x, z, r } : rien n'y pousse (cercle de pierres, amarres), voir Parcours.merveilles
 	local function degage(x, z)
+		for _, l in R.libres do
+			if (x - l.x) ^ 2 + (z - l.z) ^ 2 < l.r ^ 2 then
+				return false
+			end
+		end
 		for _, c in R.grottes do
 			local k = clamp((x - c.x) * c.gx + (z - c.z) * c.gz, -22, 16)
 			if (x - c.x - c.gx * k) ^ 2 + (z - c.z - c.gz * k) ^ 2 < 15 ^ 2 then

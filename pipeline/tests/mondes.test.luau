@@ -1015,6 +1015,180 @@ end
 -- Solidité et jeu entre amis
 --------------------------------------------------------------------------------
 
+-- Sommets, perles, esprits, plantes, pierres, cuisine, photos, barque, sentier et chapitres.
+local function merveilles(nom)
+	return function(t)
+		local p = partie(nom)
+		local a = p.arrive("Ana", 1, "fr-fr")
+		p.m:avancer(3)
+		local d = p.profil(a)
+		local Lighting = p.game:GetService("Lighting")
+		local places = p.R.merveilles
+		local function aller(o, dy)
+			p.poser(a, CFrame.new(o.x, o.y + (dy or 3), o.z))
+			p.m:avancer(0.6)
+		end
+		if nom == "nuits" then
+			local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
+			mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 9000, 100
+		end
+
+		-- sommets : un drapeau chacun, une seule fois
+		t.vrai(#places.sommets >= 1)
+		for k, o in places.sommets do
+			aller(o)
+			t.vrai(d.sommets[tostring(k)] == true)
+		end
+		t.egal(d.compte.sommet, #places.sommets)
+		aller(places.sommets[1])
+		t.egal(d.compte.sommet, #places.sommets)
+
+		-- perles : au fond de l'eau ; sans air, on est ramené sur la berge, vivant
+		for k, o in places.perles do
+			t.vrai(p.R.niveauEau(o.x, o.z) - o.y > 7)
+			aller(o, 1)
+			t.vrai(d.perles[tostring(k)] == true)
+		end
+		if places.perles[1] then
+			local o = places.perles[1]
+			aller(o, 1)
+			for _ = 1, 36 do
+				p.m:avancer(1)
+			end
+			t.vrai(p.note("Plus d'air"))
+			t.vrai(a.Character.Humanoid.Health > 0)
+			t.vrai((a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(o.x, o.y, o.z)).Magnitude > 20)
+		end
+
+		-- plantes : cueillies en passant, puis il faut attendre qu'elles repoussent
+		local cueillies = d.compte.plante or 0 -- quelques-unes sur le chemin des épreuves d'avant
+		for _, o in places.plantes do
+			aller(o)
+			t.vrai(d.compte.plante >= cueillies)
+			cueillies = d.compte.plante
+		end
+		t.vrai(cueillies >= #places.plantes)
+		aller(places.plantes[#places.plantes])
+		t.egal(d.compte.plante, cueillies)
+		for e = 1, 4 do
+			t.vrai((d.plantes[tostring(e)] or 0) >= 2)
+		end
+
+		-- cuisine : près d'un feu seulement, avec ce qu'il faut, et l'effet s'arrête
+		local corps = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Corps)
+		t.vrai(#corps.feux >= 1)
+		p.demander(a, "cuisiner", "soupe")
+		t.vrai(p.note("Approche-toi d'un feu"))
+		p.poser(a, CFrame.new(corps.feux[1] + Vector3.new(6, 2, 0)))
+		p.m:avancer(1)
+		local avant = vitesse(a)
+		local stock = d.plantes["1"]
+		p.demander(a, "cuisiner", "soupe")
+		t.egal(d.plantes["1"], stock - 2)
+		t.vrai(vitesse(a) > avant * 1.15)
+		p.demander(a, "cuisiner", "festin") -- un seul plat à la fois
+		t.vrai(vitesse(a) < avant * 1.3)
+		p.demander(a, "cuisiner", "potion")
+		p.demander(a, "cuisiner", { "soupe" })
+		p.sansErreur()
+		d.plantes = { ["1"] = 1 }
+		p.demander(a, "cuisiner", "soupe")
+		t.vrai(p.note("Il te manque des plantes"))
+
+		-- esprits : la nuit, en marchant ; en courant, ils se cachent
+		Lighting.ClockTime = 12
+		if places.esprits[1] then
+			aller(places.esprits[1], 0)
+			t.egal(d.esprits["1"], nil)
+			for k, o in places.esprits do
+				Lighting.ClockTime = 23
+				aller(o, 0)
+				t.vrai(d.esprits[tostring(k)] == true)
+			end
+			t.egal(d.compte.feufollet, #places.esprits)
+		end
+
+		-- pierres chantantes : une fausse note recommence, la bonne mélodie récompense
+		t.vrai(places.cercle ~= nil)
+		aller(places.cercle, 4)
+		local pierres = p.monde.Pierres
+		p.m:actionner(pierres.Autel.PrimaryPart, a)
+		local suite = p.messages("chant")[1].suite
+		t.egal(#suite, 3)
+		p.m:avancer(#suite * 0.75 + 0.5)
+		p.m:actionner(pierres["Pierre" .. suite[1] % 5 + 1].PrimaryPart, a)
+		t.vrai(p.note("Fausse note"))
+		p.m:actionner(pierres.Autel.PrimaryPart, a)
+		suite = p.messages("chant")[2].suite
+		p.m:avancer(#suite * 0.75 + 0.5)
+		for _, k in suite do
+			p.m:actionner(pierres["Pierre" .. k].PrimaryPart, a)
+		end
+		t.egal(d.compte.chant, 1)
+
+		-- sentier lumineux : part du joueur et se rapproche du but (avant Bob : le simulateur
+		-- attribue les demandes des écrans au dernier arrivé)
+		if p.R.def.mode == "exploration" then
+			table.clear(d.lieux) -- la tournée des sommets a pu tout faire découvrir
+			d.lieux.depart = true
+			p.vers(a, "depart")
+			p.m:avancer(5)
+			local traces = p.messages("sentier")
+			local points = traces[#traces].points
+			t.vrai(points ~= nil and #points >= 2)
+			t.vrai(#p.game:GetService("Workspace"):FindFirstChild("Merveilles"):GetChildren() > 0)
+		end
+
+		-- défis photo : seulement ceux que ce monde permet, un par situation
+		Lighting.ClockTime = 17.5
+		aller(places.sommets[1])
+		p.demander(a, "photo")
+		t.vrai(d.photos.sommet)
+		t.vrai(d.photos.coucher or nom == "nuits") -- là-bas, le jeu règle lui-même l'heure
+		t.egal(d.photos.eau, nil)
+		p.demander(a, "photo") -- trop vite, et déjà faits
+		local b = p.arrive("Bob", 2, "en-us")
+		p.m:avancer(3)
+		p.poser(b, a.Character.HumanoidRootPart.CFrame * CFrame.new(6, 0, 0))
+		p.m:avancer(2)
+		p.demander(a, "photo")
+		t.vrai(d.photos.ami)
+
+		-- barque : on embarque, on vogue sur l'eau, on revient à terre
+		for k, o in places.amarres do
+			local m = p.monde.Amarres["Amarre" .. k]
+			p.m:actionner(m.PrimaryPart, a)
+			t.egal(a.Character:GetAttribute("Monture"), "barque")
+			p.libre(a)
+			local depart = a.Character.HumanoidRootPart.CFrame.Position
+			t.vrai(p.R.hauteur(depart.X, depart.Z) < o.eau - 3)
+			a.Character.Humanoid.MoveDirection = Vector3.new(o.dx, 0, o.dz)
+			p.m:avancer(2)
+			local ici = a.Character.HumanoidRootPart.CFrame.Position
+			t.vrai((ici - depart).Magnitude > 12)
+			t.vrai(math.abs(ici.Y - o.eau - 2.9) < 0.5)
+			a.Character.Humanoid.MoveDirection = Vector3.new()
+			p.demander(a, "debarquer")
+			t.egal(a.Character:GetAttribute("Monture"), nil)
+			t.faux(a.Character.Humanoid.PlatformStand)
+		end
+		t.egal(d.compte.barque or 0, #places.amarres)
+
+		-- histoire : cinq chapitres lisibles, qui avancent avec ce qui a été fait
+		local histoire = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Histoire)
+		t.egal(#histoire.chapitres, 5)
+		for _, c in histoire.chapitres do
+			t.vrai(#c.recitFr > 40 and #c.recitEn > 40 and #c.recitFr < 260)
+			d.compte[c.fait] = math.max(d.compte[c.fait] or 0, c.n)
+		end
+		p.m:avancer(4)
+		t.egal(d.histoire.chapitre, 6)
+		t.vrai(p.note("a vécu toute l'histoire"))
+		t.vrai(#p.messages("chapitre") >= 1)
+		p.sansErreur()
+	end
+end
+
 local function solidite(nom)
 	return function(t)
 		-- une sauvegarde abîmée n'empêche jamais de jouer
@@ -1427,6 +1601,7 @@ end
 for nom, jeu in JEUX do
 	if retenu(nom) then
 		M[`{nom} : aventure commune`] = aventure(nom)
+		M[`{nom} : merveilles et histoire`] = merveilles(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = jeu
 	end

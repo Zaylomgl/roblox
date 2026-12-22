@@ -36,6 +36,7 @@ local MESSAGES_PAR_SECONDE = 15
 local VITESSE = 18
 
 local R = Relief.nouveau(Definition)
+Parcours.merveilles(R) -- avant la forêt : elle leur laisse la place
 if monde:GetAttribute("Empreinte") and math.abs(R.empreinte() - monde:GetAttribute("Empreinte")) > 1 then
 	warn("[Monde] Le relief calculé ici diffère de celui de la construction : maisons et sol ne coïncideront pas.")
 end
@@ -231,6 +232,9 @@ function ctx.ajusterVitesse(s)
 end
 
 function ctx.descendre(s)
+	if s.barque then
+		ctx.systemes.Barque.debarquer(ctx, s)
+	end
 	if s.monture then
 		s.monture:Destroy()
 		s.monture = nil
@@ -244,7 +248,7 @@ function ctx.descendre(s)
 end
 
 local function monter(s)
-	if s.monture then
+	if s.monture or s.barque then
 		return ctx.descendre(s)
 	end
 	if not Definition.monture or not ctx.vivant(s) or (Mode.aPied and Mode.aPied(s)) then
@@ -602,7 +606,7 @@ versServeur.OnServerEvent:Connect(function(joueur, action, argument)
 			s.aile:Destroy()
 			s.aile = nil
 		end
-		if argument == true and not s.monture then
+		if argument == true and not s.monture and not s.barque then
 			s.aile = ctx.accrocher(s, "planeur", CFrame.new(0, -3, 0))
 		end
 	else

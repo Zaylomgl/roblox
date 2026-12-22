@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 3125
+    "surfacesMarchables": 3233
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,13 +50,13 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "6781 pièces (seuil interne mobile : 4000)."
+      "message": "6917 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "724 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "725 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)",
@@ -67,7 +67,7 @@
         "Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=11.2)",
         "Workspace.Monde.Lieux.depart.Part (≈566 studs², Y=11)",
         "Workspace.Monde.Lieux.mangrove.Part (≈525 studs², Y=11)",
-        "Workspace.Monde.Lieux.depart.Part (≈505 studs², Y=21.1)"
+        "Workspace.Monde.Lieux.depart.Part (≈505 studs², Y=11.2)"
       ]
     },
     {
@@ -85,15 +85,15 @@
   "statistiques": {
     "collectibles": 0,
     "emetteursParticules": 11,
-    "lumieres": 93,
+    "lumieres": 96,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 7500,
+    "objets": 7669,
     "padsDeSaut": 0,
     "particulesParSeconde": 66,
-    "pieces": 6781,
-    "piecesNonAncrees": 356,
-    "scripts": 45,
+    "pieces": 6917,
+    "piecesNonAncrees": 368,
+    "scripts": 52,
     "sons": 0,
     "spawns": 1
   },

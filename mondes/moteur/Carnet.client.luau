@@ -383,6 +383,14 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 		"Allège le décor si le jeu saccade",
 		"Lightens the scenery if the game stutters"
 	)
+	choix(
+		6.5,
+		"sentier",
+		"Sentier lumineux",
+		"Glowing trail",
+		"Des points dorés montrent le chemin",
+		"Golden dots show the way"
+	)
 	l(7, {
 		nom = "secours",
 		haut = dire("Coincé ?", "Stuck?"),

@@ -58,7 +58,7 @@ end
 function M.action(ctx, s, action, argument)
 	if action == "courir" then
 		if not ctx.Mode.sansCourse then
-			courir(ctx, s, argument == true and s.endurance > 8 and not s.monture and ctx.vivant(s))
+			courir(ctx, s, argument == true and s.endurance > 8 and not s.monture and not s.barque and ctx.vivant(s))
 		end
 		return true
 	elseif action == "secours" then
@@ -83,8 +83,8 @@ function M.pas(ctx, dt)
 			local p = racine.CFrame.Position
 			-- endurance
 			if s.court then
-				s.endurance -= DEPENSE * dt
-				if s.endurance <= 0 or s.monture then
+				s.endurance -= if s.infatigable then 0 else DEPENSE * dt
+				if s.endurance <= 0 or s.monture or s.barque then
 					courir(ctx, s, false)
 					ctx.envoyer(s, { type = "essouffle" })
 				end

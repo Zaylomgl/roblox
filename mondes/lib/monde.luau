@@ -22,7 +22,9 @@ function M.definition(nom: string)
 end
 
 function M.relief(nom: string)
-	return M.Relief.nouveau(M.definition(nom))
+	local R = M.Relief.nouveau(M.definition(nom))
+	M.Parcours.merveilles(R)
+	return R
 end
 
 -- Espèces dont les arbres sont des modèles 3D (voir Nature) : pas de houppier en Terrain.

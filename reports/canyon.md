@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 7677 (dont 490 non ancrées) |
-| Lumières (dont avec ombres) | 90 (3) |
+| Pièces | 7811 (dont 502 non ancrées) |
+| Lumières (dont avec ombres) | 93 (3) |
 | Particules / s | 225 |
-| Scripts | 45 |
+| Scripts | 52 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 3843 |
+| Surfaces atteintes depuis le spawn | 0 / 3949 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,8 +31,8 @@
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 7677 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 290 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+- ⚠️ **[Performance] TROP_DE_PIECES** — 7811 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 291 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.cite.Part (≈3058 studs², Y=50.8)`
   - `Workspace.Monde.Lieux.cite.Part (≈2209 studs², Y=52.1)`
   - `Workspace.Monde.Lieux.depart.Part (≈875 studs², Y=71)`

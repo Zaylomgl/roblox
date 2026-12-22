@@ -25,6 +25,7 @@ local CLIENTS = {
 	{ "Carte", "Carte" },
 	{ "Ensemble", "Ensemble" },
 	{ "Voyage", "Voyage" },
+	{ "Merveilles", "Merveilles" },
 }
 
 local function rvb(c)
@@ -125,7 +126,7 @@ function A.place(nom: string)
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), serveur)
 	script("ModuleScript", "Mode", fs.readFile(`mondes/moteur/Modes/{def.mode}.luau`), serveur)
-	for _, n in { "Contenu", "Paroles", "Parcours" } do
+	for _, n in { "Contenu", "Paroles", "Parcours", "Histoires" } do
 		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), serveur)
 	end
 	local systemes = dossier("Systemes", serveur)

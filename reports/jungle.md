@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 9704 (dont 482 non ancrées) |
-| Lumières (dont avec ombres) | 90 (5) |
+| Pièces | 9822 (dont 494 non ancrées) |
+| Lumières (dont avec ombres) | 93 (5) |
 | Particules / s | 468 |
-| Scripts | 45 |
+| Scripts | 52 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 3233 |
+| Surfaces atteintes depuis le spawn | 0 / 3341 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,8 +31,8 @@
   - `Workspace.Monde.Habitants.Habitant_jardin.Part`
   - `Workspace.Monde.Habitants.Habitant_jardin.Part`
   - `Workspace.Monde.Habitants.Habitant_jardin.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 9704 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 213 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+- ⚠️ **[Performance] TROP_DE_PIECES** — 9822 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 214 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.temple.Part (≈7490 studs², Y=75.1)`
   - `Workspace.Monde.Lieux.temple.Part (≈7199 studs², Y=74)`
   - `Workspace.Monde.Lieux.temple.Part (≈5533 studs², Y=81.1)`

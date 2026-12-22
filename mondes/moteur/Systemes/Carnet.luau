@@ -192,6 +192,7 @@ local REGLAGES = {
 	grand = "boolean",
 	mouvement = "boolean",
 	auto = "boolean",
+	sentier = "boolean",
 }
 
 function M.action(_, s, action, argument)

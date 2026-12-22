@@ -17,7 +17,7 @@ local libres = setmetatable({}, { __mode = "k" }) -- [Player] : prochain saut au
 local TYPES = {}
 for _, cle in
 	string.split(
-		"niveaux lieux eclats dinos index sac objets equipe commande panier casiers decors compagnons trainees chapeaux capes compte aventure reglages records especes service codes histoire sommets perles esprits plantes plats photos aquarium couleurs roles apprentis",
+		"niveaux lieux eclats dinos index sac objets equipe commande panier casiers decors compagnons trainees chapeaux capes compte aventure reglages records especes service codes histoire grottes sommets perles esprits plantes plats photos aquarium couleurs roles apprentis",
 		" "
 	)
 do

@@ -95,16 +95,16 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 66. Bruits de pas et poussière selon le sol
 
 ## L'aventure
-- [ ] 67. Une histoire en chapitres pour chaque monde
-- [ ] 68. Énigme des pierres chantantes
-- [ ] 69. Sommets : planter son drapeau
-- [ ] 70. Plongée : perles au fond de l'eau, souffle limité
-- [ ] 71. Esprits de la nuit à approcher
-- [ ] 72. Cueillette de plantes
-- [ ] 73. Cuisine au feu de camp : plats qui donnent un effet
-- [ ] 74. Défis photo
-- [ ] 75. Barque à piloter
-- [ ] 76. Sentier lumineux vers l'objectif
+- [x] 67. Une histoire en chapitres pour chaque monde
+- [x] 68. Énigme des pierres chantantes
+- [x] 69. Sommets : planter son drapeau
+- [x] 70. Plongée : perles au fond de l'eau, souffle limité
+- [x] 71. Esprits de la nuit à approcher
+- [x] 72. Cueillette de plantes
+- [x] 73. Cuisine au feu de camp : plats qui donnent un effet
+- [x] 74. Défis photo
+- [x] 75. Barque à piloter
+- [x] 76. Sentier lumineux vers l'objectif
 
 ## Événements
 - [ ] 77. Météorite à casser ensemble
