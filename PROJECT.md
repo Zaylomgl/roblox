@@ -1,7 +1,5 @@
 # Roblox — la Fabrique de jeux
 
-> Note du 18/11/2026 : la branche par défaut contient la V1 (map « Les Îles Célestes d'Aurora », noyau commun, pipeline). La Fabrique et les versions V2 et V3 décrites ici sont dans la PR #6, pas encore fusionnée.
-
 ## Quoi
 Un outil, « la Fabrique », qui crée des jeux Roblox complets à partir des
 tendances des classements Roblox : il choisit un format de jeu qui monte et un
