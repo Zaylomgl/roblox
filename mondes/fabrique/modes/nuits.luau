@@ -126,7 +126,7 @@ function E.sujets()
 			{ "campeur1", 14, -6, 150 },
 			{ "heros", 12, 3, 165 },
 		},
-		icone = { { "bete", 25, 3, 0 }, { "torche", 12, -4, 0 } },
+		icone = { { "bete", 25, 4, -20 }, { "torche", 12, -4, 0 } },
 	}
 end
 

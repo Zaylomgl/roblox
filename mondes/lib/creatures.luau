@@ -301,41 +301,59 @@ end
 
 local R = {}
 
--- Oreilles, gueule et crocs communs au loup, au renard et au lion. `h` : hauteur de la tête.
-local function gueule(a, h, c, oeil, long)
-	a.bloc({ 1.05, 0.9, long }, a.q(0, h - 0.4, -5.6 - long / 2), c, "Fabric")
+-- Tête commune au loup, à la renarde et au lion : une boule de rayon `r` en (h, z), un museau
+-- long de `long`, des crocs, et des yeux posés sur la boule, jamais dedans.
+local function tete(a, r, h, z, c, oeil, long)
+	local avant = z - r * 0.72
+	a.boule(r, 0, h, z, c, "Fabric")
+	a.bloc({ r * 0.86, r * 0.66, long }, a.q(0, h - r * 0.3, avant - long / 2), B.nuance(c, 1.12), "Fabric")
 	a.bloc(
-		{ 0.85, 0.32, long * 0.85 },
-		a.q(0, h - 1.15, -5.5 - long / 2) * CFrame.Angles(-0.16, 0, 0),
+		{ r * 0.7, r * 0.24, long * 0.88 },
+		a.q(0, h - r * 0.86, avant - long / 2) * CFrame.Angles(-0.2, 0, 0),
 		B.nuance(c, 0.7),
 		"Fabric"
 	)
-	a.boule(0.24, 0, h - 0.1, -5.7 - long, { 16, 14, 18 }, "SmoothPlastic")
+	a.boule(r * 0.19, 0, h - r * 0.04, avant - long, { 16, 14, 18 }, "SmoothPlastic")
 	for _, s in { -1, 1 } do
-		a.boule(0.27, s * 0.62, h + 0.35, -5.95, oeil, "Neon")
-		a.bloc({ 0.16, 0.5, 0.16 }, a.q(s * 0.34, h - 0.95, -5.35 - long), IVOIRE, "SmoothPlastic")
+		local x, y = s * r * 0.52, r * 0.3
+		a.boule(r * 0.25, x, h + y, z - math.sqrt(r * r - x * x - y * y), oeil, "Neon")
+		for n = 0, 1 do
+			a.bloc(
+				{ r * 0.13, r * (0.42 - n * 0.14), r * 0.13 },
+				a.q(s * r * 0.33, h - r * 0.72, avant - long * (0.9 - n * 0.4)),
+				IVOIRE,
+				"SmoothPlastic"
+			)
+		end
 	end
 end
 
 -- Loup de givre : pelage bleu nuit, échine de glace.
 function R.loup(a)
-	local c, glace = { 58, 68, 92 }, { 150, 222, 255 }
+	local c, glace = { 92, 112, 150 }, { 150, 222, 255 }
 	local corps = a.bloc({ 2.7, 3, 5.4 }, a.q(0, 6.9, 0.2), c, "Fabric")
 	a.boule(2, 0, 7.1, -2.5, c, "Fabric")
 	a.boule(1.55, 0, 6.8, 2.8, c, "Fabric")
-	a.bloc({ 2.1, 0.9, 4.8 }, a.q(0, 5.5, 0), B.nuance(c, 1.5), "Fabric")
-	pattes(a, 1.05, { -2.4, 2.7 }, 0.66, c, B.nuance(c, 0.6))
-	a.tube({ 0, 7.9, -3 }, { 0, 9.8, -4.6 }, 1.3, c, "Fabric")
-	a.boule(1.35, 0, 10.1, -5, c, "Fabric")
-	gueule(a, 10.1, B.nuance(c, 1.2), { 120, 232, 255 }, 1.9)
+	a.bloc({ 2.1, 0.9, 4.8 }, a.q(0, 5.5, 0), B.nuance(c, 1.4), "Fabric")
+	pattes(a, 1.15, { -2.4, 2.7 }, 0.84, c, B.nuance(c, 0.6))
+	a.tube({ 0, 7.7, -2.6 }, { 0, 8.7, -5 }, 1.62, c, "Fabric")
+	tete(a, 1.6, 9, -5.9, B.nuance(c, 1.1), { 150, 242, 255 }, 1.7)
 	for _, s in { -1, 1 } do
-		a.bloc({ 0.62, 1.7, 0.4 }, a.q(s * 0.78, 11.7, -4.7) * CFrame.Angles(0.15, 0, -s * 0.2), c, "Fabric")
+		a.bloc({ 0.85, 1.7, 0.45 }, a.q(s * 1.02, 10.8, -5.6) * CFrame.Angles(0.1, 0, -s * 0.24), c, "Fabric")
+		for n = 0, 2 do -- collerette de fourrure
+			a.bloc(
+				{ 0.9, 1.9, 0.9 },
+				a.q(s * (1.5 - n * 0.42), 8.3 - n * 1.1, -4.2 + n * 0.1) * CFrame.Angles(0.5, 0, s * (0.5 - n * 0.3)),
+				B.nuance(c, 1.4 - n * 0.1),
+				"Fabric"
+			)
+		end
 	end
 	a.tube({ 0, 7.4, 3.9 }, { 0, 6.6, 6.2 }, 0.8, c, "Fabric")
 	a.tube({ 0, 6.7, 6 }, { 0, 4.9, 7.9 }, 0.56, B.nuance(c, 1.5), "Fabric")
 	for n = 0, 6 do
-		local z, haut = -4 + n * 1.25, 2.8 - math.abs(n - 2) * 0.32
-		local y = if n < 2 then 9.6 - n * 0.7 else 8.5
+		local z, haut = -4 + n * 1.25, 3 - math.abs(n - 2) * 0.32
+		local y = if n < 2 then 9.3 - n * 0.4 else 8.5
 		for _, s in { -1, 1 } do
 			a.bloc(
 				{ 0.42, haut, 0.62 },
@@ -350,7 +368,7 @@ end
 
 -- Veilleur de pierre : des menhirs qui tiennent debout, des runes vertes, de la mousse.
 function R.veilleur(a)
-	local c, rune, mousse = { 88, 92, 94 }, { 120, 255, 170 }, { 84, 112, 62 }
+	local c, rune, mousse = { 124, 128, 130 }, { 120, 255, 170 }, { 96, 132, 66 }
 	local corps = a.bloc({ 5.6, 5.4, 3.6 }, a.q(0, 8.2, 0), c, "Slate")
 	a.bloc({ 6.8, 1.8, 3.9 }, a.q(0, 11, 0) * CFrame.Angles(0, 0, 0.05), B.nuance(c, 0.88), "Slate")
 	for _, s in { -1, 1 } do
@@ -383,12 +401,17 @@ function R.renarde(a)
 	a.boule(1.55, 0, 6.9, -2.4, c, "Fabric")
 	a.boule(1.4, 0, 6.7, 2.7, c, "Fabric")
 	pattes(a, 0.85, { -2.3, 2.6 }, 0.5, c, { 70, 54, 72 })
-	a.tube({ 0, 7.5, -2.8 }, { 0, 9.6, -4.4 }, 0.95, c, "Fabric")
-	a.boule(1.2, 0, 10, -4.9, c, "Fabric")
-	gueule(a, 10, c, { 255, 206, 90 }, 2)
+	a.tube({ 0, 7.3, -2.5 }, { 0, 8.7, -4.5 }, 1.15, c, "Fabric")
+	tete(a, 1.45, 9.2, -5.2, c, { 255, 196, 70 }, 1.7)
 	for _, s in { -1, 1 } do
-		a.bloc({ 0.8, 2.3, 0.4 }, a.q(s * 0.8, 11.9, -4.6) * CFrame.Angles(0.1, 0, -s * 0.24), c, "Fabric")
-		a.bloc({ 0.42, 1.6, 0.2 }, a.q(s * 0.8, 11.8, -4.85) * CFrame.Angles(0.1, 0, -s * 0.24), flamme, "Neon")
+		a.bloc({ 1, 2.4, 0.4 }, a.q(s * 0.95, 11.2, -4.9) * CFrame.Angles(0.1, 0, -s * 0.26), c, "Fabric")
+		a.bloc({ 0.54, 1.6, 0.2 }, a.q(s * 0.95, 11.1, -5.16) * CFrame.Angles(0.1, 0, -s * 0.26), flamme, "Neon")
+		a.bloc(
+			{ 0.8, 1.7, 0.8 },
+			a.q(s * 0.75, 7.4, -3.9) * CFrame.Angles(0.45, 0, s * 0.3),
+			B.nuance(c, 1.08),
+			"Fabric"
+		)
 	end
 	for n = -4, 4 do
 		local t = n * 0.3
@@ -402,21 +425,20 @@ end
 
 -- Lion d'ombre : noir, une crinière de braises.
 function R.lion(a)
-	local c, braise = { 46, 36, 40 }, { 255, 116, 40 }
+	local c, braise = { 88, 62, 56 }, { 255, 116, 40 }
 	local corps = a.bloc({ 3, 3, 5.6 }, a.q(0, 6.8, 0.3), c, "Fabric")
 	a.boule(2, 0, 7, -2.4, c, "Fabric")
 	a.boule(1.7, 0, 6.8, 3, c, "Fabric")
-	pattes(a, 1.15, { -2.4, 2.8 }, 0.78, c, B.nuance(c, 0.6))
-	a.tube({ 0, 7.7, -2.9 }, { 0, 9.4, -4.4 }, 1.35, c, "Fabric")
-	a.boule(1.6, 0, 9.8, -4.9, c, "Fabric")
-	gueule(a, 9.8, B.nuance(c, 1.5), { 255, 220, 80 }, 1.4)
+	pattes(a, 1.25, { -2.4, 2.8 }, 0.96, c, B.nuance(c, 0.6))
+	a.tube({ 0, 7.7, -2.6 }, { 0, 8.9, -4.4 }, 1.5, c, "Fabric")
+	tete(a, 1.75, 9.1, -5.2, B.nuance(c, 1.15), { 255, 226, 90 }, 1.2)
 	for rang, m in { { 2.35, -4.1, 15 }, { 2.75, -3.1, 17 }, { 2.4, -2.1, 14 } } do
 		for n = 0, m[3] - 1 do
 			local t = n / m[3] * math.pi * 2 + rang * 0.2
 			local vif = (n + rang) % 3 == 0
 			a.bloc(
 				{ 0.8, 2.1, 0.7 },
-				a.q(math.sin(t) * m[1], 9.1 + math.cos(t) * m[1], m[2])
+				a.q(math.sin(t) * m[1], 8.8 + math.cos(t) * m[1], m[2])
 					* CFrame.Angles(0, 0, -t)
 					* CFrame.Angles(0.5, 0, 0),
 				if vif then braise else B.nuance({ 120, 44, 30 }, 0.7 + (n % 4) * 0.16),
@@ -425,7 +447,7 @@ function R.lion(a)
 		end
 	end
 	for _, s in { -1, 1 } do
-		a.boule(0.5, s * 1.15, 11.2, -4.9, c, "Fabric")
+		a.boule(0.55, s * 1.25, 10.5, -5.1, c, "Fabric")
 	end
 	a.tube({ 0, 7.4, 4.4 }, { 0, 6.2, 7.2 }, 0.3, c, "Fabric")
 	a.tube({ 0, 6.2, 7.1 }, { 0, 7.4, 9 }, 0.26, c, "Fabric")
