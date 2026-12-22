@@ -395,7 +395,11 @@ local action = creer("TextButton", {
 local COULEURS_NOTE = { bien = VERT, mal = ROUGE, rare = OR }
 local numero = 0
 
-local function noter(m)
+local noter
+function O.noterIci(f, e, genre) -- message local, sans passer par le serveur
+	noter({ fr = f, en = e, genre = genre })
+end
+function noter(m)
 	numero += 1
 	if COULEURS_NOTE[m.genre] then
 		O.son(m.genre)

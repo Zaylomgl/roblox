@@ -1350,6 +1350,80 @@ function D.ajoutsMaison(s)
 end
 
 -- Modèles rangés pour le serveur et les joueurs : monture, planeur, animaux.
+-- Chapeaux (repère : centre de la tête) et capes (repère : centre du buste).
+function D.tenues(o)
+	local OR = { 250, 204, 84 }
+	local function chapeau(cle, f)
+		B.souder(B.modele("chapeau_" .. cle, f), false)
+	end
+	chapeau("paille", function()
+		local p = B.colonne(1.15, 0.1, o * CFrame.new(0, 0.42, 0), { 226, 194, 120 }, "Fabric")
+		B.colonne(0.66, 0.5, o * CFrame.new(0, 0.5, 0), { 232, 202, 132 }, "Fabric")
+		B.colonne(0.69, 0.16, o * CFrame.new(0, 0.52, 0), { 176, 62, 52 }, "Fabric")
+		return p
+	end)
+	chapeau("bonnet", function()
+		local p = B.colonne(0.72, 0.36, o * CFrame.new(0, 0.26, 0), { 238, 238, 240 }, "Fabric")
+		B.boule(0.68, o * CFrame.new(0, 0.52, 0), { 196, 58, 62 }, "Fabric")
+		B.boule(0.26, o * CFrame.new(0, 1.28, 0), { 244, 244, 246 }, "Fabric")
+		return p
+	end)
+	chapeau("haut_de_forme", function()
+		local p = B.colonne(1, 0.1, o * CFrame.new(0, 0.46, 0), { 30, 30, 36 }, "Fabric")
+		B.colonne(0.64, 1.1, o * CFrame.new(0, 0.52, 0), { 34, 34, 40 }, "Fabric")
+		B.colonne(0.67, 0.2, o * CFrame.new(0, 0.56, 0), { 150, 40, 60 }, "Fabric")
+		return p
+	end)
+	chapeau("casque", function()
+		local p = B.boule(0.76, o * CFrame.new(0, 0.3, 0), { 128, 132, 140 }, "Metal")
+		B.colonne(0.79, 0.18, o * CFrame.new(0, 0.2, 0), { 176, 138, 70 }, "Metal")
+		for _, x in { -1, 1 } do
+			local a, b, c = Vector3.new(x * 0.66, 0.45, 0), Vector3.new(x * 1.2, 0.62, 0), Vector3.new(x * 1.4, 1.2, 0)
+			B.barre(a, b, 0.3, { 236, 226, 200 }, "SmoothPlastic")
+			B.barre(b, c, 0.2, { 240, 232, 212 }, "SmoothPlastic")
+		end
+		return p
+	end)
+	chapeau("fleurs", function()
+		local p = B.colonne(0.7, 0.12, o * CFrame.new(0, 0.36, 0), { 86, 132, 70 }, "Grass")
+		for k = 0, 8 do
+			local c = ({ { 246, 150, 180 }, { 255, 224, 120 }, { 250, 250, 252 } })[k % 3 + 1]
+			local q = o * CFrame.Angles(0, k * 0.698, 0) * CFrame.new(0, 0.46, -0.7)
+			B.boule(0.17, q, c, "Fabric")
+			B.boule(0.07, q * CFrame.new(0, 0.05, -0.13), { 255, 206, 96 }, "SmoothPlastic")
+		end
+		return p
+	end)
+	chapeau("couronne", function()
+		local p = B.colonne(0.68, 0.32, o * CFrame.new(0, 0.42, 0), OR, "Metal", { reflet = 0.2 })
+		for k = 0, 7 do
+			local q = o * CFrame.Angles(0, k * math.pi / 4, 0) * CFrame.new(0, 0.86, -0.62)
+			B.piece({ 0.2, 0.34, 0.1 }, q, OR, "Metal", { reflet = 0.2 })
+			B.boule(0.09, q * CFrame.new(0, 0.22, 0), if k % 2 == 0 then { 220, 50, 70 } else { 70, 130, 230 }, "Glass")
+		end
+		return p
+	end)
+	for cle, c in
+		{ rouge = { 176, 40, 44 }, foret = { 58, 98, 62 }, ocean = { 44, 98, 160 }, royale = { 104, 52, 150 } }
+	do
+		B.souder(
+			B.modele("cape_" .. cle, function()
+				local haut = B.piece({ 2, 0.24, 0.5 }, o * CFrame.new(0, 0.78, 0.42), OR, "Metal")
+				for k = 0, 3 do -- quatre bandes de plus en plus évasées
+					B.piece(
+						{ 1.9 + k * 0.22, 0.96, 0.1 },
+						o * CFrame.new(0, 0.3 - k * 0.88, 0.62 + k * 0.17) * CFrame.Angles(-0.19, 0, 0),
+						B.nuance(c, 1 - k * 0.05),
+						"Fabric"
+					)
+				end
+				return haut
+			end),
+			false
+		)
+	end
+end
+
 function D.modeles(game, def)
 	local reserve = dossier("Modeles", game:GetService("ServerStorage"))
 	local prets = dossier("Montures", game:GetService("ServerStorage"))
@@ -1431,6 +1505,7 @@ function D.modeles(game, def)
 		end))
 	end
 	B.dans(prets)
+	D.tenues(o)
 	local aile = B.modele("planeur", function()
 		local p = B.piece({ 0.3, 0.3, 7 }, o * CFrame.new(0, 5, 0), def.style.bois, "Wood")
 		for _, x in { -1, 1 } do

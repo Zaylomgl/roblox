@@ -447,6 +447,7 @@ function M.pas(ctx, dt)
 				for _, m in maisons do
 					if m.trampoline and ctx.distance(s, m.trampoline) < 4.6 then
 						s.saut = 0.8
+						ctx.systemes.Garde.elan(s, 100, 3)
 						ctx.envoyer(s, { type = "rebond", force = 95 })
 						break
 					end

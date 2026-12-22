@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5958 (dont 335 non ancrées) |
+| Pièces | 6029 (dont 406 non ancrées) |
 | Lumières (dont avec ombres) | 73 (2) |
 | Particules / s | 728 |
-| Scripts | 39 |
+| Scripts | 43 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -32,7 +32,7 @@
   - `Workspace.Monde.Habitants.Habitant_moulin.Part`
   - `Workspace.Monde.Habitants.Habitant_moulin.Part`
 - ⚠️ **[Performance] TROP_DE_PARTICULES** — 728 particules/s au total (seuil interne : 600).
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5958 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 6029 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 206 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.pagode.Part (≈1067 studs², Y=19.5)`
   - `Workspace.Monde.Lieux.pagode.Part (≈986 studs², Y=27.2)`

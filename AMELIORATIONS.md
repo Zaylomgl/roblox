@@ -75,10 +75,10 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 « Testé » ne veut pas dire « vu dans Roblox » : cela reste à faire dans Roblox Studio.
 
 ## Solidité
-- [ ] 51. Déplacements contrôlés par le serveur (triche de vitesse et de téléportation)
-- [ ] 52. Sauvegardes abîmées ou absurdes réparées à l'arrivée du joueur
-- [ ] 53. Chute hors du monde rattrapée, et bouton « Me débloquer »
-- [ ] 54. Allègement automatique des effets quand l'appareil peine
+- [x] 51. Déplacements contrôlés par le serveur (triche de vitesse et de téléportation)
+- [x] 52. Sauvegardes abîmées ou absurdes réparées à l'arrivée du joueur
+- [x] 53. Chute hors du monde rattrapée, et bouton « Coincé ? » dans les réglages
+- [x] 54. Allègement automatique des effets quand l'appareil peine
 
 ## Le monde
 - [ ] 55. Grottes cachées, avec leur trésor
@@ -113,13 +113,13 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [ ] 80. Objectif commun du serveur, puis fête
 
 ## Entre joueurs
-- [ ] 81. Rejoindre un ami dans le monde
-- [ ] 82. Inviter ses amis
-- [ ] 83. Codes cadeaux
-- [ ] 84. Gestes (saluer, danser, s'asseoir…)
-- [ ] 85. Feux d'artifice
-- [ ] 86. Chapeaux et capes
-- [ ] 87. Page de statistiques
+- [x] 81. Rejoindre un ami dans le monde
+- [x] 82. Inviter ses amis
+- [x] 83. Codes cadeaux
+- [x] 84. Gestes (saluer, danser, s'asseoir…)
+- [x] 85. Feux d'artifice
+- [x] 86. Chapeaux et capes
+- [x] 87. Page de statistiques
 
 ## Les cinq jeux
 - [ ] 88. Dinosaures : monter son dinosaure

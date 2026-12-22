@@ -74,6 +74,24 @@ M["profil : ancien profil complété sans perdre ses données"] = function(t)
 	t.egal(type(p.stats.visites), "number")
 end
 
+M["profil : une sauvegarde abîmée est réparée"] = function(t)
+	local p = Profil.reconcilier({
+		version = 1,
+		monnaie = "beaucoup",
+		totalGagne = 0 / 0,
+		recompense = 7,
+		achatsTraites = { "abc" },
+		jeu = { niveaux = { vitesse = 2 } },
+	}, T0)
+	t.egal(p.monnaie, 0)
+	t.egal(p.totalGagne, 0)
+	t.egal(p.recompense.serie, 0)
+	t.egal(p.achatsTraites[1], "abc")
+	t.egal(p.jeu.niveaux.vitesse, 2)
+	t.egal(Profil.reconcilier({ monnaie = -5 }, T0).monnaie, 0)
+	t.egal(Profil.reconcilier({ monnaie = math.huge }, T0).monnaie, 1e15)
+end
+
 M["profil : monnaie jamais négative, NaN refusé"] = function(t)
 	local p = Profil.defaut(T0)
 	t.vrai(Profil.ajouterMonnaie(p, 10))

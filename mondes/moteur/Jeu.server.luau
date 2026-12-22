@@ -157,6 +157,7 @@ end
 function ctx.placer(s, point, regard)
 	local racine = ctx.racine(s)
 	if racine then
+		ctx.systemes.Garde.autoriser(s.joueur)
 		s.joueur.Character:PivotTo(if regard then CFrame.lookAt(point, regard) else CFrame.new(point))
 	end
 end
@@ -195,15 +196,17 @@ function ctx.repere(s, cle, point, fr, en)
 	end
 end
 
--- Accroche un modèle préparé au personnage. `decalage` part du sol sous ses pieds.
-function ctx.accrocher(s, nom, decalage)
+-- Accroche un modèle préparé au personnage. `decalage` part du sol sous ses pieds, ou du centre
+-- de `partie` (Head, UpperTorso) si elle est donnée.
+function ctx.accrocher(s, nom, decalage, partie: string?)
 	local racine, modele = ctx.racine(s), montures:FindFirstChild(nom)
 	if not racine or not modele then
 		return nil
 	end
 	local copie = modele:Clone()
 	local soudure = Instance.new("Weld")
-	soudure.Part0, soudure.Part1 = racine, copie.PrimaryPart
+	local support = partie and s.joueur.Character:FindFirstChild(partie)
+	soudure.Part0, soudure.Part1 = support or racine, copie.PrimaryPart
 	soudure.C0 = decalage * copie.PrimaryPart.CFrame
 	soudure.Parent = copie.PrimaryPart
 	copie.PrimaryPart.Anchored = false -- une pièce ancrée figerait le joueur sur place
@@ -263,9 +266,9 @@ end
 -- Améliorations : { cle, icone, nom, nomEn, max, base, facteur, effet(niveau) → fr, en }
 --------------------------------------------------------------------------------
 
-local AMELIORATIONS = {}
+local AMELIORATIONS, MAXIMUMS = {}, {}
 for _, a in Mode.ameliorations do
-	AMELIORATIONS[a.cle] = a
+	AMELIORATIONS[a.cle], MAXIMUMS[a.cle] = a, a.max
 end
 
 local function prix(a, niveau)
@@ -541,6 +544,7 @@ local function accueillir(joueur)
 	if not donnees or joueur.Parent ~= Players then
 		return
 	end
+	ctx.systemes.Garde.nettoyer(donnees, MAXIMUMS)
 	donnees.niveaux = donnees.niveaux or {}
 	donnees.lieux = donnees.lieux or {}
 	donnees.eclats = donnees.eclats or {}

@@ -37,7 +37,7 @@ local function nouveau(joueur)
 		BLEU = Color3.fromRGB(112, 178, 255),
 		POLICE = Enum.Font.GothamBold,
 		-- valeurs de départ, remplacées par celles du joueur dès que le serveur les envoie
-		reglages = { sons = true, meteo = true, finesse = 2, grand = false, mouvement = true },
+		reglages = { sons = true, meteo = true, finesse = 2, grand = false, mouvement = true, auto = true },
 		reperes = {}, -- [clé] = { point } : objectifs affichés dans le monde, sur la carte et la boussole
 		auChangement = {}, -- fonctions appelées quand un réglage change
 	}

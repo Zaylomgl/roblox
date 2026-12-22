@@ -55,9 +55,10 @@ local MIGRATIONS: { [number]: (any) -> () } = {}
 local function completer(cible, modele)
 	for cle, valeurDefaut in modele do
 		local valeur = cible[cle]
-		if valeur == nil then
+		-- absent, ou sauvegarde abîmée : mauvais type, ou « pas un nombre »
+		if type(valeur) ~= type(valeurDefaut) or valeur ~= valeur then
 			cible[cle] = copieProfonde(valeurDefaut)
-		elseif type(valeur) == "table" and type(valeurDefaut) == "table" then
+		elseif type(valeurDefaut) == "table" then
 			-- On ne complète pas les listes (ex. achatsTraites) : seulement les sous-tables à clés nommées.
 			if next(valeurDefaut) ~= nil then
 				completer(valeur, valeurDefaut)
@@ -85,6 +86,7 @@ function Profil.reconcilier(donnees: any, maintenant: number)
 	end
 	donnees.version = Profil.VERSION
 	completer(donnees, Profil.defaut(maintenant))
+	donnees.monnaie = math.clamp(math.floor(donnees.monnaie), 0, 1e15)
 	return donnees, false
 end
 

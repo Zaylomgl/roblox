@@ -173,8 +173,16 @@ local function partie(nom: string, donnees, reglages)
 		m:demander(p.remote, joueur, ...)
 		m:avancer(0.6)
 	end
+	-- Déplacement légitime : le garde-fou le laisse passer (voir Systemes/Garde).
+	function m.avantDeplacement(joueur)
+		m:requerir(game:GetService("ServerScriptService").Monde.Systemes.Garde).autoriser(joueur)
+	end
+	function p.poser(joueur, cf)
+		m.avantDeplacement(joueur)
+		joueur.Character:PivotTo(cf)
+	end
 	function p.aller(joueur, x, y, z)
-		joueur.Character:PivotTo(CFrame.new(x, y, z))
+		p.poser(joueur, CFrame.new(x, y, z))
 		m:avancer(1.2)
 	end
 	function p.vers(joueur, cle)
@@ -404,7 +412,7 @@ function JEUX.peche(t)
 			end
 		end
 	end
-	a.Character:PivotTo(bord)
+	p.poser(a, bord)
 	p.demander(a, "ferrer", true) -- sans ligne : rien à gagner
 	t.egal(#p.profil(a).panier, 0)
 	p.demander(a, "lancer")
@@ -463,7 +471,7 @@ function JEUX.nuits(t)
 	p.vers(a, "depart")
 	t.egal(E.phase, "nuit")
 	local x, z = E.centre.X + 150, E.centre.Z
-	b.Character:PivotTo(CFrame.new(x, p.R.hauteur(x, z) + 3, z))
+	p.poser(b, CFrame.new(x, p.R.hauteur(x, z) + 3, z))
 	p.m:avancer(40)
 	t.vrai(p.note("La Bête t'a eu"))
 	t.egal(a.Character.Humanoid.Health, 100)
@@ -826,7 +834,7 @@ function PROFONDEUR.peche(t)
 	p.vers(a, "depart")
 	p.demander(a, "casier")
 	t.egal(#d.casiers, 0)
-	a.Character:PivotTo(bord)
+	p.poser(a, bord)
 	p.demander(a, "casier")
 	t.egal(#d.casiers, 1)
 	p.demander(a, "casier")
@@ -849,7 +857,7 @@ function PROFONDEUR.peche(t)
 	mode.concours.attente = 0
 	p.m:avancer(1)
 	t.vrai(mode.concours.fin ~= nil)
-	a.Character:PivotTo(bord)
+	p.poser(a, bord)
 	p.demander(a, "lancer")
 	p.m:avancer(6)
 	p.demander(a, "ferrer", true)
@@ -959,6 +967,137 @@ for nom, f in PROFONDEUR do
 end
 
 --------------------------------------------------------------------------------
+-- Solidité et jeu entre amis
+--------------------------------------------------------------------------------
+
+local function solidite(nom)
+	return function(t)
+		-- une sauvegarde abîmée n'empêche jamais de jouer
+		local p = partie(nom, {
+			donnees = {
+				version = 1,
+				monnaie = 1e6,
+				jeu = {
+					niveaux = { vitesse = 9999, monture = "x", inconnue = 3 },
+					lieux = "oups",
+					eclats = 12,
+					dinos = "rex",
+					sac = 3,
+					panier = false,
+					objets = { 1, "a" },
+					compagnons = 5,
+					compte = "beaucoup",
+					aventure = 0 / 0,
+					reglages = { finesse = math.huge },
+					tresors = "deux",
+				},
+			},
+		})
+		p.m.amis["1-2"] = true
+		local a = p.arrive("Lina", 1)
+		p.sansErreur()
+		local d = p.profil(a)
+		t.vrai(d.niveaux.vitesse < 100)
+		t.egal(d.niveaux.monture, nil)
+		t.egal(type(d.lieux), "table")
+		t.egal(d.tresors, 0)
+
+		-- triche : un saut impossible est annulé, la marche normale ne l'est jamais
+		local racine = a.Character.HumanoidRootPart
+		p.vers(a, "depart")
+		local ici = racine.CFrame.Position
+		a.Character:PivotTo(CFrame.new(ici + Vector3.new(600, 0, 0)))
+		p.m:avancer(0.6)
+		t.vrai((racine.CFrame.Position - ici).Magnitude < 5)
+		a.Character:PivotTo(CFrame.new(ici + Vector3.new(0, 300, 0)))
+		p.m:avancer(0.6)
+		t.vrai((racine.CFrame.Position - ici).Magnitude < 12)
+		local v = a.Character.Humanoid.WalkSpeed
+		for k = 1, 40 do
+			a.Character:PivotTo(CFrame.new(ici + Vector3.new((if k <= 20 then k else 40 - k) * v * 0.25, 0, 0)))
+			p.m:avancer(0.25)
+		end
+		t.vrai((racine.CFrame.Position - ici).Magnitude < 1)
+		-- sorti du monde par le bas : ramené
+		p.poser(a, CFrame.new(ici.X, -600, ici.Z))
+		p.m:avancer(1)
+		t.vrai(racine.CFrame.Position.Y > -60)
+		t.vrai(p.note("hors du monde"))
+
+		-- codes : une fois, sans tenir compte de la casse ni des espaces
+		p.demander(a, "code", " bien venue ")
+		t.vrai(p.note("Code accepté"))
+		local solde = a.leaderstats:GetChildren()[1].Value
+		p.m:avancer(1)
+		p.demander(a, "code", "BIENVENUE")
+		t.vrai(p.note("déjà utilisé"))
+		t.vrai(a.leaderstats:GetChildren()[1].Value <= solde + 1000)
+		p.m:avancer(1)
+		p.demander(a, "code", "PIRATE")
+		t.vrai(p.note("n'existe pas"))
+		p.demander(a, "code", 12)
+		p.demander(a, "code", string.rep("A", 5000))
+
+		-- tenues : achetées, visibles, remplacées, gardées après la mort
+		d.aventure.xp = 1e6
+		p.vers(a, p.R.def.lieux[2].cle) -- une découverte : le niveau est recalculé
+		p.demander(a, "chapeau", "paille")
+		t.vrai(a.Character:FindFirstChild("Accroche_chapeau_paille") ~= nil)
+		p.demander(a, "chapeau", "bonnet")
+		p.demander(a, "cape", "rouge")
+		p.demander(a, "chapeau", "fez")
+		t.egal(a.Character:FindFirstChild("Accroche_chapeau_paille"), nil)
+		p.libre(a)
+		p.m:reapparaitre(a)
+		p.m:avancer(1)
+		t.vrai(a.Character:FindFirstChild("Accroche_chapeau_bonnet") ~= nil)
+		t.vrai(a.Character:FindFirstChild("Accroche_cape_rouge") ~= nil)
+
+		-- rejoindre : un ami oui, un inconnu non ; feu d'artifice vu par les deux
+		local b, c = p.arrive("Tom", 2), p.arrive("Zoe", 3)
+		p.vers(a, "depart")
+		p.vers(c, "depart")
+		p.aller(b, ici.X + 90, ici.Y, ici.Z)
+		p.demander(c, "rejoindre", 2)
+		t.vrai(p.note("Seulement pour tes amis"))
+		p.demander(a, "rejoindre", 2)
+		t.vrai(
+			(a.Character.HumanoidRootPart.CFrame.Position - b.Character.HumanoidRootPart.CFrame.Position).Magnitude < 6
+		)
+		p.demander(a, "rejoindre", 2)
+		t.vrai(p.note("Patiente"))
+		p.demander(a, "rejoindre", {})
+		p.demander(a, "fusee")
+		p.demander(a, "fusee") -- trop tôt
+		t.egal(#p.messages("fusee"), 3)
+		t.egal(d.compte.fusee, 1)
+
+		-- onglets « Ensemble » et « Statistiques », et finesse automatique
+		local gui = a.PlayerGui
+		local Outils = p.m:requerir(p.game:GetService("ReplicatedStorage").MondeEcran.Outils, a)
+		local O = Outils.pour(a)
+		O.ouvrirCarnet("ensemble")
+		t.vrai(gui.Carnet.Panneau.Contenu:FindFirstChild("Inviter") ~= nil)
+		t.vrai(gui.Carnet.Panneau.Contenu:FindFirstChild("Joueur2") ~= nil)
+		p.m:cliquer(gui.Carnet.Panneau.Contenu.Geste_wave.Action)
+		O.ouvrirCarnet("stats")
+		t.vrai(gui.Carnet.Panneau.Contenu:FindFirstChild("Stat1") ~= nil)
+		O.appliquer({ auto = false }) -- le moteur simulé affiche peu d'images par seconde
+		p.m:avancer(50)
+		O.appliquer({ finesse = 3, auto = true })
+		for _ = 1, 11 do
+			O.jugerFluidite(15)
+		end
+		t.egal(O.reglages.finesse, 3)
+		for _ = 1, 3 do
+			O.jugerFluidite(15)
+		end
+		t.egal(O.reglages.finesse, 2)
+		p.sansErreur()
+	end
+end
+
+--------------------------------------------------------------------------------
 -- Aventure commune : carnet, trésors, courses, habitants, événements, compagnons
 --------------------------------------------------------------------------------
 
@@ -1051,7 +1190,7 @@ local function aventure(nom)
 			p.m:avancer(3.1)
 			for _, q in c.portes do
 				p.m:avancer(0.4)
-				a.Character:PivotTo(CFrame.new(q.x, q.y + 3, q.z))
+				p.poser(a, CFrame.new(q.x, q.y + 3, q.z))
 				p.m:avancer(0.3)
 			end
 			t.vrai(d.records["1"] ~= nil and d.records["1"] < c.tempsBronze)
@@ -1191,6 +1330,7 @@ end
 for nom, jeu in JEUX do
 	if retenu(nom) then
 		M[`{nom} : aventure commune`] = aventure(nom)
+		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = jeu
 	end
 end

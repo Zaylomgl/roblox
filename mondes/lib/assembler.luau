@@ -23,6 +23,7 @@ local CLIENTS = {
 	{ "Ambiance", "Ambiance" },
 	{ "Faune", "Faune" },
 	{ "Carte", "Carte" },
+	{ "Ensemble", "Ensemble" },
 }
 
 local function rvb(c)

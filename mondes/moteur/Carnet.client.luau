@@ -375,6 +375,24 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 		"Couper si ça donne le tournis",
 		"Turn off if it makes you dizzy"
 	)
+	choix(
+		6,
+		"auto",
+		"Finesse automatique",
+		"Automatic detail",
+		"Allège le décor si le jeu saccade",
+		"Lightens the scenery if the game stutters"
+	)
+	l(7, {
+		nom = "secours",
+		haut = dire("Coincé ?", "Stuck?"),
+		bas = dire("Te ramène en lieu sûr", "Takes you back to safety"),
+		action = "🛟 " .. dire("Aide", "Help"),
+		f = function()
+			versServeur:FireServer("secours")
+			O.fermerAutres(nil)
+		end,
+	})
 end)
 
 local function basculer()

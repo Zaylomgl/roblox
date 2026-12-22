@@ -102,6 +102,7 @@ function Moteur.nouveau(game, options: Options?)
 		passesPossedes = {}, -- [userId] = { [passId] = true }
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
+		avantDeplacement = nil, -- appelée avant que `actionner` place le joueur près d'un objet
 		amis = {}, -- ["1-2"] = true : amis Roblox
 		fermeture = nil, -- fonction BindToClose
 		_maillages = {}, -- [EditableMesh ou EditableImage] = contenu simulé
@@ -774,6 +775,7 @@ function Moteur:ajouterJoueur(nom: string, userId: number, langue: string?)
 	local joueur = roblox.Instance.new("Player")
 	joueur.Name = nom
 	joueur.UserId = userId
+	joueur.DisplayName = nom
 	joueur.LocaleId = langue or "fr-fr"
 	roblox.Instance.new("PlayerGui").Parent = joueur
 
@@ -879,6 +881,9 @@ end
 function Moteur:actionner(piece, joueur)
 	local invite = piece:FindFirstChildOfClass("ProximityPrompt")
 	assert(invite and invite.Enabled, `pas de bouton d'action actif sur {piece.Name}`)
+	if self.avantDeplacement then
+		self.avantDeplacement(joueur)
+	end
 	joueur.Character:PivotTo(roblox.CFrame.new(piece.CFrame.Position + roblox.Vector3.new(3, 0, 0)))
 	self:signal(invite, "Triggered"):Fire(joueur)
 	self:avancer(0.1)

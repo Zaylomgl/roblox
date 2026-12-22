@@ -451,6 +451,10 @@ O.onglet(4, "compagnons", "🐾", "Compagnons et traînées", "Companions and tr
 	collection("compagnon", 0)(l, e)
 	collection("trainee", 20)(l, e)
 end)
+O.onglet(4.5, "tenues", "🎩", "Chapeaux et capes", "Hats and capes", function(l, e)
+	collection("chapeau", 0)(l, e)
+	collection("cape", 20)(l, e)
+end)
 
 -- « Mon jeu » : lignes décrites par le mode de jeu (collection, commandes, maison…).
 local confirme, confirmeA = nil, 0

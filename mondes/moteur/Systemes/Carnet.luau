@@ -185,7 +185,14 @@ function M.evenement(_, s, fait, n)
 	end
 end
 
-local REGLAGES = { sons = "boolean", meteo = "boolean", finesse = "number", grand = "boolean", mouvement = "boolean" }
+local REGLAGES = {
+	sons = "boolean",
+	meteo = "boolean",
+	finesse = "number",
+	grand = "boolean",
+	mouvement = "boolean",
+	auto = "boolean",
+}
 
 function M.action(_, s, action, argument)
 	local a = s.donnees.aventure
@@ -242,6 +249,25 @@ function M.action(_, s, action, argument)
 	return true
 end
 
+local function statistiques(s)
+	local d = s.donnees
+	local r = {
+		{
+			icone = "⏱️",
+			fr = "Temps de jeu",
+			en = "Play time",
+			texte = `{math.floor((d.compte.seconde or 0) / 60)} min`,
+		},
+	}
+	for _, x in Contenu.STATS do
+		local n = d.compte[x[1]]
+		if n and n >= 1 then
+			table.insert(r, { icone = x[2], fr = x[3], en = x[4], texte = tostring(math.floor(n)) })
+		end
+	end
+	return r
+end
+
 local function envoyer(s)
 	local d = s.donnees
 	local a = d.aventure
@@ -288,6 +314,7 @@ local function envoyer(s)
 		cadeau = a.cadeau,
 		temps = math.floor(a.temps),
 		reglages = d.reglages,
+		stats = statistiques(s),
 	})
 end
 
@@ -304,6 +331,7 @@ function M.pas(_, dt)
 			missions(s)
 			local avant = a.temps
 			a.temps += passe
+			s.donnees.compte.seconde = (s.donnees.compte.seconde or 0) + passe
 			local prochain = M.CADEAUX[a.cadeau + 1]
 			if prochain and avant < prochain * 60 and a.temps >= prochain * 60 then
 				ctx.noter(

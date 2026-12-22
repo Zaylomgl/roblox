@@ -301,4 +301,31 @@ function C.missions(mode: string, jour: number, possible: ((string) -> boolean)?
 	return r
 end
 
+-- Page « Statistiques » : seuls les compteurs non nuls s'affichent.
+C.STATS = {
+	{ "marche", "👣", "Mètres parcourus", "Meters travelled" },
+	{ "galop", "🐎", "Mètres en selle ou en voiture", "Meters riding or driving" },
+	{ "vol", "🪂", "Secondes en vol plané", "Seconds gliding" },
+	{ "lieu", "📍", "Lieux découverts", "Places found" },
+	{ "eclat", "💠", "Éclats ramassés", "Shards collected" },
+	{ "tresor", "💰", "Trésors déterrés", "Treasures dug up" },
+	{ "course", "🏁", "Courses finies", "Races finished" },
+	{ "or", "🥇", "Médailles d'or", "Gold medals" },
+	{ "service", "🤝", "Services rendus", "Favors done" },
+	{ "habitant", "💬", "Conversations", "Conversations" },
+	{ "animal", "🔭", "Animaux observés", "Animals watched" },
+	{ "evenement", "🌠", "Événements vécus", "Events joined" },
+	{ "missions", "📜", "Missions réclamées", "Missions claimed" },
+	{ "poisson", "🎣", "Poissons pêchés", "Fish caught" },
+	{ "minerai", "⛏️", "Minerais extraits", "Ores mined" },
+	{ "forge", "🔨", "Pièces forgées", "Items forged" },
+	{ "oeuf", "🥚", "Œufs rapportés", "Eggs brought home" },
+	{ "mutation", "🧬", "Mutations trouvées", "Mutations found" },
+	{ "buche", "🪵", "Bûches ramassées", "Logs gathered" },
+	{ "nuit", "🌙", "Nuits survécues", "Nights survived" },
+	{ "travail", "💼", "Missions de travail", "Jobs done" },
+	{ "fusee", "🎆", "Feux d'artifice tirés", "Fireworks launched" },
+	{ "renaissance", "🌅", "Renaissances", "Rebirths" },
+}
+
 return C
