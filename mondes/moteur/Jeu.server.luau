@@ -789,17 +789,20 @@ diffuser("demarrer")
 
 task.spawn(function()
 	local PAS = 0.25
-	local tour = 0
+	local tour, avant = 0, os.clock()
 	while true do
 		task.wait(PAS)
 		tour += 1
-		Mode.pas(ctx, PAS)
-		diffuser("pas", PAS)
+		-- temps réellement écoulé : un serveur chargé ne ralentit pas les comptes à rebours
+		local dt = math.clamp(os.clock() - avant, 0.01, 1)
+		avant = os.clock()
+		Mode.pas(ctx, dt)
+		diffuser("pas", dt)
 		if Definition.lumiere.cycle ~= false and not Mode.gereLeCiel then
 			local h = Lighting.ClockTime
 			local belle = Definition.lumiere.belle -- le temps ralentit à la plus belle heure du monde
 			local allure = if h > 18.5 or h < 5.5 then 3 elseif belle and math.abs(h - belle) < 1 then 0.2 else 1
-			Lighting.ClockTime = (h + 24 / (26 * 60) * PAS * allure) % 24
+			Lighting.ClockTime = (h + 24 / (26 * 60) * dt * allure) % 24
 		end
 		for _, s in sessions do
 			if s.pret then

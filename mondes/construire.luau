@@ -39,7 +39,7 @@ if table.find(process.args, "--pieces") then
 	end
 	for _, p in M:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 0.97 and not caches[p] then
-			local forme = if p.ClassName == "WedgePart" then "Wedge" else p.Shape.Name
+			local forme = if p.ClassName == "WedgePart" then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
 			table.insert(liste, {
 				f = forme,
 				s = { p.Size.X, p.Size.Y, p.Size.Z },

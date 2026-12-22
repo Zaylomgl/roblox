@@ -3,7 +3,7 @@
 	des missions en ville, un salaire régulier, et rien n'oblige à travailler : on joue libre.
 ]]
 
-local M = { gainLieu = 20 }
+local M = { gainLieu = 20, renaissance = 15000 }
 
 local SALAIRE = 60 -- secondes entre deux salaires
 local PAUSE = 5 -- secondes entre deux missions
@@ -47,6 +47,19 @@ M.ameliorations = {
 		end,
 	},
 }
+
+-- Ajouts à sa maison : gardés d'une partie à l'autre, posés sur la maison choisie.
+M.DECORS = {
+	{ cle = "fleurs", icone = "🌷", fr = "Parterres de fleurs", en = "Flower beds", prix = 120 },
+	{ cle = "allee", icone = "🏮", fr = "Allée de lanternes", en = "Lantern path", prix = 260 },
+	{ cle = "barbecue", icone = "🍔", fr = "Coin barbecue", en = "Barbecue corner", prix = 520 },
+	{ cle = "trampoline", icone = "🤸", fr = "Trampoline", en = "Trampoline", prix = 900 },
+	{ cle = "balancoire", icone = "🎠", fr = "Balançoires", en = "Swings", prix = 1400 },
+	{ cle = "toboggan", icone = "🛝", fr = "Toboggan de piscine", en = "Pool slide", prix = 2200 },
+	{ cle = "kiosque", icone = "🎪", fr = "Kiosque", en = "Gazebo", prix = 3600 },
+	{ cle = "fontaine", icone = "⛲", fr = "Fontaine dorée", en = "Golden fountain", prix = 6000 },
+}
+M.CONFORT = 0.03 -- chaque ajout : +3 % de gains
 
 M.MISSIONS = {
 	livreur = {
@@ -143,10 +156,94 @@ local function embaucher(ctx, s, metier)
 	ctx.repere(s, "mission", nil)
 	s.metier = metier
 	s.donnees.metier = metier.cle
+	ctx.signaler(s, "embauche", 1)
 	s.salaire = SALAIRE
 	afficherMetier(s)
 	ctx.noter(s, `{metier.icone} Te voilà {metier.nom} !`, `{metier.icone} You're now a {metier.nomEn}!`, "bien")
 	s.change = true
+end
+
+local function amenager(ctx, m, s)
+	for _, o in m.decors or {} do
+		o:Destroy()
+	end
+	m.decors, m.trampoline = {}, nil
+	if not s then
+		return
+	end
+	local base = CFrame.new(m.dossier:GetAttribute("Base")) * CFrame.Angles(0, m.dossier:GetAttribute("Cap"), 0)
+	for _, d in M.DECORS do
+		if s.donnees.decors[d.cle] then
+			local o = ctx.montures["decor_" .. d.cle]:Clone()
+			o.PrimaryPart.CFrame = base * o.PrimaryPart.CFrame
+			o.Parent = m.dossier
+			table.insert(m.decors, o)
+			if d.cle == "trampoline" then
+				m.trampoline = base * M.TRAMPOLINE
+			end
+		end
+	end
+end
+M.TRAMPOLINE = Vector3.new(21, 2, -2) -- même endroit que le modèle (voir decor.luau)
+
+local function confort(ctx, s)
+	local n = ctx.compter(s.donnees.decors)
+	s.bonus.maison = if s.maison and n > 0 then 1 + M.CONFORT * n else nil
+end
+
+function M.action(ctx, s, action, argument)
+	if action ~= "decorer" or type(argument) ~= "string" then
+		return
+	end
+	for _, d in M.DECORS do
+		if d.cle == argument and not s.donnees.decors[d.cle] then
+			if not s.maison then
+				return ctx.noter(s, "Choisis d'abord une maison 🏠", "Pick a house first 🏠", "mal")
+			elseif not ctx.API.depenserMonnaie(s.joueur, d.prix, "decor_" .. d.cle) then
+				return ctx.noter(s, `Il te faut {d.prix} pour ça`, `You need {d.prix} for that`, "mal")
+			end
+			s.donnees.decors[d.cle] = true
+			amenager(ctx, s.maison, s)
+			confort(ctx, s)
+			ctx.signaler(s, "decor", 1)
+			ctx.noter(
+				s,
+				`{d.icone} {d.fr} : chez toi, c'est plus beau !`,
+				`{d.icone} {d.en}: your place looks better!`,
+				"rare"
+			)
+			s.change = true
+		end
+	end
+end
+
+function M.fiche(ctx, s)
+	local n = ctx.compter(s.donnees.decors)
+	local lignes = {
+		{
+			cle = "Maison",
+			fr = if s.maison then `🏠 Maison n° {s.maison.numero}` else "🏠 Pas encore de maison",
+			en = if s.maison then `🏠 House {s.maison.numero}` else "🏠 No house yet",
+			basFr = `Confort : gains +{math.floor(n * M.CONFORT * 100 + 0.5)} % quand tu as une maison`,
+			basEn = `Comfort: earnings +{math.floor(n * M.CONFORT * 100 + 0.5)}% while you own a house`,
+			part = n / #M.DECORS,
+		},
+	}
+	for _, d in M.DECORS do
+		local eu = s.donnees.decors[d.cle]
+		table.insert(lignes, {
+			cle = d.cle,
+			fr = `{d.icone} {d.fr}`,
+			en = `{d.icone} {d.en}`,
+			basFr = if eu then "Installé" else "Gardé même si tu déménages",
+			basEn = if eu then "Installed" else "Kept even if you move",
+			boutonFr = if eu then "✓" else tostring(d.prix),
+			boutonEn = if eu then "✓" else tostring(d.prix),
+			action = if eu then nil else "decorer",
+			argument = d.cle,
+		})
+	end
+	return { lignes = lignes }
 end
 
 local function sInstaller(ctx, s, m)
@@ -163,8 +260,12 @@ local function sInstaller(ctx, s, m)
 	if s.maison then
 		s.maison.proprietaire = nil
 		s.maison.texte.Text = "À prendre · Free"
+		amenager(ctx, s.maison, nil)
 	end
 	s.maison, m.proprietaire = m, s
+	amenager(ctx, m, s)
+	confort(ctx, s)
+	ctx.signaler(s, "maison", 1)
 	m.texte.Text = `🏠 {s.joueur.Name}`
 	ctx.noter(s, `🏠 Maison n° {m.numero} : c'est chez toi !`, `🏠 House {m.numero} is yours!`, "rare")
 	s.change = true
@@ -270,12 +371,14 @@ end
 
 function M.entrer(_, s)
 	s.metier = M.metiers[s.donnees.metier]
+	s.donnees.decors = s.donnees.decors or {}
 	s.pause, s.salaire = PAUSE, SALAIRE
 end
 
-function M.sortir(_, s)
+function M.sortir(ctx, s)
 	finirMission(s)
 	if s.maison then
+		amenager(ctx, s.maison, nil)
 		s.maison.proprietaire = nil
 		s.maison.texte.Text = "À prendre · Free"
 	end
@@ -339,6 +442,16 @@ end
 function M.pas(ctx, dt)
 	for _, s in ctx.sessions do
 		if s.pret and ctx.vivant(s) then
+			s.saut = math.max(0, (s.saut or 0) - dt)
+			if s.saut <= 0 then
+				for _, m in maisons do
+					if m.trampoline and ctx.distance(s, m.trampoline) < 4.6 then
+						s.saut = 0.8
+						ctx.envoyer(s, { type = "rebond", force = 95 })
+						break
+					end
+				end
+			end
 			if s.elan then
 				s.elan -= dt
 				if s.elan <= 0 then
@@ -351,6 +464,7 @@ function M.pas(ctx, dt)
 				if s.salaire <= 0 then
 					s.salaire = SALAIRE
 					local gain = ctx.gagner(s, s.metier.salaire * multiplicateur(ctx, s), "salaire")
+					ctx.signaler(s, "salaire", 1)
 					ctx.noter(s, `💵 Salaire +{gain}`, `💵 Salary +{gain}`, "bien")
 				end
 				if s.mission then
@@ -365,6 +479,7 @@ function M.pas(ctx, dt)
 								"mission"
 							)
 							finirMission(s)
+							ctx.signaler(s, "travail", 1)
 							ctx.repere(s, "mission", nil)
 							ctx.noter(s, `✅ {t.finFr} +{gain}`, `✅ {t.finEn} +{gain}`, "bien")
 							s.change = true

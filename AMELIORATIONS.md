@@ -57,12 +57,83 @@ juger en jouant.
 - [x] 41. Secours : bouton « bloqué », sauvetage automatique sous le sol
 
 ### Les cinq jeux
-- [ ] 42. Dinosaures : mutations (géant, arc-en-ciel, cosmique) et collection
-- [ ] 43. Dinosaures : voler chez les autres, et bouclier pour se protéger
-- [ ] 44. Mine : porter les pièces forgées, qui donnent de la force
-- [ ] 45. Mine : commandes des habitants, mieux payées
-- [ ] 46. Pêche : concours toutes les dix minutes
-- [ ] 47. Pêche : casiers qui pêchent tout seuls
-- [ ] 48. Nuits : palissade, tour de guet et nuits spéciales
-- [ ] 49. Ville : agrandir et décorer sa maison
-- [ ] 50. Renaissance : recommencer plus fort (cinq jeux)
+- [x] 42. Dinosaures : mutations (géant, arc-en-ciel, cosmique) et collection
+- [x] 43. Dinosaures : voler chez les autres, et bouclier pour se protéger
+- [x] 44. Mine : porter les pièces forgées, qui donnent de la force
+- [x] 45. Mine : commandes des habitants, mieux payées
+- [x] 46. Pêche : concours toutes les dix minutes
+- [x] 47. Pêche : casiers qui pêchent tout seuls
+- [x] 48. Nuits : palissade, tour de guet et nuits spéciales
+- [x] 49. Ville : agrandir et décorer sa maison
+- [x] 50. Renaissance : recommencer plus fort (cinq jeux)
+
+---
+
+# Deuxième liste (51 à 100)
+
+Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteur simulé et poussé.
+« Testé » ne veut pas dire « vu dans Roblox » : cela reste à faire dans Roblox Studio.
+
+## Solidité
+- [ ] 51. Déplacements contrôlés par le serveur (triche de vitesse et de téléportation)
+- [ ] 52. Sauvegardes abîmées ou absurdes réparées à l'arrivée du joueur
+- [ ] 53. Chute hors du monde rattrapée, et bouton « Me débloquer »
+- [ ] 54. Allègement automatique des effets quand l'appareil peine
+
+## Le monde
+- [ ] 55. Grottes cachées, avec leur trésor
+- [ ] 56. Arches rocheuses
+- [ ] 57. Ponts suspendus
+- [ ] 58. Tyroliennes
+- [ ] 59. Courants d'air chaud pour le planeur
+- [ ] 60. Montgolfières et voiliers au loin
+- [ ] 61. Moulins et phares qui tournent
+- [ ] 62. Décors de saison (Noël, Halloween, printemps, été), selon la date
+- [ ] 63. Vrais arbres 3D dans la ville
+- [ ] 64. Circulation de voitures dans la ville
+- [ ] 65. Arc-en-ciel après la pluie
+- [ ] 66. Bruits de pas et poussière selon le sol
+
+## L'aventure
+- [ ] 67. Une histoire en chapitres pour chaque monde
+- [ ] 68. Énigme des pierres chantantes
+- [ ] 69. Sommets : planter son drapeau
+- [ ] 70. Plongée : perles au fond de l'eau, souffle limité
+- [ ] 71. Esprits de la nuit à approcher
+- [ ] 72. Cueillette de plantes
+- [ ] 73. Cuisine au feu de camp : plats qui donnent un effet
+- [ ] 74. Défis photo
+- [ ] 75. Barque à piloter
+- [ ] 76. Sentier lumineux vers l'objectif
+
+## Événements
+- [ ] 77. Météorite à casser ensemble
+- [ ] 78. Marchand ambulant
+- [ ] 79. Grande course de tout le serveur
+- [ ] 80. Objectif commun du serveur, puis fête
+
+## Entre joueurs
+- [ ] 81. Rejoindre un ami dans le monde
+- [ ] 82. Inviter ses amis
+- [ ] 83. Codes cadeaux
+- [ ] 84. Gestes (saluer, danser, s'asseoir…)
+- [ ] 85. Feux d'artifice
+- [ ] 86. Chapeaux et capes
+- [ ] 87. Page de statistiques
+
+## Les cinq jeux
+- [ ] 88. Dinosaures : monter son dinosaure
+- [ ] 89. Dinosaures : en réunir trois pour en obtenir un doré
+- [ ] 90. Mine : apprentis qui travaillent seuls
+- [ ] 91. Mine : filon géant à plusieurs
+- [ ] 92. Pêche : aquarium de ses plus belles prises
+- [ ] 93. Pêche : monstre marin à remonter ensemble
+- [ ] 94. Nuits : rôles du camp
+- [ ] 95. Nuits : torches à planter
+- [ ] 96. Ville : trois métiers de plus
+- [ ] 97. Ville : peindre sa maison et sa voiture
+
+## Lancement
+- [ ] 98. Icône et miniatures des dix mondes
+- [ ] 99. Fiches de lancement : textes et réglages de chaque page Roblox
+- [ ] 100. Budget de performance vérifié à chaque test, et mesure du parcours des débutants

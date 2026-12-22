@@ -3,7 +3,7 @@
 	sauve les campeurs perdus. La nuit, la Bête chasse tout ce qui sort de la lumière du feu.
 ]]
 
-local M = { gereLeCiel = true, gainLieu = 15, sansCourse = true }
+local M = { gereLeCiel = true, gainLieu = 15, sansCourse = true, renaissance = 3000 }
 
 local BOIS = 34 -- bûches posées dans la forêt
 local BUCHE = 9 -- ce que rend une bûche au feu (sur 100)
@@ -62,6 +62,73 @@ M.ameliorations = {
 }
 M.pasVitesse = 1.2
 
+-- Défenses bâties ensemble avec les bûches ; perdues si le feu s'éteint.
+M.CHANTIERS = {
+	{
+		cle = "Palissade",
+		icone = "🚧",
+		fr = "Palissade renforcée",
+		en = "Reinforced palisade",
+		bois = 24,
+		effetFr = "La zone sûre s'agrandit",
+		effetEn = "The safe zone grows",
+	},
+	{
+		cle = "Abri",
+		icone = "⛺",
+		fr = "Abri du feu",
+		en = "Fire shelter",
+		bois = 36,
+		effetFr = "Le feu brûle 25 % moins vite",
+		effetEn = "The fire burns 25% slower",
+	},
+	{
+		cle = "Tour",
+		icone = "🗼",
+		fr = "Tour de guet",
+		en = "Watchtower",
+		bois = 50,
+		effetFr = "La Bête est repérée et ralentie",
+		effetEn = "The Beast is tracked and slowed",
+	},
+}
+
+-- Nuits spéciales : elles reviennent selon le numéro de la nuit. `prime` multiplie la récompense.
+M.NUITS = {
+	calme = {
+		fr = "🌙 Nuit {n}. Quelque chose bouge dans les arbres…",
+		en = "🌙 Night {n}. Something moves in the trees…",
+		bete = 1,
+		prime = 1,
+	},
+	brume = {
+		fr = "🌫️ Nuit {n} : la brume. On n'y voit rien !",
+		en = "🌫️ Night {n}: fog. You can't see a thing!",
+		bete = 0.95,
+		prime = 1.5,
+		meteo = "brume",
+	},
+	etoiles = {
+		fr = "🌠 Nuit {n} : nuit étoilée. La Bête est distraite",
+		en = "🌠 Night {n}: starry night. The Beast is distracted",
+		bete = 0.75,
+		prime = 1,
+	},
+	rouge = {
+		fr = "🩸 Nuit {n} : LUNE ROUGE. La Bête est furieuse !",
+		en = "🩸 Night {n}: RED MOON. The Beast is furious!",
+		bete = 1.22,
+		prime = 2,
+	},
+}
+function M.genre(nuit)
+	return if nuit % 5 == 0
+		then "rouge"
+		elseif nuit % 5 == 3 then "brume"
+		elseif nuit % 5 == 4 then "etoiles"
+		else "calme"
+end
+
 local E = { nuit = 1, phase = "jour", reste = 0, feu = 70, secourus = 0, campeurs = {}, coffres = {} }
 M.etat = E
 
@@ -74,7 +141,57 @@ function M.capacite(ctx, s)
 end
 
 function M.rayon() -- lumière du feu, donc zone sûre
-	return if E.feu <= 0 then 0 else 20 + E.feu * 0.5
+	return if E.feu <= 0 then 0 else 20 + E.feu * 0.5 + (if M.bati("Palissade") then 12 else 0)
+end
+
+E.bois = {} -- [chantier] = bûches données
+function M.bati(cle)
+	for _, c in M.CHANTIERS do
+		if c.cle == cle then
+			return (E.bois[cle] or 0) >= c.bois
+		end
+	end
+	return false
+end
+
+local function montrerChantiers(ctx)
+	for _, c in M.CHANTIERS do
+		local modele = E.chantiers[c.cle]
+		modele.Parent = if M.bati(c.cle) then ctx.jeu else nil
+	end
+end
+
+local function donner(ctx, s, c)
+	if M.bati(c.cle) then
+		return ctx.noter(s, `{c.icone} Déjà bâti !`, `{c.icone} Already built!`, "bien")
+	elseif s.bois == 0 then
+		return ctx.noter(s, "Il te faut des bûches 🪵", "You need logs 🪵", "mal")
+	end
+	local n = math.min(s.bois, c.bois - (E.bois[c.cle] or 0))
+	s.bois -= n
+	E.bois[c.cle] = (E.bois[c.cle] or 0) + n
+	s.aide = s.aide or {}
+	s.aide[c.cle] = true
+	local gain = ctx.gagner(s, n * 3, "chantier")
+	ctx.noter(
+		s,
+		`{c.icone} {E.bois[c.cle]}/{c.bois} bûches +{gain}`,
+		`{c.icone} {E.bois[c.cle]}/{c.bois} logs +{gain}`,
+		"bien"
+	)
+	if M.bati(c.cle) then
+		montrerChantiers(ctx)
+		ctx.noter(nil, `{c.icone} {c.fr} : terminé ! {c.effetFr}`, `{c.icone} {c.en}: done! {c.effetEn}`, "rare")
+		for _, t in ctx.sessions do
+			if t.pret and t.aide and t.aide[c.cle] then
+				ctx.signaler(t, "construction", 1)
+				t.aide[c.cle] = nil
+			end
+		end
+	end
+	for _, t in ctx.sessions do
+		t.change = true
+	end
 end
 
 local function tous(ctx)
@@ -122,7 +239,9 @@ local function semer(ctx)
 							"mal"
 						)
 					end
-					s.bois += math.min(place, 1 + ctx.niveau(s, "hache"))
+					local pris = math.min(place, 1 + ctx.niveau(s, "hache"))
+					s.bois += pris
+					ctx.signaler(s, "buche", pris)
 					s.change = true
 					buche.Parent = nil
 					task.delay(REPOUSSE, function()
@@ -151,6 +270,22 @@ function M.demarrer(ctx)
 	E.foyer = ctx.jeu.Feu
 	E.centre = E.foyer.CFrame.Position
 	semer(ctx)
+	E.chantiers = {}
+	for _, c in M.CHANTIERS do
+		local dossier = ctx.jeu.Chantiers
+		E.chantiers[c.cle] = dossier[c.cle]
+		ctx.invite(dossier["Panneau" .. c.cle], {
+			fr = "Donner mes bûches",
+			en = "Give my logs",
+			objetFr = c.fr,
+			objetEn = c.en,
+			duree = 0.4,
+			distance = 11,
+		}, function(s)
+			donner(ctx, s, c)
+		end)
+	end
+	montrerChantiers(ctx)
 	ctx.invite(E.foyer, {
 		fr = "Nourrir le feu",
 		en = "Feed the fire",
@@ -166,6 +301,7 @@ function M.demarrer(ctx)
 		E.feu = math.min(100, E.feu + s.bois * BUCHE)
 		ctx.noter(s, `🔥 +{s.bois * BUCHE} — merci ! +{gain}`, `🔥 +{s.bois * BUCHE} — thanks! +{gain}`, "bien")
 		s.bois = 0
+		ctx.signaler(s, "feu", 1)
 		tous(ctx)
 	end)
 	for _, l in ctx.def.lieux do
@@ -190,6 +326,7 @@ function M.demarrer(ctx)
 				c.secouru = true
 				c.invite.Enabled = false
 				E.secourus += 1
+				ctx.signaler(s, "campeur", 1)
 				local a = l.campeur * 1.5
 				local x, z = E.centre.X + math.cos(a) * 17, E.centre.Z + math.sin(a) * 17
 				modele.PrimaryPart.CFrame = CFrame.new(x, ctx.R.hauteur(x, z), z)
@@ -231,6 +368,7 @@ function M.demarrer(ctx)
 					coffre.Color = Color3.fromRGB(70, 54, 42)
 					s.bois = math.min(M.capacite(ctx, s), s.bois + 3)
 					local gain = ctx.gagner(s, 25 + 12 * E.nuit, "coffre")
+					ctx.signaler(s, "coffre", 1)
 					ctx.noter(s, `🎁 +{gain} et des bûches`, `🎁 +{gain} and some logs`, "bien")
 					s.change = true
 				end
@@ -273,6 +411,37 @@ function M.objectif(ctx, s)
 	return "Fouille les coffres, améliore ton matériel", "Search the chests, upgrade your gear"
 end
 
+function M.fiche(_, s)
+	local g = M.genre(E.nuit)
+	local NOMS = {
+		calme = { "nuit ordinaire", "ordinary night" },
+		brume = { "brume, prime ×1,5", "fog, ×1.5 reward" },
+		etoiles = { "nuit étoilée, Bête distraite", "starry night, distracted Beast" },
+		rouge = { "LUNE ROUGE, prime ×2", "RED MOON, ×2 reward" },
+	}
+	local lignes = {
+		{
+			cle = "Nuit",
+			fr = `🌙 Nuit {E.nuit} : {NOMS[g][1]}`,
+			en = `🌙 Night {E.nuit}: {NOMS[g][2]}`,
+			basFr = `Ton record : {s.donnees.record} nuit(s)`,
+			basEn = `Your best: {s.donnees.record} night(s)`,
+		},
+	}
+	for _, c in M.CHANTIERS do
+		local n = E.bois[c.cle] or 0
+		table.insert(lignes, {
+			cle = c.cle,
+			fr = `{c.icone} {c.fr}  ·  {n}/{c.bois} 🪵`,
+			en = `{c.icone} {c.en}  ·  {n}/{c.bois} 🪵`,
+			basFr = `{c.effetFr}. Panneau près du feu`,
+			basEn = `{c.effetEn}. Sign near the fire`,
+			part = n / c.bois,
+		})
+	end
+	return { lignes = lignes }
+end
+
 function M.jauges(ctx, s)
 	return {
 		{ icone = "🔥", valeur = math.floor(E.feu), max = 100 },
@@ -295,23 +464,30 @@ local function tomberLaNuit(ctx)
 	for _, s in ctx.sessions do
 		s.present = s.pret and ctx.vivant(s)
 	end
-	ctx.noter(
-		nil,
-		`🌙 Nuit {E.nuit}. Quelque chose bouge dans les arbres…`,
-		`🌙 Night {E.nuit}. Something moves in the trees…`,
-		"mal"
-	)
+	E.genre = M.genre(E.nuit)
+	local g = M.NUITS[E.genre]
+	ctx.monde:SetAttribute("NuitSpeciale", E.genre)
+	if g.meteo then
+		ctx.systemes.Ciel.changer(ctx, g.meteo)
+	end
+	ctx.noter(nil, (string.gsub(g.fr, "{n}", E.nuit)), (string.gsub(g.en, "{n}", E.nuit)), "mal")
 	tous(ctx)
 end
 
 local function lever(ctx)
 	E.bete.Parent = nil
 	local eteint = E.feu <= 0
+	local prime = M.NUITS[E.genre or "calme"].prime
+	ctx.monde:SetAttribute("NuitSpeciale", nil)
+	if M.NUITS[E.genre or "calme"].meteo then
+		ctx.systemes.Ciel.changer(ctx, "clair")
+	end
 	for _, s in ctx.sessions do
 		if s.pret then
 			if s.present and not eteint then
 				s.donnees.record = math.max(s.donnees.record, E.nuit)
-				local gain = ctx.gagner(s, 25 + 15 * E.nuit, "nuit")
+				local gain = ctx.gagner(s, (25 + 15 * E.nuit) * prime, "nuit")
+				ctx.signaler(s, "nuit", 1)
 				ctx.noter(
 					s,
 					`🌅 Nuit {E.nuit} survécue ! +{gain}`,
@@ -331,6 +507,8 @@ local function lever(ctx)
 			"mal"
 		)
 		perdreCampeurs()
+		table.clear(E.bois)
+		montrerChantiers(ctx)
 	else
 		E.nuit += 1
 		if E.secourus == #E.campeurs and E.nuit % 3 == 0 then
@@ -379,6 +557,7 @@ local function chasser(ctx, dt)
 		but = E.centre + Vector3.new(math.cos(a), 0, math.sin(a)) * (surete + 26)
 		vitesse = 12
 	end
+	vitesse *= M.NUITS[E.genre or "calme"].bete * (if M.bati("Tour") then 0.88 else 1)
 	local vers = Vector3.new(but.X - ici.X, 0, but.Z - ici.Z)
 	if vers.Magnitude > 4 then
 		local q = ici + vers.Unit * math.min(vers.Magnitude - 3, vitesse * dt)
@@ -403,6 +582,7 @@ function M.pas(ctx, dt)
 	E.reste -= dt
 	-- le feu tient environ un jour et demi ; plus de joueurs = il brûle un peu plus vite
 	local usure = 100 / ((J.jour + J.nuit) * 0.85) * (1 + 0.2 * (joueurs - 1)) * (1 - 0.12 * E.secourus)
+	usure *= if M.bati("Abri") then 0.75 else 1
 	E.feu = math.max(0, E.feu - usure * dt)
 	local Lighting = game:GetService("Lighting")
 	if E.phase == "jour" then
@@ -433,6 +613,12 @@ function M.pas(ctx, dt)
 	M.temps = (M.temps or 0) + dt
 	if M.temps >= 1 then
 		M.temps = 0
+		local vue = E.phase == "nuit" and M.bati("Tour") and E.bete.PrimaryPart.CFrame.Position
+		for _, s in ctx.sessions do -- du haut de la tour, on voit venir la Bête
+			if s.pret then
+				ctx.repere(s, "bete", vue and vue + Vector3.new(0, 10, 0) or nil, "La Bête", "The Beast")
+			end
+		end
 		tous(ctx)
 	end
 end

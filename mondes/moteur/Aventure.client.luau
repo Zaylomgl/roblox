@@ -452,6 +452,37 @@ O.onglet(4, "compagnons", "🐾", "Compagnons et traînées", "Companions and tr
 	collection("trainee", 20)(l, e)
 end)
 
+-- « Mon jeu » : lignes décrites par le mode de jeu (collection, commandes, maison…).
+local confirme, confirmeA = nil, 0
+O.onglet(1.5, "jeu", "⭐", "Mon jeu", "My game", function(l)
+	local jeu = etat and etat.jeu
+	for k, x in jeu and jeu.lignes or {} do
+		local sur = confirme == x.cle and os.clock() - confirmeA < 6
+		l(k, {
+			nom = x.cle,
+			haut = dire(x.fr, x.en),
+			bas = dire(x.basFr or "", x.basEn or ""),
+			part = x.part,
+			couleur = x.couleur and Color3.fromRGB(x.couleur[1], x.couleur[2], x.couleur[3]),
+			action = if sur then dire("Sûr ?", "Sure?") elseif x.boutonFr then dire(x.boutonFr, x.boutonEn) else nil,
+			fond = if sur then O.ROUGE else nil,
+			f = if x.action
+				then function()
+					if x.confirmer and not sur then -- décision importante : deux appuis
+						confirme, confirmeA = x.cle, os.clock()
+						return O.dessinerCarnet()
+					end
+					confirme = nil
+					versServeur:FireServer(x.action, x.argument)
+				end
+				else nil,
+		})
+	end
+	if not jeu then
+		l(1, { haut = dire("Explore, il n'y a rien à gérer ici 🌿", "Just explore, nothing to manage here 🌿") })
+	end
+end)
+
 local classement = {}
 O.onglet(6, "classement", "📊", "Meilleurs aventuriers", "Top adventurers", function(l)
 	for k, c in classement do
@@ -488,6 +519,13 @@ local RECEPTION = {
 		bandeau.Visible = evenement ~= nil
 		if evenement then
 			O.son("rare")
+		end
+	end,
+	rebond = function(m) -- trampoline : seul l'appareil du joueur peut pousser son personnage
+		local r = racine(joueur)
+		if r then
+			r.AssemblyLinearVelocity = Vector3.new(r.AssemblyLinearVelocity.X, m.force, r.AssemblyLinearVelocity.Z)
+			O.son("bien")
 		end
 	end,
 	classement = function(m)

@@ -186,7 +186,7 @@ local function ville(s, monde, def)
 					local style = table.clone(s)
 					style.mur = s.murs[n % #s.murs + 1]
 					style.toit = ({ s.toit, { 92, 98, 108 }, { 130, 86, 62 } })[n % 3 + 1]
-					local porte = B.maison(q, 34, 26, style, { fumee = n % 4 == 0 })
+					local porte = B.maison(q, 34, 26, style, { fumee = n % 4 == 0, variante = n % 2 })
 					B.cloture((q * CFrame.new(-27, 0, 38)).Position, (q * CFrame.new(27, 0, 38)).Position, s)
 					B.piece({ 6, 0.3, 14 }, q * CFrame.new(0, 0, -23), { 196, 188, 172 }, "Pavement")
 					B.piece(
@@ -208,6 +208,8 @@ local function ville(s, monde, def)
 					B.colonne(0.25, 2.4, porte * CFrame.new(5, 0, -4), { 110, 110, 114 }, "Metal")
 					m:SetAttribute("Porte", (porte * CFrame.new(0, 1.5, 0)).Position)
 					m:SetAttribute("Numero", n)
+					m:SetAttribute("Base", q.Position)
+					m:SetAttribute("Cap", if (i + j) % 2 == 0 then 0 else math.pi)
 					local toit = B.boule(
 						0.5,
 						q * CFrame.new(0, 14, 0),
@@ -557,6 +559,76 @@ function GENRES.feu(o, s, l, monde)
 	end
 	for k = 0, 4 do
 		B.lampadaire(o * CFrame.Angles(0, k * 1.26 + 0.3, 0) * CFrame.new(0, 0, -44), s)
+	end
+	-- défenses à bâtir ensemble : cachées au départ, montrées quand les bûches sont données
+	local chantiers = dossier("Chantiers", monde.Jeu)
+	local noir = { solide = false }
+	B.dans(dossier("Palissade", chantiers))
+	for k = 3, 57 do
+		if k % 20 > 2 then
+			local q = o * CFrame.Angles(0, k * math.pi / 30, 0) * CFrame.new(0, 0, -l.r * 0.86 - 2.6)
+			B.colonne(0.55, 9, q * CFrame.Angles(-0.6, 0, 0), { 132, 104, 76 }, "Wood", noir)
+			if k % 4 == 0 then
+				B.lumiere(
+					B.boule(0.7, q * CFrame.new(0, 9.6, 3), { 255, 170, 80 }, "Neon", noir),
+					{ 255, 170, 80 },
+					22,
+					1.2
+				)
+			end
+		end
+	end
+	B.dans(dossier("Abri", chantiers))
+	for k = 0, 3 do
+		local q = o * CFrame.Angles(0, k * math.pi / 2 + math.pi / 4, 0)
+		B.colonne(0.55, 15, q * CFrame.new(0, 0, -11), { 104, 78, 56 }, "Wood")
+		B.piece(
+			{ 17, 0.5, 9 },
+			q * CFrame.Angles(0, math.pi / 4, 0) * CFrame.new(0, 17, -6.4) * CFrame.Angles(-0.5, 0, 0),
+			{ 116, 84, 58 },
+			"WoodPlanks",
+			noir
+		)
+	end
+	B.dans(dossier("Tour", chantiers))
+	local tour = o * CFrame.new(l.r * 0.5, 0, l.r * 0.42)
+	for _, x in { -4, 4 } do
+		for _, z in { -4, 4 } do
+			B.colonne(0.6, 30, tour * CFrame.new(x, -1, z), { 104, 78, 56 }, "Wood")
+		end
+	end
+	B.piece({ 11, 0.7, 11 }, tour * CFrame.new(0, 21, 0), { 132, 100, 70 }, "WoodPlanks")
+	for k = 0, 3 do
+		local q = tour * CFrame.Angles(0, k * math.pi / 2, 0)
+		B.piece({ 11, 0.5, 0.5 }, q * CFrame.new(0, 24.4, -5.2), { 104, 78, 56 }, "Wood")
+		B.piece({ 0.4, 12, 0.4 }, q * CFrame.new(0, 10, -4) * CFrame.Angles(0, 0, 0.75), { 104, 78, 56 }, "Wood", noir)
+	end
+	B.piece({ 13, 0.5, 13 }, tour * CFrame.new(0, 29.4, 0), { 92, 70, 52 }, "WoodPlanks")
+	B.piece({ 2, 24, 1 }, tour * CFrame.new(0, 11, -6), { 150, 116, 82 }, "Wood", { classe = "TrussPart" })
+	B.lumiere(B.boule(0.8, tour * CFrame.new(0, 27.6, 0), { 255, 200, 120 }, "Neon", noir), { 255, 200, 120 }, 50, 1.6)
+	B.dans(chantiers)
+	for k, cle in { "Palissade", "Abri", "Tour" } do
+		local q = o * CFrame.Angles(0, 2.4 + k * 0.5, 0) * CFrame.new(0, 0, -20)
+		B.colonne(0.3, 5, q, { 104, 78, 56 }, "Wood")
+		B.piece(
+			{ 4.4, 2.8, 0.4 },
+			q * CFrame.new(0, 4.6, -0.4),
+			{ 178, 142, 100 },
+			"WoodPlanks",
+			{ nom = "Panneau" .. cle }
+		)
+		for n = 0, 4 do
+			B.colonne(
+				0.5,
+				4,
+				q
+					* CFrame.new(-1 + (n % 3) + math.floor(n / 3) * 0.5, 0.5 + math.floor(n / 3) * 0.9, 3)
+					* CFrame.Angles(-math.pi / 2, 0, 0),
+				{ 128, 92, 62 },
+				"Wood",
+				noir
+			)
+		end
 	end
 	B.etal(o * CFrame.new(20, 0, 18) * CFrame.Angles(0, 0.8, 0), s, { 118, 66, 54 })
 end
@@ -1115,6 +1187,168 @@ local FAUNE = {
 	},
 }
 
+local FLEURS_JARDIN = { { 222, 74, 80 }, { 244, 190, 74 }, { 216, 116, 186 }, { 246, 242, 238 }, { 142, 110, 206 } }
+
+-- Ajouts à une maison de la ville, dessinés dans le repère de la maison (porte vers -Z).
+function D.ajoutsMaison(s)
+	local o = CFrame.new(0, 0, 0)
+	local function ajout(cle, f)
+		B.souder(B.modele("decor_" .. cle, function()
+			local base = B.piece({ 1, 0.2, 1 }, o, { 120, 120, 120 }, "Ground", { transparence = 1 })
+			f()
+			return base
+		end))
+	end
+	ajout("fleurs", function()
+		for _, x in { -11, 11 } do
+			B.piece({ 9, 0.9, 2.6 }, o * CFrame.new(x, 0.5, -15.4), s.pierre, s.pierreM)
+			B.piece({ 8.4, 0.3, 2 }, o * CFrame.new(x, 1, -15.4), { 88, 66, 48 }, "Ground")
+			for n = 0, 13 do
+				local q = o * CFrame.new(x - 3.8 + n * 0.58, 1.1, -15.4 + ((n * 7) % 5 - 2) * 0.35)
+				B.colonne(0.06, 0.9, q, { 84, 130, 62 }, "Grass")
+				B.boule(0.34, q * CFrame.new(0, 1, 0), FLEURS_JARDIN[n % 5 + 1], "Fabric")
+			end
+		end
+	end)
+	ajout("allee", function()
+		for k = 0, 3 do
+			for _, x in { -4.6, 4.6 } do
+				local q = o * CFrame.new(x, 0, -18.5 - k * 3.6)
+				B.colonne(0.16, 2.6, q, { 62, 58, 56 }, "Metal")
+				local l = B.piece(
+					{ 0.9, 1.1, 0.9 },
+					q * CFrame.new(0, 3, 0),
+					{ 255, 206, 128 },
+					"Neon",
+					{ nom = "Lampe" }
+				)
+				if k % 2 == 0 then
+					B.lumiere(l, { 255, 206, 128 }, 13, 1)
+				end
+				B.piece({ 1.2, 0.2, 1.2 }, q * CFrame.new(0, 3.65, 0), { 62, 58, 56 }, "Metal")
+			end
+		end
+	end)
+	ajout("barbecue", function()
+		local q = o * CFrame.new(6, 0, 21)
+		B.piece({ 11, 0.2, 9 }, q * CFrame.new(2, 0.25, 0), { 186, 150, 112 }, "WoodPlanks")
+		B.piece({ 3.2, 2.6, 1.8 }, q * CFrame.new(-1.6, 1.6, 2.6), { 58, 58, 62 }, "Metal")
+		B.piece({ 2.8, 0.2, 1.4 }, q * CFrame.new(-1.6, 3, 2.6), { 255, 116, 48 }, "Neon")
+		for n = 0, 3 do
+			B.colonne(0.28, 0.2, q * CFrame.new(-2.6 + n * 0.66, 3.1, 2.5), { 128, 70, 44 }, "Wood")
+		end
+		B.colonne(2, 0.25, q * CFrame.new(4, 2.4, -0.4), { 236, 230, 218 }, "WoodPlanks")
+		B.colonne(0.16, 8, q * CFrame.new(4, 0.2, -0.4), { 230, 226, 218 }, "Metal")
+		for n = 0, 7 do -- parasol
+			local a = q * CFrame.new(4, 7.6, -0.4) * CFrame.Angles(0, n * math.pi / 4, 0)
+			B.piece(
+				{ 3, 0.15, 3.9 },
+				a * CFrame.new(0, -0.5, -1.8) * CFrame.Angles(-0.3, 0, 0),
+				if n % 2 == 0 then s.accent else { 246, 242, 232 },
+				"Fabric"
+			)
+		end
+		for n = 0, 3 do
+			local a = q * CFrame.new(4, 0, -0.4) * CFrame.Angles(0, n * math.pi / 2 + 0.6, 0) * CFrame.new(0, 0, -3)
+			B.colonne(0.8, 1.6, a, s.bois, "Wood")
+		end
+	end)
+	ajout("trampoline", function()
+		local q = o * CFrame.new(21, 0, -2)
+		B.colonne(4.3, 0.3, q * CFrame.new(0, 1.5, 0), { 60, 120, 190 }, "Fabric")
+		B.colonne(3.6, 0.36, q * CFrame.new(0, 1.5, 0), { 34, 36, 42 }, "Fabric")
+		for n = 0, 5 do
+			B.colonne(
+				0.16,
+				1.7,
+				q * CFrame.Angles(0, n * math.pi / 3, 0) * CFrame.new(0, 0, -4),
+				{ 190, 194, 200 },
+				"Metal"
+			)
+		end
+	end)
+	ajout("balancoire", function()
+		local q = o * CFrame.new(21, 0, 13)
+		for _, z in { -4.4, 4.4 } do
+			for _, x in { -1, 1 } do
+				B.barre(
+					(q * CFrame.new(x * 2, 0, z)).Position,
+					(q * CFrame.new(0, 8, z)).Position,
+					0.4,
+					s.accent,
+					"Metal"
+				)
+			end
+		end
+		B.barre((q * CFrame.new(0, 8, -4.6)).Position, (q * CFrame.new(0, 8, 4.6)).Position, 0.45, s.accent, "Metal")
+		for _, z in { -2, 2 } do
+			B.piece({ 0.9, 0.2, 2 }, q * CFrame.new(0, 2, z), { 146, 106, 70 }, "WoodPlanks")
+			for _, d in { -0.9, 0.9 } do
+				B.piece({ 0.08, 6, 0.08 }, q * CFrame.new(0, 5, z + d), { 80, 80, 84 }, "Metal")
+			end
+		end
+	end)
+	ajout("toboggan", function()
+		local q = o * CFrame.new(-24, 0, 27) -- glisse vers la piscine, en +X
+		for k = 0, 5 do
+			B.piece(
+				{ 2.6, 0.4, 2.6 },
+				q * CFrame.new(0.6 + k * 1.05, 6.6 - k * 1.15, 0) * CFrame.Angles(0, 0, -0.82),
+				{ 250, 190, 60 },
+				"SmoothPlastic"
+			)
+		end
+		for _, z in { -1.3, 1.3 } do
+			B.barre(
+				(q * CFrame.new(0.2, 7.6, z)).Position,
+				(q * CFrame.new(6.4, 1.2, z)).Position,
+				0.35,
+				{ 226, 90, 70 },
+				"SmoothPlastic"
+			)
+		end
+		for k = 0, 5 do
+			B.piece({ 0.4, 0.25, 2.2 }, q * CFrame.new(-1.4 + k * 0.12, 0.9 + k * 1.1, 0), { 200, 204, 210 }, "Metal")
+		end
+	end)
+	ajout("kiosque", function()
+		local q = o * CFrame.new(-23.5, 0, 0)
+		B.colonne(4.4, 0.6, q, { 226, 220, 206 }, "WoodPlanks")
+		for n = 0, 5 do
+			local a = q * CFrame.Angles(0, n * math.pi / 3, 0)
+			B.colonne(0.24, 7, a * CFrame.new(0, 0.6, -3.9), { 244, 240, 232 }, "Wood")
+			B.piece({ 4.6, 0.3, 4.8 }, a * CFrame.new(0, 8.5, -2.3) * CFrame.Angles(-0.42, 0, 0), s.toit, s.toitM)
+			if n ~= 4 then
+				B.piece(
+					{ 3.8, 0.25, 0.25 },
+					a * CFrame.Angles(0, math.pi / 6, 0) * CFrame.new(0, 2.7, -3.4),
+					{ 244, 240, 232 },
+					"Wood"
+				)
+			end
+		end
+		B.lumiere(B.boule(0.5, q * CFrame.new(0, 7.4, 0), s.lumiere, "Neon", { nom = "Lampe" }), s.lumiere, 16, 1)
+	end)
+	ajout("fontaine", function()
+		local q, dor = o * CFrame.new(14, 0, -23), { 236, 190, 82 }
+		B.colonne(3.6, 1.2, q, { 226, 220, 206 }, "Marble")
+		B.colonne(3.1, 0.3, q * CFrame.new(0, 1, 0), { 96, 186, 206 }, "Glass", { transparence = 0.2 })
+		B.colonne(0.5, 3.6, q, dor, "Metal", { reflet = 0.25 })
+		B.colonne(1.7, 0.3, q * CFrame.new(0, 3.4, 0), dor, "Metal", { reflet = 0.25 })
+		B.colonne(0.3, 1.6, q * CFrame.new(0, 3.6, 0), dor, "Metal", { reflet = 0.25 })
+		B.boule(0.7, q * CFrame.new(0, 5.6, 0), dor, "Metal", { reflet = 0.35 })
+		for n = 0, 5 do
+			B.piece(
+				{ 0.12, 2.4, 0.12 },
+				q * CFrame.Angles(0, n * math.pi / 3, 0) * CFrame.new(0, 2.3, -1.8),
+				{ 190, 230, 240 },
+				"Glass",
+				{ transparence = 0.4 }
+			)
+		end
+	end)
+end
+
 -- Modèles rangés pour le serveur et les joueurs : monture, planeur, animaux.
 function D.modeles(game, def)
 	local reserve = dossier("Modeles", game:GetService("ServerStorage"))
@@ -1293,7 +1527,55 @@ function D.modeles(game, def)
 				cheveux = { 58, 42, 34 },
 			}))
 		end
+	elseif def.mode == "peche" then
+		B.dans(prets)
+		B.souder(B.modele("casier", function()
+			local flotteur = B.boule(1.5, o * CFrame.new(0, 0.5, 0), { 232, 84, 60 }, "SmoothPlastic")
+			B.colonne(1.52, 0.5, o * CFrame.new(0, 0.3, 0), { 246, 244, 236 }, "SmoothPlastic")
+			B.colonne(0.14, 3.4, o * CFrame.new(0, 1.8, 0), { 240, 236, 220 }, "Wood")
+			B.piece({ 0.1, 1, 1.6 }, o * CFrame.new(0, 4.6, 0.8), { 250, 206, 80 }, "Fabric")
+			B.piece({ 4, 2.4, 4 }, o * CFrame.new(0, -3, 0), { 130, 96, 62 }, "WoodPlanks", { transparence = 0.25 })
+			return flotteur
+		end))
+	elseif def.mode == "mine" then
+		B.dans(prets)
+		local acier, manche = { 190, 194, 204 }, { 104, 74, 50 }
+		local function outil(k, long, f)
+			B.souder(
+				B.modele("piece_" .. k, function()
+					local m = B.piece({ 0.24, long, 0.24 }, o, manche, "Wood")
+					f(function(taille, cf, metal)
+						return B.piece(taille, o * cf, metal, "Metal", { nom = "Metal" })
+					end)
+					return m
+				end),
+				false
+			)
+		end
+		outil(1, 0.7, function(p)
+			p({ 0.8, 0.14, 0.24 }, CFrame.new(0, 0.4, 0), acier)
+			p({ 0.34, 1.5, 0.1 }, CFrame.new(0, 1.2, 0), acier)
+		end)
+		outil(2, 0.9, function(p)
+			p({ 1.3, 0.2, 0.3 }, CFrame.new(0, 0.5, 0), acier)
+			p({ 0.46, 3.2, 0.12 }, CFrame.new(0, 2.1, 0), acier)
+			p({ 0.32, 0.32, 0.12 }, CFrame.new(0, 3.7, 0) * CFrame.Angles(0, 0, 0.78), acier)
+		end)
+		outil(3, 3.4, function(p)
+			p({ 1.3, 1.2, 0.2 }, CFrame.new(0.7, 1.2, 0), acier)
+			p({ 0.3, 1.7, 0.12 }, CFrame.new(1.4, 1.2, 0), acier)
+		end)
+		outil(4, 2.6, function(p)
+			p({ 1.5, 0.8, 0.8 }, CFrame.new(0, 1.3, 0), acier)
+		end)
+		outil(5, 1.2, function(p)
+			p({ 2.1, 2, 0.2 }, CFrame.new(0, 0.3, -0.25), acier)
+			p({ 1.5, 1.5, 0.2 }, CFrame.new(0, -0.7, -0.25) * CFrame.Angles(0, 0, 0.785), acier)
+			p({ 0.6, 0.6, 0.3 }, CFrame.new(0, 0.2, -0.4) * CFrame.Angles(0, 0, 0.785), { 240, 200, 90 })
+		end)
 	elseif def.mode == "ville" then
+		B.dans(prets)
+		D.ajoutsMaison(def.style)
 		B.dans(prets)
 		B.souder(
 			B.personnage(

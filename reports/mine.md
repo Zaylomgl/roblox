@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 3744 (dont 217 non ancrées) |
+| Pièces | 3760 (dont 233 non ancrées) |
 | Lumières (dont avec ombres) | 53 (1) |
 | Particules / s | 78 |
-| Scripts | 38 |
+| Scripts | 39 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |

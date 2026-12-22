@@ -199,6 +199,7 @@ local HEURES = {
 	{ 24, rgb(206, 218, 255), -0.1 },
 }
 local BLEU = rgb(58, 70, 104)
+local NUITS = { rouge = rgb(255, 128, 112), etoiles = rgb(206, 226, 255) } -- nuits spéciales du jeu des nuits
 local melange = { densite = 0, couvert = 0, gris = 0, teinte = rgb(255, 255, 255) }
 
 local function colorer(dt)
@@ -214,7 +215,8 @@ local function colorer(dt)
 	for _, cle in { "densite", "couvert", "gris" } do
 		melange[cle] += (courant[cle] - melange[cle]) * k
 	end
-	melange.teinte = melange.teinte:Lerp(courant.teinte or rgb(255, 255, 255), k)
+	local lune = NUITS[monde:GetAttribute("NuitSpeciale") or ""]
+	melange.teinte = melange.teinte:Lerp(lune or courant.teinte or rgb(255, 255, 255), k)
 	local teinte = a[2]:Lerp(b[2], t)
 	etalonnage.TintColor =
 		Color3.new(teinte.R * melange.teinte.R, teinte.G * melange.teinte.G, teinte.B * melange.teinte.B)

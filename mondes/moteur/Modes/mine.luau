@@ -3,10 +3,21 @@
 	sort, vendre, améliorer, descendre. Plusieurs joueurs sur le même filon sont tous payés.
 ]]
 
-local M = { gainLieu = 12 }
+local M = { gainLieu = 12, renaissance = 120000 }
 
 local REPOUSSE = 7
 local OBJETS_MAX = 40
+local COMMANDE_PAUSE = 45 -- secondes avant une nouvelle commande
+local COMMANDE_FOIS = 2.5 -- payée mieux que le marchand
+
+-- Ce qu'apporte chaque sorte de pièce quand on la porte (une de chaque au plus).
+M.EFFETS = {
+	{ cle = "vitesse", fr = "vitesse", en = "speed", icone = "🗡️" },
+	{ cle = "gain", fr = "gains", en = "earnings", icone = "⚔️" },
+	{ cle = "force", fr = "force", en = "power", icone = "🪓" },
+	{ cle = "chance", fr = "chance de qualité", en = "quality luck", icone = "🔨" },
+	{ cle = "place", fr = "place dans le sac", en = "backpack room", icone = "🛡️" },
+}
 
 M.ameliorations = {
 	{
@@ -59,12 +70,20 @@ M.ameliorations = {
 	},
 }
 
+-- Bonus d'une pièce portée, en part (0,1 = +10 %).
+function M.puissance(o)
+	return if o then 0.03 * o.r + 0.05 * (o.q - 1) else 0
+end
+local function porte(s, sorte)
+	return M.puissance(s.donnees.equipe[tostring(sorte)])
+end
+
 function M.force(ctx, s)
-	return 1.45 ^ ctx.niveau(s, "pioche")
+	return 1.45 ^ ctx.niveau(s, "pioche") * (1 + porte(s, 3))
 end
 
 function M.capacite(ctx, s)
-	return 12 + 5 * ctx.niveau(s, "sac")
+	return math.floor((12 + 5 * ctx.niveau(s, "sac")) * (1 + porte(s, 5)))
 end
 
 local function charge(s)
@@ -111,6 +130,8 @@ local function piocher(ctx, s, filon)
 			local n = if ctx.hasard:NextNumber() < 0.15 and charge(t) + 2 <= M.capacite(ctx, t) then 2 else 1
 			local cle = tostring(filon.rang)
 			t.donnees.sac[cle] = (t.donnees.sac[cle] or 0) + n
+			t.donnees.fond = math.max(t.donnees.fond, filon.rang)
+			ctx.signaler(t, "minerai", n)
 			ctx.noter(t, `{minerai.icone} {minerai.nom} +{n}`, `{minerai.icone} {minerai.nomEn} +{n}`, "bien")
 			t.change = true
 		end
@@ -142,9 +163,13 @@ local function forger(ctx, s)
 	if s.donnees.sac[cle] == 0 then
 		s.donnees.sac[cle] = nil
 	end
-	local q = M.qualite(ctx, ctx.niveau(s, "forge"), ctx.hasard:NextNumber())
+	local q = M.qualite(ctx, ctx.niveau(s, "forge") * (1 + porte(s, 4)) + porte(s, 4) * 5, ctx.hasard:NextNumber())
 	local o = ctx.hasard:NextInteger(1, #ctx.def.jeu.objets)
 	table.insert(s.donnees.objets, { r = rang, q = q, o = o })
+	ctx.signaler(s, "forge", 1)
+	if q >= 4 then
+		ctx.signaler(s, "chef", 1)
+	end
 	local qualite, objet, minerai = ctx.def.jeu.qualites[q], ctx.def.jeu.objets[o], ctx.def.jeu.minerais[rang]
 	ctx.noter(
 		s,
@@ -167,12 +192,199 @@ function M.valeur(ctx, objet)
 	return math.floor(ctx.def.jeu.minerais[objet.r].valeur * 3 * ctx.def.jeu.qualites[objet.q].fois)
 end
 
+-- Commande d'un habitant : quelques pièces d'un minerai, d'une qualité minimale.
+function M.commander(ctx, s)
+	local rang = math.max(1, s.donnees.fond - (if ctx.hasard:NextNumber() < 0.4 then 1 else 0))
+	local v = ctx.hasard:NextNumber()
+	s.donnees.commande = {
+		r = rang,
+		q = if v < 0.6 then 1 elseif v < 0.92 then 2 else 3,
+		n = ctx.hasard:NextInteger(2, 4),
+		fait = 0,
+		qui = ctx.hasard:NextInteger(1, 6),
+	}
+	s.change = true
+end
+local CLIENTS = {
+	{ "La boulangère", "The baker" },
+	{ "Le garde", "The guard" },
+	{ "La fermière", "The farmer" },
+	{ "Le charpentier", "The carpenter" },
+	{ "La capitaine", "The captain" },
+	{ "L'aubergiste", "The innkeeper" },
+}
+
+-- Les pièces demandées partent d'abord ; le reste est vendu au prix normal.
+local function livrer(ctx, s)
+	local c = s.donnees.commande
+	local reste = {}
+	local donnes = 0
+	for _, o in s.donnees.objets do
+		if c and c.fait < c.n and o.r == c.r and o.q >= c.q then
+			c.fait += 1
+			donnes += 1
+			c.valeur = (c.valeur or 0) + M.valeur(ctx, o)
+		else
+			table.insert(reste, o)
+		end
+	end
+	s.donnees.objets = reste
+	if donnes > 0 and c.fait >= c.n then
+		local gain = ctx.gagner(s, c.valeur * COMMANDE_FOIS, "commande")
+		local qui = CLIENTS[c.qui] or CLIENTS[1]
+		ctx.noter(
+			s,
+			`📋 {qui[1]} te remercie ! Commande livrée +{gain}`,
+			`📋 {qui[2]} thanks you! Order delivered +{gain}`,
+			"rare"
+		)
+		ctx.signaler(s, "commande", 1)
+		s.donnees.commande, s.attente = nil, COMMANDE_PAUSE
+	elseif donnes > 0 then
+		ctx.noter(s, `📋 Commande : {c.fait}/{c.n}`, `📋 Order: {c.fait}/{c.n}`, "bien")
+	end
+	s.change = true
+	return donnes
+end
+
+local function habiller(ctx, s)
+	local perso = s.joueur.Character
+	if not perso then
+		return
+	end
+	for _, m in perso:GetChildren() do
+		if string.sub(m.Name, 1, 15) == "Accroche_piece_" then
+			m:Destroy()
+		end
+	end
+	local racine = ctx.racine(s)
+	for sorte, place in
+		{
+			CFrame.new(1.1, -0.6, -0.1) * CFrame.Angles(math.pi, 0, 0.1),
+			CFrame.new(0.3, 0.6, 0.75) * CFrame.Angles(0, math.pi / 2, 2.5),
+			CFrame.new(-0.3, 0.6, 0.85) * CFrame.Angles(0, math.pi / 2, -2.5),
+			CFrame.new(-1.1, -0.5, 0.1) * CFrame.Angles(math.pi, 0, -0.1),
+			CFrame.new(0, 0.3, 1.05) * CFrame.Angles(0, math.pi, 0),
+		}
+	do
+		local o = racine and s.donnees.equipe[tostring(sorte)]
+		local copie = o and ctx.accrocher(s, "piece_" .. sorte, place)
+		if copie then
+			local c = ctx.def.jeu.minerais[o.r].couleur
+			for _, p in copie:GetDescendants() do
+				if p:IsA("BasePart") and p.Name == "Metal" then
+					p.Color = Color3.fromRGB(c[1], c[2], c[3])
+					p.Material = if o.q >= 4 then Enum.Material.Neon else Enum.Material.Metal
+				end
+			end
+		end
+	end
+end
+
+local function appliquer(ctx, s)
+	local v, g = porte(s, 1), porte(s, 2)
+	s.allures.piece = if v > 0 then 1 + v * 0.5 else nil
+	s.bonus.piece = if g > 0 then 1 + g else nil
+	ctx.ajusterVitesse(s)
+end
+
+-- Meilleure pièce d'une sorte dans le sac, si elle vaut mieux que celle portée.
+local function meilleure(s, sorte)
+	local rang, mieux = nil, porte(s, sorte)
+	for k, o in s.donnees.objets do
+		if o.o == sorte and M.puissance(o) > mieux then
+			rang, mieux = k, M.puissance(o)
+		end
+	end
+	return rang
+end
+
+function M.action(ctx, s, action, argument)
+	if action == "porter" and M.EFFETS[argument] then
+		local k = meilleure(s, argument)
+		if k then
+			local cle = tostring(argument)
+			local ancienne = s.donnees.equipe[cle]
+			s.donnees.equipe[cle] = table.remove(s.donnees.objets, k)
+			if ancienne then
+				table.insert(s.donnees.objets, ancienne)
+			end
+			appliquer(ctx, s)
+			habiller(ctx, s)
+			local e = M.EFFETS[argument]
+			local pc = math.floor(porte(s, argument) * 100 + 0.5)
+			ctx.noter(s, `{e.icone} Pièce portée : {e.fr} +{pc} %`, `{e.icone} Equipped: {e.en} +{pc}%`, "bien")
+			s.change = true
+		end
+	elseif action == "autre_commande" and s.donnees.commande and s.donnees.commande.fait == 0 then
+		s.donnees.commande, s.attente = nil, COMMANDE_PAUSE
+		s.change = true
+	end
+end
+
+function M.apparu(ctx, s)
+	appliquer(ctx, s)
+	habiller(ctx, s)
+end
+
+function M.renaitre(ctx, s) -- les pièces portées restent : ce sont des trophées
+	s.donnees.sac, s.donnees.objets, s.donnees.fond, s.donnees.commande = {}, {}, 1, nil
+	appliquer(ctx, s)
+end
+
+function M.fiche(ctx, s)
+	local jeu, lignes = ctx.def.jeu, {}
+	local c = s.donnees.commande
+	if c then
+		local qui, m, q = CLIENTS[c.qui] or CLIENTS[1], jeu.minerais[c.r], jeu.qualites[c.q]
+		table.insert(lignes, {
+			cle = "Commande",
+			fr = `📋 {qui[1]} : {c.n} pièces, {m.nom} {m.icone}`,
+			en = `📋 {qui[2]}: {c.n} {m.nomEn} {m.icone} items`,
+			basFr = `Qualité {q.nom} ou mieux, payé ×{COMMANDE_FOIS} chez le marchand`,
+			basEn = `{q.nomEn} quality or better, ×{COMMANDE_FOIS} pay at the merchant`,
+			part = c.fait / c.n,
+			boutonFr = if c.fait == 0 then "Autre" else nil,
+			boutonEn = if c.fait == 0 then "Skip" else nil,
+			action = if c.fait == 0 then "autre_commande" else nil,
+		})
+	else
+		table.insert(lignes, {
+			cle = "Commande",
+			fr = "📋 Une commande arrive bientôt…",
+			en = "📋 A new order is on its way…",
+		})
+	end
+	for k, e in M.EFFETS do
+		local o = s.donnees.equipe[tostring(k)]
+		local pc = math.floor(porte(s, k) * 100 + 0.5)
+		local mieux = meilleure(s, k)
+		table.insert(lignes, {
+			cle = "Piece" .. k,
+			fr = `{e.icone} {jeu.objets[k][1]}  ·  {e.fr} +{pc} %`,
+			en = `{e.icone} {jeu.objets[k][2]}  ·  {e.en} +{pc}%`,
+			basFr = if o
+				then `{jeu.minerais[o.r].nom}, qualité {jeu.qualites[o.q].nom}`
+				else "Rien : forge puis porte",
+			basEn = if o then `{jeu.minerais[o.r].nomEn}, {jeu.qualites[o.q].nomEn}` else "Empty: forge, then equip",
+			boutonFr = if mieux then "Porter" else nil,
+			boutonEn = if mieux then "Equip" else nil,
+			action = if mieux then "porter" else nil,
+			argument = k,
+		})
+	end
+	return { lignes = lignes }
+end
+
 local function vendre(ctx, s)
+	local livres = livrer(ctx, s)
 	local total = 0
 	for _, o in s.donnees.objets do
 		total += M.valeur(ctx, o)
 	end
-	if total == 0 then -- minerais bruts : moins intéressant que de forger, mais jamais bloqué
+	if total == 0 and livres > 0 then
+		return
+	elseif total == 0 then -- minerais bruts : moins intéressant que de forger, mais jamais bloqué
 		for r, n in s.donnees.sac do
 			total += ctx.def.jeu.minerais[tonumber(r)].valeur * n
 		end
@@ -183,6 +395,7 @@ local function vendre(ctx, s)
 	end
 	s.donnees.objets = {}
 	local gain = ctx.gagner(s, total, "vente")
+	ctx.signaler(s, "vente", 1)
 	ctx.noter(s, `🪙 Vendu pour {gain}`, `🪙 Sold for {gain}`, "bien")
 	s.change = true
 end
@@ -233,6 +446,9 @@ end
 function M.entrer(_, s)
 	s.donnees.sac = s.donnees.sac or {}
 	s.donnees.objets = s.donnees.objets or {}
+	s.donnees.equipe = s.donnees.equipe or {}
+	s.donnees.fond = s.donnees.fond or 1
+	s.attente = 20
 end
 
 local function trois(s)
@@ -273,6 +489,17 @@ function M.pas(ctx, dt)
 	M.temps = 0
 	for _, s in ctx.sessions do -- repère vers l'étape suivante
 		if s.pret then
+			if not s.donnees.commande then
+				s.attente -= 1
+				if s.attente <= 0 then
+					M.commander(ctx, s)
+					ctx.noter(
+						s,
+						"📋 Nouvelle commande : regarde ton carnet 📖",
+						"📋 New order: check your journal 📖"
+					)
+				end
+			end
 			if #s.donnees.objets > 0 and not trois(s) then
 				ctx.repere(s, "but", ctx.jeu.Marchand.CFrame.Position + Vector3.new(0, 12, 0), "Marchand", "Merchant")
 			elseif trois(s) and (#s.donnees.objets > 0 or charge(s) >= M.capacite(ctx, s)) then

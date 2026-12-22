@@ -638,6 +638,327 @@ for nom in JEUX do
 end
 
 --------------------------------------------------------------------------------
+-- Profondeur des cinq jeux : collections, larcins, commandes, concours, chantiers, maison
+--------------------------------------------------------------------------------
+
+local function leMode(p)
+	return p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
+end
+
+local function dernier(p, genre, joueur)
+	local r
+	for _, e in p.m.evenementsClient do
+		if type(e.args[1]) == "table" and e.args[1].type == genre and (not joueur or e.joueur == joueur) then
+			r = e.args[1]
+		end
+	end
+	return r
+end
+
+-- Renaissance : refusée sans argent, puis tout repart de zéro contre un bonus durable.
+local function renaitre(t, p, a, cout)
+	local d = p.profil(a)
+	p.demander(a, "renaissance")
+	t.egal(d.renaissances, 0)
+	d.niveaux.vitesse = 3
+	p.donner(a, cout + 10)
+	p.demander(a, "renaissance")
+	t.egal(d.renaissances, 1)
+	t.egal(d.niveaux.vitesse, nil)
+	t.vrai(a.leaderstats:GetChildren()[1].Value < cout / 2)
+	local fiche = dernier(p, "etat").jeu
+	t.vrai(#fiche.lignes >= 4)
+	for _, l in fiche.lignes do
+		t.vrai(#l.fr > 0 and #l.en > 0 and l.cle ~= nil)
+	end
+	p.demander(a, "renaissance") -- le prix a grimpé
+	t.egal(d.renaissances, 1)
+	p.sansErreur()
+end
+
+local PROFONDEUR = {}
+
+function PROFONDEUR.dinos(t)
+	local p = partie("dinos")
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
+	local mode = leMode(p)
+	-- tirage des mutations : bornes et proportions
+	t.egal(mode.mutation(0), "cosmique")
+	t.egal(mode.mutation(0.9999), nil)
+	local n = {}
+	for k = 0, 9999 do
+		local m = mode.mutation(k / 10000) or "aucune"
+		n[m] = (n[m] or 0) + 1
+	end
+	t.vrai(n.geant > n.arc and n.arc > n.cosmique and n.aucune > 8000)
+	-- éclosion : la mutation se découvre, rapporte plus, entre dans la collection
+	local da, db = p.profil(a), p.profil(b)
+	for r = 1, 3 do
+		table.insert(
+			da.dinos,
+			{ r = r, f = p.m:maintenant() + (if r == 2 then 2 else -5), m = ({ "geant", "arc", "cosmique" })[r] }
+		)
+	end
+	p.m:avancer(4)
+	t.vrai(p.note("Mutation !"))
+	t.vrai(da.index["1-geant"] and da.index["3-cosmique"])
+	t.egal(da.compte.mutation, 3)
+	t.egal(mode.valeur({ def = p.R.def }, da.dinos[1]), p.R.def.jeu.rangs[1].revenu * 2)
+	-- larcin : impossible sous le bouclier, puis possible, puis rattrapé
+	local enclos = {}
+	for _, e in p.jeu.Enclos:GetChildren() do
+		for _, x in e.Enseigne:GetDescendants() do
+			if x.Name == "Nom" then
+				enclos[x.Text] = e
+			end
+		end
+	end
+	local chez = enclos.Lina
+	p.m:actionner(chez.Socle2, b)
+	t.vrai(p.note("est protégé"))
+	t.vrai(chez:FindFirstChild("Dome") ~= nil)
+	p.vers(a, "depart")
+	p.m:avancer(60)
+	t.egal(chez:FindFirstChild("Dome"), nil)
+	p.m:actionner(chez.Socle2, b)
+	t.vrai(b.Character:FindFirstChild("Accroche_petit2") ~= nil)
+	p.libre(b)
+	t.egal(#da.dinos, 3) -- rien n'est perdu tant qu'il n'est pas rentré
+	local r = b.Character.HumanoidRootPart.CFrame.Position
+	p.aller(a, r.X + 3, r.Y, r.Z)
+	t.vrai(p.note("Rattrapé"))
+	t.egal(b.Character:FindFirstChild("Accroche_petit2"), nil)
+	-- deuxième essai : trop tôt, puis réussi ; la victime est dédommagée et protégée
+	p.vers(a, "depart")
+	p.m:actionner(chez.Socle2, b)
+	t.vrai(p.note("Attends un peu"))
+	p.m:avancer(121)
+	p.m:actionner(chez.Socle2, b)
+	local mien = enclos.Tom.Dalle.CFrame.Position
+	p.aller(b, mien.X, mien.Y + 3, mien.Z)
+	t.egal(#da.dinos, 2)
+	t.egal(#db.dinos, 1)
+	t.egal(db.dinos[1].m, "arc")
+	t.egal(db.compte.larcin, 1)
+	t.vrai(p.note("Assurance"))
+	t.vrai(chez:FindFirstChild("Dome") ~= nil)
+	-- un débutant n'est jamais volé
+	p.m:avancer(61)
+	p.m:actionner(enclos.Tom.Socle1, a)
+	t.vrai(p.note("débutant"))
+	-- le bouclier se déclenche à la main, une fois rechargé
+	p.demander(b, "bouclier")
+	t.vrai(p.note("Prêt dans") or enclos.Tom:FindFirstChild("Dome") ~= nil)
+	p.m:avancer(1)
+	da.dinos = {} -- plus de revenus : le prix de la renaissance se lit mieux
+	renaitre(t, p, a, 150000)
+end
+
+function PROFONDEUR.mine(t)
+	local p = partie("mine")
+	local a = p.arrive("Lina", 1)
+	local d, mode = p.profil(a), leMode(p)
+	-- porter une pièce : elle quitte le sac, donne son bonus, se voit, et n'est pas vendue
+	d.objets = { { r = 1, q = 1, o = 3 }, { r = 2, q = 3, o = 3 }, { r = 1, q = 2, o = 1 } }
+	local s = { joueur = a, donnees = d }
+	local ctx = {
+		def = p.R.def,
+		niveau = function()
+			return 0
+		end,
+	}
+	local avant = mode.force(ctx, s)
+	p.demander(a, "porter", 3)
+	t.egal(d.equipe["3"].r, 2)
+	t.egal(#d.objets, 2)
+	t.vrai(mode.force(ctx, s) > avant * 1.1)
+	t.vrai(a.Character:FindFirstChild("Accroche_piece_3") ~= nil)
+	p.demander(a, "porter", 3) -- celle qui reste est moins bonne
+	t.egal(#d.objets, 2)
+	local v = vitesse(a)
+	p.demander(a, "porter", 1)
+	t.vrai(vitesse(a) > v)
+	p.libre(a)
+	p.demander(a, "porter", 9)
+	p.demander(a, "porter", "x")
+	-- commande : livrée en plusieurs fois, payée plus cher
+	p.m:avancer(25)
+	t.vrai(d.commande ~= nil)
+	t.vrai(p.note("Nouvelle commande"))
+	d.commande = { r = 2, q = 2, n = 2, fait = 0, qui = 1 }
+	d.objets = { { r = 2, q = 2, o = 1 }, { r = 2, q = 1, o = 2 } } -- la seconde n'est pas assez belle
+	p.m:actionner(p.jeu.Marchand, a)
+	t.egal(d.commande.fait, 1)
+	t.egal(#d.objets, 0)
+	p.demander(a, "autre_commande") -- commencée : on ne l'abandonne pas
+	t.vrai(d.commande ~= nil)
+	d.objets = { { r = 2, q = 5, o = 1 } }
+	local solde = a.leaderstats:GetChildren()[1].Value
+	p.m:actionner(p.jeu.Marchand, a)
+	t.egal(d.commande, nil)
+	t.vrai(a.leaderstats:GetChildren()[1].Value - solde > mode.valeur(ctx, { r = 2, q = 5 }) * 2)
+	t.egal(d.compte.commande, 1)
+	-- la pièce portée survit à la mort et à la renaissance
+	p.m:reapparaitre(a)
+	p.m:avancer(1)
+	t.vrai(a.Character:FindFirstChild("Accroche_piece_3") ~= nil)
+	renaitre(t, p, a, 120000)
+	t.egal(d.equipe["3"].r, 2)
+end
+
+function PROFONDEUR.peche(t)
+	local p = partie("peche")
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
+	local d, mode = p.profil(a), leMode(p)
+	local depart = p.R.lieux.depart
+	local bord
+	for k = 0, 71 do
+		local dir = Vector3.new(math.cos(k * math.pi / 36), 0, math.sin(k * math.pi / 36))
+		for r = 60, 500, 6 do
+			local q = Vector3.new(depart.x, 0, depart.z) + dir * r
+			if p.R.hauteur(q.X, q.Z) < -4 then
+				bord = bord or CFrame.lookAt(q - dir * 14 + Vector3.new(0, 8, 0), q + Vector3.new(0, 8, 0))
+				break
+			end
+		end
+	end
+	-- casier : posé face à l'eau, gratuit la première fois, plein avec le temps
+	p.vers(a, "depart")
+	p.demander(a, "casier")
+	t.egal(#d.casiers, 0)
+	a.Character:PivotTo(bord)
+	p.demander(a, "casier")
+	t.egal(#d.casiers, 1)
+	p.demander(a, "casier")
+	t.vrai(p.note("Trop près"))
+	local casier = p.jeu:FindFirstChild("Casier")
+	p.m:actionner(casier.PrimaryPart, a)
+	t.vrai(p.note("Rien pour l'instant"))
+	d.casiers[1].t -= 90 * 5 + 3
+	p.m:actionner(casier.PrimaryPart, b)
+	t.vrai(p.note("n'est pas à toi"))
+	p.m:actionner(casier.PrimaryPart, a)
+	t.egal(#d.panier, 5)
+	t.egal(d.compte.casier, 5)
+	d.casiers[1].t -= 90 * 500 -- longue absence : plafonné, et borné par le panier
+	t.egal(mode.prises(d.casiers[1]), 12)
+	p.m:actionner(casier.PrimaryPart, a)
+	t.egal(#d.panier, 8)
+	-- concours : le plus gros poisson gagne, une seule récompense par participant
+	d.panier = {}
+	mode.concours.attente = 0
+	p.m:avancer(1)
+	t.vrai(mode.concours.fin ~= nil)
+	a.Character:PivotTo(bord)
+	p.demander(a, "lancer")
+	p.m:avancer(6)
+	p.demander(a, "ferrer", true)
+	t.vrai(p.note("🏅 Concours"))
+	p.m:avancer(121)
+	t.vrai(p.note("gagne le concours"))
+	t.egal(d.compte.concours, 1)
+	t.egal(p.profil(b).compte.concours, nil)
+	p.demander(a, "enlever_casier", 1)
+	p.demander(a, "enlever_casier", 7)
+	p.demander(a, "enlever_casier", {})
+	t.egal(#d.casiers, 0)
+	t.egal(p.jeu:FindFirstChild("Casier"), nil)
+	renaitre(t, p, a, 100000)
+end
+
+function PROFONDEUR.nuits(t)
+	local p = partie("nuits")
+	local a = p.arrive("Lina", 1)
+	local mode = leMode(p)
+	local E = mode.etat
+	-- chantiers : cachés, puis bâtis avec les bûches
+	t.egal(p.jeu:FindFirstChild("Tour"), nil)
+	local rayon = mode.rayon()
+	for _, c in mode.CHANTIERS do
+		E.bois[c.cle] = c.bois - 1
+	end
+	p.m:actionner(p.jeu.Chantiers.PanneauPalissade, a)
+	t.vrai(p.note("Il te faut des bûches"))
+	for k, c in mode.CHANTIERS do
+		local buche = p.jeu:FindFirstChild("Buche")
+		p.m:actionner(buche, a)
+		p.m:actionner(p.jeu.Chantiers["Panneau" .. c.cle], a)
+		t.vrai(mode.bati(c.cle))
+		t.vrai(p.jeu:FindFirstChild(c.cle) ~= nil)
+		t.egal(p.profil(a).compte.construction, k)
+	end
+	t.vrai(mode.rayon() > rayon + 8)
+	-- nuits spéciales : prévisibles, et de retour toutes les cinq nuits
+	t.egal(mode.genre(1), "calme")
+	t.egal(mode.genre(3), "brume")
+	t.egal(mode.genre(5), "rouge")
+	E.nuit, E.feu, E.reste = 5, 100, 0.2
+	p.vers(a, "depart")
+	t.egal(p.monde:GetAttribute("NuitSpeciale"), "rouge")
+	t.vrai(p.note("LUNE ROUGE"))
+	p.m:avancer(3)
+	local vue
+	for _, r in p.messages("repere") do
+		vue = vue or (r.cle == "bete" and r.point)
+	end
+	t.vrai(vue) -- la tour de guet montre la Bête
+	E.reste = 0.2
+	p.m:avancer(1)
+	t.egal(p.monde:GetAttribute("NuitSpeciale"), nil)
+	-- feu éteint : les défenses sont perdues
+	E.reste = 0.2
+	p.m:avancer(1)
+	E.feu, E.reste = 0, 0.2
+	p.m:avancer(1)
+	t.faux(mode.bati("Tour"))
+	t.egal(p.jeu:FindFirstChild("Tour"), nil)
+	renaitre(t, p, a, 3000)
+end
+
+function PROFONDEUR.ville(t)
+	local p = partie("ville")
+	local a = p.arrive("Lina", 1)
+	local d, mode = p.profil(a), leMode(p)
+	local maisons = p.monde.Ville.Maisons
+	p.donner(a, 20000)
+	p.demander(a, "decorer", "fleurs")
+	t.vrai(p.note("Choisis d'abord une maison"))
+	p.m:actionner(maisons.Maison3.Boite, a)
+	for _, x in mode.DECORS do
+		p.demander(a, "decorer", x.cle)
+		t.vrai(d.decors[x.cle] == true)
+		t.vrai(maisons.Maison3:FindFirstChild("decor_" .. x.cle) ~= nil)
+	end
+	t.egal(d.compte.decor, #mode.DECORS)
+	local solde = a.leaderstats:GetChildren()[1].Value
+	p.demander(a, "decorer", "fleurs") -- déjà acheté : rien n'est pris
+	p.demander(a, "decorer", "palais")
+	p.demander(a, "decorer", 5)
+	t.vrai(a.leaderstats:GetChildren()[1].Value >= solde)
+	-- les ajouts suivent le déménagement et disparaissent au départ
+	p.m:actionner(maisons.Maison4.Boite, a)
+	t.egal(maisons.Maison3:FindFirstChild("decor_fleurs"), nil)
+	t.vrai(maisons.Maison4:FindFirstChild("decor_fleurs") ~= nil)
+	-- trampoline
+	local m = maisons.Maison4
+	local q = (CFrame.new(m:GetAttribute("Base")) * CFrame.Angles(0, m:GetAttribute("Cap"), 0)) * mode.TRAMPOLINE
+	p.aller(a, q.X, q.Y + 2, q.Z)
+	t.vrai(#p.messages("rebond") >= 1)
+	renaitre(t, p, a, 15000)
+	t.vrai(d.decors.fontaine)
+	p.m:retirerJoueur(a)
+	p.m:avancer(1)
+	t.egal(maisons.Maison4:FindFirstChild("decor_fleurs"), nil)
+	p.sansErreur()
+end
+
+for nom, f in PROFONDEUR do
+	if retenu(nom) then
+		M[`{nom} : collections, défis et renaissance`] = f
+	end
+end
+
+--------------------------------------------------------------------------------
 -- Aventure commune : carnet, trésors, courses, habitants, événements, compagnons
 --------------------------------------------------------------------------------
 
@@ -792,6 +1113,11 @@ local function aventure(nom)
 		for _, genre in evenements.liste do
 			evenements.actuel = nil
 			evenements.attente = 0
+			if nom == "peche" then -- le concours de pêche a priorité : ici, il est loin
+				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
+				t.vrai(mode.sansEvenement() == (mode.concours.attente < 100))
+				mode.concours.attente = 1e6
+			end
 			if nom == "nuits" then -- jamais d'événement la nuit : on se place le matin
 				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 				mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 900, 100

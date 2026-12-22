@@ -4,7 +4,7 @@
 	Les nids lointains valent plus, mais il faut courir plus vite : c'est la progression.
 ]]
 
-local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true }
+local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 150000 }
 
 local TERRITOIRE = 150 -- la gardienne abandonne au-delà de cette distance de son nid
 local REVEIL = 1.3 -- secondes avant qu'elle ne parte
@@ -14,6 +14,21 @@ local PLACES = 8
 local REPOUSSE = 14
 local DORE = 210 -- secondes entre deux œufs dorés
 local ABSENCE_MAX = 2 * 3600
+local BOUCLIER, RECHARGE = 60, 150 -- secondes de protection, puis d'attente
+local PAUSE_LARCIN = 120 -- entre deux larcins chez la même personne
+local PROTEGE = 3 -- en dessous de ce nombre de dinosaures, on ne se fait jamais voler
+
+-- Mutations, tirées à l'éclosion (en jouant, jamais contre de l'argent). `chance` en %.
+M.MUTATIONS = {
+	{ cle = "cosmique", nom = "Cosmique", nomEn = "Cosmic", icone = "🌌", chance = 0.7, fois = 12 },
+	{ cle = "arc", nom = "Arc-en-ciel", nomEn = "Rainbow", icone = "🌈", chance = 3, fois = 5 },
+	{ cle = "geant", nom = "Géant", nomEn = "Giant", icone = "💪", chance = 10, fois = 2 },
+}
+local MUTATION = {}
+for _, m in M.MUTATIONS do
+	MUTATION[m.cle] = m
+end
+local FORMES = { "normal", "dore", "geant", "arc", "cosmique" }
 
 M.TERRITOIRE, M.REVEIL, M.CHARGE = TERRITOIRE, REVEIL, CHARGE
 
@@ -63,14 +78,67 @@ local function rangs(ctx)
 	return ctx.def.jeu.rangs
 end
 
+-- Ce que rapporte un dinosaure par seconde, sans les améliorations.
+function M.valeur(ctx, d)
+	local m = d.e and MUTATION[d.m] -- la mutation se découvre à l'éclosion
+	return rangs(ctx)[d.r].revenu * (if d.d then 3 else 1) * (if m then m.fois else 1)
+end
+
 function M.revenu(ctx, s)
 	local total, maintenant = 0, os.time()
 	for _, d in s.donnees.dinos do
 		if d.f <= maintenant then
-			total += rangs(ctx)[d.r].revenu * (if d.d then 3 else 1)
+			total += M.valeur(ctx, d)
 		end
 	end
-	return total * (1 + 0.2 * ctx.niveau(s, "nourriture"))
+	return total * (1 + 0.2 * ctx.niveau(s, "nourriture")) * (1 + 0.02 * ctx.compter(s.donnees.index))
+end
+
+-- Mutation d'après un tirage `v` entre 0 et 1, ou nil.
+function M.mutation(v)
+	local seuil = v * 100
+	for _, m in M.MUTATIONS do
+		seuil -= m.chance
+		if seuil < 0 then
+			return m.cle
+		end
+	end
+	return nil
+end
+
+local function nommer(ctx, d)
+	local r, m = rangs(ctx)[d.r], d.e and MUTATION[d.m]
+	local fr, en = r.nom, r.nomEn
+	if m then
+		fr, en = `{m.icone} {fr} {m.nom}`, `{m.icone} {m.nomEn} {en}`
+	end
+	return if d.d then `{fr} doré` else fr, if d.d then `Golden {en}` else en
+end
+
+-- Donne à un modèle l'allure de sa mutation.
+local function muter(copie, cle)
+	local rang = 0
+	for _, p in copie:GetDescendants() do
+		if p:IsA("BasePart") then
+			rang += 1
+			if cle == "geant" then
+				p.Size *= 1.5
+				local w = p:FindFirstChildOfClass("Weld")
+				if w then
+					w.C0 = CFrame.new(w.C0.Position * 1.5) * w.C0.Rotation
+				end
+			elseif cle == "arc" then
+				p.Color = Color3.fromHSV((rang * 0.13) % 1, 0.65, 1)
+			elseif cle == "cosmique" then
+				p.Color = if rang % 3 == 0 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(58, 30, 110)
+				p.Material = if rang % 3 == 0 then Enum.Material.Neon else Enum.Material.Glass
+			end
+		end
+	end
+	if cle == "geant" then
+		local c = copie.PrimaryPart.CFrame
+		copie.PrimaryPart.CFrame = CFrame.new(c.X, c.Y * 1.5, c.Z) * c.Rotation
+	end
 end
 
 function M.aPied(s)
@@ -85,6 +153,9 @@ local function dessiner(ctx, s)
 	table.clear(s.modeles)
 	local maintenant = os.time()
 	for k, d in s.donnees.dinos do
+		if s.absents[d] then -- quelqu'un court avec
+			continue
+		end
 		local socle = s.enclos["Socle" .. k]
 		local eclos = d.f <= maintenant
 		local copie = ctx.montures[(if eclos then "petit" else "oeuf") .. d.r]:Clone()
@@ -96,6 +167,9 @@ local function dessiner(ctx, s)
 				end
 			end
 		end
+		if eclos and MUTATION[d.m] then
+			muter(copie, d.m)
+		end
 		local base = CFrame.new(socle.CFrame.Position + Vector3.new(0, 0.4, 0)) * s.enclos:GetPivot().Rotation
 		copie.PrimaryPart.CFrame = base * copie.PrimaryPart.CFrame
 		copie.Parent = s.enclos
@@ -105,7 +179,20 @@ end
 
 function M.demarrer(ctx)
 	for k = 1, 8 do
-		libres[k] = ctx.jeu.Enclos["Enclos" .. k]
+		local e = ctx.jeu.Enclos["Enclos" .. k]
+		libres[k] = e
+		for place = 1, PLACES do
+			ctx.invite(e["Socle" .. place], {
+				fr = "Chiper",
+				en = "Swipe",
+				objetFr = "Dinosaure d'un autre joueur",
+				objetEn = "Another player's dinosaur",
+				duree = 2,
+				distance = 8,
+			}, function(s)
+				M.chiper(ctx, s, e, place)
+			end)
+		end
 	end
 	for _, l in ctx.def.lieux do
 		if l.genre == "nid" then
@@ -152,8 +239,16 @@ function M.entrer(ctx, s)
 		s.joueur:Kick("Serveur complet (8 joueurs) / Server full (8 players)")
 		return false
 	end
-	s.modeles = {}
+	s.modeles, s.absents, s.larcins = {}, {}, {}
 	s.donnees.dinos = s.donnees.dinos or {}
+	s.donnees.index = s.donnees.index or {}
+	for _, d in s.donnees.dinos do -- éclos avant l'arrivée de la collection : comptés sans annonce
+		if d.f <= os.time() and not d.e and not d.m then
+			d.e = true
+			s.donnees.index[`{d.r}-{if d.d then "dore" else "normal"}`] = true
+		end
+	end
+	M.proteger(s, BOUCLIER)
 	for _, t in s.enclos.Enseigne:GetDescendants() do
 		if t.Name == "Nom" then
 			t.Text = s.joueur.Name
@@ -184,6 +279,10 @@ function M.sortir(_, s)
 	for _, m in s.modeles do
 		m:Destroy()
 	end
+	if s.dome then
+		s.dome:Destroy()
+		s.dome = nil
+	end
 	for _, t in s.enclos.Enseigne:GetDescendants() do
 		if t.Name == "Nom" then
 			t.Text = "…"
@@ -202,6 +301,14 @@ local function lacher(ctx, s)
 		if s.porte.modele then
 			s.porte.modele:Destroy()
 		end
+		local v = s.porte.victime
+		if v then -- le dinosaure retourne sur son socle, sauf s'il vient de changer d'enclos
+			v.absents[s.porte.dino] = nil
+			if ctx.sessions[v.joueur] == v then
+				dessiner(ctx, v)
+				v.change = true
+			end
+		end
 		s.porte = nil
 		s.facteur = nil
 		ctx.ajusterVitesse(s)
@@ -212,6 +319,58 @@ end
 
 function M.mort(ctx, s)
 	lacher(ctx, s)
+end
+
+-- Dôme de protection au-dessus de l'enclos.
+function M.proteger(s, duree)
+	s.bouclier, s.recharge = duree, duree + RECHARGE
+	if not s.dome then
+		local d = Instance.new("Part")
+		d.Name, d.Shape, d.Material = "Dome", Enum.PartType.Ball, Enum.Material.ForceField
+		d.Color, d.Size = Color3.fromRGB(110, 200, 255), Vector3.new(62, 62, 62)
+		d.CFrame = CFrame.new(s.enclos:GetPivot().Position)
+		d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = true, false, false, false, false
+		d.Parent = s.enclos
+		s.dome = d
+	end
+end
+
+-- Prendre un dinosaure éclos chez quelqu'un d'autre : il faut ensuite rentrer sans être rattrapé.
+function M.chiper(ctx, s, enclos, place)
+	local v
+	for _, autre in ctx.sessions do
+		if autre.enclos == enclos and autre.pret then
+			v = autre
+		end
+	end
+	local d = v and v.donnees.dinos[place]
+	if not d or v == s or s.porte then
+		return
+	elseif v.absents[d] or d.f > os.time() then
+		return ctx.noter(s, "Rien à prendre ici", "Nothing to take here", "mal")
+	elseif v.bouclier > 0 then
+		return ctx.noter(s, `🛡️ {v.joueur.Name} est protégé`, `🛡️ {v.joueur.Name} is shielded`, "mal")
+	elseif #v.donnees.dinos < PROTEGE then
+		return ctx.noter(s, "Laisse sa chance à ce débutant 🙂", "Give this beginner a chance 🙂", "mal")
+	elseif os.clock() - (s.larcins[v.joueur.UserId] or -PAUSE_LARCIN) < PAUSE_LARCIN then
+		return ctx.noter(s, "Attends un peu avant d'y retourner", "Wait a bit before going back", "mal")
+	end
+	s.larcins[v.joueur.UserId] = os.clock()
+	ctx.descendre(s)
+	v.absents[d] = true
+	dessiner(ctx, v)
+	s.porte = { victime = v, dino = d, modele = ctx.accrocher(s, "petit" .. d.r, CFrame.new(0, 2.6, 0)) }
+	s.facteur = CHARGE * 0.9
+	ctx.ajusterVitesse(s)
+	ctx.repere(s, "maison", s.enclos:GetAttribute("Porte") + Vector3.new(0, 14, 0), "Ton enclos", "Your pen")
+	ctx.noter(s, "🏃 Rentre vite avec lui !", "🏃 Hurry home with it!", "mal")
+	ctx.noter(
+		v,
+		`🚨 {s.joueur.Name} chipe un de tes dinos ! Touche ce joueur pour le récupérer`,
+		`🚨 {s.joueur.Name} is swiping a dino! Touch them to get it back`,
+		"mal"
+	)
+	s.change, v.change = true, true
 end
 
 function M.prendre(ctx, s, nid, oeuf)
@@ -246,15 +405,11 @@ function M.prendre(ctx, s, nid, oeuf)
 	s.change = true
 end
 
-local function deposer(ctx, s)
-	local r, dore = s.porte.rang, s.porte.dore
-	local rang = rangs(ctx)[r]
-	lacher(ctx, s)
+-- Range un dinosaure dans l'enclos ; plein, il remplace le plus faible. Faux s'il a été vendu.
+local function ranger(ctx, s, nouveau)
 	local dinos = s.donnees.dinos
-	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")))
-	local nouveau = { r = r, f = os.time() + duree, d = dore or nil }
 	local function valeur(d)
-		return rangs(ctx)[d.r].revenu * (if d.d then 3 else 1)
+		return M.valeur(ctx, d)
 	end
 	if #dinos < PLACES then
 		table.insert(dinos, nouveau)
@@ -267,18 +422,66 @@ local function deposer(ctx, s)
 		end
 		if valeur(nouveau) <= valeur(dinos[faible]) then
 			local gain = ctx.gagner(s, valeur(nouveau) * 25, "oeuf_vendu")
-			return ctx.noter(
+			ctx.noter(
 				s,
-				`Enclos plein de meilleurs dinos : œuf vendu +{gain}`,
-				`Pen full of better dinos: egg sold +{gain}`,
+				`Enclos plein de meilleurs dinos : vendu +{gain}`,
+				`Pen full of better dinos: sold +{gain}`,
 				"bien"
 			)
+			return false
 		end
 		ctx.gagner(s, valeur(dinos[faible]) * 25, "dino_vendu")
+		s.absents[dinos[faible]] = nil
 		dinos[faible] = nouveau
 	end
-	s.enEclosion = true
 	dessiner(ctx, s)
+	s.change = true
+	return true
+end
+
+-- Retour à l'enclos avec le dinosaure d'un autre : il change de propriétaire, qui est dédommagé.
+local function gagnerLarcin(ctx, s)
+	local v, d = s.porte.victime, s.porte.dino
+	local place = ctx.sessions[v.joueur] == v and table.find(v.donnees.dinos, d)
+	if place then
+		table.remove(v.donnees.dinos, place)
+	end
+	lacher(ctx, s)
+	if not place then
+		return ctx.noter(s, "Trop tard, il est rentré chez lui", "Too late, it went back home", "mal")
+	end
+	local fr, en = nommer(ctx, d)
+	local dedommage = ctx.gagner(v, M.valeur(ctx, d) * 40, "assurance")
+	M.proteger(v, BOUCLIER)
+	ctx.noter(
+		v,
+		`Dino perdu : {fr}. Assurance +{dedommage} et 🛡️`,
+		`Dino lost: {en}. Insurance +{dedommage} and 🛡️`,
+		"mal"
+	)
+	ctx.signaler(s, "larcin", 1)
+	s.donnees.index[`{d.r}-{d.m or (if d.d then "dore" else "normal")}`] = true
+	if ranger(ctx, s, d) then
+		ctx.noter(s, `😏 {fr} : il est à toi !`, `😏 {en}: it's yours!`, "rare")
+	end
+end
+
+local function deposer(ctx, s)
+	if s.porte.victime then
+		return gagnerLarcin(ctx, s)
+	end
+	local r, dore = s.porte.rang, s.porte.dore
+	local rang = rangs(ctx)[r]
+	lacher(ctx, s)
+	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")))
+	ctx.signaler(s, "oeuf", 1)
+	if dore then
+		ctx.signaler(s, "dore", 1)
+	end
+	local m = if dore then nil else M.mutation(ctx.hasard:NextNumber())
+	if not ranger(ctx, s, { r = r, f = os.time() + duree, d = dore or nil, m = m }) then
+		return
+	end
 	ctx.noter(
 		s,
 		`Œuf {rang.nom}{if dore then " DORÉ" else ""} à l'abri ! Éclosion dans {duree} s`,
@@ -293,7 +496,93 @@ local function deposer(ctx, s)
 			"rare"
 		)
 	end
+end
+
+-- Un œuf éclôt : surprise de la mutation, et nouvelle entrée dans la collection.
+local function eclore(ctx, s, d)
+	d.e = true
+	local fr, en = nommer(ctx, d)
+	local cle = `{d.r}-{d.m or (if d.d then "dore" else "normal")}`
+	if d.m then
+		ctx.signaler(s, "mutation", 1)
+		ctx.noter(
+			s,
+			`Mutation ! {fr} : revenu ×{MUTATION[d.m].fois}`,
+			`Mutation! {en}: income ×{MUTATION[d.m].fois}`,
+			"rare"
+		)
+		if d.m ~= "geant" then
+			ctx.noter(nil, `{fr} éclos chez {s.joueur.Name} !`, `{en} hatched for {s.joueur.Name}!`, "rare")
+		end
+	end
+	if not s.donnees.index[cle] then
+		s.donnees.index[cle] = true
+		local gain = ctx.gagner(s, M.valeur(ctx, d) * 15, "collection")
+		ctx.noter(s, `📖 Collection : {fr} +{gain}`, `📖 Collection: {en} +{gain}`, "bien")
+	end
 	s.change = true
+end
+
+function M.action(ctx, s, action)
+	if action == "bouclier" then
+		if s.recharge > 0 then
+			return ctx.noter(
+				s,
+				`🛡️ Prêt dans {math.ceil(s.recharge)} s`,
+				`🛡️ Ready in {math.ceil(s.recharge)}s`,
+				"mal"
+			)
+		end
+		M.proteger(s, BOUCLIER)
+		ctx.noter(s, `🛡️ Enclos protégé {BOUCLIER} s`, `🛡️ Pen protected for {BOUCLIER}s`, "bien")
+		s.change = true
+	end
+end
+
+function M.fiche(ctx, s)
+	local lignes = {
+		{
+			cle = "Bouclier",
+			fr = "🛡️ Bouclier de l'enclos",
+			en = "🛡️ Pen shield",
+			basFr = if s.bouclier > 0
+				then "Actif : personne ne peut te voler"
+				elseif s.recharge > 0 then "Se recharge…"
+				else "Une minute de protection",
+			basEn = if s.bouclier > 0
+				then "Active: nobody can steal from you"
+				elseif s.recharge > 0 then "Recharging…"
+				else "One minute of protection",
+			boutonFr = if s.recharge > 0 then "⏳" else "Activer",
+			boutonEn = if s.recharge > 0 then "⏳" else "Use",
+			action = if s.recharge > 0 then nil else "bouclier",
+		},
+	}
+	local n = ctx.compter(s.donnees.index)
+	table.insert(lignes, {
+		cle = "Collection",
+		fr = `📖 Collection {n}/{#rangs(ctx) * #FORMES}  ·  revenu +{n * 2} %`,
+		en = `📖 Collection {n}/{#rangs(ctx) * #FORMES}  ·  income +{n * 2}%`,
+		basFr = "Chaque nouvelle forme : +2 % pour toujours",
+		basEn = "Each new form: +2% forever",
+		part = n / (#rangs(ctx) * #FORMES),
+	})
+	local NOMS = { normal = "🦖", dore = "✨", geant = "💪", arc = "🌈", cosmique = "🌌" }
+	for r, rang in rangs(ctx) do
+		local vus = {}
+		for k, f in FORMES do
+			vus[k] = if s.donnees.index[`{r}-{f}`] then NOMS[f] else "▫️"
+		end
+		table.insert(lignes, {
+			cle = "Rang" .. r,
+			fr = rang.nom,
+			en = rang.nomEn,
+			basFr = table.concat(vus, "  "),
+			basEn = table.concat(vus, "  "),
+			couleur = rang.couleur,
+		})
+	end
+	return { lignes = lignes }
 end
 
 function M.objectif(ctx, s)
@@ -362,6 +651,30 @@ function M.pas(ctx, dt)
 	for _, nid in nids do
 		garder(ctx, nid, dt)
 	end
+	for _, s in ctx.sessions do
+		if s.pret and s.bouclier then
+			local avant = s.bouclier > 0
+			s.bouclier, s.recharge = math.max(0, s.bouclier - dt), math.max(0, s.recharge - dt)
+			if avant and s.bouclier <= 0 and s.dome then
+				s.dome:Destroy()
+				s.dome = nil
+			end
+			s.change = s.change or avant ~= (s.bouclier > 0) or (s.recharge <= 0 and s.recharge ~= s.recharge0)
+			s.recharge0 = s.recharge
+		end
+		local v = s.porte and s.porte.victime
+		if v then
+			local racine = ctx.sessions[v.joueur] == v and ctx.vivant(v) and ctx.racine(v)
+			if ctx.sessions[v.joueur] ~= v then
+				lacher(ctx, s)
+				ctx.noter(s, "Ce joueur est parti avec son dino", "They left with their dino", "mal")
+			elseif racine and ctx.distance(s, racine.CFrame.Position) < 8 then
+				lacher(ctx, s)
+				ctx.noter(s, "Rattrapé ! Le dino rentre chez lui", "Caught! The dino goes home", "mal")
+				ctx.noter(v, "💪 Tu as récupéré ton dino !", "💪 You got your dino back!", "rare")
+			end
+		end
+	end
 	M.prochainDore -= dt
 	if M.prochainDore <= 0 then
 		M.prochainDore = DORE
@@ -390,6 +703,11 @@ function M.pas(ctx, dt)
 				deposer(ctx, s)
 			end
 			if seconde then
+				for _, d in s.donnees.dinos do
+					if not d.e and d.f <= os.time() then
+						eclore(ctx, s, d)
+					end
+				end
 				local r = M.revenu(ctx, s)
 				if r >= 1 then
 					ctx.gagner(s, r, "revenu")

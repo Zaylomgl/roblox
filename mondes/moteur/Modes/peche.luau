@@ -3,9 +3,23 @@
 	meilleure canne, rejoindre des eaux plus riches. Vingt-cinq espèces à collectionner.
 ]]
 
-local M = { planeur = true, gainLieu = 20, bouton = { fr = "🎣 Lancer", en = "🎣 Cast", action = "lancer" } }
+local M = {
+	planeur = true,
+	gainLieu = 20,
+	renaissance = 100000,
+	bouton = { fr = "🎣 Lancer", en = "🎣 Cast", action = "lancer" },
+}
 
 local FERRAGE = 6 -- secondes pour réussir le ferrage
+local CONCOURS, ENTRE = 120, 600 -- durée d'un concours, puis attente avant le suivant
+local CASIERS, PRISE, PLEIN = 3, 90, 12 -- casiers par joueur, secondes par prise, prises au plus
+
+local concours = { attente = 240 }
+M.concours = concours
+
+function M.sansEvenement() -- une seule grande annonce à la fois
+	return concours.fin ~= nil or concours.attente < 100
+end
 
 M.ameliorations = {
 	{
@@ -169,6 +183,17 @@ local function ferrer(ctx, s, reussi)
 	local eau, rarete = ctx.def.jeu.eaux[ligne.rang], ctx.def.jeu.raretes[k]
 	local poids = ctx.hasard:NextNumber(0.7, 1.6)
 	local valeur = math.max(1, math.floor(eau.valeur * rarete.fois * poids))
+	ctx.signaler(s, "poisson", 1)
+	if k >= 4 then
+		ctx.signaler(s, "rare", 1)
+	end
+	if concours.fin then -- au poids et à la rareté, pas à l'eau : un débutant peut gagner
+		local points = math.floor(poids * (1 + k * k) * 10)
+		if points > (concours.points[s] or 0) then
+			concours.points[s] = points
+			ctx.noter(s, `🏅 Concours : {points} points`, `🏅 Contest: {points} points`, "bien")
+		end
+	end
 	table.insert(s.donnees.panier, valeur)
 	local cle = `{ligne.rang}-{k}`
 	local nom = eau.poissons[k]
@@ -190,11 +215,236 @@ local function ferrer(ctx, s, reussi)
 	s.change = true
 end
 
+-- Casiers : posés dans l'eau, ils pêchent tout seuls, même quand on n'est pas là.
+function M.prises(c)
+	return math.clamp(math.floor((os.time() - c.t) / PRISE), 0, PLEIN)
+end
+function M.prixCasier(s)
+	return ({ 0, 1500, 12000 })[#s.donnees.casiers + 1]
+end
+
+local function relever(ctx, s, c)
+	local n = math.min(M.prises(c), M.capacite(ctx, s) - #s.donnees.panier)
+	if n <= 0 then
+		local plein = #s.donnees.panier >= M.capacite(ctx, s)
+		return ctx.noter(
+			s,
+			if plein then "🧺 Panier plein !" else "Rien pour l'instant : reviens plus tard",
+			if plein then "🧺 Basket full!" else "Nothing yet: come back later",
+			"mal"
+		)
+	end
+	local valeur = ctx.def.jeu.eaux[c.rang].valeur
+	for _ = 1, n do
+		table.insert(s.donnees.panier, math.max(1, math.floor(valeur * ctx.hasard:NextNumber(0.8, 2.2))))
+	end
+	c.t = if M.prises(c) >= PLEIN then os.time() else c.t + n * PRISE
+	ctx.signaler(s, "casier", n)
+	ctx.noter(s, `🦞 {n} prise(s) dans ton casier`, `🦞 {n} catch(es) in your trap`, "bien")
+	s.change = true
+end
+
+local function montrerCasier(ctx, s, c)
+	local m = ctx.montures.casier:Clone()
+	m.PrimaryPart.Anchored = true
+	m.PrimaryPart.CFrame = CFrame.new(c.x, ctx.def.mer, c.z) * m.PrimaryPart.CFrame
+	m.Name = "Casier"
+	ctx.invite(m.PrimaryPart, {
+		fr = "Relever",
+		en = "Collect",
+		objetFr = `Casier de {s.joueur.Name}`,
+		objetEn = `{s.joueur.Name}'s trap`,
+		duree = 0.6,
+		distance = 24,
+	}, function(qui)
+		if qui == s then
+			relever(ctx, s, c)
+		else
+			ctx.noter(qui, "Ce casier n'est pas à toi", "This trap isn't yours", "mal")
+		end
+	end)
+	m.Parent = ctx.jeu
+	table.insert(s.flotteurs, m)
+end
+
+local function poserCasier(ctx, s)
+	local liste, racine = s.donnees.casiers, ctx.racine(s)
+	if #liste >= CASIERS or not racine or not ctx.vivant(s) then
+		return
+	end
+	local point = M.eauDevant(ctx, racine)
+	if not point then
+		return ctx.noter(s, "Place-toi face à l'eau, près du bord", "Stand by the edge, facing the water", "mal")
+	end
+	local rang = M.eau(ctx, point)
+	if ctx.niveau(s, "canne") < ctx.def.jeu.canne[rang] then
+		return ctx.noter(s, "Ces eaux sont encore trop difficiles", "These waters are still too hard", "mal")
+	end
+	for _, c in liste do
+		if (c.x - point.X) ^ 2 + (c.z - point.Z) ^ 2 < 30 ^ 2 then
+			return ctx.noter(s, "Trop près d'un autre casier", "Too close to another trap", "mal")
+		end
+	end
+	local prix = M.prixCasier(s)
+	if prix > 0 and not ctx.API.depenserMonnaie(s.joueur, prix, "casier") then
+		return ctx.noter(s, `Il te faut {prix} pour ça`, `You need {prix} for that`, "mal")
+	end
+	local c = { x = math.floor(point.X), z = math.floor(point.Z), rang = rang, t = os.time() }
+	table.insert(liste, c)
+	montrerCasier(ctx, s, c)
+	ctx.noter(
+		s,
+		"🦞 Casier posé ! Reviens dans quelques minutes",
+		"🦞 Trap set! Come back in a few minutes",
+		"bien"
+	)
+	s.change = true
+end
+
+function M.fiche(ctx, s)
+	local lignes = {}
+	local reste = math.max(0, math.ceil((concours.fin or concours.attente) / 60))
+	table.insert(lignes, {
+		cle = "Concours",
+		fr = if concours.fin then "🏅 Concours en cours !" else `🏅 Prochain concours dans {reste} min`,
+		en = if concours.fin then "🏅 Contest running!" else `🏅 Next contest in {reste} min`,
+		basFr = "Le plus gros poisson gagne. Tout le monde a une chance",
+		basEn = "The biggest fish wins. Everyone has a chance",
+	})
+	for k, c in s.donnees.casiers do
+		local n = M.prises(c)
+		table.insert(lignes, {
+			cle = "Casier" .. k,
+			fr = `🦞 Casier {k}  ·  {n}/{PLEIN}`,
+			en = `🦞 Trap {k}  ·  {n}/{PLEIN}`,
+			basFr = if n >= PLEIN then "Plein : va le relever !" else "Une prise toutes les 90 secondes",
+			basEn = if n >= PLEIN then "Full: go collect it!" else "One catch every 90 seconds",
+			part = n / PLEIN,
+			boutonFr = "Enlever",
+			boutonEn = "Remove",
+			action = "enlever_casier",
+			argument = k,
+			confirmer = true,
+		})
+	end
+	if #s.donnees.casiers < CASIERS then
+		local prix = M.prixCasier(s)
+		table.insert(lignes, {
+			cle = "Poser",
+			fr = "🦞 Poser un casier ici",
+			en = "🦞 Set a trap here",
+			basFr = "Il pêche tout seul, même en ton absence",
+			basEn = "It fishes on its own, even while you're away",
+			boutonFr = if prix == 0 then "Gratuit" else tostring(prix),
+			boutonEn = if prix == 0 then "Free" else tostring(prix),
+			action = "casier",
+		})
+	end
+	for rang, eau in ctx.def.jeu.eaux do
+		local vus, n = {}, 0
+		for k = 1, 5 do
+			local eu = s.donnees.index[`{rang}-{k}`]
+			n += if eu then 1 else 0
+			vus[k] = eu and eau.poissons[k] or { "?", "?" }
+		end
+		local fr, en = {}, {}
+		for k, v in vus do
+			fr[k], en[k] = v[1], v[2]
+		end
+		table.insert(lignes, {
+			cle = "Eau" .. rang,
+			fr = `📖 Eaux {rang}  ·  {n}/5`,
+			en = `📖 Waters {rang}  ·  {n}/5`,
+			basFr = table.concat(fr, ", "),
+			basEn = table.concat(en, ", "),
+			part = n / 5,
+		})
+	end
+	return { lignes = lignes }
+end
+
+function M.renaitre(_, s)
+	s.donnees.panier = {}
+end
+
+local function annoncer(ctx, fr, en, duree)
+	for _, s in ctx.sessions do
+		if s.pret then
+			ctx.envoyer(s, { type = "bandeau", fr = fr, en = en, duree = duree })
+			s.change = true
+		end
+	end
+end
+
+local function finirConcours(ctx)
+	local rangs = {}
+	for s, points in concours.points do
+		if ctx.sessions[s.joueur] == s then
+			table.insert(rangs, { s = s, points = points })
+		end
+	end
+	table.sort(rangs, function(a, b)
+		return a.points > b.points
+	end)
+	for k, r in rangs do
+		local gain = ctx.gagner(r.s, ctx.echelle(r.s) * (({ 1.6, 1.1, 0.8 })[k] or 0.4), "concours")
+		ctx.signaler(r.s, "concours", 1)
+		ctx.noter(
+			r.s,
+			`{({ "🥇", "🥈", "🥉" })[k] or "🏅"} Concours : place {k} avec {r.points} points +{gain}`,
+			`{({ "🥇", "🥈", "🥉" })[k] or "🏅"} Contest: rank {k} with {r.points} points +{gain}`,
+			"rare"
+		)
+	end
+	if rangs[1] then
+		local nom = rangs[1].s.joueur.Name
+		ctx.noter(nil, `🥇 {nom} gagne le concours de pêche !`, `🥇 {nom} wins the fishing contest!`, "rare")
+	end
+	concours.fin, concours.points, concours.attente = nil, nil, ENTRE
+	for _, s in ctx.sessions do
+		ctx.envoyer(s, { type = "bandeau" })
+		s.change = true
+	end
+end
+
+function M.lancerConcours(ctx)
+	concours.fin, concours.points = CONCOURS, {}
+	annoncer(ctx, "🏅 Concours : pêche le plus gros poisson !", "🏅 Contest: catch the biggest fish!", CONCOURS)
+end
+
+local function tenirConcours(ctx, dt)
+	if concours.fin then
+		concours.fin -= dt
+		if concours.fin <= 0 then
+			finirConcours(ctx)
+		end
+		return
+	end
+	local presents = false
+	for _, s in ctx.sessions do
+		presents = presents or s.pret
+	end
+	concours.attente -= if presents then dt else 0
+	if concours.attente <= 0 then
+		if ctx.systemes.Evenements.actuel then
+			concours.attente = 10
+		else
+			M.lancerConcours(ctx)
+		end
+	end
+end
+
 function M.action(ctx, s, action, argument)
 	if action == "lancer" then
 		lancer(ctx, s)
 	elseif action == "ferrer" then
 		ferrer(ctx, s, argument)
+	elseif action == "casier" then
+		poserCasier(ctx, s)
+	elseif action == "enlever_casier" and s.donnees.casiers[argument] then
+		table.remove(s.donnees.casiers, argument)
+		table.remove(s.flotteurs, argument):Destroy()
+		s.change = true
 	end
 end
 
@@ -218,6 +468,7 @@ function M.demarrer(ctx)
 				end
 				s.donnees.panier = {}
 				local gain = ctx.gagner(s, total, "poissons")
+				ctx.signaler(s, "vente", 1)
 				ctx.noter(s, `🐚 Vendu pour {gain}`, `🐚 Sold for {gain}`, "bien")
 				s.change = true
 			end)
@@ -225,9 +476,23 @@ function M.demarrer(ctx)
 	end
 end
 
-function M.entrer(_, s)
+function M.entrer(ctx, s)
 	s.donnees.panier = s.donnees.panier or {}
 	s.donnees.index = s.donnees.index or {}
+	s.donnees.casiers = s.donnees.casiers or {}
+	s.flotteurs = {}
+	for _, c in s.donnees.casiers do
+		montrerCasier(ctx, s, c)
+	end
+end
+
+function M.sortir(_, s)
+	for _, m in s.flotteurs do
+		m:Destroy()
+	end
+	if concours.points then
+		concours.points[s] = nil
+	end
 end
 
 function M.objectif(ctx, s)
@@ -261,6 +526,7 @@ function M.jauges(ctx, s)
 end
 
 function M.pas(ctx, dt)
+	tenirConcours(ctx, dt)
 	for _, s in ctx.sessions do
 		local ligne = s.ligne
 		if s.pret and ligne then
