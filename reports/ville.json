@@ -50,7 +50,7 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "10624 pièces (seuil interne mobile : 4000)."
+      "message": "10668 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -88,12 +88,12 @@
     "lumieres": 183,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 11316,
+    "objets": 11411,
     "padsDeSaut": 0,
     "particulesParSeconde": 106,
-    "pieces": 10624,
-    "piecesNonAncrees": 277,
-    "scripts": 33,
+    "pieces": 10668,
+    "piecesNonAncrees": 317,
+    "scripts": 38,
     "sons": 0,
     "spawns": 1
   },

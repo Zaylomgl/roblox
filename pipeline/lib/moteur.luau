@@ -312,7 +312,7 @@ local EVENEMENTS = {
 	ProximityPromptService = { "PromptShown" },
 	UserInputService = { "JumpRequest", "InputBegan", "InputEnded", "InputChanged" },
 	Humanoid = { "Died" },
-	Instance = { "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
+	Instance = { "DescendantAdded", "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
 }
 
 local CALLBACKS = {
@@ -392,6 +392,9 @@ local function implementer()
 	end)
 	M("Player", "IsFriendsWithAsync", function(joueur, id)
 		return courant.amis[`{math.min(joueur.UserId, id)}-{math.max(joueur.UserId, id)}`] == true
+	end)
+	M("UserInputService", "GetLastInputType", function()
+		return roblox.Enum.UserInputType.Touch
 	end)
 	M("RunService", "IsStudio", function()
 		return courant.studio

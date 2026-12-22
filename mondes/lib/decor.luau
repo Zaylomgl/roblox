@@ -771,6 +771,121 @@ function vie(R, s, monde)
 	end
 end
 
+-- Panneaux aux sorties des lieux : « où mène ce sentier ? »
+local function panneaux(R, s, monde)
+	B.dans(dossier("Panneaux", monde))
+	for n, chemin in R.def.chemins or {} do
+		local points = R.chemins[n]
+		-- un sentier passe par des lieux et par de simples points : on ne garde que les lieux
+		local suite = {}
+		for _, p in ipairs(chemin) do
+			if type(p) == "string" then
+				table.insert(suite, R.lieux[p])
+			end
+		end
+		for k, l in suite do
+			for _, pas in { -1, 1 } do
+				local but = suite[k + pas]
+				if but and l.genre ~= "ville" then
+					-- premier point du sentier hors du lieu, en allant vers le but
+					local proche, mieux = nil, math.huge
+					for i, p in ipairs(points) do
+						local d = (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2
+						if d < mieux then
+							proche, mieux = i, d
+						end
+					end
+					local i = proche
+					while points[i] and (points[i].x - l.x) ^ 2 + (points[i].z - l.z) ^ 2 < (l.r + 6) ^ 2 do
+						i += pas
+					end
+					local p, avant = points[i], points[i and i - pas]
+					if p and avant and not p.pont then
+						local vers = Vector3.new(p.x - avant.x, 0, p.z - avant.z)
+						if vers.Magnitude > 0.5 then
+							-- lu en sortant du lieu : la face avant regarde vers le lieu
+							local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(p.x, 0, p.z) - vers)
+								* CFrame.new((points.largeur or 7) + 3, 0, 0)
+							if R.pente(o.X, o.Z) < 0.8 then
+								local metres = math.floor(math.sqrt((but.x - l.x) ^ 2 + (but.z - l.z) ^ 2) / 10) * 10
+								B.direction(
+									CFrame.new(o.X, R.hauteur(o.X, o.Z), o.Z) * o.Rotation,
+									{ { `{but.nom} · {metres} m`, `{but.nomEn} · {metres} m`, 1 } },
+									s
+								)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Cherche les plus belles chutes près des sentiers : grande dénivelée, courte distance.
+function D.chutes(R)
+	local trouvees = {}
+	local def = R.def
+	for _, chemin in R.chemins do
+		for i = 1, #chemin, 4 do
+			local p = chemin[i]
+			for k = 0, 11 do
+				for _, d in { 70, 120, 180 } do
+					local a = k * math.pi / 6
+					local x, z = p.x + math.cos(a) * d, p.z + math.sin(a) * d
+					local h = R.hauteur(x, z)
+					if h > p.y + 28 and math.abs(x) < R.demi - 120 and math.abs(z) < R.demi - 120 then
+						-- descend la plus grande pente, comme l'eau
+						local points = { { x = x, y = h, z = z } }
+						local fini, sec = false, false
+						for _ = 1, 60 do
+							local q = points[#points]
+							local gx = R.hauteur(q.x + 4, q.z) - R.hauteur(q.x - 4, q.z)
+							local gz = R.hauteur(q.x, q.z + 4) - R.hauteur(q.x, q.z - 4)
+							local g = math.sqrt(gx * gx + gz * gz)
+							if g < 1.4 then -- replat : fin de la chute
+								fini = true
+								break
+							end
+							local nx, nz = q.x - gx / g * 7, q.z - gz / g * 7
+							if R.degagement(nx, nz) < 14 then
+								sec = true -- couperait un sentier ou un lieu
+								break
+							end
+							local y = R.hauteur(nx, nz)
+							local eau = R.niveauEau(nx, nz)
+							if eau and y < eau then
+								table.insert(points, { x = nx, y = eau, z = nz })
+								fini = true
+								break
+							end
+							table.insert(points, { x = nx, y = y, z = nz })
+						end
+						local chute = h - points[#points].y
+						if fini and not sec and #points >= 5 and chute > 26 then
+							table.insert(trouvees, { points = points, note = chute / #points + chute * 0.06 })
+						end
+					end
+				end
+			end
+		end
+	end
+	table.sort(trouvees, function(a, b)
+		return if a.note == b.note then a.points[1].x < b.points[1].x else a.note > b.note
+	end)
+	local gardees = {}
+	for _, c in trouvees do
+		local libre = #gardees < (def.cascades or 4)
+		for _, g in gardees do
+			libre = libre and (g.points[1].x - c.points[1].x) ^ 2 + (g.points[1].z - c.points[1].z) ^ 2 > 420 ^ 2
+		end
+		if libre then
+			table.insert(gardees, c)
+		end
+	end
+	return gardees
+end
+
 -- Bâtit tout ce qui n'est pas du Terrain. Renvoie le dossier Workspace.Monde.
 function D.batir(game, R)
 	local def = R.def
@@ -792,6 +907,13 @@ function D.batir(game, R)
 	end
 	ponts(R, s, monde)
 	vie(R, s, monde)
+	panneaux(R, s, monde)
+	if def.mode == "exploration" and def.cascades ~= 0 then
+		B.dans(dossier("Cascades", monde))
+		for _, c in D.chutes(R) do
+			B.cascade(c.points, 9)
+		end
+	end
 
 	-- arbres vus de près (les autres sont du Terrain)
 	local arbres = dossier("Arbres", monde)
@@ -827,6 +949,171 @@ function D.batir(game, R)
 	end
 	return monde
 end
+
+-- Trois espèces par paysage : commune, peu commune, très rare (`rare` 0, 1, 2).
+local FAUNE = {
+	fjord = {
+		{ nom = "cerf", fr = "Cerf élaphe", en = "Red deer", couleur = { 122, 88, 62 }, bois = 2.6, haut = 4 },
+		{
+			nom = "macareux",
+			fr = "Macareux moine",
+			en = "Atlantic puffin",
+			rare = 1,
+			oiseau = {
+				haut = 1.3,
+				corps = 0.9,
+				cou = 0.35,
+				longBec = 0.5,
+				couleur = { 34, 34, 40 },
+				ventre = { 240, 240, 240 },
+				tete = { 236, 236, 236 },
+				bec = { 236, 112, 48 },
+				pattes = { 236, 128, 60 },
+			},
+		},
+		{
+			nom = "renard_polaire",
+			fr = "Renard polaire",
+			en = "Arctic fox",
+			rare = 2,
+			couleur = { 236, 238, 244 },
+			haut = 1.6,
+			queue = 1.7,
+			tete = 0.42,
+			cou = 0.25,
+		},
+	},
+	canyon = {
+		{ nom = "antilope", fr = "Antilope", en = "Pronghorn", couleur = { 186, 138, 92 }, bois = 1.5, haut = 3.4 },
+		{
+			nom = "geocoucou",
+			fr = "Grand géocoucou",
+			en = "Roadrunner",
+			rare = 1,
+			oiseau = {
+				haut = 1.6,
+				corps = 0.8,
+				cou = 0.6,
+				longBec = 0.7,
+				couleur = { 128, 104, 80 },
+				ventre = { 220, 204, 176 },
+				queue = { 70, 58, 50 },
+				bec = { 70, 62, 58 },
+				pattes = { 120, 110, 100 },
+			},
+		},
+		{
+			nom = "coyote",
+			fr = "Coyote",
+			en = "Coyote",
+			rare = 2,
+			couleur = { 160, 130, 98 },
+			haut = 2.2,
+			queue = 1.6,
+			tete = 0.4,
+			cou = 0.28,
+		},
+	},
+	jungle = {
+		{ nom = "tapir", fr = "Tapir", en = "Tapir", couleur = { 72, 66, 66 }, haut = 2.4, large = 0.52 },
+		{
+			nom = "flamant",
+			fr = "Flamant rose",
+			en = "Flamingo",
+			rare = 1,
+			oiseau = {
+				haut = 3.4,
+				corps = 1,
+				cou = 2.2,
+				longBec = 0.7,
+				couleur = { 246, 150, 160 },
+				aile = { 236, 112, 132 },
+				bec = { 40, 36, 38 },
+				pattes = { 240, 130, 146 },
+			},
+		},
+		{
+			nom = "jaguar",
+			fr = "Jaguar",
+			en = "Jaguar",
+			rare = 2,
+			couleur = { 206, 148, 70 },
+			haut = 2.3,
+			queue = 2.4,
+			tete = 0.42,
+			cou = 0.2,
+			large = 0.46,
+			long = 1.35,
+		},
+	},
+	automne = {
+		{ nom = "biche", fr = "Biche sika", en = "Sika deer", couleur = { 164, 108, 68 }, haut = 3.4 },
+		{
+			nom = "tanuki",
+			fr = "Tanuki",
+			en = "Raccoon dog",
+			rare = 1,
+			couleur = { 112, 92, 74 },
+			haut = 1.5,
+			queue = 1.2,
+			tete = 0.46,
+			cou = 0.2,
+			large = 0.6,
+		},
+		{
+			nom = "grue",
+			fr = "Grue du Japon",
+			en = "Red-crowned crane",
+			rare = 2,
+			oiseau = {
+				haut = 3.2,
+				corps = 1.1,
+				cou = 2,
+				longBec = 1,
+				couleur = { 244, 244, 242 },
+				queue = { 30, 30, 34 },
+				tete = { 206, 50, 44 },
+				bec = { 128, 122, 100 },
+				pattes = { 60, 58, 60 },
+			},
+		},
+	},
+	volcan = {
+		{
+			nom = "mouton",
+			fr = "Mouton islandais",
+			en = "Icelandic sheep",
+			couleur = { 226, 220, 206 },
+			haut = 2.2,
+			large = 0.56,
+		},
+		{
+			nom = "poney",
+			fr = "Poney sauvage",
+			en = "Wild pony",
+			rare = 1,
+			couleur = { 150, 96, 56 },
+			haut = 3.3,
+			queue = 2.4,
+			cou = 0.5,
+		},
+		{
+			nom = "harfang",
+			fr = "Harfang des neiges",
+			en = "Snowy owl",
+			rare = 2,
+			oiseau = {
+				haut = 1.3,
+				corps = 1.1,
+				cou = 0.4,
+				longBec = 0.3,
+				couleur = { 246, 246, 250 },
+				bec = { 50, 48, 50 },
+				pattes = { 240, 240, 240 },
+			},
+		},
+	},
+}
 
 -- Modèles rangés pour le serveur et les joueurs : monture, planeur, animaux.
 function D.modeles(game, def)
@@ -939,26 +1226,47 @@ function D.modeles(game, def)
 	B.souder(aile, false)
 	if def.mode == "exploration" then
 		B.dans(animaux)
-		local faune = {
-			fjord = { { nom = "cerf", couleur = { 122, 88, 62 }, bois = 2.6, haut = 4 } },
-			canyon = { { nom = "antilope", couleur = { 186, 138, 92 }, bois = 1.5, haut = 3.4 } },
-			jungle = { { nom = "tapir", couleur = { 72, 66, 66 }, haut = 2.4 } },
-			automne = { { nom = "biche", couleur = { 164, 108, 68 }, haut = 3.4 } },
-			volcan = { { nom = "mouton", couleur = { 226, 220, 206 }, haut = 2.2 } },
-		}
-		for _, f in faune[def.nom] or {} do
-			local m = B.quadrupede(o, {
-				long = f.haut * 1.15,
-				haut = f.haut,
-				large = f.haut * 0.42,
-				cou = f.haut * 0.42,
-				tete = f.haut * 0.32,
-				queue = 0.8,
-				bois = f.bois,
-				couleur = f.couleur,
-			}, animaux)
+		for _, f in FAUNE[def.nom] or {} do
+			local m
+			if f.oiseau then
+				m = B.echassier(o, f.oiseau, animaux)
+			else
+				m = B.quadrupede(o, {
+					long = f.haut * (f.long or 1.15),
+					haut = f.haut,
+					large = f.haut * (f.large or 0.42),
+					cou = f.haut * (f.cou or 0.42),
+					tete = f.haut * (f.tete or 0.32),
+					queue = f.queue or 0.8,
+					bois = f.bois,
+					couleur = f.couleur,
+					ventre = f.ventre,
+				}, animaux)
+			end
 			m.Name = f.nom
+			m:SetAttribute("Fr", f.fr)
+			m:SetAttribute("En", f.en)
+			m:SetAttribute("Rare", f.rare or 0)
 			B.souder(m)
+		end
+	end
+	-- passants : ils n'existent que chez les joueurs (voir Faune.client)
+	local HABITES =
+		{ village = true, hameau = true, bourg = true, port = true, ville = true, station = true, plage = true }
+	local habite = false
+	for _, l in def.lieux do
+		habite = habite or HABITES[l.genre] == true
+	end
+	if habite and def.mode ~= "nuits" then
+		local passants = dossier("Passants", game:GetService("ReplicatedStorage"))
+		B.dans(passants)
+		for k, c in { { 70, 112, 156 }, { 176, 84, 70 }, { 104, 132, 84 }, { 206, 170, 96 } } do
+			B.souder(B.personnage("passant" .. k, o, {
+				peau = PEAUX[k],
+				haut = c,
+				bas = B.nuance(c, 0.45),
+				cheveux = CHEVEUX[k],
+			}))
 		end
 	end
 	if def.mode == "nuits" then -- la Bête, et les campeurs à retrouver

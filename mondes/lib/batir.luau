@@ -158,6 +158,35 @@ function B.ecriteau(o, texte: string, s)
 	return p
 end
 
+-- Flèches de direction : `noms` = { { fr, en, cote } }, cote -1 à gauche, 1 à droite.
+function B.direction(o, noms, s)
+	return B.modele("Panneau", function()
+		local mat = B.colonne(0.34, 3.4 + #noms * 1.7, o * CFrame.new(0, -0.6, 0), B.nuance(s.bois, 0.8), "Wood")
+		for k, n in noms do
+			local q = o * CFrame.new(n[3] * 0.9, 2.2 + #noms * 1.7 - k * 1.7, -0.4)
+			local p = piece({ 6.6, 1.4, 0.3 }, q, B.nuance(s.bois, 1.3), "WoodPlanks")
+			piece(
+				{ 1, 1, 0.3 },
+				q * CFrame.new(n[3] * 3.3, 0, 0) * CFrame.Angles(0, 0, math.pi / 4),
+				B.nuance(s.bois, 1.3),
+				"WoodPlanks"
+			)
+			local g = Instance.new("SurfaceGui")
+			g.Face, g.CanvasSize = Enum.NormalId.Front, roblox.Vector2.new(528, 112)
+			local t = Instance.new("TextLabel")
+			t.Size, t.Position = roblox.UDim2.fromScale(0.94, 0.8), roblox.UDim2.fromScale(0.03, 0.1)
+			t.BackgroundTransparency, t.TextScaled = 1, true
+			t.Font, t.TextColor3 = Enum.Font.Garamond, Color3.fromRGB(252, 240, 214)
+			t.TextStrokeTransparency = 0.5
+			t.Text = n[2]
+			t:SetAttribute("Fr", n[1])
+			t.Parent = g
+			g.Parent = p
+		end
+		return mat
+	end)
+end
+
 -- Tableau d'affichage : un titre et `lignes` lignes nommées Ligne1, Ligne2… remplies par le jeu.
 function B.tableau(p, titre: string, lignes: number)
 	local g = Instance.new("SurfaceGui")
@@ -310,7 +339,7 @@ function B.lampadaire(o, s)
 		B.nuance(s.bois, 0.7),
 		"Wood"
 	)
-	local v = piece({ 1, 1.4, 1 }, o * CFrame.new(0, 7.7, -1.8), s.lumiere, "Neon", { solide = false })
+	local v = piece({ 1, 1.4, 1 }, o * CFrame.new(0, 7.7, -1.8), s.lumiere, "Neon", { solide = false, nom = "Lampe" })
 	piece({ 1.5, 0.25, 1.5 }, o * CFrame.new(0, 8.5, -1.8), { 40, 38, 40 }, "Metal")
 	B.lumiere(v, s.lumiere, 26, 1.4)
 end
@@ -319,7 +348,7 @@ function B.lanterne(o, s) -- lanterne de pierre
 	B.colonne(1.1, 0.6, o, s.pierre, s.pierreM)
 	B.colonne(0.45, 3, o, s.pierre, s.pierreM)
 	piece({ 2, 0.4, 2 }, o * CFrame.new(0, 3.1, 0), s.pierre, s.pierreM)
-	local v = piece({ 1.1, 1.1, 1.1 }, o * CFrame.new(0, 3.9, 0), s.lumiere, "Neon")
+	local v = piece({ 1.1, 1.1, 1.1 }, o * CFrame.new(0, 3.9, 0), s.lumiere, "Neon", { nom = "Lampe" })
 	piece(
 		{ 2.6, 0.45, 2.6 },
 		o * CFrame.new(0, 4.7, 0) * CFrame.Angles(0, 0.78, 0),
@@ -564,7 +593,7 @@ local function mur(o, l, h, ouvertures, couleur, materiau, s)
 				o * CFrame.new(v[1], bas + v[4] / 2, 0),
 				s.verre or { 255, 214, 150 },
 				"Glass",
-				{ transparence = 0.35, reflet = 0.1 }
+				{ transparence = 0.35, reflet = 0.1, nom = "Vitre" }
 			)
 			piece({ 0.18, v[4], 0.3 }, o * CFrame.new(v[1], bas + v[4] / 2, 0), s.bois, "Wood", { solide = false })
 			piece({ v[3], 0.18, 0.3 }, o * CFrame.new(v[1], bas + v[4] / 2, 0), s.bois, "Wood", { solide = false })
@@ -655,7 +684,13 @@ function B.maison(o, l, p, s, options)
 		s.toit,
 		s.toitM or "Slate"
 	)
-	local v = piece({ 0.7, 1, 0.7 }, base * CFrame.new(2.9, 6.6, -p / 2 - 0.7), s.lumiere, "Neon", { solide = false })
+	local v = piece(
+		{ 0.7, 1, 0.7 },
+		base * CFrame.new(2.9, 6.6, -p / 2 - 0.7),
+		s.lumiere,
+		"Neon",
+		{ solide = false, nom = "Lampe" }
+	)
 	B.lumiere(v, s.lumiere, 18, 1.1)
 	local plafonnier = B.boule(0.5, base * CFrame.new(0, 8.4, 0), s.lumiere, "Neon", { solide = false })
 	B.lumiere(plafonnier, s.lumiere, 22, 1)
@@ -689,7 +724,7 @@ function B.phare(o, s)
 			o * CFrame.new(0, 12 + k * 12, -6 + k * 0.9),
 			s.verre or { 255, 220, 160 },
 			"Glass",
-			{ solide = false }
+			{ solide = false, nom = "Vitre" }
 		)
 	end
 	piece({ 4, 7, 0.8 }, o * CFrame.new(0, 5, -6.3), s.bois, "WoodPlanks")
@@ -1783,6 +1818,127 @@ function B.personnage(nom, o, c)
 	end)
 end
 
+-- Oiseau posé au sol. `t` : haut (dos), corps, cou, pattes, bec et leurs couleurs.
+function B.echassier(o, t, parentModele)
+	local ancien = parent
+	local m = Instance.new("Model")
+	parent = m
+	local opt = { solide = false }
+	local r = t.corps
+	local dos = piece({ r * 1.1, r * 1.1, r * 2 }, o * CFrame.new(0, t.haut, 0), t.couleur, "Fabric", opt)
+	B.boule(r * 0.62, o * CFrame.new(0, t.haut, -r * 0.9), t.ventre or t.couleur, "Fabric", opt)
+	piece(
+		{ r * 0.8, r * 0.3, r * 1.2 },
+		o * CFrame.new(0, t.haut + r * 0.2, r * 1.3) * CFrame.Angles(0.25, 0, 0),
+		t.queue or t.couleur,
+		"Fabric",
+		opt
+	)
+	for _, x in { -1, 1 } do
+		piece(
+			{ r * 0.2, r * 0.8, r * 1.7 },
+			o * CFrame.new(x * r * 0.62, t.haut + r * 0.1, r * 0.15),
+			t.aile or t.couleur,
+			"Fabric",
+			opt
+		)
+		B.tuyau(
+			(o * CFrame.new(x * r * 0.3, t.haut - r * 0.4, 0)).Position,
+			(o * CFrame.new(x * r * 0.3, 0, 0)).Position,
+			0.08 * r + 0.05,
+			t.pattes,
+			"SmoothPlastic",
+			opt
+		)
+	end
+	local base = (o * CFrame.new(0, t.haut + r * 0.3, -r * 1.1)).Position
+	local tete = o * CFrame.new(0, t.haut + r * 0.5 + t.cou, -r * 1.3 - t.cou * 0.3)
+	B.tuyau(base, tete.Position, r * 0.24, t.ventre or t.couleur, "Fabric", opt)
+	B.boule(r * 0.42, tete, t.tete or t.couleur, "Fabric", opt)
+	piece(
+		{ r * 0.22, r * 0.24, t.longBec },
+		tete * CFrame.new(0, -r * 0.05, -r * 0.3 - t.longBec / 2),
+		t.bec,
+		"SmoothPlastic",
+		opt
+	)
+	for _, x in { -1, 1 } do
+		B.boule(r * 0.08, tete * CFrame.new(x * r * 0.34, r * 0.1, -r * 0.2), { 18, 16, 16 }, "SmoothPlastic", opt)
+	end
+	m.PrimaryPart = dos
+	m.Parent = parentModele or ancien
+	parent = ancien
+	return m
+end
+
+-- Cascade : rideaux d'eau le long de la pente entre les points { x, y, z }, écume en bas.
+function B.cascade(points, large: number)
+	return B.modele("Cascade", function()
+		local socle = nil
+		for k = 1, #points - 1 do
+			local a, b = points[k], points[k + 1]
+			local p, q = Vector3.new(a.x, a.y + 0.5, a.z), Vector3.new(b.x, b.y + 0.5, b.z)
+			local raide = (a.y - b.y) / math.max(1, math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)) > 0.8
+			local nappe = piece(
+				{ large * hasard(0.85, 1.1), 1.4, (p - q).Magnitude + 2.5 },
+				CFrame.lookAt((p + q) / 2, q),
+				if raide then { 226, 240, 246 } else { 150, 196, 212 },
+				if raide then "Fabric" else "Glass",
+				{
+					solide = false,
+					transparence = if raide then 0.32 else 0.25,
+					reflet = 0.08,
+					ombre = false,
+					nom = "Eau",
+				}
+			)
+			socle = socle or nappe
+			if raide then
+				B.particules(nappe, {
+					couleur = { 240, 248, 252 },
+					taille = { 2.4, 5 },
+					vie = { 0.8, 1.6 },
+					vitesse = { 1, 4 },
+					debit = 9,
+					transparence = 0.62,
+					angle = 40,
+					poussee = -26,
+				})
+			end
+			for _, x in { -1, 1 } do -- rochers de rive
+				if hasard() < 0.6 then
+					B.rocher(
+						CFrame.lookAt(q, q + Vector3.new(p.X - q.X, 0, p.Z - q.Z) + Vector3.new(0.01, 0, 0))
+							* CFrame.new(x * (large / 2 + hasard(1, 2.5)), -1.4, 0),
+						hasard(1.8, 3.6),
+						{ 104, 106, 104 },
+						"Slate"
+					)
+				end
+			end
+		end
+		local fin = points[#points]
+		local ecume = B.colonne(
+			large * 0.9,
+			0.5,
+			CFrame.new(fin.x, fin.y, fin.z),
+			{ 206, 230, 236 },
+			"Glass",
+			{ solide = false, transparence = 0.3, ombre = false, nom = "Eau" }
+		)
+		B.particules(ecume, {
+			couleur = { 236, 244, 248 },
+			taille = { 5, 14 },
+			vie = { 2, 4 },
+			vitesse = { 3, 8 },
+			debit = 12,
+			transparence = 0.78,
+			angle = 70,
+		})
+		return socle
+	end)
+end
+
 -- Immeuble : rez-de-chaussée vitré, étages, corniche, enseigne.
 function B.immeuble(o, l, p, etages, couleur, enseigne: string?, accent)
 	local h = 13 + etages * 11
@@ -1826,7 +1982,7 @@ function B.immeuble(o, l, p, etages, couleur, enseigne: string?, accent)
 					q,
 					if allume then { 255, 220, 160 } else { 120, 150, 170 },
 					"Glass",
-					{ reflet = 0.18 }
+					{ reflet = 0.18, nom = if allume then "Vitre" else nil }
 				)
 				piece({ 5, 0.5, 1 }, q * CFrame.new(0, -3.1, -0.1), B.nuance(couleur, 1.2), "Concrete")
 			end

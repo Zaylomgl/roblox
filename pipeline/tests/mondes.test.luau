@@ -792,11 +792,13 @@ local function aventure(nom)
 		for _, genre in evenements.liste do
 			evenements.actuel = nil
 			evenements.attente = 0
-			local vus = #p.messages("bandeau")
-			p.m:avancer(1)
-			if nom == "nuits" and #p.messages("bandeau") == vus then
-				break
+			if nom == "nuits" then -- jamais d'événement la nuit : on se place le matin
+				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
+				mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 900, 100
+				p.m:avancer(8)
 			end
+			evenements.attente = 0
+			p.m:avancer(1)
 			t.vrai(evenements.actuel ~= nil)
 			p.m:avancer(evenements.actuel.duree * 1.3 + 2)
 			t.egal(evenements.actuel, nil)
@@ -806,6 +808,47 @@ local function aventure(nom)
 			t.vrai(e.Name ~= "Evenement")
 		end
 		t.vrai((d.compte.evenement or 0) >= 1)
+
+		-- météo : annoncée, visible par les écrans, et les fenêtres s'allument le soir
+		local ciel = systeme(p, "Ciel")
+		for temps in ciel.CLIMATS[nom] do
+			t.vrai(ciel.NOMS[temps] ~= nil)
+			ciel.changer({ monde = p.monde }, temps)
+			p.m:avancer(1)
+		end
+		ciel.changer({ monde = p.monde }, "clair")
+		t.egal(p.monde:GetAttribute("Meteo"), "clair")
+
+		-- carnet des animaux : espèces connues seulement, à un rythme raisonnable
+		local especes = p.game:GetService("ReplicatedStorage").Animaux:GetChildren()
+		if p.R.def.mode == "exploration" then
+			t.egal(#especes, 3)
+			p.m:avancer(5)
+			p.demander(a, "observer", especes[1].Name)
+			p.demander(a, "observer", especes[2].Name) -- trop vite
+			p.demander(a, "observer", "dragon")
+			p.demander(a, "observer", { 1 })
+			t.egal(d.especes[especes[1].Name], 1)
+			t.egal(d.especes[especes[2].Name], nil)
+			t.vrai(#p.monde.Cascades:GetChildren() >= 2)
+			t.vrai(#p.monde.Panneaux:GetChildren() >= 6)
+		end
+
+		-- carte : une épingle par lieu, et le mode photo rend l'écran comme il était
+		local carte = a.PlayerGui.Carte
+		p.m:cliquer(a.PlayerGui.Monde.Boutons.Carte)
+		p.m:avancer(1)
+		t.vrai(carte.Panneau.Visible)
+		for _, l in p.R.def.lieux do
+			t.vrai(carte.Panneau.Fond.Epingles:FindFirstChild(l.cle) ~= nil)
+		end
+		p.m:cliquer(a.PlayerGui.Monde.Boutons.Ameliorer)
+		t.vrai(not carte.Panneau.Visible and a.PlayerGui.Monde.Panneau.Visible)
+		p.m:cliquer(a.PlayerGui.Monde.Boutons.Photo)
+		t.vrai(not a.PlayerGui.Monde.Enabled and a.PlayerGui.Photo.Enabled)
+		p.m:cliquer(a.PlayerGui.Photo.Barre.Filtre)
+		p.m:cliquer(a.PlayerGui.Photo.Barre.Quitter)
+		t.vrai(a.PlayerGui.Monde.Enabled and not a.PlayerGui.Photo.Enabled)
 
 		-- secours et classement
 		p.demander(a, "secours")

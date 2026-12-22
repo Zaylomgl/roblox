@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 3219 (dont 177 non ancrées) |
+| Pièces | 3293 (dont 217 non ancrées) |
 | Lumières (dont avec ombres) | 39 (1) |
 | Particules / s | 78 |
-| Scripts | 33 |
+| Scripts | 38 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 1036 |
+| Surfaces atteintes depuis le spawn | 0 / 1066 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 

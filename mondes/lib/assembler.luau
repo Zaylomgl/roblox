@@ -4,6 +4,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
+local carte = require("./carte")
 local decor = require("./decor")
 local injection = require("../../pipeline/lib/injection")
 local monde = require("./monde")
@@ -19,6 +20,9 @@ local CLIENTS = {
 	{ "Foret", "Foret" },
 	{ "Carnet", "Carnet" },
 	{ "Aventure", "Aventure" },
+	{ "Ambiance", "Ambiance" },
+	{ "Faune", "Faune" },
+	{ "Carte", "Carte" },
 }
 
 local function rvb(c)
@@ -134,7 +138,7 @@ function A.place(nom: string)
 	script("Script", "Jeu", fs.readFile("mondes/moteur/Jeu.server.luau"), serveur)
 	local ecrans = dossier("MondeEcran", game:GetService("ReplicatedStorage"))
 	script("ModuleScript", "Outils", fs.readFile("mondes/moteur/Outils.luau"), ecrans)
-	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), ecrans)
+	script("ModuleScript", "Carte", carte.source(R), ecrans)
 	for _, l in CLIENTS do
 		script(
 			"LocalScript",

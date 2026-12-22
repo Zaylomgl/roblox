@@ -5,7 +5,9 @@
 ]]
 
 local SoundService = game:GetService("SoundService")
+local GuiService = game:GetService("GuiService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Outils = {}
 local parJoueur = {}
@@ -16,6 +18,7 @@ local SONS = {
 	bien = { "rbxasset://sounds/electronicpingshort.wav", 0.3, 1.1 },
 	rare = { "rbxasset://sounds/electronicpingshort.wav", 0.45, 0.8 },
 	mal = { "rbxasset://sounds/bass.wav", 0.3, 0.9 },
+	pluie = { "rbxasset://sounds/action_falling.mp3", 0.2, 1.4 },
 	tonnerre = { "rbxasset://sounds/collide.wav", 0.8, 0.28 },
 	coup = { "rbxasset://sounds/snap.mp3", 0.35, 0.8 },
 	eau = { "rbxasset://sounds/impact_water.mp3", 0.4, 1 },
@@ -35,6 +38,7 @@ local function nouveau(joueur)
 		POLICE = Enum.Font.GothamBold,
 		-- valeurs de départ, remplacées par celles du joueur dès que le serveur les envoie
 		reglages = { sons = true, meteo = true, finesse = 2, grand = false, mouvement = true },
+		reperes = {}, -- [clé] = { point } : objectifs affichés dans le monde, sur la carte et la boussole
 		auChangement = {}, -- fonctions appelées quand un réglage change
 	}
 	O.fr = string.sub(string.lower(joueur.LocaleId or "en"), 1, 2) == "fr"
@@ -111,7 +115,7 @@ local function nouveau(joueur)
 	end
 
 	-- Bouton carré de la colonne de droite (créée par Ecran.client).
-	function O.boutonColonne(nom, symbole, ordre, f)
+	function O.boutonColonne(nom, symbole, ordre, f, touche)
 		local colonne = joueur:WaitForChild("PlayerGui"):WaitForChild("Monde"):WaitForChild("Boutons")
 		local b = creer("TextButton", {
 			Name = nom,
@@ -126,6 +130,17 @@ local function nouveau(joueur)
 			AutoButtonColor = true,
 			Parent = colonne,
 		}, { O.arrondi(14), O.marges(8, 9) })
+		if touche and UserInputService.KeyboardEnabled then
+			O.texte({
+				Name = "Touche",
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, 6, 1, 8),
+				Size = UDim2.fromOffset(16, 14),
+				Text = touche,
+				TextColor3 = O.GRIS,
+				Parent = b,
+			}, 13)
+		end
 		b.Activated:Connect(function()
 			O.son("clic")
 			f()
@@ -143,6 +158,20 @@ local function nouveau(joueur)
 			if autre ~= nom then
 				fermer()
 			end
+		end
+	end
+
+	-- Raccourcis de clavier et de manette, écoutés par Ecran.client.
+	O.raccourcis = {}
+	function O.raccourci(touches, f)
+		for _, touche in touches do
+			O.raccourcis[touche] = f
+		end
+	end
+	-- À la manette, un panneau ouvert doit avoir un bouton sélectionné, sinon rien n'y répond.
+	function O.viser(objet)
+		if objet and string.find(tostring(UserInputService:GetLastInputType()), "Gamepad") then
+			GuiService.SelectedObject = objet
 		end
 	end
 

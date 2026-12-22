@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1036
+    "surfacesMarchables": 1066
   },
   "ambiance": {
     "Atmosphere": true,
@@ -82,12 +82,12 @@
     "lumieres": 39,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 3641,
+    "objets": 3796,
     "padsDeSaut": 0,
     "particulesParSeconde": 78,
-    "pieces": 3219,
-    "piecesNonAncrees": 177,
-    "scripts": 33,
+    "pieces": 3293,
+    "piecesNonAncrees": 217,
+    "scripts": 38,
     "sons": 0,
     "spawns": 1
   },

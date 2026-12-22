@@ -1,11 +1,10 @@
 --[[
 	Interface et effets d'un monde (client). Affiche ce que le serveur envoie, transmet les
-	demandes, et anime ce qui n'a pas besoin d'être partagé : éclats, animaux, repères,
+	demandes, et anime ce qui n'a pas besoin d'être partagé : éclats, repères,
 	mini-jeu de pêche, vol plané. Français si le compte Roblox est en français, sinon anglais.
 	Pensée d'abord pour le téléphone : gros boutons à droite, le pouce ne couvre rien.
 ]]
 
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -56,6 +55,57 @@ local attente = texte({
 	ZIndex = 51,
 	Parent = accueil,
 }, 22)
+creer("UIGradient", {
+	Rotation = 90,
+	Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(120, 150, 210)),
+	Parent = accueil,
+})
+local progres = creer("Frame", {
+	Name = "Progres",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.62),
+	Size = UDim2.new(0.5, 0, 0, 8),
+	BackgroundColor3 = FOND_CLAIR,
+	ZIndex = 51,
+	Parent = accueil,
+}, {
+	arrondi(4),
+	creer("UISizeConstraint", { MaxSize = Vector2.new(420, 8) }),
+	creer(
+		"Frame",
+		{ Name = "Plein", Size = UDim2.fromScale(0.02, 1), BackgroundColor3 = OR, ZIndex = 52 },
+		{ arrondi(4) }
+	),
+})
+local conseil = texte({
+	Name = "Conseil",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.74),
+	Size = UDim2.fromScale(0.84, 0.05),
+	Text = "",
+	ZIndex = 51,
+	Parent = accueil,
+}, 19)
+local CONSEILS = {
+	{ "Les habitants avec un ! ont quelque chose à te dire", "Villagers with a ! have something to tell you" },
+	{ "Un trésor caché : lis bien l'indice en haut à gauche", "Hidden treasure: read the clue in the top left" },
+	{ "Touche 📷 pour prendre une belle photo", "Tap 📷 to take a beautiful photo" },
+	{ "Joue avec un ami : vous gagnez tous les deux plus", "Play with a friend: you both earn more" },
+	{ "Assieds-toi près d'un feu pour bien te reposer", "Rest near a campfire to feel energized" },
+	{ "La carte 🗺️ t'emmène aux lieux déjà découverts", "The map 🗺️ takes you to places you've found" },
+	{
+		"Ça ralentit ? Carnet 📖, réglages, finesse « Rapide »",
+		"Running slow? Journal 📖, settings, detail “Fast”",
+	},
+}
+task.spawn(function()
+	local k = math.random(#CONSEILS)
+	while accueil.Visible do
+		conseil.Text = "💡 " .. dire(CONSEILS[k][1], CONSEILS[k][2])
+		k = k % #CONSEILS + 1
+		task.wait(4)
+	end
+end)
 
 local objectif = texte({
 	Name = "Objectif",
@@ -286,24 +336,33 @@ local function dessinerPanneau()
 	end
 end
 
-local function basculer(nom)
-	ouvert = if ouvert == nom then nil else nom
-	dessinerPanneau()
-end
-fermer.Activated:Connect(function()
+local function fermerPanneau()
 	ouvert = nil
 	dessinerPanneau()
-end)
+end
+O.declarerPanneau("ecran", fermerPanneau)
+local function basculer(nom)
+	if ouvert == nom then
+		return fermerPanneau()
+	end
+	O.fermerAutres("ecran")
+	ouvert = nom
+	dessinerPanneau()
+	O.viser(liste:FindFirstChild("Action", true))
+end
+fermer.Activated:Connect(fermerPanneau)
 
-bouton("Ameliorer", "⬆️", 1, function()
+local function ameliorer()
 	basculer("ameliorations")
-end)
-bouton("Carte", "🗺️", 2, function()
+end
+bouton("Ameliorer", "⬆️", 1, ameliorer, "U")
+O.raccourci({ Enum.KeyCode.U, Enum.KeyCode.DPadRight }, ameliorer)
+function O.ouvrirLieux() -- la carte dessinée est dans Carte.client ; ici, la liste
 	basculer("lieux")
-end)
+end
 local boutonMonture = bouton("Monture", "🐎", 3, function()
 	versServeur:FireServer("monter")
-end)
+end, "G")
 boutonMonture.Visible = false
 
 -- Grand bouton d'action (lancer la ligne…), au-dessus du bouton de saut des téléphones
@@ -338,6 +397,9 @@ local numero = 0
 
 local function noter(m)
 	numero += 1
+	if COULEURS_NOTE[m.genre] then
+		O.son(m.genre)
+	end
 	local t = texte({
 		Name = "Note",
 		Size = UDim2.new(1, 0, 0, if m.genre == "rare" then 34 else 26),
@@ -374,7 +436,7 @@ end
 -- Repères dans le monde
 --------------------------------------------------------------------------------
 
-local reperes = {}
+local reperes = O.reperes
 
 local function reperer(m)
 	if reperes[m.cle] then
@@ -436,11 +498,10 @@ local function racine()
 end
 
 --------------------------------------------------------------------------------
--- Éclats et animaux : propres à chaque joueur, donc sans coût pour le serveur
+-- Éclats : propres à chaque joueur, donc sans coût pour le serveur
 --------------------------------------------------------------------------------
 
 local eclats = {}
-local bestiaire = {}
 
 local function preparerMonde(m)
 	for k, point in m.eclats do
@@ -462,17 +523,6 @@ local function preparerMonde(m)
 			eclats[k] = { piece = p, point = point }
 		end
 	end
-	local modeles = ReplicatedStorage:FindFirstChild("Animaux")
-	for _, modele in modeles and modeles:GetChildren() or {} do
-		for _ = 1, 7 do
-			local copie = modele:Clone()
-			copie.Parent = nil
-			table.insert(
-				bestiaire,
-				{ modele = copie, piece = copie.PrimaryPart, haut = copie.PrimaryPart.CFrame.Position.Y, attente = 0 }
-			)
-		end
-	end
 	accueil.Visible = false
 	objectif.Visible = true
 end
@@ -480,52 +530,6 @@ end
 local rayon = RaycastParams.new()
 rayon.FilterType = Enum.RaycastFilterType.Include
 rayon.FilterDescendantsInstances = { workspace.Terrain }
-
-local function sol(x, y, z)
-	local r = workspace:Raycast(Vector3.new(x, y + 70, z), Vector3.new(0, -220, 0), rayon)
-	return r and r.Material ~= Enum.Material.Water and r.Normal.Y > 0.75 and r.Position or nil
-end
-
-local function animerAnimaux(dt, ici)
-	for _, a in bestiaire do
-		local loin = a.point and (a.point - ici).Magnitude or math.huge
-		a.attente -= dt
-		if loin > 330 then -- trop loin : réapparaît ailleurs, hors de la vue proche
-			if a.attente <= 0 then
-				a.attente = 2
-				local angle, d = math.random() * math.pi * 2, math.random(130, 260)
-				local p = sol(ici.X + math.cos(angle) * d, ici.Y, ici.Z + math.sin(angle) * d)
-				a.modele.Parent = if p then workspace else nil
-				a.point, a.but = p, p
-			end
-		else
-			local effraye = loin < 28
-			if effraye or (a.attente <= 0 and (a.but - a.point).Magnitude < 2) then
-				local angle = if effraye
-					then math.atan2(a.point.Z - ici.Z, a.point.X - ici.X)
-					else math.random() * math.pi * 2
-				local d = if effraye then 45 else math.random(12, 40)
-				a.but = Vector3.new(a.point.X + math.cos(angle) * d, a.point.Y, a.point.Z + math.sin(angle) * d)
-				a.attente = if effraye then 0.5 else math.random(3, 9)
-			end
-			local vers = Vector3.new(a.but.X - a.point.X, 0, a.but.Z - a.point.Z)
-			if vers.Magnitude > 1.5 then
-				local pas = math.min(vers.Magnitude, (if effraye then 24 else 5) * dt)
-				local p = a.point + vers.Unit * pas
-				local s = sol(p.X, a.point.Y, p.Z)
-				if s then
-					a.point = s
-					local bond = math.abs(math.sin(os.clock() * (if effraye then 11 else 5)))
-						* (if effraye then 0.7 else 0.15)
-					local centre = s + Vector3.new(0, a.haut + bond, 0)
-					a.piece.CFrame = CFrame.lookAt(centre, centre + vers)
-				else
-					a.but = a.point
-				end
-			end
-		end
-	end
-end
 
 --------------------------------------------------------------------------------
 -- Pêche : garder le curseur, toucher quand il est dans le vert
@@ -652,8 +656,14 @@ UserInputService.InputBegan:Connect(function(entree, pris)
 	end
 	if entree.KeyCode == Enum.KeyCode.F or entree.KeyCode == Enum.KeyCode.ButtonX then
 		agir()
-	elseif entree.KeyCode == Enum.KeyCode.G and boutonMonture.Visible then
-		versServeur:FireServer("monter")
+	elseif entree.KeyCode == Enum.KeyCode.G or entree.KeyCode == Enum.KeyCode.DPadDown then
+		if boutonMonture.Visible then
+			versServeur:FireServer("monter")
+		end
+	elseif entree.KeyCode == Enum.KeyCode.Backspace or entree.KeyCode == Enum.KeyCode.ButtonB then
+		O.fermerAutres(nil)
+	elseif O.raccourcis[entree.KeyCode] then
+		O.raccourcis[entree.KeyCode]()
 	end
 end)
 
@@ -696,7 +706,6 @@ RunService.RenderStepped:Connect(function(dt)
 				* CFrame.Angles(0.35, temps * 1.6, 0)
 		end
 	end
-	animerAnimaux(dt, ici)
 	if lent > 0.2 then
 		lent = 0
 		for _, m in reperes do
@@ -788,6 +797,7 @@ end
 local RECEPTION = {
 	chargement = function(m)
 		attente.Text = dire("Création du monde… ", "Creating the world… ") .. `{math.floor(m.part * 100)} %`
+		O.glisser(progres.Plein, 0.3, { Size = UDim2.fromScale(math.clamp(m.part, 0.02, 1), 1) })
 	end,
 	monde = preparerMonde,
 	etat = afficherEtat,
@@ -840,17 +850,18 @@ end)
 
 versServeur:FireServer("pret")
 
--- La nuit, l'air se bleute légèrement : la couleur du jour n'éclaire plus l'horizon.
-local air = Lighting:FindFirstChildOfClass("Atmosphere")
-if air then
-	local jour, declin = air.Color, air.Decay
-	local bleu = Color3.fromRGB(58, 70, 104)
-	task.spawn(function()
-		while true do
-			local h = Lighting.ClockTime
-			local nuit = math.clamp(math.max((6.2 - h) / 1.2, (h - 18) / 1.2), 0, 1)
-			air.Color, air.Decay = jour:Lerp(bleu, nuit * 0.85), declin:Lerp(bleu, nuit * 0.85)
-			task.wait(0.5)
+if fr then -- panneaux de direction traduits, même ceux chargés plus tard
+	local panneaux = monde:FindFirstChild("Panneaux")
+	local function traduire(t)
+		local v = t:IsA("TextLabel") and t:GetAttribute("Fr")
+		if v then
+			t.Text = v
 		end
-	end)
+	end
+	if panneaux then
+		panneaux.DescendantAdded:Connect(traduire)
+		for _, t in panneaux:GetDescendants() do
+			traduire(t)
+		end
+	end
 end

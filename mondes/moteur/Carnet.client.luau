@@ -377,13 +377,15 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 	)
 end)
 
-O.boutonColonne("Carnet", "📖", 3, function()
+local function basculer()
 	if O.carnetOuvert then
 		fermer()
 	else
 		O.ouvrirCarnet()
 	end
-end)
+end
+O.boutonColonne("Carnet", "📖", 3, basculer, "J")
+O.raccourci({ Enum.KeyCode.J, Enum.KeyCode.DPadUp }, basculer)
 barre.Activated:Connect(function()
 	O.ouvrirCarnet("succes")
 end)
