@@ -23,6 +23,12 @@ La beauté est contrôlée deux fois : sur le relief (y a-t-il quatre belles vue
 ## 2026-12-22 — Avatars R15 seulement
 Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
 
+## 2026-12-22 — Cinquième liste : les créatures, puis le premier lancement
+Sur les images, les paysages étaient passés devant les animaux et les habitants, encore en cubes. Et comme rien n'a tourné dans le vrai Roblox, l'autre moitié de la liste vise ce qui peut casser ce jour-là. Choix de Claude.
+
+## 2026-12-22 — Peau calculée chez le joueur, pièces simples gardées
+Le serveur ne connaît que les pièces simples : ses règles et ses tests n'ont pas changé. La peau est une décoration locale. Si Roblox la refuse, rien ne disparaît.
+
 ## 2026-12-22 — Quatrième liste : revenir au réalisme demandé
 Le propriétaire voulait des paysages « hyper réalistes » ; c'était le point le plus loin du compte. Choix de Claude : cinquante points sur ce qui se voit (maisons, ville, montagnes, eau, lumière), sans nouvelle règle de jeu.
 

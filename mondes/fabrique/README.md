@@ -17,6 +17,8 @@ Aujourd'hui : **8 paysages, 5 modes de jeu, 29 mélanges possibles**, et une inf
 | Pastel (`pastel`) | ✔ | 🦄 licornes | ✔ | ✔ | |
 | Savane (`savane`) | ✔ | 🐦 autruches | | ✔ | 🦁 lion |
 
+![Les créatures de la fabrique, dessinées hors de Roblox](../apercus/bestiaire.jpg)
+
 ## Fabriquer un monde
 
 ```bash
@@ -124,6 +126,12 @@ exploration ; les autres modes attendent leur contenu. L'ajouter à la liste de
 | `style`, `moulin`, `robe`, `plume` | Couleurs des maisons, moulin, cheval, oiseaux de passage |
 | `noms` | Les monuments que ce paysage peut avoir, et leurs noms |
 | `faune`, `plantes`, `prenoms`, `recit` | Animaux, cueillette, habitants, histoire en cinq chapitres |
+
+**Une créature de plus** se dessine deux fois, sous le même nom et à la même taille : en pièces simples
+dans `lib/creatures.luau` (ce que le serveur connaît, et le secours si l'appareil refuse les modèles
+3D), puis en peau lisse dans `moteur/Bestiaire.luau`. Le nom d'un membre dit comment il bouge : `patteG`,
+`tete`, `queue`, `aileD`, `bras`. Ce qui brille (yeux, flammes) est un membre à part, avec sa couleur dans
+`lueur`. Le test `lune run pipeline/test mondes ménagerie` contrôle les deux dessins.
 
 **Un mode de plus** demande d'abord ses règles dans `moteur/Modes/`, puis un `modes/<mode>.luau`.
 

@@ -16,6 +16,7 @@ local serde = require("@lune/serde")
 local assembler = require("../lib/assembler")
 local batir = require("../lib/batir")
 local monde = require("../lib/monde")
+local peaux = require("../lib/peaux")
 local pieces = require("../lib/pieces")
 
 local AFFICHES = {
@@ -24,14 +25,14 @@ local AFFICHES = {
 			camera = { 28, 6, 640, 0, 14, 480, 58 },
 			sujets = {
 				{ "selle5", 20, 7, -38 },
-				{ "heros", 13, -3.5, 24 },
-				{ "oeuf4", 11, -1, 0 },
+				{ "voleur", 12.5, -3, 20 },
+				{ "oeuf4", 12.5, -3, 0, 5.8 },
 				{ "selle2", 32, -15, 40 },
 			},
 		},
 		icone = {
 			camera = { 20, 4, 600, 0, 9, 480, 50 },
-			sujets = { { "selle5", 15, 2.6, -28 }, { "oeuf3", 8.5, -2.4, 0 } },
+			sujets = { { "selle5", 16, 3.4, -28 }, { "voleur", 10.5, -2.4, 18 }, { "oeuf3", 10.5, -2.4, 0, 5.8 } },
 		},
 	},
 	mine = {
@@ -126,24 +127,31 @@ local game, R = assembler.place(nom)
 local M = game:GetService("Workspace").Monde
 local reserve = game:GetService("ServerStorage").Montures
 
--- Un explorateur debout qui salue, le même à cheval, et une amie : écharpe et sac, pour qu'on les
--- reconnaisse même en tout petit.
+-- Un explorateur debout qui salue, le même à cheval, le même qui s'enfuit avec un œuf, et une amie :
+-- écharpe et sac, pour qu'on les reconnaisse même en tout petit.
 for nom_, c in
 	{
 		heros = { pose = "salut", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
 		cavalier = { pose = "cheval", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
-		amie = { pose = "salut", haut = { 66, 142, 196 }, cheveux = { 226, 178, 84 }, echarpe = { 246, 240, 226 } },
+		voleur = { pose = "porte", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
+		amie = {
+			pose = "salut",
+			coiffure = 2,
+			carrure = 0.9,
+			haut = { 66, 142, 196 },
+			cheveux = { 226, 178, 84 },
+			echarpe = { 246, 240, 226 },
+		},
 	}
 do
 	batir.dans(reserve)
 	c.peau, c.bas = { 224, 176, 140 }, { 54, 66, 96 }
-	local m = batir.personnage(nom_, roblox.CFrame.new(), c)
-	batir.dans(m)
-	batir.piece({ 1.7, 1.8, 0.9 }, roblox.CFrame.new(0, 3.2, 0.95), { 122, 84, 50 }, "Leather")
-	batir.piece({ 1.5, 0.5, 1.3 }, roblox.CFrame.new(0, 3.95, 0), c.echarpe, "Fabric")
+	batir.dans(batir.personnage(nom_, roblox.CFrame.new(), c))
+	batir.piece({ 1.25, 1.5, 0.6 }, roblox.CFrame.new(0, 3.15, 0.68), { 122, 84, 50 }, "Leather")
 end
 
 local liste, ajouter = pieces(R.def, M)
+local chairs = peaux.liste(M)
 local c = affiche.camera
 local dx, dz = c[4] - c[1], c[6] - c[3]
 local n = math.sqrt(dx * dx + dz * dz)
@@ -156,7 +164,11 @@ for _, s in affiche.sujets do
 	for _, p in reserve[s[1]]:GetDescendants() do
 		ajouter(p, place)
 	end
+	for _, q in peaux.liste(reserve[s[1]], place) do
+		table.insert(chairs, q)
+	end
 end
 fs.writeDir("build/mondes")
 fs.writeFile(`build/mondes/{nom}-{vue}.json`, serde.encode("json", liste))
+fs.writeFile(`build/mondes/{nom}-{vue}-peaux.json`, serde.encode("json", chairs))
 print(table.concat(c, ","))

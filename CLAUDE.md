@@ -29,6 +29,7 @@ propriétaire : y ajouter tout nouveau besoin, ne pas en créer un autre.
 - Tout vérifier : `./pipeline/run.sh` (tests, lint, formatage, construction, validation).
 - Créer un jeu : `./fabrique/nouveau-jeu.sh` (options dans `fabrique/README.md`).
 - Mondes ouverts : `./mondes/verifier.sh [noms]`, mode d'emploi dans `mondes/README.md`.
+- Fabriquer un monde de plus : `./mondes/nouveau-monde.sh`, mode d'emploi dans `mondes/fabrique/README.md`.
 - Sortir un jeu en une journée : `/jour-j`, déroulé dans `JOUR-J.md`.
 - Grille de qualité d'un jeu : `lune run fabrique/qualite -- <nom>`. Ne jamais cocher une case « en jouant » à la place du propriétaire.
 - Outils : `cargo install --locked lune@0.11.1 selene@0.31.0`, puis

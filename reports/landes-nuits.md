@@ -1,15 +1,15 @@
 # Rapport de validation — landes-nuits
 
-**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 9819 (dont 468 non ancrées) |
+| Pièces | 9821 (dont 469 non ancrées) |
 | Lumières (dont avec ombres) | 70 (3) |
 | Particules / s | 117 |
-| Scripts | 59 |
+| Scripts | 65 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 9819 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 9821 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 75 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.ruines.Part (≈1641 studs², Y=50.8)`
   - `Workspace.Monde.Lieux.ruines.Part (≈1176 studs², Y=52.1)`
@@ -44,6 +44,8 @@
   - `Workspace.Monde.Lieux.eglise.Part (≈565 studs², Y=64.9)`
   - `Workspace.Monde.Lieux.eglise.Part (≈565 studs², Y=64.9)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

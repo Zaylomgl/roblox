@@ -149,11 +149,11 @@ function E.sujets()
 	return {
 		miniature = {
 			{ "selle5", 21, 7, -38 },
-			{ "heros", 13, -3.5, 24 },
-			{ "oeuf4", 11, -1, 0 },
+			{ "voleur", 12.5, -3, 20 },
+			{ "oeuf4", 12.5, -3, 0, 5.8 }, -- au-dessus de sa tête
 			{ "selle2", 33, -14, 40 },
 		},
-		icone = { { "selle5", 15, 2.6, -28 }, { "oeuf3", 8.5, -2.4, 0 } },
+		icone = { { "selle5", 16, 3.4, -28 }, { "voleur", 10.5, -2.4, 18 }, { "oeuf3", 10.5, -2.4, 0, 5.8 } },
 	}
 end
 

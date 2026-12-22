@@ -424,17 +424,11 @@ if nbArticles == 0 then
 end
 
 -- Prix réels, lus sur Roblox depuis l'appareil du joueur : un prix peut dépendre de sa région.
--- `GetProductInfo` est l'ancien nom de la fonction : essayé si le nouveau n'existe pas.
 local function prixReel(id: number, genre: Enum.InfoType): number?
-	for _, methode in { "GetProductInfoAsync", "GetProductInfo" } do
-		local ok, infos = pcall(function()
-			return MarketplaceService[methode](MarketplaceService, id, genre)
-		end)
-		if ok and infos and infos.PriceInRobux then
-			return infos.PriceInRobux
-		end
-	end
-	return nil
+	local ok, infos = pcall(function()
+		return MarketplaceService:GetProductInfoAsync(id, genre)
+	end)
+	return if ok and infos then infos.PriceInRobux else nil
 end
 task.spawn(function()
 	for _, a in aChiffrer do

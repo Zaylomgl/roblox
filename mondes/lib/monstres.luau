@@ -222,4 +222,20 @@ function M.batir(o, choix)
 	return M[genre](creatures.atelier(o, 1, "Leather"), d.couleur or couleurs[1], d.ventre or couleurs[2])
 end
 
+-- Le modèle complet : pièces simples, et leur peau lisse (Chair pour la pieuvre, Bestiaire ensuite).
+local PEAUX = { dragon = "serpent" } -- le dragon du lac n'est pas celui des œufs
+function M.poser(nom: string, o, choix)
+	local d = choix or {}
+	local genre = d.genre or "pieuvre"
+	local m = B.modele(nom, function()
+		return M.batir(o, choix)
+	end)
+	return B.chair(m, o, {
+		g = PEAUX[genre] or genre,
+		couleur = d.couleur or COULEURS[genre][1],
+		ventre = d.ventre or COULEURS[genre][2],
+		battement = 0.7,
+	}, true)
+end
+
 return M

@@ -1,6 +1,7 @@
 --[[
 	Pièces d'un monde construit, au format de l'aperçu (apercu/page.js) :
 	  { f = forme, s = taille, c = repère (12 nombres), k = couleur, m = matière, t = transparence }
+	Les pièces cachées sous une peau lisse n'y sont pas : voir lib/peaux.luau.
 	Rend la liste, ajouter(objet, place) pour y mettre un modèle de plus, et les arbres de rue
 	{ espèce, x, y, z }, que l'aperçu dessine avec leur vrai modèle.
 ]]
@@ -64,7 +65,7 @@ return function(def, M)
 		end
 	end
 	local function ajouter(p, place)
-		if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] then
+		if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] or p:GetAttribute("Chair") then
 			return
 		end
 		poser(

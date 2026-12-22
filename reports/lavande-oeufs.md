@@ -1,15 +1,15 @@
 # Rapport de validation — lavande-oeufs
 
-**Statut : ✅ OK** — 0 erreur(s), 2 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 2 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 2908 (dont 907 non ancrées) |
+| Pièces | 2910 (dont 908 non ancrées) |
 | Lumières (dont avec ombres) | 31 (2) |
 | Particules / s | 87 |
-| Scripts | 59 |
+| Scripts | 65 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -43,6 +43,8 @@
   - `Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)`
   - `Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

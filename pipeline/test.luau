@@ -2,6 +2,7 @@
 	Lance tous les tests du pipeline : lune run pipeline/test
 	Un seul fichier : lune run pipeline/test mondes. Tous sauf un : lune run pipeline/test -mondes
 	Seulement les tests dont le nom contient un texte : lune run pipeline/test boutique "élan"
+	(ou TEST=élan lune run pipeline/test boutique).
 	Une part sur quatre, pour en lancer quatre à la fois : PART=1/4 lune run pipeline/test
 	Chaque fichier pipeline/tests/*.test.luau renvoie une table { [nom] = function(t) }.
 ]]
@@ -10,7 +11,7 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local echecs, reussites, rang = 0, 0, 0
-local motif = process.args[2]
+local motif = process.args[2] or process.env.TEST
 local part, parts = string.match(process.env.PART or "1/1", "^(%d+)/(%d+)$")
 assert(part, "PART doit s'écrire 1/4")
 

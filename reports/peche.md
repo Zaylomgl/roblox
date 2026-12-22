@@ -1,15 +1,15 @@
 # Rapport de validation — peche
 
-**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 8071 (dont 594 non ancrées) |
+| Pièces | 8090 (dont 612 non ancrées) |
 | Lumières (dont avec ombres) | 97 (1) |
 | Particules / s | 66 |
-| Scripts | 58 |
+| Scripts | 65 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 8071 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 8090 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 696 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)`
@@ -44,6 +44,8 @@
   - `Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)`
   - `Workspace.Monde.Jeu.Aquarium.Part (≈577 studs², Y=11.8)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

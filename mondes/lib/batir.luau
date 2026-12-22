@@ -9,6 +9,7 @@
 local roblox = require("@lune/roblox")
 local CFrame, Vector3, Color3, Enum, Instance =
 	roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.Instance
+local Chair = require("../moteur/Chair")
 
 local B = {}
 
@@ -66,6 +67,7 @@ function B.piece(taille, cf, couleur, materiau: string?, options)
 	local grand = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 1.5 and p.Size.Y > 0.25
 	p.CastShadow = o.ombre ~= false and (o.transparence or 0) < 0.5 and grand
 	p.CanTouch = false -- rien ne réagit au contact : tout passe par des distances
+	p.CanQuery = p.CanCollide -- un rayon n'a pas à s'arrêter sur une fleur ou un rideau
 	p.Reflectance = o.reflet or 0
 	if o.nom then
 		p.Name = o.nom
@@ -1742,6 +1744,52 @@ end
 --------------------------------------------------------------------------------
 
 -- Quadrupède, tête vers -Z. t = { long, haut, large, cou, tete, queue, bois, couleur, ventre }.
+local CHAMPS = {
+	"long",
+	"haut",
+	"large",
+	"cou",
+	"tete",
+	"queue",
+	"bois",
+	"cornes",
+	"couleur",
+	"ventre",
+	"pattes",
+	"taches",
+	"criniere",
+	"sabots",
+	"griffes",
+	"oreilles",
+	"touffue",
+	"bout",
+	"leve",
+	"fin",
+	"museau",
+	"epais",
+	"grosses",
+	"nez",
+	"iris",
+	"yeux",
+	"laine",
+	"face",
+}
+
+-- Une créature : ses pièces simples (secours) et le plan de sa vraie peau, posée chez chaque joueur
+-- par moteur/Betes.client.luau. `o` = pieds de la créature. Les pièces lumineuses restent visibles,
+-- sauf si la peau a ses propres lueurs (`tout`).
+function B.chair(m, o, plan, tout: boolean?)
+	m:SetAttribute("Chair", Chair.ecrire(plan))
+	m:SetAttribute("Repere", m.PrimaryPart.CFrame:Inverse() * o)
+	m:AddTag("Chair")
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and (tout or p.Material ~= Enum.Material.Neon) then
+			p:SetAttribute("Chair", true)
+		end
+	end
+	return m
+end
+
 function B.quadrupede(o, t, parentModele)
 	local ancien = parent
 	local m = Instance.new("Model")
@@ -1825,13 +1873,21 @@ function B.quadrupede(o, t, parentModele)
 		)
 	end
 	m.PrimaryPart = corps
+	local plan = { g = "quadrupede" }
+	for _, cle in CHAMPS do
+		plan[cle] = if t[cle] == true then 1 else t[cle]
+	end
+	if t.yeux then
+		plan.iris = { 255, 90, 50 }
+	end
+	B.chair(m, o, plan, true)
 	m.Parent = parentModele or ancien
 	parent = ancien
 	return m
 end
 
 -- Dinosaure sur deux pattes (allosaure), tête vers -Z. `k` : échelle (1 = 9 studs de haut).
-function B.dinosaure(o, k, couleur, raie, parentModele)
+function B.dinosaure(o, k, couleur, raie, parentModele, options)
 	local ancien = parent
 	local m = Instance.new("Model")
 	parent = m
@@ -1903,6 +1959,11 @@ function B.dinosaure(o, k, couleur, raie, parentModele)
 		)
 	end
 	m.PrimaryPart = corps
+	local plan = { g = "dino", k = k, couleur = couleur, raie = raie }
+	for cle, valeur in options or {} do
+		plan[cle] = valeur
+	end
+	B.chair(m, o, plan, true) -- la peau a ses propres yeux, qui tournent avec la tête
 	m.Parent = parentModele or ancien
 	parent = ancien
 	return m
@@ -2187,7 +2248,7 @@ end
 -- `c.pose` : rien (bras tendus devant), "salut" (un bras levé, l'autre le long du corps) ou
 -- "cheval" (assis, mains sur les rênes). Les deux dernières laissent voir le visage et le sourire.
 function B.personnage(nom, o, c)
-	return B.modele(nom, function()
+	local m = B.modele(nom, function()
 		local torse = piece({ 2, 2, 1 }, o * CFrame.new(0, 3, 0), c.haut, "Fabric")
 		piece({ 1.2, 1.2, 1.2 }, o * CFrame.new(0, 4.6, 0), c.peau, "SmoothPlastic")
 		piece({ 1.35, 0.5, 1.35 }, o * CFrame.new(0, 5.2, 0.05), c.cheveux, "Fabric")
@@ -2216,6 +2277,9 @@ function B.personnage(nom, o, c)
 		end
 		return torse
 	end)
+	local plan = table.clone(c)
+	plan.g = "humain"
+	return B.chair(m, o, plan)
 end
 
 -- Oiseau posé au sol. `t` : haut (dos), corps, cou, pattes, bec et leurs couleurs.
@@ -2266,6 +2330,9 @@ function B.echassier(o, t, parentModele)
 		B.boule(r * 0.08, tete * CFrame.new(x * r * 0.34, r * 0.1, -r * 0.2), { 18, 16, 16 }, "SmoothPlastic", opt)
 	end
 	m.PrimaryPart = dos
+	local plan = table.clone(t)
+	plan.g = "oiseau"
+	B.chair(m, o, plan)
 	m.Parent = parentModele or ancien
 	parent = ancien
 	return m

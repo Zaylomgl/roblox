@@ -1,0 +1,53 @@
+--[[ Peaux des créatures pour les aperçus : mêmes maillages que dans le jeu (moteur/Chair.luau). ]]
+
+local roblox = require("@lune/roblox")
+
+local monde = require("./monde")
+
+local CFrame = roblox.CFrame
+
+local M = {}
+
+-- Peaux de toutes les créatures sous `racine`, placées : { { f = "Peau", p, n, k, t, e } }.
+-- e = 1 : lueur (yeux, flammes, runes), dessinée sans ombre.
+function M.liste(racine, place)
+	local liste = {}
+	local function ajouter(m)
+		local texte = m:IsA("Model") and m:GetAttribute("Chair")
+		if not texte then
+			return
+		end
+		local plan = monde.Chair.lire(texte)
+		plan.robe = m:GetAttribute("Robe")
+		local cf = m.PrimaryPart.CFrame * m:GetAttribute("Repere")
+		cf = if place then place * cf else cf
+		for _, q in monde.Chair.creature(plan, 1) do
+			local pivot = CFrame.new(q.pivot[1], q.pivot[2], q.pivot[3])
+			local ici = cf * pivot * CFrame.Angles(monde.Chair.repos(q.nom, plan)) * pivot:Inverse()
+			local x, y, z, a, b, c, d, e, f, g, h, i = ici:GetComponents()
+			local p, n = table.create(#q.p), table.create(#q.p)
+			for k = 1, #q.p, 3 do
+				local u, v, w = q.p[k], q.p[k + 1], q.p[k + 2]
+				p[k], p[k + 1], p[k + 2] =
+					x + a * u + b * v + c * w, y + d * u + e * v + f * w, z + g * u + h * v + i * w
+				u, v, w = q.n[k], q.n[k + 1], q.n[k + 2]
+				n[k], n[k + 1], n[k + 2] = a * u + b * v + c * w, d * u + e * v + f * w, g * u + h * v + i * w
+			end
+			local k = q.c
+			if q.lueur then
+				k = table.create(#q.c)
+				for o, v in q.c do
+					k[o] = v * q.lueur[(o - 1) % 3 + 1] / 255
+				end
+			end
+			table.insert(liste, { f = "Peau", p = p, n = n, k = k, t = q.t, e = if q.lueur then 1 else nil })
+		end
+	end
+	ajouter(racine)
+	for _, m in racine:GetDescendants() do
+		ajouter(m)
+	end
+	return liste
+end
+
+return M

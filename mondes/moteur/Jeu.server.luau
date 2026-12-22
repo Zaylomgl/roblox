@@ -28,6 +28,10 @@ local versServeur = messages:WaitForChild("VersServeur")
 local foret = messages:WaitForChild("Foret")
 local Nature = require(ReplicatedStorage:WaitForChild("MondeNature"):WaitForChild("Nature"))
 local monde = workspace:WaitForChild("Monde")
+local affiche = workspace:FindFirstChild("A_lire") -- « Cliquez sur Play », pour qui ouvre le fichier
+if affiche then
+	affiche:Destroy()
+end
 local montures = ServerStorage:WaitForChild("Montures")
 
 local RAYON_ACCUEIL = 420 -- le joueur apparaît dès que le sol existe à cette distance
@@ -557,15 +561,23 @@ local function envoyerEtat(s)
 	for _, l in Definition.lieux do
 		table.insert(lieux, { cle = l.cle, fr = l.nom, en = l.nomEn, trouve = s.donnees.lieux[l.cle] == true })
 	end
-	local fr, en = Mode.objectif(ctx, s)
+	-- un mode en panne ne prive pas le joueur de son écran
+	local fr, en, jauges, conseille = "", "", {}, nil
+	proteger("Mode.objectif", function()
+		fr, en = Mode.objectif(ctx, s)
+	end)
+	proteger("Mode.jauges", function()
+		jauges = if Mode.jauges then Mode.jauges(ctx, s) else {}
+		conseille = conseil(s)
+	end)
 	local message = {
 		type = "etat",
 		fr = fr,
 		en = en,
-		jauges = if Mode.jauges then Mode.jauges(ctx, s) else {},
+		jauges = jauges,
 		ameliorations = ameliorations,
 		lieux = lieux,
-		conseil = conseil(s),
+		conseil = conseille,
 		monture = Definition.monture,
 		iconeMonture = Definition.jeu and Definition.jeu.bete and Definition.jeu.bete.icone,
 		planeur = Mode.planeur == true,
@@ -580,34 +592,50 @@ end
 -- Joueurs
 --------------------------------------------------------------------------------
 
+-- Réessaie : un personnage qui ne se charge pas laisserait le joueur devant un écran vide.
 local function apparaitre(joueur)
-	if joueur.Parent == Players then
-		joueur:LoadCharacter()
+	for _ = 1, 3 do
+		if joueur.Parent ~= Players then
+			return
+		end
+		local ok = pcall(function()
+			joueur:LoadCharacterAsync()
+		end)
+		if ok then
+			return
+		end
+		task.wait(2)
 	end
+	warn("[Monde] Personnage impossible à charger pour " .. joueur.Name)
 end
 
 local function personnage(s, perso)
 	s.monture, s.facteur, s.aile = nil, nil, nil
 	table.clear(s.allures)
 	if Mode.nouveauCorps then -- le corps peut changer sans que « Died » ait prévenu
-		Mode.nouveauCorps(ctx, s)
+		proteger("Mode.nouveauCorps", Mode.nouveauCorps, ctx, s)
 	end
 	local humanoide = perso:WaitForChild("Humanoid")
 	local racine = perso:WaitForChild("HumanoidRootPart")
 	humanoide.Died:Once(function()
+		task.delay(DELAI_REAPPARITION, apparaitre, s.joueur) -- d'abord : quoi qu'il arrive ensuite
 		if Mode.mort then
-			Mode.mort(ctx, s)
+			proteger("Mode.mort", Mode.mort, ctx, s)
 		end
-		task.delay(DELAI_REAPPARITION, apparaitre, s.joueur)
 	end)
 	task.wait() -- Roblox place d'abord le personnage au point de départ
-	local ou = Mode.apparition and Mode.apparition(ctx, s)
+	local ou = nil
+	if Mode.apparition then
+		proteger("Mode.apparition", function()
+			ou = Mode.apparition(ctx, s)
+		end)
+	end
 	if ou and racine.Parent then
 		perso:PivotTo(ou)
 	end
 	ctx.ajusterVitesse(s)
 	if Mode.apparu then
-		Mode.apparu(ctx, s, perso)
+		proteger("Mode.apparu", Mode.apparu, ctx, s, perso)
 	end
 	diffuser("apparu", s, perso)
 	s.change = true
@@ -659,7 +687,11 @@ local function accueillir(joueur)
 	donnees.eclats = donnees.eclats or {}
 	s.donnees = donnees
 	diffuser("entrer", s)
-	if Mode.entrer(ctx, s) == false then
+	local refuse = false
+	proteger("Mode.entrer", function()
+		refuse = Mode.entrer(ctx, s) == false
+	end)
+	if refuse then
 		return
 	end
 	joueur.CharacterAdded:Connect(function(perso)
@@ -673,7 +705,7 @@ end
 local function partir(joueur)
 	local s = sessions[joueur]
 	if s and s.pret and Mode.sortir then
-		Mode.sortir(ctx, s)
+		proteger("Mode.sortir", Mode.sortir, ctx, s)
 	end
 	if s and s.donnees then
 		diffuser("sortir", s)
@@ -764,6 +796,16 @@ local function especesEnModeles()
 	return r
 end
 
+-- Une étape de la création du monde qui échoue n'empêche pas les suivantes : mieux vaut un arbre ou
+-- un morceau de sol en moins qu'un joueur bloqué devant « Création du monde… ».
+local function etape(nom, f, ...)
+	local ok, message = pcall(f, ...)
+	if not ok then
+		warn(`[Monde] {nom} : {message}`)
+	end
+	return ok
+end
+
 local arbresDeRue = {} -- plantés à la main dans les rues, pas par le relief
 
 local function envoyerForet(especes)
@@ -814,8 +856,7 @@ end
 -- Relief : écrit bloc par bloc, en partant du point d'apparition
 --------------------------------------------------------------------------------
 
-task.spawn(function()
-	local terrain = workspace.Terrain
+local function preparerArbres(terrain)
 	for nom, c in Definition.couleurs or {} do
 		pcall(function() -- tous les matériaux ne se colorent pas
 			terrain:SetMaterialColor(Enum.Material[nom], Color3.fromRGB(c[1], c[2], c[3]))
@@ -867,28 +908,59 @@ task.spawn(function()
 			remplaces[nom] = true
 		end
 	end
-	task.spawn(envoyerForet, especes)
+	return especes, modeles, remplaces, palette
+end
+
+local function creerRelief()
+	local terrain = workspace.Terrain
+	local especes, modeles, remplaces, palette = {}, {}, {}, nil
+	if not etape("Arbres", function()
+		especes, modeles, remplaces, palette = preparerArbres(terrain)
+	end) then
+		palette = setmetatable({}, {
+			__index = function(_, nom)
+				return Enum.Material[nom]
+			end,
+		})
+	end
+	task.spawn(function()
+		if not etape("Forêt", envoyerForet, especes) and not (listeArbres and listeArbres[1]) then
+			listeArbres = { false }
+			for joueur in attendent do
+				foret:FireClient(joueur, false)
+			end
+		end
+	end)
 	local limite = monde:GetAttribute("RayonRelief") or math.huge -- réglage d'essai : monde réduit
 	local d = R.lieux.depart
 	local ordre = R.ordre(d.x, d.z)
-	local tranche = os.clock()
+	local tranche, rates = os.clock(), 0
 	for n, o in ordre do
 		if o.d > limite * limite then
 			break
 		end
-		local b = R.bloc(o.i, o.j, palette, remplaces)
-		local region =
-			Region3.new(Vector3.new(b.x, b.y, b.z), Vector3.new(b.x + b.nx * 4, b.y + b.ny * 4, b.z + b.nz * 4))
-		terrain:WriteVoxels(region, 4, b.matieres, b.occupations)
-		for nom, modele in modeles do
-			for _, a in R.arbres(b.x, b.z, b.x + b.nx * 4, b.z + b.nz * 4) do
-				if a.espece == nom then
-					local copie = modele:Clone()
-					local _, taille = copie:GetBoundingBox()
-					copie:ScaleTo(copie:GetScale() * a.hauteur / math.max(1, taille.Y))
-					copie:PivotTo(CFrame.new(a.x, a.y, a.z) * CFrame.Angles(0, a.tour, 0))
-					copie.Parent = monde.Arbres
+		local ecrit, faute = pcall(function()
+			local b = R.bloc(o.i, o.j, palette, remplaces)
+			local region =
+				Region3.new(Vector3.new(b.x, b.y, b.z), Vector3.new(b.x + b.nx * 4, b.y + b.ny * 4, b.z + b.nz * 4))
+			terrain:WriteVoxels(region, 4, b.matieres, b.occupations)
+			for nom, modele in modeles do
+				for _, a in R.arbres(b.x, b.z, b.x + b.nx * 4, b.z + b.nz * 4) do
+					if a.espece == nom then
+						local copie = modele:Clone()
+						local _, taille = copie:GetBoundingBox()
+						copie:ScaleTo(copie:GetScale() * a.hauteur / math.max(1, taille.Y))
+						copie:PivotTo(CFrame.new(a.x, a.y, a.z) * CFrame.Angles(0, a.tour, 0))
+						copie.Parent = monde.Arbres
+					end
 				end
+			end
+		end)
+		if not ecrit then
+			rates += 1
+			monde:SetAttribute("BlocsRates", rates)
+			if rates <= 3 then
+				warn(`[Monde] Morceau de sol {o.i}, {o.j} : {faute}`)
 			end
 		end
 		if not pret and o.d > RAYON_ACCUEIL * RAYON_ACCUEIL then
@@ -903,6 +975,10 @@ task.spawn(function()
 		end
 		monde:SetAttribute("Avancement", n / #ordre)
 	end
+end
+
+task.spawn(function()
+	etape("Relief", creerRelief)
 	pret = true
 	monde:SetAttribute("Avancement", 1)
 end)
@@ -911,7 +987,7 @@ end)
 -- Boucle du jeu
 --------------------------------------------------------------------------------
 
-Mode.demarrer(ctx)
+proteger("Mode.demarrer", Mode.demarrer, ctx)
 diffuser("demarrer")
 
 task.spawn(function()

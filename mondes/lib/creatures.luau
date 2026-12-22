@@ -41,6 +41,16 @@ local function atelier(o, k, mat)
 	return a
 end
 
+-- Peau lisse (moteur/Bestiaire.luau) par-dessus les pièces déjà posées. `haut` : longueur des jambes,
+-- pour des pas à la bonne vitesse.
+local function vetir(m, o, plan)
+	plan.haut = plan.haut or 5 * (plan.k or 1)
+	return B.chair(m, o, plan, true)
+end
+
+-- Battement des ailes : grandes ailes levées, ou petites ailes qui s'agitent en courant.
+local BATTEMENT = { dragon = 1, phenix = 1, griffon = 1, manchot = 1, autruche = 0.6, oie = 0.4 }
+
 local function pattes(a, x, zs, r, c, bout)
 	for _, s in { -1, 1 } do
 		for _, z in zs do
@@ -280,9 +290,10 @@ end
 table.sort(C.NOMS)
 
 -- Construit une créature aux pieds de `o`. Même signature que B.dinosaure, avec son nom devant.
-function C.batir(nom: string?, o, k, couleur, raie, parentModele)
+-- `options` : { motif = 1 à 3, selle = 1, petit = 1 } pour la peau lisse.
+function C.batir(nom: string?, o, k, couleur, raie, parentModele, options)
 	if nom == nil or nom == "dinosaure" then
-		return B.dinosaure(o, k, couleur, raie, parentModele)
+		return B.dinosaure(o, k, couleur, raie, parentModele, options)
 	end
 	local f = assert(K[nom], `créature inconnue : {nom}`)
 	local ancien = B.courant()
@@ -291,6 +302,14 @@ function C.batir(nom: string?, o, k, couleur, raie, parentModele)
 	local a = atelier(o, k, "Leather")
 	a.k = k
 	m.PrimaryPart = f(a, couleur, raie)
+	vetir(m, o, {
+		g = nom,
+		k = k,
+		couleur = couleur,
+		raie = raie,
+		battement = BATTEMENT[nom],
+		petit = options and options.petit,
+	})
 	m.Parent = parentModele or ancien
 	B.dans(ancien)
 	return m
@@ -301,6 +320,8 @@ end
 --------------------------------------------------------------------------------
 
 local R = {}
+local ROBES =
+	{ loup = { 92, 112, 150 }, veilleur = { 124, 128, 130 }, renarde = { 226, 216, 230 }, lion = { 88, 62, 56 } }
 
 -- Tête commune au loup, à la renarde et au lion : une boule de rayon `r` en (h, z), un museau
 -- long de `long`, des crocs, et des yeux posés sur la boule, jamais dedans.
@@ -331,7 +352,7 @@ end
 
 -- Loup de givre : pelage bleu nuit, échine de glace.
 function R.loup(a)
-	local c, glace = { 92, 112, 150 }, { 150, 222, 255 }
+	local c, glace = ROBES.loup, { 150, 222, 255 }
 	local corps = a.bloc({ 2.7, 3, 5.4 }, a.q(0, 6.9, 0.2), c, "Fabric")
 	a.boule(2, 0, 7.1, -2.5, c, "Fabric")
 	a.boule(1.55, 0, 6.8, 2.8, c, "Fabric")
@@ -369,7 +390,7 @@ end
 
 -- Veilleur de pierre : des menhirs qui tiennent debout, des runes vertes, de la mousse.
 function R.veilleur(a)
-	local c, rune, mousse = { 124, 128, 130 }, { 120, 255, 170 }, { 96, 132, 66 }
+	local c, rune, mousse = ROBES.veilleur, { 120, 255, 170 }, { 96, 132, 66 }
 	local corps = a.bloc({ 5.6, 5.4, 3.6 }, a.q(0, 8.2, 0), c, "Slate")
 	a.bloc({ 6.8, 1.8, 3.9 }, a.q(0, 11, 0) * CFrame.Angles(0, 0, 0.05), B.nuance(c, 0.88), "Slate")
 	for _, s in { -1, 1 } do
@@ -397,7 +418,7 @@ end
 
 -- Renarde aux neuf queues : blanche, une flamme rose au bout de chaque queue.
 function R.renarde(a)
-	local c, flamme = { 226, 216, 230 }, { 255, 122, 190 }
+	local c, flamme = ROBES.renarde, { 255, 122, 190 }
 	local corps = a.bloc({ 2.2, 2.4, 5.2 }, a.q(0, 6.7, 0.2), c, "Fabric")
 	a.boule(1.55, 0, 6.9, -2.4, c, "Fabric")
 	a.boule(1.4, 0, 6.7, 2.7, c, "Fabric")
@@ -426,7 +447,7 @@ end
 
 -- Lion d'ombre : noir, une crinière de braises.
 function R.lion(a)
-	local c, braise = { 88, 62, 56 }, { 255, 116, 40 }
+	local c, braise = ROBES.lion, { 255, 116, 40 }
 	local corps = a.bloc({ 3, 3, 5.6 }, a.q(0, 6.8, 0.3), c, "Fabric")
 	a.boule(2, 0, 7, -2.4, c, "Fabric")
 	a.boule(1.7, 0, 6.8, 3, c, "Fabric")
@@ -482,8 +503,6 @@ function C.cheval(o, robe, accent, parentModele)
 		a.bloc({ 0.42, 0.95, 0.24 }, a.q(s * 0.42, 9.05, -4.05) * CFrame.Angles(0.15, 0, -s * 0.22), robe)
 		a.boule(0.13, s * 0.27, 6.9, -6.42, sabot, "SmoothPlastic")
 		a.tube({ s * 0.55, 7.05, -5.7 }, { s * 0.7, 7.3, -1.5 }, 0.09, cuir, "Leather") -- rênes
-		a.bloc({ 0.14, 1.9, 0.34 }, a.q(s * 1.42, 4.9, -0.1), cuir, "Leather")
-		a.bloc({ 0.5, 0.2, 0.9 }, a.q(s * 1.5, 3.9, -0.1), { 176, 178, 186 }, "Metal")
 	end
 	-- encolure : large au poitrail, penchée vers l'avant
 	a.tube({ 0, 4.9, -2.3 }, { 0, 6.6, -3.35 }, 1.02, robe)
@@ -505,10 +524,25 @@ function C.cheval(o, robe, accent, parentModele)
 	a.tube({ 0, 5.4, 3.3 }, { 0, 4.3, 4.4 }, 0.46, crin)
 	a.tube({ 0, 4.4, 4.35 }, { 0, 2, 4.6 }, 0.58, crin)
 	a.boule(0.56, 0, 1.9, 4.6, crin)
-	-- tapis de selle, selle, pommeau
+	vetir(m, o, {
+		g = "quadrupede",
+		long = 5.6,
+		haut = 4.6,
+		large = 2.1,
+		cou = 2.6,
+		tete = 1.7,
+		queue = 3.4,
+		couleur = robe,
+		sabots = 1,
+		criniere = crin,
+		oreilles = 0.55,
+	})
+	-- tapis de selle, étriers, selle, pommeau : posés par-dessus la peau
 	a.bloc({ 2.75, 0.3, 2.9 }, a.q(0, 5.72, 0), accent)
 	for _, s in { -1, 1 } do
 		a.bloc({ 0.22, 1.5, 2.6 }, a.q(s * 1.32, 5.05, 0), accent)
+		a.bloc({ 0.14, 1.9, 0.34 }, a.q(s * 1.42, 4.9, -0.1), cuir, "Leather")
+		a.bloc({ 0.5, 0.2, 0.9 }, a.q(s * 1.5, 3.9, -0.1), { 176, 178, 186 }, "Metal")
 	end
 	a.bloc({ 1.7, 0.42, 2 }, a.q(0, 6, 0.1), cuir, "Leather")
 	a.bloc({ 1.5, 0.6, 0.35 }, a.q(0, 6.3, 1.05), cuir, "Leather")
@@ -533,6 +567,7 @@ function C.rodeur(nom: string, o, parentModele)
 	local a = atelier(o, 1.18, "Fabric")
 	a.k = 1.18
 	m.PrimaryPart = f(a)
+	vetir(m, o, { g = nom, k = 1.18, couleur = ROBES[nom] })
 	m.Parent = parentModele
 	B.dans(ancien)
 	return m

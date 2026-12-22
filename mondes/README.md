@@ -97,6 +97,19 @@ lune run mondes/tableau
 NODE_PATH=$(npm root -g) node mondes/apercu/tableau.mjs
 ```
 
+Planche des animaux et habitants, reprise dans la page si elle existe :
+
+```bash
+lune run mondes/apercu/creatures && node mondes/apercu/creatures.mjs
+```
+
+Seulement les créatures de la fabrique ([image](apercus/bestiaire.jpg)) :
+
+```bash
+lune run mondes/apercu/creatures bestiaire
+node mondes/apercu/creatures.mjs mondes/apercus/bestiaire.jpg 4 1600x1500
+```
+
 Résultat : `build/tableau.html`. Écrans et schémas sont dessinés hors de Roblox.
 
 ## Arbres, rochers et sous-bois
@@ -162,6 +175,10 @@ lune run mondes/cadrer fjord
 | `moteur/Boutique.luau` | Ce qui se vend dans chaque monde ; les effets sont appliqués par `Systemes/Achats.luau` |
 | `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
+| `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
+| `moteur/Bestiaire.luau` | La même peau pour les quinze créatures de la fabrique : pingouins, dragons, loup de givre, baleine… |
+| `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
+| `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune à tous les mondes (événements, courses, amis, marchand…), chargé tout seul |

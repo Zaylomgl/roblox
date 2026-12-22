@@ -1,15 +1,15 @@
 # Rapport de validation — cerisiers-peche
 
-**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 6795 (dont 616 non ancrées) |
+| Pièces | 6797 (dont 617 non ancrées) |
 | Lumières (dont avec ombres) | 89 (1) |
 | Particules / s | 66 |
-| Scripts | 59 |
+| Scripts | 65 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_eau5.Part`
   - `Workspace.Monde.Habitants.Habitant_eau5.Part`
   - `Workspace.Monde.Habitants.Habitant_eau5.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 6795 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 6797 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 505 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈862 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈775 studs², Y=11)`
@@ -44,6 +44,8 @@
   - `Workspace.Monde.Lieux.depart.Part (≈611 studs², Y=27.5)`
   - `Workspace.Monde.Lieux.eau3.Part (≈596 studs², Y=11)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

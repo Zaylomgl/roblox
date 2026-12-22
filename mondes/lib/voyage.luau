@@ -470,21 +470,17 @@ function V.marchand(o, s)
 		B.lumiere(lampe, s.lumiere, 22, 1.4)
 		-- le marchand : manteau long, chapeau à large bord
 		local p = o * CFrame.new(6.6, 0, -3) * CFrame.Angles(0, 0.35, 0)
-		B.piece({ 2, 2, 1 }, p * CFrame.new(0, 3, 0), { 96, 62, 108 }, "Fabric")
-		B.piece({ 2.3, 1.9, 1.3 }, p * CFrame.new(0, 1.3, 0), { 82, 52, 94 }, "Fabric")
-		B.piece({ 1.2, 1.2, 1.2 }, p * CFrame.new(0, 4.6, 0), { 198, 150, 116 }, "SmoothPlastic")
-		B.piece({ 0.9, 0.8, 0.4 }, p * CFrame.new(0, 4.1, -0.6), { 226, 222, 214 }, "Fabric")
-		B.colonne(1.35, 0.18, p * CFrame.new(0, 5.2, 0), { 70, 46, 40 }, "Fabric")
-		B.colonne(0.72, 0.9, p * CFrame.new(0, 5.3, 0), { 78, 52, 44 }, "Fabric")
-		for _, x in { -1, 1 } do
-			B.boule(0.12, p * CFrame.new(x * 0.28, 4.7, -0.6), { 24, 22, 22 }, "SmoothPlastic")
-			B.piece(
-				{ 0.8, 2, 0.9 },
-				p * CFrame.new(x * 1.45, 3.1, -0.2) * CFrame.Angles(-0.4, 0, 0),
-				{ 96, 62, 108 },
-				"Fabric"
-			)
-		end
+		B.personnage("Bonhomme", p, {
+			peau = { 198, 150, 116 },
+			haut = { 96, 62, 108 },
+			bas = { 60, 46, 66 },
+			cheveux = { 206, 202, 196 },
+			manteau = { 82, 52, 94 },
+			chemise = { 226, 206, 150 },
+			chapeau = { 78, 52, 44 },
+			coiffure = 4,
+			carrure = 1.12,
+		})
 		return plateau
 	end)
 end
