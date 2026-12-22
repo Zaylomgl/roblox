@@ -88,7 +88,7 @@ Puis reconstruire la place : `./mondes/verifier.sh <nom>`.
 
 ## Tableau de bord et guide du premier essai
 
-Une seule page, images comprises : l'état des dix mondes, leurs écrans sur téléphone et le premier
+Une seule page, images comprises : l'état des mondes, leurs écrans sur téléphone et le premier
 essai dessiné étape par étape.
 
 ```bash
@@ -164,7 +164,7 @@ lune run mondes/cadrer fjord
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
-| `moteur/Systemes/` | Un fichier par idée commune aux dix mondes (événements, courses, amis, marchand…), chargé tout seul |
+| `moteur/Systemes/` | Un fichier par idée commune à tous les mondes (événements, courses, amis, marchand…), chargé tout seul |
 | `affiches/`, `lancement/` | Maquettes d'icône et de miniature ; textes et réglages à recopier sur chaque page Roblox |
 | `lib/details.luau`, `lib/rue.luau` | Ce qui se voit de près : toits, lucarnes, portes, jardins ; immeubles, voitures, mobilier de rue |
 | `lib/` | Maisons, arbres, animaux, créatures et monstres marins, assemblage du fichier `.rbxl` |

@@ -37,6 +37,8 @@ K.SUJETS = {
 	belvedere = 0.25,
 }
 
+local HAUTS = { "pagode", "temple", "eglise", "phare" } -- monuments dont la pointe sort vite du cadre
+
 -- Arbres rangés par cases de 32 studs : { x, z, r, haut = altitude de la cime }.
 local function ranger(R)
 	local cases = {}
@@ -60,9 +62,11 @@ end
 	`R` relief fini, `c` sa grille (carte.luau), `soleil` direction du soleil { x, y, z }, y = 0 à
 	l'horizon. `portes` : { x, y, z, cap } des arches de course, à ne pas avoir devant l'objectif.
 	`vedettes` : poids des lieux propres au mode, à la place de ceux de K.SUJETS.
+	`fosse` : { x, z, r } d'un relief qui est le spectacle à lui seul (la mine à ciel ouvert) ; ce
+	qu'on en voit compte comme l'eau d'un lac.
 	Rend K.voir(cadre) → mesures et note, pour un cadre { x, h, z, x, h, z, champ }.
 ]]
-function K.nouveau(R, c, soleil, portes, vedettes)
+function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 	local arbres, nb = ranger(R)
 	local o = { nbArbres = nb }
 	local mer = c.mer
@@ -99,6 +103,13 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 	for _, l in R.def.lieux do
 		local cap = decor.capArrivee(R, l)
 		face[l] = { -math.sin(cap), -math.cos(cap) }
+	end
+
+	local cime = {}
+	for _, l in R.def.lieux do
+		if table.find(HAUTS, l.genre) then
+			cime[l] = l.y + decor.hauteur(l.genre, R.def.style)
+		end
 	end
 
 	local function sol(x, z)
@@ -145,7 +156,7 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 		local cap, incline = math.atan2(ax - x, az - z), math.atan2(ay - y, loin)
 		local demiH = math.rad(champ) * 0.5
 		local demiL = math.atan(math.tan(demiH) * 16 / 9)
-		local v = { ciel = 0, eau = 0, loin = 0, pres = 0, foret = 0, sol = 0, horizon = 0, sujet = 0 }
+		local v = { ciel = 0, eau = 0, fosse = 0, loin = 0, pres = 0, foret = 0, sol = 0, horizon = 0, sujet = 0 }
 		local cretes = {}
 		for a = 0, AZ - 1 do
 			local dir = cap + (a / (AZ - 1) - 0.5) * 2 * demiL * 0.96
@@ -155,7 +166,12 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 			while d < 2600 and e < EL do
 				local px, pz = x + dx * d, z + dz * d
 				local h = sol(px, pz)
-				local genre = if h < mer then "eau" elseif d < 26 then "sol" elseif d > 520 then "loin" else "sol"
+				local genre = if h < mer
+					then "eau"
+					elseif d < 26 then "sol"
+					elseif fosse and (px - fosse[1]) ^ 2 + (pz - fosse[2]) ^ 2 < fosse[3] ^ 2 then "fosse"
+					elseif d > 520 then "loin"
+					else "sol"
 				local sommet = max(h, mer)
 				if d < 700 then
 					for _, t in arbres[(px // 32) * 1024 + pz // 32] or {} do
@@ -177,7 +193,7 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 			v.ciel += EL - e
 			table.insert(cretes, crete)
 		end
-		for _, cle in { "ciel", "eau", "loin", "pres", "foret", "sol" } do
+		for _, cle in { "ciel", "eau", "fosse", "loin", "pres", "foret", "sol" } do
 			v[cle] /= AZ * EL
 		end
 		local moyenne, ecart = 0, 0
@@ -212,6 +228,9 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 					vus += if libre then (if k == 2 then 0.5 else 0.25) else 0
 				end
 				local taille = min(1, l.r * 3.2 / d) -- un village au loin ne remplit pas l'image
+				if cime[l] and math.atan2(cime[l] - y, d) > incline + demiH then
+					vus *= 0.4 -- la pointe est coupée par le haut de l'image
+				end
 				local avant = 0.76 - 0.24 * (lx * face[l][1] + lz * face[l][2]) / d
 				v.sujet += vus * (vedettes[l.genre] or K.SUJETS[l.genre] or 0.3) * taille * avant * (1 - ecartCap / demiL * 0.5)
 			end
@@ -223,7 +242,7 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 		local dx, dz = (ax - x) / loin * devant, (az - z) / loin * devant
 		v.clair = eclaire(ax, az, ay) * 0.6 + eclaire(x + dx, z + dz, max(sol(x + dx, z + dz), mer) + 4) * 0.4
 		v.note = min(v.sujet, 1.15) * 1.5
-			+ min(v.eau, 0.26) * 2.6
+			+ min(v.eau + v.fosse, 0.26) * 2.6
 			+ min(v.loin, 0.26) * 2.2
 			+ min(v.horizon, 0.08) * 7
 			+ min(v.foret, 0.3) * 0.5
@@ -255,11 +274,11 @@ end
 	`options.affiches` : cadres où le mode sait que ses personnages tiennent, { cadre, lieu } ; s'il y
 	en a de dégagés, l'affiche vient de là. `options.cables` : { a, b } des tyroliennes, à éviter.
 	`options.cote` : 1, ou -1 quand l'affiche est composée en miroir. `options.places` : où se tiennent
-	les personnages, { distance devant l'objectif, décalage à droite }.
+	les personnages, { distance devant l'objectif, décalage à droite }. `options.fosse` : voir K.nouveau.
 ]]
 function K.choisir(R, c, soleil, portes, options)
 	local vedettes = options.vedettes or {}
-	local o = K.nouveau(R, c, soleil, portes, vedettes)
+	local o = K.nouveau(R, c, soleil, portes, vedettes, options.fosse)
 	local candidats = {}
 	local volumes = R.def.volumes or {}
 	if type(volumes) == "function" then -- un monde écrit à la main peut les calculer

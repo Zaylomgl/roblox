@@ -16,7 +16,9 @@ return {
 	solLieu = "Pavement",
 	sol = {
 		rive = { "Sand", "Mud" },
-		falaise = { "Limestone", "Slate" },
+		roche = { "Limestone", "Slate", "Rock" },
+		eboulis = "LeafyGrass", -- la forêt s'accroche aux vires, la roche n'est nue qu'à pic
+		raide = 1.8,
 		talus = "LeafyGrass",
 		herbe = { "Grass", "LeafyGrass", "Ground" },
 	},

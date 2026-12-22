@@ -430,8 +430,8 @@ return {
 			{ "Nid du champ de lavande", "Lavender Field Nest", "LeafyGrass", "Grass", { "cypres", "olivier" }, 0.2 },
 			{ "Nid des oliviers", "Olive Grove Nest", "Grass", "Ground", { "olivier", "olivier" }, 0.9 },
 			{ "Nid des blés", "Wheat Field Nest", "Salt", "Ground", { "cypres", "olivier" }, 0.2 },
-			{ "Nid de la garrigue", "Scrubland Nest", "Sandstone", "Grass", { "chene", "pin" }, 0.8 },
-			{ "Nid des ocres", "Ochre Cliff Nest", "Limestone", "Ground", { "pin", "cypres" }, 0.3 },
+			{ "Nid de la garrigue", "Scrubland Nest", "Grass", "Limestone", { "chene", "pin" }, 0.8 },
+			{ "Nid des ocres", "Ochre Cliff Nest", "Sand", "Sandstone", { "pin", "cypres" }, 0.3 },
 		},
 		oeufs = {
 			{ { 246, 242, 232 }, { 150, 116, 206 } },

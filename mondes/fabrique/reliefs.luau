@@ -4,6 +4,7 @@
 	  entete   lignes placées avant la définition (rivières, oasis…), ou nil
 	  forme    le code de la fonction forme(x, z, N), voir moteur/Relief.luau
 	  ravines  sillons creusés par l'eau sur les hauteurs, ou nil
+	  falaises vires qui cassent les parois en gradins irréguliers, ou nil
 
 	Le code est écrit en toutes lettres dans la définition du monde : elle se suffit à elle-même,
 	et se retouche ensuite à la main comme les mondes écrits un par un.
@@ -11,11 +12,21 @@
 
 local F = {}
 
+-- Morceaux de code communs à plusieurs reliefs, à placer comme une valeur : {VIRES}.
+local MORCEAUX = {
+	-- `tour` : hauteur d'une tour de roche au-dessus du sol
+	VIRES = [[
+	-- vires : des paliers où la verdure s'accroche, puis les cannelures creusées par la pluie
+	local decale = N.bruit(x, z, 230, 57) * 40 + N.bruit(x, z, 40, 58) * 8
+	tour += (N.marches(tour + decale, 44, 0.68) - decale - tour) * 0.62 * N.lisse(8, 40, tour)
+	tour += (N.cretes(tx, tz, 70, 3, 59) - 0.5) * 24 * N.lisse(20, 70, tour)]],
+}
+
 -- Remplace {NOM} par sa valeur dans un morceau de code.
 local function remplir(code: string, valeurs: { [string]: any }): string
 	return (
 		string.gsub(code, "{(%u[%u%d]*)}", function(cle)
-			return tostring(assert(valeurs[cle], `valeur manquante : {cle}`))
+			return tostring(assert(valeurs[cle] or MORCEAUX[cle], `valeur manquante : {cle}`))
 		end)
 	)
 end
@@ -85,7 +96,8 @@ function R.vallee(T, demi)
 	end
 	return {
 		entete = `local RIVIERE = {ecrirePoints(adoucir(bras))}`,
-		ravines = { bas = 80, haut = 230, force = T.entier(48, 66), taille = T.entier(170, 230, 10) },
+		ravines = { bas = 80, haut = 230, force = T.entier(70, 96), taille = T.entier(190, 240, 10) },
+		falaises = { pas = T.entier(40, 48, 2), force = T.entier(60, 70, 5) / 100 },
 		forme = remplir(
 			[[
 function(x, z, N)
@@ -119,7 +131,8 @@ end
 function R.collines(T, demi)
 	return {
 		entete = riviere(T, demi, T.entier(-240, 240, 10), 300),
-		ravines = { bas = 150, haut = 280, force = T.entier(40, 56), taille = T.entier(170, 220, 10) },
+		ravines = { bas = 150, haut = 280, force = T.entier(56, 76), taille = T.entier(180, 230, 10) },
+		falaises = { pas = T.entier(36, 44, 2), force = T.entier(50, 60, 5) / 100 },
 		forme = remplir(
 			`function(x, z, N)\n{BORD}\n`
 				.. [[
@@ -152,7 +165,8 @@ end
 function R.terrasses(T, demi)
 	return {
 		entete = riviere(T, demi, T.entier(-200, 200, 10), 320),
-		ravines = { bas = 210, haut = 330, force = T.entier(44, 60), taille = T.entier(180, 230, 10) },
+		ravines = { bas = 210, haut = 330, force = T.entier(60, 80), taille = T.entier(190, 240, 10) },
+		falaises = { pas = T.entier(38, 46, 2), force = T.entier(55, 65, 5) / 100 },
 		forme = remplir(
 			`function(x, z, N)\n{BORD}\n`
 				.. [[
@@ -184,7 +198,7 @@ end
 function R.mesas(T, demi)
 	return {
 		entete = riviere(T, demi, T.entier(-240, 240, 10), 300),
-		ravines = { bas = 90, haut = 200, force = T.entier(12, 18), taille = T.entier(150, 190, 10) },
+		ravines = { bas = 90, haut = 200, force = T.entier(20, 28), taille = T.entier(110, 150, 10) },
 		forme = remplir(
 			`function(x, z, N)\n{BORD}\n`
 				.. [[
@@ -197,7 +211,8 @@ function R.mesas(T, demi)
 	local fond = 18 + N.lisse(60, 560, d) * 34 + N.collines(x, z, 170, 3, 6) * 9
 	local plateau = {HAUT} + N.collines(x, z, 900, 3, 1) * 90 + loin * 120
 	local h = fond + (plateau - fond) * math.max(tables, loin * (0.35 + 0.5 * tables))
-	h = N.marches(h, {MARCHE}, 0.72) * 0.84 + h * 0.16 + N.collines(x, z, 60, 3, 8) * 4
+	local decale = N.bruit(x, z, 520, 57) * 34 -- corniches et talus d'éboulis, jamais à la même hauteur
+	h = (N.gradins(h + decale, {MARCHE}) - decale) * 0.87 + h * 0.13 + N.collines(x, z, 60, 3, 8) * 5
 	return h + (-14 - h) * (1 - N.lisse({LIT}, {LIT} + 36, d))
 end]],
 			centre(T, {
@@ -205,7 +220,7 @@ end]],
 				TAILLE = T.entier(480, 620, 20),
 				SEUIL = T.entier(12, 20) / 100,
 				HAUT = T.entier(190, 240, 10),
-				MARCHE = T.entier(34, 46, 2),
+				MARCHE = T.entier(42, 54, 2),
 				LIT = T.entier(30, 50, 2),
 			})
 		),
@@ -233,7 +248,8 @@ function R.dunes(T)
 	local ampleur = {HAUT} * (0.62 + 0.5 * N.collines(x, z, 760, 2, 1))
 	local h = 24 + math.max(0, dune) * ampleur + N.collines(x, z, 300, 3, 2) * 8
 	local roche = N.lisse(1200, 1900, bord)
-	h += roche * (N.marches({MONT} * N.cretes(tx, tz, 900, 4, 4) + 30, 38, 0.6) - h * 0.4)
+	local decale = N.bruit(x, z, 520, 57) * 30
+	h += roche * (N.gradins({MONT} * N.cretes(tx, tz, 900, 4, 4) + 30 + decale, 44) - decale - h * 0.4)
 	local eau = math.huge
 	for _, o in OASIS do
 		eau = math.min(eau, math.sqrt((tx - o[1]) ^ 2 + (tz - o[2]) ^ 2))
@@ -285,6 +301,7 @@ function R.pitons(T, demi)
 			end
 		end
 	end
+{VIRES}
 	h += tour * N.lisse(60, 130, d)
 	h += N.lisse(1300, 2000, bord) * (20 + {MONT} * N.cretes(tx, tz, 900, 5, 4))
 	return h + (-13 - h) * (1 - N.lisse({LIT}, {LIT} + 34, d))
@@ -321,7 +338,8 @@ function R.ile(T)
 	local rayon = T.entier(940, 1080, 20)
 	return {
 		entete = `-- \{ x, z, rayon, hauteur }\nlocal PICS = \{\n{table.concat(lignes, "\n")}\n}`,
-		ravines = { bas = 90, haut = 220, force = T.entier(44, 60), taille = T.entier(170, 220, 10) },
+		ravines = { bas = 90, haut = 220, force = T.entier(56, 76), taille = T.entier(170, 220, 10) },
+		falaises = { pas = T.entier(34, 42, 2), force = T.entier(55, 65, 5) / 100 },
 		forme = remplir(
 			[[
 function(x, z, N)
@@ -356,7 +374,8 @@ function R.cote(T)
 	local cap = T.entre(0, math.pi * 2)
 	local retrait = T.entier(320, 460, 20)
 	return {
-		ravines = { bas = 110, haut = 250, force = T.entier(44, 60), taille = T.entier(170, 220, 10) },
+		ravines = { bas = 110, haut = 250, force = T.entier(60, 84), taille = T.entier(180, 230, 10) },
+		falaises = { pas = T.entier(38, 46, 2), force = T.entier(60, 70, 5) / 100 },
 		forme = remplir(
 			[[
 function(x, z, N)
@@ -390,7 +409,8 @@ end
 function R.clairiere(T)
 	local a, d = T.entre(0, math.pi * 2), T.entre(380, 520)
 	return {
-		ravines = { bas = 60, haut = 160, force = T.entier(28, 40), taille = T.entier(140, 180, 10) },
+		ravines = { bas = 60, haut = 160, force = T.entier(38, 50), taille = T.entier(150, 190, 10) },
+		falaises = { pas = T.entier(28, 34, 2), force = T.entier(50, 60, 5) / 100 },
 		forme = remplir(
 			[[
 function(x, z, N)
@@ -429,7 +449,8 @@ local VERSANTS = {
 	h += cote * ({MUR} + {MUR2} * N.collines(tx, tz, 240, 4, 3))]],
 	marches = [[
 	h += cote * ({MUR} + 24 + {MUR2} * N.collines(tx, tz, 260, 3, 3))
-	h += (N.marches(h, {MARCHE}, 0.7) - h) * 0.85 * cote]],
+	local decale = N.bruit(x, z, 420, 57) * 24
+	h += (N.gradins(h + decale, {MARCHE}) - decale - h) * 0.87 * cote]],
 	-- des tours de roche de chaque côté, jamais sur la course
 	piliers = [[
 	h += cote * (14 + 44 * N.collines(tx, tz, 240, 4, 3))
@@ -445,7 +466,8 @@ local VERSANTS = {
 				tour = math.max(tour, haut * (1 - N.lisse(0.55, 1, d)) + 18 * (1 - N.lisse(0.9, 1.5, d)))
 			end
 		end
-	end]],
+	end
+{VIRES}]],
 }
 local BOUTS = {
 	cone = "{HAUT} * math.max(0, 1 - v / {LARGE}) ^ 1.45",
@@ -501,8 +523,9 @@ function F.course(T, versants: string, bout: string, mer: boolean)
 		axe = axe,
 		entete = entete,
 		ravines = if versants == "collines"
-			then { bas = 60, haut = 170, force = T.entier(20, 32), taille = T.entier(140, 180, 10) }
+			then { bas = 70, haut = 170, force = T.entier(28, 40), taille = T.entier(130, 170, 10) }
 			else nil,
+		falaises = if versants == "collines" then { pas = T.entier(30, 38, 2), force = 0.55 } else nil,
 		forme = remplir(
 			[[
 function(x, z, N)
@@ -528,7 +551,7 @@ function(x, z, N)
 				MONTE = T.entier(26, 54, 2),
 				MUR = T.entier(44, 74, 2),
 				MUR2 = T.entier(76, 112, 2),
-				MARCHE = T.entier(20, 30, 2),
+				MARCHE = T.entier(28, 38, 2),
 				CASE = T.entier(150, 180, 10),
 				PLEIN = T.entier(66, 86, 2) / 100,
 				TOUR = T.entier(110, 170, 10),
@@ -628,6 +651,7 @@ function(x, z, N)
 			end
 		end
 	end
+{VIRES}
 	h = if tour > 1 then math.max(h, -8) + tour else h
 ]]
 			else "") .. [[
@@ -647,7 +671,9 @@ end
 
 local COURONNES = {
 	pics = "	h += loin * (60 + {MONT} * N.cretes(tx, tz, 480, 5, 4))",
-	tables = "	h += loin * N.marches(math.max(24, {MONT} * (0.52 + 0.9 * N.collines(tx, tz, 380, 3, 4))), 62, 0.84)",
+	tables = [[
+	local decale = N.bruit(x, z, 420, 57) * 30
+	h += loin * (N.gradins(math.max(24, {MONT} * (0.52 + 0.9 * N.collines(tx, tz, 380, 3, 4))) + decale, 58) - decale)]],
 	dunes = "	h += loin * (30 + {MONT} * 0.5 * N.cretes(tx, tz, 460, 2, 4))",
 	piliers = [[
 	h += loin * (30 + 44 * N.collines(tx, tz, 240, 4, 3))
@@ -663,6 +689,7 @@ local COURONNES = {
 			end
 		end
 	end
+{VIRES}
 	h += tour]],
 }
 
@@ -715,8 +742,9 @@ function F.carriere(T, style: string, couches, fond: string)
 		entete = `-- Milieu de la fosse, et couches de roche de ses gradins, de bas en haut\n`
 			.. `local FX, FZ = {cx}, {cz}\nlocal COUCHES = \{ {table.concat(noms, ", ")} }`,
 		ravines = if style == "pics"
-			then { bas = 60, haut = 180, force = T.entier(38, 54, 2), taille = T.entier(150, 190, 10) }
+			then { bas = 60, haut = 180, force = T.entier(52, 72, 2), taille = T.entier(170, 210, 10) }
 			else nil,
+		falaises = if style == "pics" then { pas = T.entier(34, 42, 2), force = 0.65 } else nil,
 		forme = remplir([[
 function(x, z, N)
 	local tx, tz = N.tordre(x, z, 260, 46)

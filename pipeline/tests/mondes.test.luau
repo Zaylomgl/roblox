@@ -14,6 +14,7 @@ local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
 local assembler = require("../../mondes/lib/assembler")
+local boutique = require("../../mondes/lib/boutique")
 local miseEnPage = require("../lib/miseEnPage")
 local monde = require("../../mondes/lib/monde")
 local visite = require("../lib/visite")
@@ -214,16 +215,18 @@ for _, nom in monde.noms() do
 					end
 				end
 			end
-			-- dans une pente raide, la surface s'étale sur plusieurs voxels au lieu de sauter d'un coup
+			-- dans une pente raide, la surface s'étale sur plusieurs voxels au lieu de sauter d'un coup ;
+			-- au sec seulement : sous l'eau, l'eau prend la place des voxels à moitié pleins
 			local cas, marches = 0, 0
 			for i = -6, 5, 3 do
 				for j = -6, 5, 3 do
 					if math.max(math.abs(i), math.abs(j)) * 128 < R.demi - 140 then
 						local b = R.bloc(i, j, monde.PALETTE)
-						for a = 2, 31, 3 do
-							for c = 2, 31, 3 do
-								local p = R.pente(b.x + (a - 0.5) * 4, b.z + (c - 0.5) * 4)
-								if p > 1.2 and p < 2.5 then
+						for a = 2, 31 do
+							for c = 2, 31 do
+								local x, z = b.x + (a - 0.5) * 4, b.z + (c - 0.5) * 4
+								local p, eau = R.pente(x, z), R.niveauEau(x, z)
+								if p > 1.2 and p < 2.5 and not (eau and R.hauteur(x, z) < eau) then
 									local partiels = 0
 									for k = 1, b.ny do
 										local o = b.occupations[a][k][c]
@@ -237,7 +240,7 @@ for _, nom in monde.noms() do
 					end
 				end
 			end
-			if marches > cas * 0.6 then
+			if marches > cas * 0.5 then
 				error(`paroi en escalier : {marches} colonnes sur {cas}`)
 			end
 			t.vrai(#R.blocs > 0)
@@ -253,7 +256,7 @@ end
 --------------------------------------------------------------------------------
 
 local function partie(nom: string, donnees, reglages)
-	local game, R = assembler.place(nom)
+	local game, R = assembler.place(nom, { boutique = reglages and reglages.boutique })
 	local ws = game:GetService("Workspace")
 	ws.Monde:SetAttribute("RayonRelief", 170) -- relief réduit autour du départ : le reste a ses propres tests
 	local m = Moteur.nouveau(game, { debut = reglages and reglages.debut })
@@ -2604,10 +2607,11 @@ local function longue(nom)
 	end
 end
 
--- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
+-- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit. Tous les
+-- articles de la boutique sont en vente, comme sur une page Roblox complète.
 local function ecrans(nom, langue)
 	return function(_)
-		local p = partie(nom)
+		local p = partie(nom, nil, { boutique = boutique.fictifs(nom) })
 		local a = p.arrive("Lina", 1, langue)
 		p.m:avancer(8)
 		local fautes = {}

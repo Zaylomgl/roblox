@@ -17,7 +17,8 @@ return {
 	sol = {
 		rive = { "Grass", "LeafyGrass" },
 		haute = 5, -- la verdure monte un peu plus loin de l'eau
-		falaise = { "Sandstone", "Rock" },
+		roche = { "Sandstone", "Rock", "Ground" },
+		eboulis = "Ground",
 		talus = "Sand",
 		herbe = { "Sand", "Salt", "Sand" },
 	},

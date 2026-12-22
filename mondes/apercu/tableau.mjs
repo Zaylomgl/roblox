@@ -1,4 +1,4 @@
-// Tableau de bord des dix mondes et guide illustré du premier essai, en une seule page.
+// Tableau de bord des mondes et guide illustré du premier essai, en une seule page.
 //   lune run mondes/tableau && lune run mondes/apercu/ecrans <chaque monde> fr-fr
 //   node mondes/apercu/tableau.mjs   → build/tableau.html (images comprises, s'ouvre partout)
 // Écrans et schémas sont des dessins faits hors de Roblox, et la page le dit.
@@ -78,7 +78,7 @@ for (const m of mondes) {
 }
 await navigateur.close();
 
-const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les dix mondes : état et premier essai</title><style>
+const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Les ${mondes.length} mondes : état et premier essai</title><style>
 :root{--encre:#1f2a33;--doux:#5b6873;--papier:#f6f4ef;--carte:#fff;--trait:#dcd7cc;--accent:#a8430b}
 @media(prefers-color-scheme:dark){:root{--encre:#edeae3;--doux:#a9b2ba;--papier:#171b1f;--carte:#21272d;--trait:#38414a;--accent:#ff9d5c}}
 *{box-sizing:border-box}body{margin:0;background:var(--papier);color:var(--encre);font:17px/1.55 system-ui,sans-serif}
@@ -91,11 +91,11 @@ h2{font-size:25px;margin:52px 0 6px}h3{font-size:19px;margin:0 0 4px}p{margin:0 
 article{background:var(--carte);border:1px solid var(--trait);border-radius:12px;overflow:hidden}article>img{border-radius:0;aspect-ratio:16/9;object-fit:cover}.corps{padding:16px}
 .genre{font-weight:600;margin:0 0 6px}.chiffres{font-size:14px;color:var(--doux)}details{border-top:1px solid var(--trait);padding:10px 0}summary{cursor:pointer;min-height:28px}details img{margin-top:10px}details ol{margin:8px 0 0;padding-left:22px}
 .question{border-top:1px solid var(--trait);padding-top:12px;margin:0}@media(max-width:700px){.guide>li{grid-template-columns:1fr;gap:12px}}
-</style></head><body><main><h1>Les dix mondes : où ils en sont, comment les essayer</h1>
-<p>Les dix mondes passent les contrôles automatiques. Aucun n'a encore été ouvert dans le vrai Roblox : c'est la prochaine étape, et elle prend une dizaine de minutes.</p>
+</style></head><body><main><h1>Les ${mondes.length} mondes : où ils en sont, comment les essayer</h1>
+<p>Les ${mondes.length} mondes passent les contrôles automatiques. Aucun n'a encore été ouvert dans le vrai Roblox : c'est la prochaine étape, et elle prend une dizaine de minutes.</p>
 <p class="note">Les paysages, les écrans et les schémas de cette page sont des dessins faits hors de Roblox. Le vrai rendu sera différent. Les durées viennent d'un robot qui joue sans se tromper : un vrai joueur met plus de temps.</p>
 <h2>Le premier essai, pas à pas</h2><p>Il faut un ordinateur. Un téléphone ne suffit pas pour cette étape.</p><ol class="guide">${guide}</ol>
-<h2>Les dix mondes</h2><div class="grille">${cartes}</div></main></body></html>`;
+<h2>Les ${mondes.length} mondes</h2><div class="grille">${cartes}</div></main></body></html>`;
 // espace insécable devant la ponctuation double
 fs.writeFileSync("build/tableau.html", html.replace(/ ([:?!;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"));
 console.log(`✔ build/tableau.html : ${Math.round(fs.statSync("build/tableau.html").size / 1024)} Ko`);

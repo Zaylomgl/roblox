@@ -27,6 +27,13 @@ local function assombrir(t, f: number)
 	return r
 end
 
+-- Maisons vides : ni rideaux, ni fleurs, ni fumée.
+local function deserte(style)
+	local r = table.clone(style)
+	r.abandon = true
+	return r
+end
+
 function E.titres(ctx)
 	return ctx.contenu.titres
 end
@@ -101,6 +108,7 @@ function E.composer(ctx)
 		nature = assombrir(B.nature, c.ombre),
 		couleurs = assombrir(B.couleurs, c.ombre),
 		eau = assombrir(B.eau, c.ombre),
+		style = deserte(B.style),
 		lumiere = T.choix(c.lumieres),
 		lieux = lieux,
 		largeurChemin = 5,

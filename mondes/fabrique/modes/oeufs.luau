@@ -1,8 +1,10 @@
 --[[
 	« Vole un œuf » : un camp de huit enclos, puis cinq nids de plus en plus loin le long d'une
 	vallée en S. La créature, les nids et l'histoire viennent de contenus/oeufs.luau ; les chiffres
-	d'équilibrage sont ceux des dinosaures (definitions/dinos.luau).
+	d'équilibrage se lisent dans definitions/dinos.luau.
 ]]
+
+local monde = require("../../lib/monde")
 
 local E = {
 	taille = 2048,
@@ -13,14 +15,7 @@ local E = {
 	vedettes = { nid = 0.8, enclos = 0.6 }, -- la gardienne sur son nid fait l'image
 }
 
--- { nom, name, revenu par seconde, éclosion, vitesse de la gardienne, taille du petit }
-local RANGS = {
-	{ "Commun", "Common", 2, 8, 19, 1 },
-	{ "Rare", "Rare", 5, 15, 26, 1.15 },
-	{ "Épique", "Epic", 13, 25, 35, 1.3 },
-	{ "Légendaire", "Legendary", 34, 40, 44, 1.5 },
-	{ "Mythique", "Mythic", 90, 60, 53, 1.8 },
-}
+local RANGS = monde.definition("dinos").jeu.rangs
 local NIDS = { 350, 110, -130, -390, -650 } -- z de chaque nid : la distance fait la difficulté
 
 function E.titres(ctx)
@@ -120,16 +115,8 @@ function E.composer(ctx)
 
 	local rangs = {}
 	for k, r in RANGS do
-		rangs[k] = {
-			nom = r[1],
-			nomEn = r[2],
-			couleur = c.oeufs[k][1],
-			tache = c.oeufs[k][2],
-			revenu = r[3],
-			eclosion = r[4],
-			vitesse = r[5],
-			taille = r[6],
-		}
+		rangs[k] = table.clone(r)
+		rangs[k].couleur, rangs[k].tache = c.oeufs[k][1], c.oeufs[k][2]
 	end
 	return {
 		emoji = c.bete.icone,

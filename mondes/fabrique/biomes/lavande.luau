@@ -16,8 +16,9 @@ return {
 	solLieu = "Cobblestone",
 	sol = {
 		rive = { "Limestone", "Ground" },
-		falaise = { "Limestone", "Rock" },
-		talus = "Sandstone",
+		roche = { "Limestone", "Rock", "Cobblestone" },
+		eboulis = "Limestone",
+		talus = "Grass",
 		herbe = { "Grass", "Ground", "Sandstone" },
 		-- champs en rangs : lavande et blé, seulement là où le sol est doux
 		motif = [[
@@ -37,6 +38,7 @@ return {
 		LeafyGrass = { 142, 112, 198 },
 		Salt = { 224, 190, 106 },
 		Sandstone = { 208, 178, 132 },
+		Sand = { 208, 118, 66 }, -- ocre rouge
 		Ground = { 158, 128, 94 },
 		Mud = { 74, 88, 56 },
 		Rock = { 168, 160, 146 },

@@ -1,4 +1,4 @@
--- Rassemble l'état des dix mondes pour le tableau de bord : lune run mondes/tableau → build/tableau.json
+-- Rassemble l'état des mondes pour le tableau de bord : lune run mondes/tableau → build/tableau.json
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 

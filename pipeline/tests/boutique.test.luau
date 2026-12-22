@@ -25,18 +25,7 @@ for _, nom in monde.noms() do
 	PAR_MODE[def.mode] = PAR_MODE[def.mode] or nom
 end
 
--- Identifiants d'essai pour tous les articles d'un monde.
-local function identifiants(nom)
-	local ids, n = {}, 5000
-	local c = boutique.configuration(monde.definition(nom), {})
-	for _, liste in { c.PASSES, c.PRODUITS } do
-		for _, a in liste do
-			n += 1
-			ids[a.cle] = n
-		end
-	end
-	return ids
-end
+local identifiants = boutique.fictifs
 
 M["chaque mode a un monde et une boutique complète, en français et en anglais"] = function(t)
 	for _, fichier in fs.readDir("mondes/moteur/Modes") do

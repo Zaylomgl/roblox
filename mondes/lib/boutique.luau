@@ -43,6 +43,19 @@ function B.configuration(def, ids: { [string]: number }?)
 	}
 end
 
+-- Identifiants fictifs : tous les articles d'un monde sont en vente, pour les tests.
+function B.fictifs(nom: string): { [string]: number }
+	local ids, n = {}, 5000
+	local c = B.configuration(monde.definition(nom), {})
+	for _, liste in { c.PASSES, c.PRODUITS } do
+		for _, a in liste do
+			n += 1
+			ids[a.cle] = n
+		end
+	end
+	return ids
+end
+
 -- Écrit une valeur en Luau, clés triées : le même contenu donne toujours le même texte.
 local function ecrire(v, marge: string): string
 	if type(v) == "string" then

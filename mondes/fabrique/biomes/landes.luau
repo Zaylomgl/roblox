@@ -16,7 +16,7 @@ return {
 	solLieu = "Cobblestone",
 	sol = {
 		rive = { "Pavement", "Mud" },
-		falaise = { "Rock", "Slate" },
+		roche = { "Rock", "Slate", "Pavement" },
 		talus = "Slate",
 		herbe = { "Grass", "LeafyGrass", "Mud" },
 		motif = [[

@@ -414,6 +414,22 @@ end
 function GENRES.source(o, s)
 	B.sourceChaude(o, s)
 end
+
+-- Hauteur d'un monument bâti seul, du sol à sa pointe : sert à le cadrer (fabrique/cadrage.luau).
+function D.hauteur(genre: string, style): number
+	local d, haut = Instance.new("Folder"), 0
+	B.dans(d)
+	B.graine(1)
+	GENRES[genre](CFrame.new(), style)
+	for _, p in d:GetDescendants() do
+		if p:IsA("BasePart") then
+			local _, y, _, _, _, _, a, b, c = p.CFrame:GetComponents()
+			local s = p.Size
+			haut = math.max(haut, y + (math.abs(a) * s.X + math.abs(b) * s.Y + math.abs(c) * s.Z) / 2)
+		end
+	end
+	return haut
+end
 function GENRES.station(o, s)
 	B.station(o, s)
 end

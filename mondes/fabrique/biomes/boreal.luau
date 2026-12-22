@@ -17,7 +17,9 @@ return {
 	aurore = true,
 	sol = {
 		rive = { "Glacier", "Snow" },
-		falaise = { "Slate", "Rock" },
+		roche = { "Rock", "Slate", "Glacier" }, -- masse, bancs, veines : ici, des coulées de glace
+		eboulis = "Snow",
+		neige = 70, -- plus bas, elle couvre tout ; plus haut, le vent dégage les arêtes
 		talus = "Snow",
 		herbe = { "Snow", "Salt", "Ground" },
 		terre = -0.86,

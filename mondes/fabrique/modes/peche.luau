@@ -5,6 +5,7 @@
 ]]
 
 local decor = require("../../lib/decor")
+local monde = require("../../lib/monde")
 
 local E = {
 	taille = 2560,
@@ -16,15 +17,7 @@ local E = {
 	vedettes = { port = 1, ponton = 0.8 },
 }
 
-local VALEURS = { 5, 16, 48, 150, 480 } -- prix du poisson commun de chaque eau
-local CANNES = { 0, 2, 4, 6, 8 } -- niveau de canne pour y pêcher
-local RARETES = {
-	{ nom = "Commun", nomEn = "Common", chance = 60, fois = 1, couleur = { 200, 214, 220 } },
-	{ nom = "Peu commun", nomEn = "Uncommon", chance = 26, fois = 2.5, couleur = { 120, 220, 140 } },
-	{ nom = "Rare", nomEn = "Rare", chance = 10, fois = 7, couleur = { 100, 170, 255 } },
-	{ nom = "Épique", nomEn = "Epic", chance = 3.4, fois = 22, couleur = { 200, 130, 255 } },
-	{ nom = "Légendaire", nomEn = "Legendary", chance = 0.6, fois = 120, couleur = { 255, 200, 80 } },
-}
+local REFERENCE = monde.definition("peche").jeu -- prix des eaux, cannes et raretés
 
 function E.titres(ctx)
 	return ctx.contenu.titres
@@ -152,7 +145,7 @@ function E.composer(ctx)
 
 	local eaux = {}
 	for k, poissons in c.poissons do
-		eaux[k] = { valeur = VALEURS[k], poissons = poissons }
+		eaux[k] = { valeur = REFERENCE.eaux[k].valeur, poissons = poissons }
 	end
 	return {
 		emoji = c.emoji,
@@ -163,11 +156,12 @@ function E.composer(ctx)
 		arches = 0,
 		volumes = if c.volantes then ctx.reliefs.volantes(T, c.volantes, 120, 900, c.matieres, lieux) else nil,
 		matiere = ctx.sol.matiere(B, solDesIles(c.iles)),
+		mailleArbres = math.min(B.mailleArbres, 23), -- petites îles : des arbres serrés
 		foret = ctx.sol.foret(B, arbresDesIles(B, c.iles)),
 		lieux = lieux,
 		largeurChemin = 8,
 		chemins = { chemin },
-		jeu = { raretes = RARETES, eaux = eaux, canne = CANNES, monstre = c.monstre },
+		jeu = { raretes = REFERENCE.raretes, eaux = eaux, canne = REFERENCE.canne, monstre = c.monstre },
 		monnaie = { nom = "Perles", nomEn = "Pearls", icone = "🐚" },
 		recit = c.recit,
 		page = {

@@ -12,10 +12,12 @@ local function guillemets(s: string): string
 	return `"{s}"`
 end
 
+-- `roche` = { masse, bancs sombres, veines }, `eboulis` : pierres tombées et cimes nues,
+-- `neige` : altitude où elle commence, `raide` : pente où la roche apparaît (1 = 45°). Voir N.roche et N.neige dans moteur/Relief.luau.
 function S.matiere(B, avant: string?): string
 	local s = B.sol
 	local l = {
-		"function(x, z, h, pente, N)",
+		`function(x, z, h, pente, N{if s.neige then ", px, pz" else ""})`,
 		"	local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)",
 	}
 	if avant then
@@ -33,14 +35,18 @@ function S.matiere(B, avant: string?): string
 		table.insert(l, (string.gsub(s.motif, "^\n", "")))
 	end
 	if s.neige then
-		table.insert(l, `	if h > {s.neige} + v * 40 and pente < 1.2 then`)
+		table.insert(l, `	if h > {s.neige - 85} and N.neige(x, z, h, pente, px, pz, {s.neige}) then`)
 		table.insert(l, `		return "Snow"`)
 		table.insert(l, "	end")
 	end
-	table.insert(l, "	if pente > 1.05 + v * 0.2 then")
-	table.insert(l, `		return if v > 0.2 then {guillemets(s.falaise[1])} else {guillemets(s.falaise[2])}`)
-	table.insert(l, "	elseif pente > 0.75 then")
-	table.insert(l, `		return {guillemets(s.talus)}`)
+	local masse, banc, veine = guillemets(s.roche[1]), guillemets(s.roche[2]), guillemets(s.roche[3])
+	local raide = s.raide or 1
+	table.insert(l, `	if pente > {raide} + v * {raide * 0.2} then`)
+	table.insert(l, `		return N.roche(x, z, h, {masse}, {banc}, {veine})`)
+	table.insert(l, "	elseif pente > 0.72 + v * 0.12 then") -- éboulis sous les parois, terre plus bas
+	table.insert(l, `		return if h > 130 then {guillemets(s.eboulis or s.roche[2])} else {guillemets(s.talus)}`)
+	table.insert(l, "	elseif h > 270 + v * 40 then") -- au-dessus des derniers arbres, la pierre nue
+	table.insert(l, `		return {guillemets(s.eboulis or s.roche[2])}`)
 	table.insert(l, "	end")
 	local a, b, c = guillemets(s.herbe[1]), guillemets(s.herbe[2]), guillemets(s.herbe[3])
 	table.insert(l, `	return if v > 0.42 then {b} elseif v < {s.terre or -0.7} then {c} else {a}`)
@@ -54,7 +60,9 @@ function S.foret(B, avant: string?): string
 	if avant then
 		table.insert(l, avant)
 	end
-	table.insert(l, `	if h < {if f.rive then 5 else 7} or pente > 0.95 or h > {f.limite or 330} then`)
+	-- la forêt monte plus haut dans les creux abrités, et s'arrête plus bas sur les arêtes
+	table.insert(l, "	local lisiere = 262 + N.bruit(x, z, 210, 18) * 90")
+	table.insert(l, `	if h < {if f.rive then 5 else 7} or pente > 0.95 or h > lisiere then`)
 	table.insert(l, "		return 0")
 	table.insert(l, "	end")
 	if f.rive then
@@ -76,7 +84,7 @@ function S.foret(B, avant: string?): string
 	end
 	table.insert(
 		l,
-		`	local bois = N.lisse({d.creux}, {d.plein}, N.collines(x, z, 300, 3, 13)) * {d.max} * (1 - N.lisse(250, 330, h))`
+		`	local bois = N.lisse({d.creux}, {d.plein}, N.collines(x, z, 300, 3, 13)) * {d.max} * (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)`
 	)
 	table.insert(l, "	local melange = N.collines(x, z, 170, 2, 14)")
 	if f.haut then

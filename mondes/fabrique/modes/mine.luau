@@ -4,24 +4,18 @@
 	contenus/mine.luau, l'équilibrage de definitions/mine.luau.
 ]]
 
+local monde = require("../../lib/monde")
+
 local E = {
 	taille = 2048,
 	contenus = require("../contenus/mine"),
 	nom = "mine et forge",
 	mots = { "mine", "mining", "miner", "forge", "dig", "digging", "ore" },
-	note = 1.5, -- l'affiche regarde une fosse, que la note ne compte pas comme un sujet
+	note = 1.7, -- l'affiche plonge dans la fosse : peu de ciel, le bourg derrière le photographe
 	vedettes = { filons = 0.75, bourg = 1 }, -- la fosse vue d'en haut est l'image du jeu
 }
 
--- { dureté, valeur } de chaque minerai, du bord au fond
-local RANGS = { { 3, 4 }, { 9, 16 }, { 26, 60 }, { 80, 230 }, { 240, 900 } }
-local QUALITES = {
-	{ nom = "ordinaire", nomEn = "Common", chance = 55, fois = 1.6 },
-	{ nom = "solide", nomEn = "Sturdy", chance = 27, fois = 2.4 },
-	{ nom = "raffinée", nomEn = "Refined", chance = 12, fois = 4 },
-	{ nom = "héroïque", nomEn = "Heroic", chance = 5, fois = 9 },
-	{ nom = "LÉGENDAIRE", nomEn = "LEGENDARY", chance = 1, fois = 30 },
-}
+local REFERENCE = monde.definition("mine").jeu -- dureté et valeur des minerais, chances de la forge
 
 function E.titres(ctx)
 	return ctx.contenu.titres
@@ -68,6 +62,12 @@ local function arbres(c): string
 		s ..= `\n		return 0.6, "{c.bosquet}"\n	end`
 	end
 	return s
+end
+
+-- La fosse est le spectacle : ses gradins rayés comptent dans la note des images.
+function E.fosse(ctx)
+	local fond = ctx.carriere.filons[5]
+	return { fond[1], fond[2], 455 }
 end
 
 -- Toute la fosse, vue de son bord
@@ -142,8 +142,8 @@ function E.composer(ctx)
 			nomEn = m[2],
 			icone = m[3],
 			couleur = m[4],
-			durete = RANGS[k][1],
-			valeur = RANGS[k][2],
+			durete = REFERENCE.minerais[k].durete,
+			valeur = REFERENCE.minerais[k].valeur,
 		}
 	end
 	local chemin: { any } = { "depart" }
@@ -167,7 +167,7 @@ function E.composer(ctx)
 		lieux = lieux,
 		largeurChemin = 9,
 		chemins = { chemin },
-		jeu = { minerais = minerais, qualites = QUALITES, objets = c.objets },
+		jeu = { minerais = minerais, qualites = REFERENCE.qualites, objets = c.objets },
 		monnaie = { nom = "Or", nomEn = "Gold", icone = "🪙" },
 		recit = c.recit,
 		page = {

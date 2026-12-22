@@ -10,6 +10,8 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
+local monde = require("./monde")
+
 local M = {}
 local DETOUR = 1.25 -- on ne marche pas en ligne droite
 local REUSSITE = 0.85 -- part des ferrages réussis
@@ -114,7 +116,13 @@ local GAINS = {
 	end,
 }
 
-M.MONDES = { "dinos", "mine", "peche", "ville" }
+-- Tous les mondes dont le mode a une progression à prix, y compris ceux de la fabrique.
+M.MONDES = {}
+for _, nom in monde.noms() do
+	if GAINS[monde.definition(nom).mode] then
+		table.insert(M.MONDES, nom)
+	end
+end
 
 --[[ Simule `heures` de jeu. Renvoie { achats = { { t, cle, niveau } }, renaissances = { t }, niveaux }. ]]
 function M.jouer(nom: string, heures: number)

@@ -1,4 +1,4 @@
---[[ Rythme des quatre jeux à progression : un robot raisonnable joue avec les vrais prix. ]]
+--[[ Rythme des mondes à progression, fabriqués compris : un robot raisonnable joue avec les vrais prix. ]]
 
 local Rythme = require("../../mondes/lib/rythme")
 

@@ -16,7 +16,8 @@ return {
 	solLieu = "Ground",
 	sol = {
 		rive = { "Mud", "Sand" },
-		falaise = { "Sandstone", "Rock" },
+		roche = { "Sandstone", "Rock", "Ground" },
+		eboulis = "Ground",
 		talus = "Ground",
 		herbe = { "Grass", "LeafyGrass", "Ground" },
 		terre = -0.42,

@@ -103,6 +103,7 @@ function C.composer(d)
 			taille = mode.taille,
 			mer = relief.mer or 0,
 			ravines = relief.ravines,
+			falaises = relief.falaises,
 			forme = executer(`{entete}return {relief.forme}`),
 			matiere = function()
 				return "Grass"
@@ -119,9 +120,10 @@ function C.composer(d)
 	def.titre = d.titre or titre
 	def.titres = { B.couleursTitre[1], B.couleursTitre[2] }
 	def.emoji = def.emoji or B.emoji
-	def.fabrique = { paysage = d.paysage, relief = ctx.relief, version = 1, numero = d.numero }
+	def.fabrique = { paysage = d.paysage, relief = ctx.relief, version = 2, numero = d.numero }
 	def.forme, def.matiere, def.foret = ecrire.code(relief.forme), ecrire.code(def.matiere), ecrire.code(def.foret)
-	def.ravines = relief.ravines
+	def.ravines, def.falaises = relief.ravines, relief.falaises
+	def.bloc = if B.sol.roche[1] ~= "Rock" then B.sol.roche[1] else nil -- rochers tombés au pied des parois
 	for _, cle in { "sousSol", "solChemin", "mailleArbres", "nature", "style", "eau", "climat", "prenoms", "plume" } do
 		def[cle] = if def[cle] == nil then B[cle] else def[cle]
 	end
@@ -157,6 +159,7 @@ function C.composer(d)
 		ras = mode.ras,
 		cote = ctx.cote,
 		places = places,
+		fosse = mode.fosse and mode.fosse(ctx),
 	})
 	mesures.arbres = vue.nbArbres
 	if #cadres < 4 or (cadres[1].genre ~= "sol" and cadres[1].genre ~= "affiche") then

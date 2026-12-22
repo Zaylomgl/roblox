@@ -16,7 +16,7 @@ return {
 	solLieu = "Cobblestone",
 	sol = {
 		rive = { "Pavement", "Mud" },
-		falaise = { "Slate", "Rock" },
+		roche = { "Rock", "Slate", "Pavement" },
 		talus = "Ground",
 		herbe = { "Grass", "LeafyGrass", "Sandstone" },
 		neige = 345,
@@ -108,7 +108,7 @@ return {
 		mur = { 238, 230, 214 },
 		murM = "Plaster",
 		bois = { 92, 58, 46 },
-		toit = { 74, 78, 92 },
+		toit = { 92, 94, 108 },
 		toitM = "ClayRoofTiles",
 		pierre = { 140, 136, 130 },
 		pierreM = "Cobblestone",
