@@ -52,16 +52,16 @@
       "gravite": "info",
       "message": "39 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
-        "Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)",
-        "Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)"
+        "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos6.Dalle (≈1840 studs², Y=18.6)",
+        "Workspace.Monde.Jeu.Enclos.Enclos5.Dalle (≈1840 studs², Y=18.6)"
       ]
     },
     {
@@ -91,12 +91,12 @@
     "lumieres": 31,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 4154,
+    "objets": 4207,
     "padsDeSaut": 0,
     "particulesParSeconde": 87,
     "pieces": 2910,
     "piecesNonAncrees": 908,
-    "scripts": 65,
+    "scripts": 66,
     "sons": 0,
     "spawns": 1
   },

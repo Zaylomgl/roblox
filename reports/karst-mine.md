@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 4339 (dont 524 non ancrées) |
+| Pièces | 4319 (dont 524 non ancrées) |
 | Lumières (dont avec ombres) | 75 (1) |
 | Particules / s | 78 |
-| Scripts | 65 |
+| Scripts | 66 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_filon5.Part`
   - `Workspace.Monde.Habitants.Habitant_filon5.Part`
   - `Workspace.Monde.Habitants.Habitant_filon5.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 4339 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 4319 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 114 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈926 studs², Y=174.8)`
   - `Workspace.Monde.Lieux.depart.Part (≈855 studs², Y=175)`

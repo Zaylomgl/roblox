@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 3181
+    "surfacesMarchables": 3169
   },
   "ambiance": {
     "Atmosphere": true,
@@ -56,7 +56,7 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "19455 pièces (seuil interne mobile : 4000)."
+      "message": "19428 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -72,8 +72,8 @@
         "Workspace.Monde.Lieux.eglise.Part (≈788 studs², Y=311.5)",
         "Workspace.Monde.Lieux.depart.Part (≈689 studs², Y=132.6)",
         "Workspace.Monde.Lieux.depart.Part (≈689 studs², Y=132.6)",
-        "Workspace.Monde.Lieux.depart.Part (≈677 studs², Y=107.2)",
-        "Workspace.Monde.Lieux.depart.Part (≈677 studs², Y=117.1)"
+        "Workspace.Monde.Lieux.depart.Part (≈677 studs², Y=117.1)",
+        "Workspace.Monde.Lieux.depart.Part (≈677 studs², Y=107.2)"
       ]
     },
     {
@@ -103,12 +103,12 @@
     "lumieres": 94,
     "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 20986,
+    "objets": 21388,
     "padsDeSaut": 0,
     "particulesParSeconde": 1066,
-    "pieces": 19455,
+    "pieces": 19428,
     "piecesNonAncrees": 654,
-    "scripts": 65,
+    "scripts": 66,
     "sons": 0,
     "spawns": 1
   },

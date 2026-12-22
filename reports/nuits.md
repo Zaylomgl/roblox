@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 20206 (dont 472 non ancrées) |
+| Pièces | 20190 (dont 472 non ancrées) |
 | Lumières (dont avec ombres) | 77 (3) |
 | Particules / s | 117 |
-| Scripts | 65 |
+| Scripts | 66 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 2033 |
+| Surfaces atteintes depuis le spawn | 0 / 2029 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,18 +31,18 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 20206 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 20190 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 82 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.chapelle.Part (≈3178 studs², Y=50.8)`
   - `Workspace.Monde.Lieux.chapelle.Part (≈2296 studs², Y=52.1)`
-  - `Workspace.Monde.Lieux.village.Part (≈783 studs², Y=23)`
-  - `Workspace.Monde.Lieux.village.Part (≈760 studs², Y=23)`
-  - `Workspace.Monde.Lieux.village.Part (≈654 studs², Y=23)`
-  - `Workspace.Monde.Lieux.village.Part (≈591 studs², Y=23.2)`
-  - `Workspace.Monde.Lieux.village.Part (≈571 studs², Y=23.2)`
-  - `Workspace.Monde.Lieux.village.Part (≈552 studs², Y=23)`
-  - `Workspace.Monde.Lieux.village.Part (≈540 studs², Y=40)`
-  - `Workspace.Monde.Lieux.village.Part (≈527 studs², Y=40.7)`
+  - `Workspace.Monde.Lieux.village.Part (≈822 studs², Y=23)`
+  - `Workspace.Monde.Lieux.village.Part (≈699 studs², Y=23)`
+  - `Workspace.Monde.Lieux.village.Part (≈688 studs², Y=23)`
+  - `Workspace.Monde.Lieux.village.Part (≈675 studs², Y=40)`
+  - `Workspace.Monde.Lieux.village.Part (≈632 studs², Y=23)`
+  - `Workspace.Monde.Lieux.village.Part (≈625 studs², Y=23.2)`
+  - `Workspace.Monde.Lieux.village.Part (≈592 studs², Y=40.2)`
+  - `Workspace.Monde.Lieux.village.Part (≈592 studs², Y=40.2)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 - ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
   - `Workspace.A_lire`

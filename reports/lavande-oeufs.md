@@ -9,7 +9,7 @@
 | Pièces | 2910 (dont 908 non ancrées) |
 | Lumières (dont avec ombres) | 31 (2) |
 | Particules / s | 87 |
-| Scripts | 65 |
+| Scripts | 66 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -32,16 +32,16 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 39 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
-  - `Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)`
-  - `Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos6.Dalle (≈1840 studs², Y=18.6)`
+  - `Workspace.Monde.Jeu.Enclos.Enclos5.Dalle (≈1840 studs², Y=18.6)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 - ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
   - `Workspace.A_lire`

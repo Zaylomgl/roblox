@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 6797 (dont 617 non ancrées) |
+| Pièces | 6757 (dont 617 non ancrées) |
 | Lumières (dont avec ombres) | 89 (1) |
 | Particules / s | 66 |
-| Scripts | 65 |
+| Scripts | 66 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_eau5.Part`
   - `Workspace.Monde.Habitants.Habitant_eau5.Part`
   - `Workspace.Monde.Habitants.Habitant_eau5.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 6797 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 6757 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 505 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈862 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈775 studs², Y=11)`

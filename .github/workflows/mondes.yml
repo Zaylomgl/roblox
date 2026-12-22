@@ -32,6 +32,7 @@ on:
       - "mondes/fabriquer.luau"
       - "mondes/fabrique/**"
       - "mondes/apercu/**"
+      - "fabrique/apercu/outils.sh"
 
 permissions:
   contents: write
