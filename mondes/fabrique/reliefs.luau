@@ -658,8 +658,8 @@ local COURONNES = {
 			local ax, az = (i + 0.15 + 0.7 * N.hasard(i, j, 52)) * {CASE}, (j + 0.15 + 0.7 * N.hasard(i, j, 53)) * {CASE}
 			local gros = 40 + 32 * N.hasard(i, j, 54)
 			if ax * ax + az * az > 710 ^ 2 and N.hasard(i, j, 51) < {PLEIN} then
-				local d = math.sqrt((px - ax) ^ 2 + (pz - az) ^ 2) / gros
-				tour = math.max(tour, (90 + {TOUR} * N.hasard(i, j, 55)) * (1 - 0.2 * d * d) * (1 - N.lisse(0.55, 1, d)))
+				local t = math.sqrt((px - ax) ^ 2 + (pz - az) ^ 2) / gros
+				tour = math.max(tour, (90 + {TOUR} * N.hasard(i, j, 55)) * (1 - 0.2 * t * t) * (1 - N.lisse(0.55, 1, t)))
 			end
 		end
 	end

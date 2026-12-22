@@ -15,6 +15,7 @@ local serde = require("@lune/serde")
 
 local assembler = require("./lib/assembler")
 local monde = require("./lib/monde")
+local pieces = require("./lib/pieces")
 
 local nom = process.args[1]
 local debut = os.clock()
@@ -23,35 +24,11 @@ fs.writeDir("build")
 fs.writeFile(`build/{nom}.rbxl`, roblox.serializePlace(game))
 
 if table.find(process.args, "--pieces") then
-	local liste = {}
-	local M = game:GetService("Workspace").Monde
-	-- arbres et rochers de secours : l'aperçu montre les modèles 3D qui les remplacent
-	local remplacees, caches = monde.remplacees(R.def), {}
-	for _, a in M.Arbres:GetChildren() do
-		if remplacees[a.Name] then
-			for _, p in a:GetChildren() do
-				caches[p] = true
-			end
-		end
-	end
-	for _, p in M.Bords:GetChildren() do
-		caches[p] = next(remplacees) ~= nil
-	end
-	for _, p in M:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.97 and not caches[p] then
-			local forme = if p.ClassName == "WedgePart" then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
-			table.insert(liste, {
-				f = forme,
-				s = { p.Size.X, p.Size.Y, p.Size.Z },
-				c = { p.CFrame:GetComponents() },
-				k = { math.round(p.Color.R * 255), math.round(p.Color.G * 255), math.round(p.Color.B * 255) },
-				m = p.Material.Name,
-				t = p.Transparency,
-			})
-		end
-	end
 	fs.writeDir("build/mondes")
-	fs.writeFile(`build/mondes/{nom}-pieces.json`, serde.encode("json", liste))
+	fs.writeFile(
+		`build/mondes/{nom}-pieces.json`,
+		serde.encode("json", (pieces(R.def, game:GetService("Workspace").Monde)))
+	)
 end
 print(
 	`✔ build/{nom}.rbxl — {R.def.titre} : {nombre} pièces, {#monde.noms()} mondes connus, {string.format(

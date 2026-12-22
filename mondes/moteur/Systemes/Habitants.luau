@@ -17,12 +17,13 @@ function M.demarrer(ctx)
 		local modele = dossier and dossier:FindFirstChild("Habitant_" .. l.cle)
 		local genre = Paroles.GENRES[l.genre]
 		if modele and genre then
+			local tour = l.genre == "phare" and ctx.def.style and ctx.def.style.tour -- loin de la mer
 			local h = {
 				cle = l.cle,
 				lieu = l,
 				nom = prenoms[(k - 1) % #prenoms + 1],
-				roleFr = genre[1],
-				roleEn = genre[2],
+				roleFr = if tour then "Gardienne de la tour" else genre[1],
+				roleEn = if tour then "Tower Keeper" else genre[2],
 				paroles = {},
 				piece = modele.PrimaryPart,
 			}

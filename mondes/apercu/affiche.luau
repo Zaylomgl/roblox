@@ -15,6 +15,7 @@ local serde = require("@lune/serde")
 local assembler = require("../lib/assembler")
 local batir = require("../lib/batir")
 local monde = require("../lib/monde")
+local pieces = require("../lib/pieces")
 
 local AFFICHES = {
 	dinos = {
@@ -139,37 +140,7 @@ batir.dans(sac)
 batir.piece({ 1.7, 1.8, 0.9 }, roblox.CFrame.new(0, 3.2, 0.95), { 122, 84, 50 }, "Leather")
 batir.piece({ 1.5, 0.5, 1.3 }, roblox.CFrame.new(0, 3.95, 0), { 250, 206, 78 }, "Fabric")
 
-local remplacees, caches = monde.remplacees(R.def), {}
-for _, a in M.Arbres:GetChildren() do
-	if remplacees[a.Name] then
-		for _, p in a:GetChildren() do
-			caches[p] = true
-		end
-	end
-end
-for _, p in M.Bords:GetChildren() do
-	caches[p] = next(remplacees) ~= nil
-end
-
-local liste = {}
-local function ajouter(p, place)
-	if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] then
-		return
-	end
-	local forme = if p.ClassName == "WedgePart" then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
-	table.insert(liste, {
-		f = forme,
-		s = { p.Size.X, p.Size.Y, p.Size.Z },
-		c = { (place * p.CFrame):GetComponents() },
-		k = { math.round(p.Color.R * 255), math.round(p.Color.G * 255), math.round(p.Color.B * 255) },
-		m = p.Material.Name,
-		t = p.Transparency,
-	})
-end
-for _, p in M:GetDescendants() do
-	ajouter(p, roblox.CFrame.new())
-end
-
+local liste, ajouter = pieces(R.def, M)
 local c = affiche.camera
 local dx, dz = c[4] - c[1], c[6] - c[3]
 local n = math.sqrt(dx * dx + dz * dz)

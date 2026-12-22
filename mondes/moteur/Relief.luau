@@ -502,6 +502,35 @@ function Relief.nouveau(def)
 		return mer
 	end
 
+	-- Volume d'une arche, et ce qu'il en reste au-dessus du sentier. La roche est rugueuse : une
+	-- voûte basse peut descendre sur la tête des joueurs, on demande 16 studs libres.
+	local function voute(a)
+		return {
+			genre = "arche",
+			x = a.x,
+			y = a.y - 5,
+			z = a.z,
+			rx = 30,
+			ry = a.haut + 5,
+			r2 = 9,
+			cap = a.cap,
+			rugueux = 5,
+			grain = 17,
+			matiere = def.rocheArche or def.sousSol or "Rock",
+		}
+	end
+	local function onPasse(a)
+		local f = voute(a)
+		local x, z = (floor(a.x / VOXEL) + 0.5) * VOXEL, (floor(a.z / VOXEL) + 0.5) * VOXEL
+		for k = 1, 4 do
+			local y = (floor(a.y / VOXEL + k) + 0.5) * VOXEL
+			if DISTANCES.arche(f, x, y, z) + bruit(x / f.grain, y / f.grain, z / f.grain) * f.rugueux * 1.6 <= 0 then
+				return false
+			end
+		end
+		return true
+	end
+
 	-- Grottes : un couloir dans une pente raide, puis une salle ronde. Cherchées toujours aux
 	-- mêmes endroits : { x, y, z } entrée, { cx, cz } centre de la salle, y sol des deux.
 	R.grottes, R.arches = {}, {}
@@ -563,7 +592,11 @@ function Relief.nouveau(def)
 					end
 					if libre then
 						local haut = 26 + 12 * N.hasard(i, #R.arches, 93)
-						table.insert(R.arches, { x = p.x, y = p.y, z = p.z, haut = haut, cap = math.atan2(nz, nx) })
+						local a = { x = p.x, y = p.y, z = p.z, haut = haut, cap = math.atan2(nz, nx) }
+						while not onPasse(a) and a.haut < haut + 16 do
+							a.haut += 1
+						end
+						table.insert(R.arches, a)
 					end
 				end
 			end
@@ -782,19 +815,7 @@ function Relief.nouveau(def)
 		rangerVolume(salle)
 	end
 	for _, a in R.arches do
-		rangerVolume({
-			genre = "arche",
-			x = a.x,
-			y = a.y - 5,
-			z = a.z,
-			rx = 30,
-			ry = a.haut + 5,
-			r2 = 9,
-			cap = a.cap,
-			rugueux = 5,
-			grain = 17,
-			matiere = def.rocheArche or def.sousSol or "Rock",
-		})
+		rangerVolume(voute(a))
 	end
 
 	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.

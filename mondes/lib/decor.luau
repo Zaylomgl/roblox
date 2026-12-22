@@ -312,10 +312,19 @@ end
 function GENRES.camp(o, s)
 	B.camp(o, s)
 end
+-- Loin de la mer, une tour de guet remplace le phare rayé : style.tour = "bois" ou "pierre".
 function GENRES.phare(o, s)
-	B.phare(o * CFrame.new(0, 0, 6), s)
+	if s.tour then
+		B.tourGuet(o * CFrame.new(0, 0, 6), s)
+		for k = 0, 2 do
+			B.caisse(o * CFrame.new(12 + k * 2.6, 0, -4 - k * 0.8) * CFrame.Angles(0, k * 0.5, 0), s, 2.6)
+		end
+		B.banc(o * CFrame.new(11, 0, 9) * CFrame.Angles(0, -0.8, 0), s)
+	else
+		B.phare(o * CFrame.new(0, 0, 6), s)
+		B.barque(o * CFrame.new(15, 0, -8) * CFrame.Angles(0, 0.8, 0), s)
+	end
 	B.maison(o * CFrame.new(-19, 0, 8) * CFrame.Angles(0, 0.5, 0), 16, 13, s)
-	B.barque(o * CFrame.new(15, 0, -8) * CFrame.Angles(0, 0.8, 0), s)
 end
 function GENRES.ruines(o, s)
 	B.ruines(o, s)
@@ -968,7 +977,7 @@ function vie(R, s, monde, game)
 	if o then
 		B.dans(monde)
 		B.modele("Classement", function()
-			local face = B.piece({ 9, 9, 0.5 }, o * CFrame.new(0, 6.4, 0), { 34, 36, 46 }, "SmoothPlastic")
+			local face = B.piece({ 9, 9, 0.5 }, o * CFrame.new(0, 6.4, 0), { 40, 52, 82 }, "SmoothPlastic")
 			B.tableau(face, "🏆 TOP 10", 10)
 			for _, x in { -4.8, 4.8 } do
 				B.piece({ 0.7, 11.6, 0.8 }, o * CFrame.new(x, 5.8, 0), s.bois, "Wood")
@@ -1822,16 +1831,18 @@ function D.modeles(game, def)
 			return manche
 		end))
 		B.dans(prets)
-		local m = B.quadrupede(o, {
-			long = 7.4,
-			haut = 8.4,
-			large = 2.6,
-			cou = 4,
-			tete = 2.6,
-			bois = 5,
-			couleur = { 30, 26, 28 },
-			yeux = { 255, 46, 30 },
-		}, prets)
+		local m = if def.jeu.rodeur
+			then K.rodeur(def.jeu.rodeur, o, prets)
+			else B.quadrupede(o, {
+				long = 7.4,
+				haut = 8.4,
+				large = 2.6,
+				cou = 4,
+				tete = 2.6,
+				bois = 5,
+				couleur = { 30, 26, 28 },
+				yeux = { 255, 46, 30 },
+			}, prets)
 		m.Name = "bete"
 		B.souder(m)
 		local hauts = { { 206, 84, 60 }, { 70, 120, 170 }, { 222, 176, 72 }, { 96, 148, 92 } }

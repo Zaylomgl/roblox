@@ -954,6 +954,97 @@ function B.phare(o, s)
 	parent = ancien
 end
 
+-- Tour de guet : quatre poteaux croisillonnés en bois, ou un fût de pierre ; une lampe en haut.
+function B.tourGuet(o, s)
+	local h = 31
+	local sombre = B.nuance(s.bois, 0.8)
+	if s.tour == "pierre" then
+		B.colonne(8.4, 3, o * CFrame.new(0, -1.5, 0), B.nuance(s.pierre, 0.9), s.pierreM)
+		for k = 0, 4 do
+			B.colonne(
+				6 - k * 0.28,
+				h / 5 + 0.2,
+				o * CFrame.new(0, 1 + k * h / 5, 0),
+				B.nuance(s.pierre, 1 - (k % 2) * 0.07),
+				s.pierreM
+			)
+		end
+		piece({ 4, 7, 0.8 }, o * CFrame.new(0, 4.5, -5.9), s.bois, "WoodPlanks")
+		for k = 0, 2 do
+			piece(
+				{ 1.4, 2.6, 0.5 },
+				o * CFrame.Angles(0, k * 1.9, 0) * CFrame.new(0, 13 + k * 6, -5.4 + k * 0.4),
+				{ 255, 206, 130 },
+				"Neon",
+				{ solide = false }
+			)
+		end
+	else
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				B.barre(
+					(o * CFrame.new(x * 6.4, -1.5, z * 6.4)).Position,
+					(o * CFrame.new(x * 4.4, h, z * 4.4)).Position,
+					1.2,
+					s.bois,
+					"Wood"
+				)
+			end
+		end
+		for k = 0, 3 do
+			local q = o * CFrame.Angles(0, k * math.pi / 2, 0)
+			for n = 0, 2 do
+				local y1, y2 = 2 + n * 9.4, 11 + n * 9.4
+				local e1, e2 = 6.3 - y1 / h * 2, 6.3 - y2 / h * 2
+				for _, x in { -1, 1 } do
+					B.barre(
+						(q * CFrame.new(x * e1, y1, -e1)).Position,
+						(q * CFrame.new(-x * e2, y2, -e2)).Position,
+						0.4,
+						sombre,
+						"Wood",
+						{ solide = false }
+					)
+				end
+			end
+		end
+		piece({ 2.2, h + 1, 1 }, o * CFrame.new(0, h / 2, -6.2) * CFrame.Angles(0.04, 0, 0), sombre, "Wood", {
+			classe = "TrussPart",
+		})
+	end
+	-- plate-forme, rambarde, toit et lampe
+	piece({ 14, 0.9, 14 }, o * CFrame.new(0, h + 1.2, 0), B.nuance(s.bois, 1.1), "WoodPlanks")
+	for k = 0, 3 do
+		local q = o * CFrame.Angles(0, k * math.pi / 2, 0)
+		piece({ 0.8, 9, 0.8 }, q * CFrame.new(6.2, h + 6, -6.2), s.bois, "Wood")
+		piece(
+			{ if k == 0 then 4.6 else 12.4, 0.4, 0.4 },
+			q * CFrame.new(if k == 0 then -3.8 else 0, h + 4.6, -6.4),
+			sombre,
+			"Wood"
+		)
+		piece(
+			{ if k == 0 then 4.6 else 12.4, 0.4, 0.4 },
+			q * CFrame.new(if k == 0 then -3.8 else 0, h + 3, -6.4),
+			sombre,
+			"Wood"
+		)
+		piece({ 1.6, 1.8, 0.2 }, q * CFrame.new(0, h + 8.6, -7.2), s.accent, "Fabric", { solide = false })
+	end
+	for k = 0, 3 do
+		B.piece(
+			{ 17 - k * 4.4, 1.5, 17 - k * 4.4 },
+			o * CFrame.new(0, h + 11 + k * 1.3, 0),
+			B.nuance(s.toit, 1 - k * 0.05),
+			s.toitM or "WoodPlanks",
+			{ solide = false }
+		)
+	end
+	local lampe =
+		B.boule(1.1, o * CFrame.new(0, h + 8.4, 0), s.lumiere or { 255, 214, 140 }, "Neon", { solide = false })
+	B.lumiere(lampe, s.lumiere or { 255, 214, 140 }, 60, 2.4)
+end
+
 function B.tente(o, couleur, s)
 	local h, l, p = 5.4, 8, 9.5
 	local rampe = math.atan2(h, l / 2)

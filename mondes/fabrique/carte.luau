@@ -151,12 +151,13 @@ end
 
 --[[
 	`demandes` : liste de { cle, genre, r? } dans l'ordre d'importance ; la première est le départ.
-	`o` : { portee = distance maximale au centre, ecart = distance minimale entre deux lieux }.
+	`o` : { portee = distance maximale au centre, ecart = distance minimale entre deux lieux,
+	deja = lieux déjà posés }.
 	Rend la liste des lieux { cle, genre, x, z, r }, ou nil et la raison.
 ]]
 function C.lieux(c, demandes, o, T)
-	local poses = {}
-	for rang, d in demandes do
+	local poses = o.deja or {}
+	for _, d in demandes do
 		local g = assert(C.GENRES[d.genre], d.genre)
 		local r = d.r or g.r
 		local mieux, bx, bz = -1e9, nil, nil
@@ -174,7 +175,7 @@ function C.lieux(c, demandes, o, T)
 					for _, p in poses do
 						pres = min(pres, sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2) - p.r - r)
 					end
-					if rang == 1 then
+					if #poses == 0 then
 						note -= loin / (o.portee * 0.16)
 					else
 						note -= max(0, o.ecart - pres) / 14 + max(0, pres - o.ecart * 2.1) / 60

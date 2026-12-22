@@ -80,6 +80,7 @@ return {
 		roche = { couleur = { 128, 136, 148 }, lichen = { 206, 214, 226 }, force = 0.6 },
 	},
 	style = {
+		tour = "bois", -- la tour du guetteur, à la place d'un phare
 		murs = { { 158, 62, 50 }, { 178, 84, 58 }, { 74, 96, 120 } },
 		mur = { 158, 62, 50 },
 		murM = "WoodPlanks",

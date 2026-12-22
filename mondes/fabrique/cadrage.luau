@@ -232,10 +232,11 @@ end
 --[[
 	Quatre cadres différents, du meilleur au moins bon : le premier sert d'affiche (près du sol,
 	avec de la place pour un cavalier), un autre au moins est pris de haut.
-	`vues` : cadres propres au mode, { cadre, lieu, bonus }, essayés avec les autres.
+	`options.vues` : cadres propres au mode, { cadre, lieu, bonus }, essayés avec les autres.
+	`options.ras` : pas de vue d'en haut (une forêt épaisse n'y montre rien).
 ]]
-function K.choisir(R, c, soleil, portes, vedettes, vues)
-	vedettes = vedettes or {}
+function K.choisir(R, c, soleil, portes, options)
+	local vedettes = options.vedettes or {}
 	local o = K.nouveau(R, c, soleil, portes, vedettes)
 	local candidats = {}
 	local function essayer(genre, cadre, lieu, bonus: number?)
@@ -251,7 +252,7 @@ function K.choisir(R, c, soleil, portes, vedettes, vues)
 			{ cadre = cadre, genre = genre, lieu = lieu, mesures = v, note = v.note + (bonus or 0) }
 		)
 	end
-	for _, v in vues or {} do
+	for _, v in options.vues or {} do
 		essayer("haut", table.clone(v[1]), v[2], v[3])
 	end
 
@@ -311,9 +312,11 @@ function K.choisir(R, c, soleil, portes, vedettes, vues)
 		local x, z, y = dehors(R, m.cadre, 17, 5)
 		return R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5
 	end)
-	garder(function(m)
-		return m.genre == "haut"
-	end)
+	if not options.ras then
+		garder(function(m)
+			return m.genre == "haut"
+		end)
+	end
 	garder(function(m)
 		return m.genre ~= "haut"
 	end)

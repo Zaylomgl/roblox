@@ -3,6 +3,7 @@
 	Toutes ont la taille du dinosaure de batir.luau (échelle 1 : dos à 7,75 studs, tête vers -Z) :
 	le jeu les pose, les selle et les fait courir sans savoir laquelle c'est.
 	Une définition choisit la sienne avec jeu.creature = "dragon" ; sans rien, c'est le dinosaure.
+	Et les bêtes du mode « Nuits dans la forêt » (jeu.rodeur), à la fin du fichier.
 ]]
 
 local roblox = require("@lune/roblox")
@@ -290,6 +291,163 @@ function C.batir(nom: string?, o, k, couleur, raie, parentModele)
 	a.k = k
 	m.PrimaryPart = f(a, couleur, raie)
 	m.Parent = parentModele or ancien
+	B.dans(ancien)
+	return m
+end
+
+--------------------------------------------------------------------------------
+-- Bêtes de la nuit : une silhouette sombre, des yeux et des détails qui brillent dans le noir
+--------------------------------------------------------------------------------
+
+local R = {}
+
+-- Oreilles, gueule et crocs communs au loup, au renard et au lion. `h` : hauteur de la tête.
+local function gueule(a, h, c, oeil, long)
+	a.bloc({ 1.05, 0.9, long }, a.q(0, h - 0.4, -5.6 - long / 2), c, "Fabric")
+	a.bloc(
+		{ 0.85, 0.32, long * 0.85 },
+		a.q(0, h - 1.15, -5.5 - long / 2) * CFrame.Angles(-0.16, 0, 0),
+		B.nuance(c, 0.7),
+		"Fabric"
+	)
+	a.boule(0.24, 0, h - 0.1, -5.7 - long, { 16, 14, 18 }, "SmoothPlastic")
+	for _, s in { -1, 1 } do
+		a.boule(0.27, s * 0.62, h + 0.35, -5.95, oeil, "Neon")
+		a.bloc({ 0.16, 0.5, 0.16 }, a.q(s * 0.34, h - 0.95, -5.35 - long), IVOIRE, "SmoothPlastic")
+	end
+end
+
+-- Loup de givre : pelage bleu nuit, échine de glace.
+function R.loup(a)
+	local c, glace = { 58, 68, 92 }, { 150, 222, 255 }
+	local corps = a.bloc({ 2.7, 3, 5.4 }, a.q(0, 6.9, 0.2), c, "Fabric")
+	a.boule(2, 0, 7.1, -2.5, c, "Fabric")
+	a.boule(1.55, 0, 6.8, 2.8, c, "Fabric")
+	a.bloc({ 2.1, 0.9, 4.8 }, a.q(0, 5.5, 0), B.nuance(c, 1.5), "Fabric")
+	pattes(a, 1.05, { -2.4, 2.7 }, 0.66, c, B.nuance(c, 0.6))
+	a.tube({ 0, 7.9, -3 }, { 0, 9.8, -4.6 }, 1.3, c, "Fabric")
+	a.boule(1.35, 0, 10.1, -5, c, "Fabric")
+	gueule(a, 10.1, B.nuance(c, 1.2), { 120, 232, 255 }, 1.9)
+	for _, s in { -1, 1 } do
+		a.bloc({ 0.62, 1.7, 0.4 }, a.q(s * 0.78, 11.7, -4.7) * CFrame.Angles(0.15, 0, -s * 0.2), c, "Fabric")
+	end
+	a.tube({ 0, 7.4, 3.9 }, { 0, 6.6, 6.2 }, 0.8, c, "Fabric")
+	a.tube({ 0, 6.7, 6 }, { 0, 4.9, 7.9 }, 0.56, B.nuance(c, 1.5), "Fabric")
+	for n = 0, 6 do
+		local z, haut = -4 + n * 1.25, 2.8 - math.abs(n - 2) * 0.32
+		local y = if n < 2 then 9.6 - n * 0.7 else 8.5
+		for _, s in { -1, 1 } do
+			a.bloc(
+				{ 0.42, haut, 0.62 },
+				a.q(s * 0.42, y + haut * 0.36, z) * CFrame.Angles(0.55, 0, -s * 0.32),
+				glace,
+				if n % 2 == 0 then "Neon" else "Ice"
+			)
+		end
+	end
+	return corps
+end
+
+-- Veilleur de pierre : des menhirs qui tiennent debout, des runes vertes, de la mousse.
+function R.veilleur(a)
+	local c, rune, mousse = { 88, 92, 94 }, { 120, 255, 170 }, { 84, 112, 62 }
+	local corps = a.bloc({ 5.6, 5.4, 3.6 }, a.q(0, 8.2, 0), c, "Slate")
+	a.bloc({ 6.8, 1.8, 3.9 }, a.q(0, 11, 0) * CFrame.Angles(0, 0, 0.05), B.nuance(c, 0.88), "Slate")
+	for _, s in { -1, 1 } do
+		a.bloc({ 2, 5.8, 2.3 }, a.q(s * 1.6, 2.9, 0) * CFrame.Angles(0, s * 0.12, 0), B.nuance(c, 0.92), "Slate")
+		a.bloc({ 2.5, 0.9, 3.2 }, a.q(s * 1.6, 0.45, -0.3), B.nuance(c, 0.8), "Slate")
+		a.bloc({ 1.8, 4.2, 1.9 }, a.q(s * 4.3, 9.2, -0.2) * CFrame.Angles(0.15, 0, s * 0.14), c, "Slate")
+		a.bloc({ 2.2, 4.6, 2.2 }, a.q(s * 4.8, 5.4, -1) * CFrame.Angles(0.3, 0, s * 0.04), B.nuance(c, 1.1), "Slate")
+		a.boule(1.5, s * 4.9, 2.9, -1.7, B.nuance(c, 0.85), "Slate")
+		a.bloc({ 2.4, 0.5, 2.8 }, a.q(s * 2.9, 12, 0) * CFrame.Angles(0, s * 0.4, 0), mousse, "Grass")
+		a.boule(0.36, s * 0.66, 13.4, -1.75, rune, "Neon")
+		for n = 0, 2 do
+			a.bloc(
+				{ 0.24, 1.1, 0.2 },
+				a.q(s * (0.7 + n * 0.6), 8.8 - n * 0.7, -1.86) * CFrame.Angles(0, 0, s * (0.7 - n * 0.5)),
+				rune,
+				"Neon"
+			)
+		end
+	end
+	a.bloc({ 0.26, 3.2, 0.2 }, a.q(0, 8.4, -1.86), rune, "Neon")
+	a.bloc({ 2.8, 2.9, 2.8 }, a.q(0, 13.2, -0.3) * CFrame.Angles(0, 0.08, 0), B.nuance(c, 1.06), "Slate")
+	a.bloc({ 2.9, 0.5, 2.9 }, a.q(0.1, 14.8, -0.2) * CFrame.Angles(0, 0.3, 0), mousse, "Grass")
+	return corps
+end
+
+-- Renarde aux neuf queues : blanche, une flamme rose au bout de chaque queue.
+function R.renarde(a)
+	local c, flamme = { 226, 216, 230 }, { 255, 122, 190 }
+	local corps = a.bloc({ 2.2, 2.4, 5.2 }, a.q(0, 6.7, 0.2), c, "Fabric")
+	a.boule(1.55, 0, 6.9, -2.4, c, "Fabric")
+	a.boule(1.4, 0, 6.7, 2.7, c, "Fabric")
+	pattes(a, 0.85, { -2.3, 2.6 }, 0.5, c, { 70, 54, 72 })
+	a.tube({ 0, 7.5, -2.8 }, { 0, 9.6, -4.4 }, 0.95, c, "Fabric")
+	a.boule(1.2, 0, 10, -4.9, c, "Fabric")
+	gueule(a, 10, c, { 255, 206, 90 }, 2)
+	for _, s in { -1, 1 } do
+		a.bloc({ 0.8, 2.3, 0.4 }, a.q(s * 0.8, 11.9, -4.6) * CFrame.Angles(0.1, 0, -s * 0.24), c, "Fabric")
+		a.bloc({ 0.42, 1.6, 0.2 }, a.q(s * 0.8, 11.8, -4.85) * CFrame.Angles(0.1, 0, -s * 0.24), flamme, "Neon")
+	end
+	for n = -4, 4 do
+		local t = n * 0.3
+		local x, y, z = math.sin(t) * 5.6, 8.6 + math.cos(t) * 3.4, 6.6 - math.abs(n) * 0.16
+		a.tube({ n * 0.1, 7, 3.5 }, { x * 0.6, 7 + (y - 7) * 0.5, 6 }, 0.46, B.nuance(c, 0.94), "Fabric")
+		a.tube({ x * 0.6, 7 + (y - 7) * 0.48, 5.95 }, { x, y, z }, 0.62, c, "Fabric")
+		a.boule(0.78, x * 1.08, y + 0.7 * math.cos(t), z + 0.1, flamme, "Neon")
+	end
+	return corps
+end
+
+-- Lion d'ombre : noir, une crinière de braises.
+function R.lion(a)
+	local c, braise = { 46, 36, 40 }, { 255, 116, 40 }
+	local corps = a.bloc({ 3, 3, 5.6 }, a.q(0, 6.8, 0.3), c, "Fabric")
+	a.boule(2, 0, 7, -2.4, c, "Fabric")
+	a.boule(1.7, 0, 6.8, 3, c, "Fabric")
+	pattes(a, 1.15, { -2.4, 2.8 }, 0.78, c, B.nuance(c, 0.6))
+	a.tube({ 0, 7.7, -2.9 }, { 0, 9.4, -4.4 }, 1.35, c, "Fabric")
+	a.boule(1.6, 0, 9.8, -4.9, c, "Fabric")
+	gueule(a, 9.8, B.nuance(c, 1.5), { 255, 220, 80 }, 1.4)
+	for rang, m in { { 2.35, -4.1, 15 }, { 2.75, -3.1, 17 }, { 2.4, -2.1, 14 } } do
+		for n = 0, m[3] - 1 do
+			local t = n / m[3] * math.pi * 2 + rang * 0.2
+			local vif = (n + rang) % 3 == 0
+			a.bloc(
+				{ 0.8, 2.1, 0.7 },
+				a.q(math.sin(t) * m[1], 9.1 + math.cos(t) * m[1], m[2])
+					* CFrame.Angles(0, 0, -t)
+					* CFrame.Angles(0.5, 0, 0),
+				if vif then braise else B.nuance({ 120, 44, 30 }, 0.7 + (n % 4) * 0.16),
+				if vif then "Neon" else "Fabric"
+			)
+		end
+	end
+	for _, s in { -1, 1 } do
+		a.boule(0.5, s * 1.15, 11.2, -4.9, c, "Fabric")
+	end
+	a.tube({ 0, 7.4, 4.4 }, { 0, 6.2, 7.2 }, 0.3, c, "Fabric")
+	a.tube({ 0, 6.2, 7.1 }, { 0, 7.4, 9 }, 0.26, c, "Fabric")
+	a.boule(0.75, 0, 7.8, 9.5, braise, "Neon")
+	return corps
+end
+
+C.RODEURS = {}
+for nom in R do
+	table.insert(C.RODEURS, nom)
+end
+table.sort(C.RODEURS)
+
+function C.rodeur(nom: string, o, parentModele)
+	local f = assert(R[nom], `bête inconnue : {nom}`)
+	local ancien = B.courant()
+	local m = Instance.new("Model")
+	B.dans(m)
+	local a = atelier(o, 1.18, "Fabric")
+	a.k = 1.18
+	m.PrimaryPart = f(a)
+	m.Parent = parentModele
 	B.dans(ancien)
 	return m
 end
