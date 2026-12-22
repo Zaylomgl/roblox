@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Fabrique un nouveau monde de bout en bout : le mélange le moins vu, la plus belle graine sur
+# douze, les tests, la place Roblox, des images contrôlées, et sa page en français et en anglais.
+#
+#   ./mondes/nouveau-monde.sh                                 la fabrique choisit
+#   ./mondes/nouveau-monde.sh --mode=peche --paysage=karst    options de mondes/fabriquer.luau
+#   ./mondes/nouveau-monde.sh --nombre=3                      trois mondes à la suite
+#   ./mondes/nouveau-monde.sh --sans-images                   ni Node ni Chromium requis
+#
+# Un monde refusé (test en échec, image sombre ou bouchée) est refait avec d'autres graines, trois
+# essais au plus, puis abandonné sans laisser de fichiers. Rien n'est publié sur Roblox.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+nombre=1
+images=1
+essais=3
+demande="" # --nom : un monde précis, que l'on refait s'il existe déjà
+options=()
+for a in "$@"; do
+	case "$a" in
+	--nombre=*) nombre="${a#*=}" ;;
+	--sans-images) images=0 ;;
+	--nom=*) demande="${a#*=}" && options+=("$a") ;;
+	--graine=*) essais=1 && options+=("$a") ;; # une graine donne toujours le même monde
+	*) options+=("$a") ;;
+	esac
+done
+case "$nombre" in '' | *[!0-9]* | 0) echo "✖ --nombre attend un nombre entier" && exit 2 ;; esac
+if [ -n "$demande" ] && [ "$nombre" != 1 ]; then echo "✖ --nom et --nombre ne vont pas ensemble" && exit 2; fi
+
+fichiers() { # tout ce qu'un monde laisse dans le dépôt
+	printf '%s\n' "mondes/definitions/$1.luau" "mondes/lancement/$1.md" "mondes/apercus/$1.jpg" \
+		"mondes/affiches/$1-icone.png" "mondes/affiches/$1-miniature.jpg"
+}
+copie="$(mktemp -d)"
+trap 'rm -rf "$copie"' EXIT
+if [ -n "$demande" ]; then
+	fichiers "$demande" | while read -r f; do if [ -e "$f" ]; then cp "$f" "$copie/"; fi; done
+fi
+
+finir() { # échoue si le monde ne vaut pas d'être gardé
+	stylua "mondes/definitions/$1.luau" || return 1
+	echo "═══ $1 : tests, construction, validation"
+	./mondes/verifier.sh "$1" || return 1
+	if [ "$images" = 1 ]; then
+		echo "═══ $1 : images"
+		./mondes/apercu/apercu.sh --affiches "$1" || return 1
+		node mondes/apercu/beaute.mjs "$1" || return 1
+	fi
+	echo "═══ $1 : page Roblox"
+	lune run mondes/fiches || return 1
+	if [ "$images" = 1 ]; then lune run pipeline/test lancement "$1" || return 1; fi
+}
+
+for _ in $(seq "$nombre"); do
+	nom="$demande"
+	garde=0
+	for essai in $(seq "$essais"); do
+		echo "═══ Choix et composition (essai $essai sur $essais)"
+		if lune run mondes/fabriquer "${options[@]}" ${nom:+"--nom=$nom"} | tee "$copie/journal"; then
+			nom="$(tail -n 1 "$copie/journal")"
+			if finir "$nom"; then
+				garde=1
+				break
+			fi
+			echo "✖ $nom refusé"
+		fi
+	done
+	if [ "$garde" = 0 ]; then
+		if [ -n "$nom" ]; then
+			fichiers "$nom" | while read -r f; do
+				rm -f "$f"
+				if [ -e "$copie/$(basename "$f")" ]; then cp "$copie/$(basename "$f")" "$f"; fi
+			done
+		fi
+		echo "✖ Aucun monde gardé"
+		exit 1
+	fi
+	echo "✔ $nom : place build/$nom.rbxl · page mondes/lancement/$nom.md · images mondes/affiches/$nom-*"
+	echo "NOM=$nom"
+done
+echo "  Suite : l'essayer dans Roblox Studio, puis suivre sa page dans mondes/lancement/"

@@ -38,7 +38,7 @@ if not prochain then
 end
 local mode, paysage = prochain.mode, prochain.paysage
 local nom = o.nom or choisir.nom(connus, mode, paysage)
-local graine = tonumber(o.graine) or os.time() % 1000000
+local graine = tonumber(o.graine) or os.time() * 61 % 1000000 -- une seconde plus tard, d'autres graines
 local choix = if o.graine then 1 else tonumber(o.choix) or 12
 numero = numero or choisir.numero(connus)
 print(`{nom} : mode {mode}, paysage {paysage}, à partir de la graine {graine}`)
