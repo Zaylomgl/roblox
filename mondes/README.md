@@ -1,7 +1,8 @@
 # Les mondes ouverts
 
-Dix jeux sur un vrai relief Roblox (montagnes, mer, forêts), tous fabriqués par le même
-moteur. Les choix viennent de [la recherche](../recherche/rapport-revenus-et-decors.md).
+Des jeux sur un vrai relief Roblox (montagnes, mer, forêts), tous portés par le même moteur : dix
+écrits un par un, et ceux que [la fabrique de mondes](fabrique/README.md) ajoute toute seule. Les choix
+viennent de [la recherche](../recherche/rapport-revenus-et-decors.md).
 
 ## Cinq jeux pensés pour plaire
 
@@ -28,6 +29,27 @@ pour planer, le jour et la nuit, des animaux.
 | Maple Valley (`automne`) | Érables rouges et or, rivière, sanctuaire | [aperçu](apercus/automne.jpg) |
 | Ash & Ice Island (`volcan`) | Volcan, coulée de lave, glacier, plage noire | [aperçu](apercus/volcan.jpg) |
 
+## Les mondes de la fabrique
+
+![Les premiers mondes de la fabrique](apercus/serie.jpg)
+
+| Monde | Idée de jeu | Paysage | |
+|---|---|---|---|
+| Penguin Egg Heist (`boreal-oeufs`) | Voler un œuf de pingouin géant | Neige, lacs gelés, mélèzes dorés | [aperçu](apercus/boreal-oeufs.jpg) · [page](lancement/boreal-oeufs.md) |
+| Blossom Lake Fishing (`cerisiers-peche`) | Pêcher, puis remonter un dragon à plusieurs | Lac bordé de cerisiers | [aperçu](apercus/cerisiers-peche.jpg) · [page](lancement/cerisiers-peche.md) |
+| Jade Dragon Forge (`karst-mine`) | Descendre dans la mine et forger | Pitons de jade | [aperçu](apercus/karst-mine.jpg) · [page](lancement/karst-mine.md) |
+| Survive The Misty Moor (`landes-nuits`) | Survivre à un géant de pierre | Landes de bruyère | [aperçu](apercus/landes-nuits.jpg) · [page](lancement/landes-nuits.md) |
+| Steal A Goose Egg (`lavande-oeufs`) | Voler un œuf d'oie en colère | Champs de lavande | [aperçu](apercus/lavande-oeufs.jpg) · [page](lancement/lavande-oeufs.md) |
+| Survive The Ember Lion (`savane-nuits`) | Survivre à un lion de braise | Savane au couchant | [aperçu](apercus/savane-nuits.jpg) · [page](lancement/savane-nuits.md) |
+
+Un monde de plus, choisi d'après les classements Roblox :
+
+```bash
+./mondes/nouveau-monde.sh
+```
+
+Options, choix du prochain monde et ajout d'un paysage : [mode d'emploi de la fabrique](fabrique/README.md).
+
 Les aperçus sont dessinés **hors de Roblox** : l'image réelle aura d'autres textures et d'autres lumières.
 
 ## Essayer un monde
@@ -40,6 +62,29 @@ Commandes : boutons à droite de l'écran (⬆️ améliorer, 🗺️ voyager, �
 agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
 `dinos` a huit enclos : régler le nombre de joueurs par serveur sur **8** à la publication.
+
+## La boutique
+
+Chaque monde a la sienne, en français et en anglais : passes à vie, monnaie, bonus d'un quart d'heure,
+fête pour tout le serveur. Elle est écrite dans [`moteur/Boutique.luau`](moteur/Boutique.luau) et adaptée au
+mode de jeu ; le détail et les prix proposés sont dans la page de chaque monde (`lancement/<nom>.md`).
+
+- Elle reste **cachée** tant que ses articles n'existent pas sur Roblox : le jeu marche sans elle.
+- Rien de payant n'est tiré au sort ni n'augmente une chance. Dans un jeu de survie, l'argent n'achète
+  que du style.
+- Les prix du dépôt ne servent qu'à créer les articles. Le jeu affiche le prix réel, lu sur Roblox.
+
+Pour la créer, quand la page Roblox existe et que la clé est en place :
+
+```bash
+python3 pipeline/opencloud.py relier <nom> <lien de la page>
+```
+
+```bash
+python3 pipeline/opencloud.py boutique --jeu <nom>
+```
+
+Puis reconstruire la place : `./mondes/verifier.sh <nom>`.
 
 ## Arbres, rochers et sous-bois
 
@@ -74,29 +119,41 @@ lune run mondes/construire fjord
 ./mondes/apercu/apercu.sh fjord
 ```
 
-Icône et miniature, puis fiches de lancement :
+Aperçu, icône et miniature d'un coup, puis contrôle des images et fiches de lancement :
 
 ```bash
-node mondes/apercu/affiches.mjs fjord
+./mondes/apercu/apercu.sh --affiches fjord
+```
+
+```bash
+node mondes/apercu/beaute.mjs fjord
 ```
 
 ```bash
 lune run mondes/fiches
 ```
 
+Chercher les quatre plus belles photos d'un monde :
+
+```bash
+lune run mondes/cadrer fjord
+```
+
 | Fichier | Rôle |
 |---|---|
 | `definitions/<nom>.luau` | Un monde : forme du sol, matériaux, forêts, lieux, sentiers, couleurs, lumière, réglages du jeu |
+| `fabrique/`, `fabriquer.luau`, `nouveau-monde.sh` | La fabrique : écrit une définition à partir d'un paysage, d'un mode et d'une graine ([mode d'emploi](fabrique/README.md)) |
 | `moteur/Relief.luau` | Transforme la définition en relief. Même code dans Roblox et hors de Roblox |
 | `moteur/Jeu.server.luau` | Ce qui est commun : arrivée, découverte, voyages, montures, améliorations |
 | `moteur/Modes/` | Les règles propres à chaque sorte de jeu |
+| `moteur/Boutique.luau` | Ce qui se vend dans chaque monde ; les effets sont appliqués par `Systemes/Achats.luau` |
 | `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune aux dix mondes (événements, courses, amis, marchand…), chargé tout seul |
 | `affiches/`, `lancement/` | Maquettes d'icône et de miniature ; textes et réglages à recopier sur chaque page Roblox |
-| `lib/` | Maisons, arbres, animaux, assemblage du fichier `.rbxl` |
+| `lib/` | Maisons, arbres, animaux, créatures et monstres marins, assemblage du fichier `.rbxl` |
 
 ## Ce qui est vérifié, ce qui ne l'est pas
 
@@ -104,7 +161,8 @@ lune run mondes/fiches
 et au sec ; sentiers sans marche infranchissable d'un lieu à l'autre ; une partie jouée dans un
 moteur simulé pour chaque monde ; modèles 3D dans les limites de Roblox, et les deux secours
 (jeu sans le réglage, appareil qui n'y arrive pas) ; un budget de pièces, de lampes, d'ombres et
-de messages (`BUDGET` dans `pipeline/tests/mondes.test.luau`) ; le parcours du débutant.
+de messages (`BUDGET` dans `pipeline/tests/mondes.test.luau`) ; le parcours du débutant ; chaque
+article de la boutique acheté une fois, et son effet mesuré ; chaque page prête à recopier.
 
 **Mesuré chez les vrais joueurs, une fois publié** (Creator Hub, sans nom ni message) : où les
 débutants s'arrêtent, `LoadingSeconds`, `FramesPerSecond`, `SessionMinutes`. Voir `Systemes/Mesures.luau`.

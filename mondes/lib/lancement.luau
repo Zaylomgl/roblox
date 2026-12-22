@@ -220,6 +220,7 @@ Fiche écrite par `lune run mondes/fiches`, à ne pas modifier à la main. Le d�
 | Joueurs par serveur | {joueurs} | {pourquoi} |
 | Appareils | ordinateur, téléphone, tablette | la manette est prévue mais jamais essayée : pas de console pour commencer |
 | Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
+| Avatar | R15 Only (fenêtre Avatar Settings) | les capes sont placées pour lui, et accepter les avatars R6 ferait perdre le [taux U.S. 18+](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate), plus élevé |
 | Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
 
 **Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : {contenu}

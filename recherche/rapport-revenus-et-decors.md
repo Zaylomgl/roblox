@@ -21,16 +21,33 @@ joueurs ([rapport de niche](rapport-niche.md)).
 
 ## Comment l'argent arrive
 
-- Un créateur garde 70 % des Robux dépensés dans son jeu, puis les échange à 0,0038 $ pièce,
-  à partir de 30 000 Robux, soit environ 114 $ ([Rolearn](https://rolearn.dev/insights/roblox-creator-earnings-how-much-developers-make/),
-  [Neoteo](https://www.neoteo.com/en/roblox-creator-earnings-how-devex-cash-outs-work)).
+- Un créateur garde 70 % des Robux dépensés dans son jeu ([documentation](https://create.roblox.com/docs/monetize-experiences)),
+  puis les échange à 0,0038 $ pièce, à partir de 30 000 Robux, soit 114 $
+  ([documentation](https://create.roblox.com/docs/production/monetization/developer-exchange)).
+- **0,0054 $ au lieu de 0,0038 $** pour ce que dépensent les joueurs des États-Unis dont l'âge vérifié
+  est de 18 ans ou plus, depuis le 8 juin 2026. Condition : aucun joueur ne doit pouvoir jouer avec
+  un avatar R6 ([documentation](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate),
+  [annonce](https://about.roblox.com/newsroom/2026/04/roblox-fuels-high-fidelity-games-over-18-players-increases-qualifying-devex-rate-42)).
+  D'où la ligne « Avatar : R15 Only » de chaque page de lancement.
 - Roblox a versé 1,5 milliard de dollars aux créateurs en 2025, mais très concentrés sur les mille premiers
   ([Statroblox](https://statroblox.com/guides/roblox-2026-year-in-review)).
 - Ce qui se vend : avantages permanents (pass), achats répétables (relancer un tirage,
   accélérer), cosmétiques, serveurs privés ([documentation Roblox](https://create.roblox.com/docs/production/monetization)).
 - Le nombre de joueurs ne suffit pas : à audience égale, certains jeux gagnent bien plus que
   d'autres ([Games.gg](https://games.gg/news/roblox-top-earning-games-in-june-2025/)).
-- Les succès retombent vite : Grow a Garden est sorti du top 10 en quelques mois.
+- Les succès retombent vite : Grow a Garden est sorti du top 10 en quelques mois. D'où l'idée
+  d'une [fabrique](../mondes/fabrique/README.md) qui propose un monde neuf chaque semaine.
+
+### Sans rien vendre
+
+| Source de revenus | Ce que Roblox verse | Conditions relevées |
+|---|---|---|
+| [Creator Rewards](https://create.roblox.com/docs/creator-rewards), présence | 5 Robux par jour et par joueur « Active Spender » | Il joue au moins 10 minutes, et le jeu est l'un de ses trois premiers de la journée. Versé après 60 jours |
+| [Creator Rewards](https://create.roblox.com/docs/creator-rewards), nouveaux joueurs | 35 % des 100 premiers dollars dépensés par un joueur nouveau ou revenu | Identité vérifiée ; d'autres conditions, à lire sur la page |
+| [Vidéos récompensées](https://create.roblox.com/docs/production/promotion/rewarded-video-ads) | Par vidéo vue, montant non trouvé | Identité vérifiée, 13 ans et plus, 2 000 visiteurs différents par mois |
+
+Conséquence pour nos mondes : un joueur qui reste **dix minutes** peut rapporter même s'il n'achète
+rien. C'est le rôle des premiers pas guidés, des missions du jour et des cadeaux de présence.
 
 ## Ce que ces jeux ont en commun, et où on le retrouve ici
 
@@ -51,15 +68,28 @@ hasard impose des règles particulières, à étudier avant d'y toucher.
 Le tir (RIVALS) et les personnages d'anime : les premiers demandent des combats très réactifs,
 impossibles à vérifier sans joueurs ; les seconds appartiennent à d'autres.
 
-## Idées de boutique, rien n'est créé
+## La boutique des mondes
 
-| Jeu | Pass envisageables |
-|---|---|
-| `dinos` | Deux places de plus, revenus ×2 |
-| `mine` | Vendre depuis n'importe où, sac ×2 |
-| `peche` | Chance ×2, bateau |
-| `nuits` | Tenues, lampes décoratives (rien qui fasse gagner) |
-| `ville` | Grandes maisons, voitures de collection |
+Elle est écrite et testée dans **tous** les mondes, y compris ceux de la fabrique
+([`mondes/moteur/Boutique.luau`](../mondes/moteur/Boutique.luau)). Elle reste cachée tant que ses
+articles n'existent pas sur Roblox. Prix proposés par Claude, à valider par le propriétaire.
+
+| Article | Où | Prix proposé |
+|---|---|---|
+| Monnaie ×2, pour toujours | Partout, sauf `nuits` | 149 R$ |
+| Confort : selle plus rapide, couveuse, sac, panier ou salaire ×2 | Selon le mode, sauf `nuits` | 99 ou 149 R$ |
+| Ami du monde : traînée, cape et cœur doré | Partout | 49 R$ |
+| Bourse, sacoche, coffre de monnaie | Partout, sauf `nuits` | 25, 99, 299 R$ |
+| Élan : gains ×2 pendant 15 minutes de jeu | Partout, sauf `nuits` | 39 R$ |
+| Fête : gains ×2 pour tout le serveur, 10 minutes | Partout, sauf `nuits` | 79 R$ |
+| Grand feu d'artifice | `nuits` | 49 R$ |
+
+Règles tenues par des tests : rien de payant n'est tiré au sort ni n'augmente une chance, aucun achat
+ne finit le jeu (le coffre vaut 40 % d'un cycle), et dans un jeu de survie l'argent n'achète que du style.
+
+Idées écartées pour l'instant : chance ×2 à la pêche (vendre une chance obéit à la règle des
+[objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items)),
+grandes maisons et voitures de collection dans `ville` (demandent de nouveaux modèles).
 
 ## Ce qui rend un monde beau
 
@@ -73,10 +103,13 @@ Jeux souvent cités : Livetopia, Frontlines, Beyond the Dark, Creatures of Sonar
 | Vrai Terrain, falaises érodées, plusieurs matériaux mêlés | [Medium Roblox](https://medium.com/roblox-developer/tips-for-building-beautiful-terrain-6a13fd1ba314), [DevForum](https://devforum.roblox.com/t/tips-for-terraining-in-roblox-studio/258795) | Oui |
 | Couleurs sourdes, sentiers courbes, un repère au loin | [DevForum](https://devforum.roblox.com/t/creating-real-realism-forest-path/1332152), [Construct your world](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/construct-your-world) | Oui |
 | Charger seulement ce qui est proche | Tutoriels ci-dessus | Oui |
-| Modèles 3D détaillés et textures sur mesure | Interviews ci-dessus | **Non** : emplacement prévu, voir [`mondes/`](../mondes/README.md) |
+| Modèles 3D et textures sur mesure | Interviews ci-dessus | Arbres, rochers et herbes calculés par le jeu ; maisons et créatures en pièces simples. Emplacement prévu pour de vrais modèles, voir [`mondes/`](../mondes/README.md) |
 
-La dernière ligne fait la différence entre un beau monde et un monde **hyper réaliste**. Elle
+La dernière ligne fait la différence entre un beau monde et un monde **hyper réaliste** : elle
 demande un artiste 3D ou des modèles du Creator Store.
+
+La fabrique mesure en plus ce qui fait une belle image (sujet, eau, horizon, profondeur, lumière) et
+refuse un monde qui n'en offre aucune : [comment la beauté est jugée](../mondes/fabrique/README.md#comment-la-beauté-est-jugée).
 
 ## Jeux étudiés
 
