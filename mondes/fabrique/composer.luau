@@ -128,7 +128,7 @@ function C.composer(d)
 	def.lumiere = def.lumiere or T.choix(B.lumieres)
 
 	local commentaire = `--[[ {def.titre} : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.\n`
-		.. `	Le refaire : lune run mondes/fabriquer --paysage={d.paysage} --mode={d.mode} --relief={ctx.relief} --graine={d.graine} --nom={d.nom} --titre="{def.titre}" ]]`
+		.. `	Le refaire : lune run mondes/fabriquer --paysage={d.paysage} --mode={d.mode} --relief={ctx.relief} --graine={d.graine} --nom={d.nom} --titre="{def.titre}"\n]]`
 	local function source()
 		return ecrire.definition(def, commentaire, relief.entete)
 	end
