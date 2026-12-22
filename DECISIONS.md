@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## 2026-12-22 — Arbres et rochers en modèles 3D, fabriqués par le jeu lui-même
+Demande du propriétaire : « améliore les un par un […] comme si c'était une photo en 4k ».
+**Ce qu'on pensait** : le réalisme demandait des modèles pris dans le Creator Store, donc Roblox Studio.
+**Pourquoi on a tourné** : Roblox permet à un jeu de créer ses maillages et ses textures (`EditableMesh`, `EditableImage`). Tout se calcule, se teste et se voit sans Studio.
+**Limites** : une fois publié, le jeu doit avoir « Allow Mesh / Image APIs », réservé aux comptes vérifiés de 13 ans et plus ; sinon il garde les arbres simples. Sources, lues en extraits seulement : [AssetService](https://create.roblox.com/docs/reference/engine/classes/AssetService), [EditableMesh](https://create.roblox.com/docs/reference/engine/classes/EditableMesh), [annonce](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293), [contenu figé](https://devforum.roblox.com/t/full-release-introducing-createdatamodelcontent-convert-editable-mesh-and-image-data-into-static-content/4541898). Jamais essayé dans le vrai moteur.
+
 ## 2026-12-21 — Dix mondes ouverts : cinq pour plaire, cinq pour la beauté
 Demande du propriétaire : « 5 map qui devrait être hyper populaire et 5 map hyper réaliste et belles ». Les cinq premiers reprennent l'idée de jeux qui rapportent (`recherche/rapport-revenus-et-decors.md`), avec des noms, des règles et des décors à nous. Choix des thèmes fait par Claude.
 

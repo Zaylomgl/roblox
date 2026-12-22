@@ -16,8 +16,8 @@ le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis.
 minutes par monde, en commençant par `dinos` et `automne`. Me dire lesquels vous plaisent,
 avec une capture d'écran si possible.
 
-**Pour aller vers l'hyper réaliste** : quelques modèles 3D d'arbres et de rochers, gratuits et
-libres de droits, choisis dans le Creator Store de Roblox. Rien à acheter.
+**Avant de publier un monde** : autoriser les modèles 3D fabriqués par le jeu (« Allow Mesh /
+Image APIs »), sinon les arbres restent simples. Marche à suivre dans `mondes/README.md`.
 
 ## 0 bis. Essayer dix minutes le premier jeu « évolution »
 

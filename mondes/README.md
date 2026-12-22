@@ -41,16 +41,24 @@ agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
 `dinos` a huit enclos : régler le nombre de joueurs par serveur sur **8** à la publication.
 
-## Aller vers le « hyper réaliste »
+## Arbres, rochers et sous-bois
 
-Tout est fait de formes simples et du Terrain de Roblox. Les jeux photoréalistes utilisent en
-plus des modèles 3D détaillés, faits à la main ou pris dans le Creator Store. L'emplacement est prévu :
+Le jeu fabrique lui-même ses modèles 3D au démarrage : troncs, branches, feuilles découpées,
+rochers, herbes, fougères. Rien à acheter ni à importer. Trois niveaux de détail selon la
+distance ; la portée s'adapte à la fluidité de l'appareil.
 
-1. Dans Studio, ranger un modèle d'arbre dans `ServerStorage`, dossier `Modeles`.
-2. Lui donner le nom de l'espèce à remplacer (`sapin`, `feuillu`… : table `especes` de la définition).
-3. Au lancement, le jeu le met à la place de tous les arbres de cette espèce.
+Roblox appelle cela les « Mesh / Image APIs ». D'après des extraits de sa documentation, **un jeu
+publié doit les autoriser**, et seul un compte à l'âge ou à l'identité vérifiés (13 ans et plus) le peut :
 
-Un modèle doit être libre de droits, et sans script caché à l'intérieur.
+1. Ouvrir le jeu dans Roblox Studio.
+2. Ouvrir **Experience Settings**, puis **Security**.
+3. Activer **Allow Mesh / Image APIs**.
+
+Sans ce réglage, le jeu marche quand même : il garde des arbres plus simples.
+
+**Encore plus réaliste** : ranger un modèle d'arbre dans `ServerStorage`, dossier `Modeles`, avec
+le nom de l'espèce (`sapin`, `erable`… : table `especes` de la définition). Il remplace tous les
+arbres de cette espèce. Il doit être libre de droits, sans script caché à l'intérieur.
 
 ## Construire et vérifier
 
@@ -72,6 +80,8 @@ lune run mondes/construire fjord
 | `moteur/Relief.luau` | Transforme la définition en relief. Même code dans Roblox et hors de Roblox |
 | `moteur/Jeu.server.luau` | Ce qui est commun : arrivée, découverte, voyages, montures, améliorations |
 | `moteur/Modes/` | Les règles propres à chaque sorte de jeu |
+| `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
+| `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `lib/` | Maisons, arbres, animaux, assemblage du fichier `.rbxl` |
 
@@ -79,9 +89,10 @@ lune run mondes/construire fjord
 
 **Vérifié hors de Roblox, à chaque changement** : relief identique à chaque calcul ; lieux plats
 et au sec ; sentiers sans marche infranchissable d'un lieu à l'autre ; une partie jouée dans un
-moteur simulé pour chaque monde.
+moteur simulé pour chaque monde ; modèles 3D dans les limites de Roblox, et les deux secours
+(jeu sans le réglage, appareil qui n'y arrive pas).
 
-**Pas vérifié, à voir dans Studio** : l'image réelle, les sons, la durée de création du relief,
+**Pas vérifié, à voir dans Studio** : les modèles 3D fabriqués en jeu (aspect, mémoire, durée), l'image réelle, les sons, la durée de création du relief,
 la fluidité sur téléphone (`nuits`, `fjord` et `ville` dépassent 10 000 pièces), l'assise à
 cheval et en voiture, le vol plané, la mémoire utilisée.
 

@@ -1,5 +1,12 @@
 # Travail accompli
 
+## 2026-12-22 — Version 6 : nature réaliste
+- `mondes/moteur/Nature.luau` et `Foret.client.luau` : arbres (épicéa, érable, bouleau, géant de jungle, palmier, cactus), rochers et sous-bois en modèles 3D, trois niveaux de détail, vent, portée adaptée à l'appareil, deux secours.
+- Les cinq paysages retouchés un par un : teintes, roche, herbes, heure de la lumière. Les cinq jeux populaires ont aussi ces arbres.
+- Aperçus refaits, jusqu'à 3840x2160 (`--taille`), avec ombres portées.
+- 30 tests ajoutés (trois par monde) : 80 pour les mondes.
+- Non vérifié : tout cela dans le vrai moteur Roblox (aspect, mémoire, fluidité). Le relief garde les textures standard de Roblox.
+
 ## 2026-12-21 — Version 5 : dix mondes ouverts
 - `mondes/` : moteur de relief, six modes de jeu, interface fr/en, dix définitions, aperçus.
 - `recherche/rapport-revenus-et-decors.md` : jeux qui rapportent, monétisation, techniques de décor (extraits de recherche, estimations de tiers).

@@ -57,6 +57,7 @@ return {
 			if N.collines(x, z, 120, 2, 14) > 0.3 then "chene" else "sapin"
 	end,
 
+	photos = { { photo = { 30, 6, 34, -40, 12, -60, 60 } } },
 	vues = {
 		{ lieu = "depart", recul = 70, haut = 22, cap = 200 },
 		{ de = { 430, 190, 560 }, vers = { 60, 40, -60 } },
@@ -207,11 +208,11 @@ return {
 	},
 	eau = { couleur = { 18, 36, 42 }, transparence = 0.2, reflet = 0.8, vague = 0.04, vitesse = 4 },
 	lumiere = {
-		heure = 17.6,
+		heure = 15.5,
 		latitude = 40,
 		luminosite = 2.2,
-		ambiance = { 40, 44, 56 },
-		exterieur = { 92, 94, 108 },
+		ambiance = { 58, 62, 74 },
+		exterieur = { 122, 124, 136 },
 		atmosphere = {
 			densite = 0.42,
 			decalage = 0.05,

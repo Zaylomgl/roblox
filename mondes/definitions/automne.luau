@@ -100,6 +100,7 @@ return {
 		return bois, if melange > 0.18 then "bouleau" elseif N.bruit(x, z, 46, 17) > 0.1 then "erableOr" else "erable"
 	end,
 
+	photos = { { photo = { 420, 8, 20, -120, 22, 330, 50 } } },
 	vues = { { de = { 430, 170, 560 }, vers = { -180, 30, -220 } } },
 	lieux = {
 		{
