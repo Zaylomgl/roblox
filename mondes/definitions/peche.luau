@@ -24,6 +24,9 @@ return {
 	sousSol = "Limestone",
 	solChemin = "Sand",
 
+	ravines = { bas = 46, haut = 110, force = 24, taille = 110 },
+	falaises = { pas = 26, force = 0.55 },
+	bloc = "Limestone",
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 260, 80)
 		tx, tz = N.tordre(tx, tz, 90, 16, 4)

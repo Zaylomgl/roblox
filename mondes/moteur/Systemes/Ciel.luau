@@ -77,6 +77,10 @@ local function eclairer(ctx, oui)
 				table.insert(lampes, o)
 			end
 		end
+		for k = #vitres, 2, -1 do -- mélangées : les maisons s'éclairent au hasard, une à une
+			local j = math.random(k)
+			vitres[k], vitres[j] = vitres[j], vitres[k]
+		end
 	end
 	for _, o in lampes do
 		o.Material = if oui then Enum.Material.Neon else Enum.Material.SmoothPlastic
@@ -92,8 +96,8 @@ local function eclairer(ctx, oui)
 				o.Material = if oui then Enum.Material.Neon else Enum.Material.Glass
 				o.Transparency = if oui then 0.08 else 0.35
 			end
-			if k % 60 == 0 then
-				task.wait()
+			if k % math.ceil(#vitres / 60) == 0 then -- toute la ville en une vingtaine de secondes
+				task.wait(0.35)
 				if allume ~= oui then
 					return
 				end

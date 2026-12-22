@@ -364,8 +364,13 @@ function V.moulin(o, s, tournants)
 	for k = 0, 8 do
 		B.colonne(7.2 - k * 0.36, 3.1, o * CFrame.new(0, 1.2 + k * 3, 0), s.mur, s.murM)
 	end
-	for k = 0, 5 do
-		B.colonne(5.2 - k * 0.8, 1.2, o * CFrame.new(0, 28.2 + k * 1.1, 0), s.toit, s.toitM or "Slate")
+	B.colonne(4.9, 0.6, o * CFrame.new(0, 28.6, 0), s.bois, "Wood")
+	B.cone(o * CFrame.new(0, 29.1, 0), 5.3, 7.4, s.toit, s.toitM or "Slate")
+	for n = 0, 11 do -- galerie de bois à mi-hauteur
+		local q = o * CFrame.Angles(0, n * math.pi / 6, 0)
+		B.piece({ 4.7, 0.3, 2.4 }, q * CFrame.new(0, 11, -7.3), B.nuance(s.bois, 1.1), "WoodPlanks")
+		B.piece({ 0.25, 2.4, 0.25 }, q * CFrame.new(0, 12.3, -8.3), s.bois, "Wood", { solide = false })
+		B.piece({ 4.5, 0.2, 0.2 }, q * CFrame.new(0, 13.4, -8.3), s.bois, "Wood", { solide = false })
 	end
 	B.piece({ 3.4, 6, 0.8 }, o * CFrame.new(0, 4.2, -6.9), s.bois, "WoodPlanks")
 	for k = 0, 2 do
@@ -386,9 +391,10 @@ function V.moulin(o, s, tournants)
 		for k = 0, 3 do
 			local q = axe * CFrame.Angles(0, 0, k * math.pi / 2)
 			B.piece({ 0.6, 19, 0.5 }, q * CFrame.new(0, 9.6, 0), s.bois, "Wood", { solide = false })
-			B.piece({ 4, 15, 0.12 }, q * CFrame.new(2.1, 11, 0.1), { 236, 228, 208 }, "Fabric", { solide = false })
-			for n = 0, 4 do
-				B.piece({ 4.4, 0.24, 0.3 }, q * CFrame.new(2, 4 + n * 3.6, 0), s.bois, "Wood", { solide = false })
+			B.piece({ 2.6, 13, 0.1 }, q * CFrame.new(1.5, 12, 0.12), { 226, 216, 192 }, "Fabric", { solide = false })
+			B.piece({ 0.2, 15.6, 0.24 }, q * CFrame.new(4, 11, 0), s.bois, "Wood", { solide = false })
+			for n = 0, 8 do -- treillis
+				B.piece({ 4.4, 0.2, 0.24 }, q * CFrame.new(2, 3.4 + n * 1.9, 0), s.bois, "Wood", { solide = false })
 			end
 		end
 		return moyeu

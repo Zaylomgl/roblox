@@ -66,7 +66,13 @@ end
 
 local instances = {} -- { modele, x, y, z, tour, échelle horizontale, échelle verticale, nx, ny, nz }
 local remplacees = monde.remplacees(def)
-for _, a in R.arbres(-R.demi, -R.demi, R.demi, R.demi) do
+local arbresPoses = R.arbres(-R.demi, -R.demi, R.demi, R.demi)
+if fs.isFile(`build/mondes/{nom}-rue.json`) then
+	for _, a in serde.decode("json", fs.readFile(`build/mondes/{nom}-rue.json`)) do
+		table.insert(arbresPoses, R.arbreDeRue(a[1], a[2], a[3], a[4]))
+	end
+end
+for _, a in arbresPoses do
 	if remplacees[a.espece] then
 		local m, ex, ey = Nature.arbre(def, cat, a)
 		table.insert(instances, { m, a.x, a.y, a.z, a.tour, ex, ey, 0, 1, 0 })

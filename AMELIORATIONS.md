@@ -209,3 +209,76 @@ pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même r�
 ## Lancement
 - [x] 149. Tableau de bord local : l'état des dix mondes sur une page
 - [x] 150. Guide « les dix premières minutes dans Studio », image par image
+
+# Quatrième liste (151 à 200) : le réalisme, de près et de loin
+
+Tirée des images des dix mondes : toits en escalier, murs nus, arbres en boule dans la ville,
+montagnes trop pointues et trop lisses. Une case n'est cochée qu'une fois l'image refaite et les tests réussis.
+
+## Maisons
+- [x] 151. Toits d'un seul tenant, en vraies tuiles ou bardeaux de Roblox, épais au bord
+- [x] 152. Planches de rive, gouttières et descentes d'eau
+- [x] 153. Lucarnes sur les grandes maisons
+- [x] 154. Cheminées à couronnement et conduits
+- [x] 155. Colombages ou bardage sur les pignons, avec fenêtre de grenier
+- [x] 156. Rideaux aux fenêtres
+- [x] 157. Vraie porte entrouverte : panneaux, ferrures, poignée
+- [x] 158. Soubassement de pierres irrégulières et seuil usé
+- [x] 159. Lierre sur certaines façades
+- [x] 160. Maisons toutes différentes : pente du toit, teinte, aile en retour
+- [x] 161. Potager, haie ou corde à linge derrière la maison
+
+## Monuments
+- [x] 162. Clocher de l'église : une vraie flèche lisse
+- [x] 163. Église : fenêtres hautes, contreforts et porche
+- [x] 164. Moulin : toit conique lisse, galerie et vraies ailes en treillis
+- [x] 165. Phare : dôme et cheminée de lanterne
+- [x] 166. Toits japonais à vrais pans inclinés
+- [x] 167. Puits et étals : toits et toiles qui tombent
+
+## La ville
+- [x] 168. Fenêtres d'immeubles encadrées, avec montants
+- [x] 169. Balcons à garde-corps
+- [x] 170. Bandeaux d'étage, corniche et pierres d'angle
+- [x] 171. Toits d'immeubles : édicule, citerne, antennes, climatiseurs
+- [x] 172. Vitrines habitées et porte d'entrée
+- [x] 173. Rues : bordures, caniveaux, plaques d'égout, reprises d'enrobé
+- [x] 174. Mobilier : feux, bornes d'incendie, corbeilles, arrêts de bus
+- [x] 175. Voitures : pare-brise encadré, volant, calandre, plaques, rétroviseurs
+- [x] 176. Arbres de rue dessinés comme dans le jeu, en vrais arbres
+- [x] 177. Haies et terrasses dans les jardins
+
+## Les montagnes
+- [x] 178. Arêtes érodées au lieu de cônes
+- [x] 179. Vires et gradins dans les falaises
+- [x] 180. Éboulis au pied des parois
+- [x] 181. Neige selon la pente et le vent, couloirs dans la roche
+- [x] 182. Trois roches mêlées, avec des veines
+- [x] 183. Forêt clairsemée vers le haut, puis pelouse, puis roche
+- [x] 184. Volcan : barrancos creusés par la pluie
+- [x] 185. Canyon : corniches, talus et vernis du désert
+- [x] 186. Jungle : pitons à vires boisées
+- [x] 187. Gros blocs tombés dans les vallées
+
+## L'eau et les rives
+- [x] 188. Plages de galets et berges humides
+- [x] 189. Rochers dans l'eau près des rives
+- [x] 190. Roseaux au bord des eaux calmes
+- [x] 191. Embruns au pied des cascades
+
+## Les sentiers et la lumière
+- [x] 192. Sentiers : bords mangés par l'herbe, ornières, cailloux
+- [x] 193. Lumière du matin ou du soir pour chaque paysage
+- [x] 194. Profondeur de l'air : brume plus fine au loin, vallées qui respirent
+- [x] 195. Fenêtres qui s'allument une à une le soir
+- [x] 196. Poussières et pollen dans les rayons de soleil
+
+## Les images et les contrôles
+- [x] 197. Aperçu : tuiles, briques et enduit visibles, comme dans Roblox
+- [x] 198. Une photo de près pour chaque monde, à côté des vues d'ensemble
+- [x] 199. Budget tenu : tous les mondes restent sous les plafonds fixés avant cette liste
+- [x] 200. Contrôle automatique du relief : ni aiguille, ni paroi en escalier, ni bloc sur un sentier
+
+Trouvé en regardant de près : toute barre parfaitement verticale recevait une orientation vide et
+disparaissait (poteaux des étals, des puits, des ponts et des clôtures, dans les dix mondes). Corrigé
+et testé.

@@ -38,6 +38,8 @@ return {
 	sousSol = "Rock",
 	solChemin = "Pavement",
 
+	ravines = { bas = 60, haut = 190, force = 56, taille = 180 },
+	falaises = { pas = 38, force = 0.6 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 420, 60)
 		-- la ville : un plateau parfaitement plat (rues droites), bordé par la plage au sud
@@ -64,8 +66,8 @@ return {
 		if (z > 420 + v * 4 and h < 12.5) or h < 5 then
 			return "Sand"
 		elseif pente > 0.95 + v * 0.2 then
-			return "Rock"
-		elseif h > 300 then
+			return N.roche(x, z, h, "Rock", "Slate", "Ground")
+		elseif h > 230 + v * 40 or pente > 0.7 then
 			return "Slate"
 		end
 		return if v > 0.5 and math.abs(x) > 440 then "LeafyGrass" else "Grass"

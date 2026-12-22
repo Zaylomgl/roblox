@@ -1544,7 +1544,7 @@ local SOLS = {
 }
 
 -- Berge : roseaux par bouquets et galets, à la place de l'herbe ordinaire.
-local BERGE = { { "roseau", 0.34 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
+local BERGE = { { "roseau", 0.46 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
 
 -- Niveau de l'eau la plus proche d'un point (lac ou mer), ou nil.
 local function niveauEau(def, x, z)
@@ -1582,7 +1582,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 				local dense = 1
 				if y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
 					choix = BERGE
-					dense = if math.noise(x / 34, z / 34, g + 0.5) > 0.02 then 1.2 else 0.15
+					dense = if math.noise(x / 34, z / 34, g + 0.5) > 0.02 then 1.3 else 0.12
 				elseif not y and eau and cat.modeles.nenuphar and tirage < 0.05 then
 					-- eau calme, à quelques pas du bord seulement
 					if sol(x + 14, z) or sol(x - 14, z) or sol(x, z + 14) or sol(x, z - 14) then

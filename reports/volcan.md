@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 4141 (dont 588 non ancrées) |
-| Lumières (dont avec ombres) | 88 (2) |
-| Particules / s | 602 |
+| Pièces | 5135 (dont 588 non ancrées) |
+| Lumières (dont avec ombres) | 87 (2) |
+| Particules / s | 681 |
 | Scripts | 58 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 2113 |
+| Surfaces atteintes depuis le spawn | 0 / 2289 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,19 +31,19 @@
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
-- ⚠️ **[Performance] TROP_DE_PARTICULES** — 602 particules/s au total (seuil interne : 600).
-- ⚠️ **[Performance] TROP_DE_PIECES** — 4141 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 174 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+- ⚠️ **[Performance] TROP_DE_PARTICULES** — 681 particules/s au total (seuil interne : 600).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5135 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 134 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈695 studs², Y=11.2)`
   - `Workspace.Monde.Lieux.plage.Part (≈692 studs², Y=7.4)`
   - `Workspace.Monde.Lieux.depart.Part (≈647 studs², Y=11)`
+  - `Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=28.5)`
+  - `Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=28.5)`
   - `Workspace.Monde.Lieux.depart.Part (≈605 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈594 studs², Y=11.2)`
   - `Workspace.Monde.Lieux.depart.Part (≈593 studs², Y=28)`
-  - `Workspace.Monde.Lieux.phare.Part (≈591 studs², Y=31.5)`
-  - `Workspace.Monde.Lieux.depart.Part (≈477 studs², Y=11.2)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 
 ---

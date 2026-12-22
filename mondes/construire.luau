@@ -37,9 +37,24 @@ if table.find(process.args, "--pieces") then
 	for _, p in M.Bords:GetChildren() do
 		caches[p] = next(remplacees) ~= nil
 	end
+	local rue = {} -- arbres de rue : leur emplacement, pour y dessiner le vrai modèle
+	for _, a in M:GetDescendants() do
+		local espece = a:IsA("Model") and a:GetAttribute("Espece")
+		if espece and remplacees[espece] then
+			local pied = a:GetAttribute("Pied")
+			table.insert(rue, { espece, pied.X, pied.Y, pied.Z })
+			for _, p in a:GetDescendants() do
+				caches[p] = true
+			end
+		end
+	end
 	for _, p in M:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 0.97 and not caches[p] then
-			local forme = if p.ClassName == "WedgePart" then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
+			local forme = if p.ClassName == "WedgePart"
+				then "Wedge"
+				elseif p.ClassName == "CornerWedgePart" then "CornerWedge"
+				elseif p:IsA("Part") then p.Shape.Name
+				else "Block"
 			table.insert(liste, {
 				f = forme,
 				s = { p.Size.X, p.Size.Y, p.Size.Z },
@@ -52,6 +67,7 @@ if table.find(process.args, "--pieces") then
 	end
 	fs.writeDir("build/mondes")
 	fs.writeFile(`build/mondes/{nom}-pieces.json`, serde.encode("json", liste))
+	fs.writeFile(`build/mondes/{nom}-rue.json`, serde.encode("json", rue))
 end
 print(
 	`✔ build/{nom}.rbxl — {R.def.titre} : {nombre} pièces, {#monde.noms()} mondes connus, {string.format(

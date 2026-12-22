@@ -149,13 +149,24 @@ end
 for _, p in M.Bords:GetChildren() do
 	caches[p] = next(remplacees) ~= nil
 end
+for _, a in M:GetDescendants() do -- arbres de rue
+	if a:IsA("Model") and remplacees[a:GetAttribute("Espece") or ""] then
+		for _, p in a:GetDescendants() do
+			caches[p] = true
+		end
+	end
+end
 
 local liste = {}
 local function ajouter(p, place)
 	if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] then
 		return
 	end
-	local forme = if p.ClassName == "WedgePart" then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
+	local forme = if p.ClassName == "WedgePart"
+		then "Wedge"
+		elseif p.ClassName == "CornerWedgePart" then "CornerWedge"
+		elseif p:IsA("Part") then p.Shape.Name
+		else "Block"
 	table.insert(liste, {
 		f = forme,
 		s = { p.Size.X, p.Size.Y, p.Size.Z },

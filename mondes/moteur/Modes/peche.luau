@@ -133,6 +133,7 @@ end
 function M.mort(ctx, s)
 	annuler(ctx, s)
 end
+M.nouveauCorps = M.mort
 
 -- Aquarium : les cinq plus belles espèces de chacun ; les deux premières nagent au port.
 M.VITRINE, M.PRIME = 5, 0.02 -- places, et gains en plus pour chaque place occupée

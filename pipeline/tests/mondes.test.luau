@@ -180,6 +180,66 @@ for _, nom in monde.noms() do
 				end
 			end
 		end
+
+		-- Une orientation vide (NaN) fait disparaître la pièce : poteaux d'étals et de ponts envolés.
+		M[`{nom} : chaque pièce a une place et une orientation`] = function(_)
+			for _, o in assembler.place(nom):GetService("Workspace"):GetDescendants() do
+				if o:IsA("BasePart") then
+					for _, v in { o.CFrame:GetComponents() } do
+						if v ~= v or math.abs(v) == math.huge then
+							error(`{o:GetFullName()} : position ou orientation impossible`)
+						end
+					end
+				end
+			end
+		end
+
+		-- Un relief crédible : ni aiguilles isolées, ni parois en escalier, ni bloc sur le passage.
+		M[`{nom} : relief sans aiguilles ni marches`] = function(t)
+			local R = monde.relief(nom)
+			for x = -R.demi + 40, R.demi - 40, 16 do
+				for z = -R.demi + 40, R.demi - 40, 16 do
+					local h, autour = R.hauteur(x, z), -math.huge
+					for k = 0, 7 do
+						local a = k * math.pi / 4
+						autour = math.max(autour, R.hauteur(x + math.cos(a) * 14, z + math.sin(a) * 14))
+					end
+					if h - autour > 30 then
+						error(`aiguille de {math.floor(h - autour)} studs en {x}, {z}`)
+					end
+				end
+			end
+			-- dans une pente raide, la surface s'étale sur plusieurs voxels au lieu de sauter d'un coup
+			local cas, marches = 0, 0
+			for i = -6, 5, 3 do
+				for j = -6, 5, 3 do
+					if math.max(math.abs(i), math.abs(j)) * 128 < R.demi - 140 then
+						local b = R.bloc(i, j, monde.PALETTE)
+						for a = 2, 31, 3 do
+							for c = 2, 31, 3 do
+								local p = R.pente(b.x + (a - 0.5) * 4, b.z + (c - 0.5) * 4)
+								if p > 1.2 and p < 2.5 then
+									local partiels = 0
+									for k = 1, b.ny do
+										local o = b.occupations[a][k][c]
+										partiels += if o > 0.03 and o < 0.97 then 1 else 0
+									end
+									cas += 1
+									marches += if partiels < 2 then 1 else 0
+								end
+							end
+						end
+					end
+				end
+			end
+			if marches > cas * 0.6 then
+				error(`paroi en escalier : {marches} colonnes sur {cas}`)
+			end
+			t.vrai(#R.blocs > 0)
+			for _, f in R.blocs do
+				t.vrai(R.degagement(f.x, f.z) > math.max(f.rx, f.rz) + 4)
+			end
+		end
 	end
 end
 
@@ -605,7 +665,13 @@ function JEUX.nuits(t)
 	t.egal(E.phase, "nuit")
 	local x, z = E.centre.X + 150, E.centre.Z
 	p.poser(b, CFrame.new(x, p.R.hauteur(x, z) + 3, z))
-	p.m:avancer(40)
+	for _ = 1, 70 do -- elle part d'un côté tiré au hasard : plus ou moins loin
+		p.m:avancer(1)
+		if p.note("La Bête t'a eu") then
+			break
+		end
+	end
+	p.m:avancer(6) -- Tom réapparaît
 	t.vrai(p.note("La Bête t'a eu"))
 	t.egal(a.Character.Humanoid.Health, 100)
 	local bete = E.bete.PrimaryPart.CFrame.Position
@@ -627,7 +693,7 @@ function JEUX.nuits(t)
 	E.reste = 500
 	b.Character.Humanoid.Health = 20
 	p.poser(b, CFrame.new(x, p.R.hauteur(x, z) + 3, z))
-	for _ = 1, 60 do
+	for _ = 1, 140 do
 		p.m:avancer(0.5)
 		if vitesse(b) == 0 then
 			break

@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 4339 (dont 500 non ancrées) |
+| Pièces | 4945 (dont 500 non ancrées) |
 | Lumières (dont avec ombres) | 74 (1) |
 | Particules / s | 78 |
 | Scripts | 58 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 1315 |
+| Surfaces atteintes depuis le spawn | 0 / 1318 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,8 +31,8 @@
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 4339 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 107 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+- ⚠️ **[Performance] TROP_DE_PIECES** — 4945 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 74 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)`
   - `Workspace.Monde.Lieux.depart.Part (≈848 studs², Y=172)`
   - `Workspace.Monde.Lieux.depart.Part (≈770 studs², Y=155)`
@@ -40,9 +40,9 @@
   - `Workspace.Monde.Lieux.depart.Part (≈721 studs², Y=155)`
   - `Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)`
   - `Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=165.1)`
-  - `Workspace.Monde.Lieux.depart.Part (≈611 studs², Y=155)`
-  - `Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=155.2)`
-  - `Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=165.1)`
+  - `Workspace.Monde.Lieux.depart.Part (≈664 studs², Y=179.6)`
+  - `Workspace.Monde.Lieux.depart.Part (≈664 studs², Y=179.6)`
+  - `Workspace.Monde.Lieux.depart.Part (≈616 studs², Y=178.8)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 
 ---

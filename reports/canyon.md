@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 7906 (dont 596 non ancrées) |
+| Pièces | 7702 (dont 596 non ancrées) |
 | Lumières (dont avec ombres) | 94 (3) |
-| Particules / s | 225 |
+| Particules / s | 224 |
 | Scripts | 58 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 3949 |
+| Surfaces atteintes depuis le spawn | 0 / 4058 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,18 +31,18 @@
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 7906 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 291 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
-  - `Workspace.Monde.Lieux.cite.Part (≈3058 studs², Y=50.8)`
-  - `Workspace.Monde.Lieux.cite.Part (≈2209 studs², Y=52.1)`
-  - `Workspace.Monde.Lieux.depart.Part (≈875 studs², Y=71)`
-  - `Workspace.Monde.Lieux.depart.Part (≈836 studs², Y=71)`
-  - `Workspace.Monde.Lieux.depart.Part (≈820 studs², Y=88)`
-  - `Workspace.Monde.Lieux.depart.Part (≈672 studs², Y=71.2)`
-  - `Workspace.Monde.Lieux.depart.Part (≈639 studs², Y=71.2)`
-  - `Workspace.Monde.Lieux.depart.Part (≈639 studs², Y=81.1)`
-  - `Workspace.Monde.Lieux.depart.Part (≈623 studs², Y=71)`
-  - `Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=71)`
+- ⚠️ **[Performance] TROP_DE_PIECES** — 7702 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 242 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+  - `Workspace.Monde.Lieux.cite.Part (≈3122 studs², Y=54.8)`
+  - `Workspace.Monde.Lieux.cite.Part (≈2255 studs², Y=56.1)`
+  - `Workspace.Monde.Lieux.depart.Part (≈782 studs², Y=15)`
+  - `Workspace.Monde.Lieux.depart.Part (≈766 studs², Y=32)`
+  - `Workspace.Monde.Lieux.depart.Part (≈700 studs², Y=15)`
+  - `Workspace.Monde.Lieux.depart.Part (≈646 studs², Y=15)`
+  - `Workspace.Monde.Lieux.depart.Part (≈635 studs², Y=38.9)`
+  - `Workspace.Monde.Lieux.depart.Part (≈635 studs², Y=38.9)`
+  - `Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=32)`
+  - `Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=15)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 
 ---

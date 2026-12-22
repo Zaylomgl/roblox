@@ -582,6 +582,9 @@ end
 local function personnage(s, perso)
 	s.monture, s.facteur, s.aile = nil, nil, nil
 	table.clear(s.allures)
+	if Mode.nouveauCorps then -- le corps peut changer sans que « Died » ait prévenu
+		Mode.nouveauCorps(ctx, s)
+	end
 	local humanoide = perso:WaitForChild("Humanoid")
 	local racine = perso:WaitForChild("HumanoidRootPart")
 	humanoide.Died:Once(function()
@@ -843,17 +846,8 @@ task.spawn(function()
 		for _, a in monde:GetDescendants() do -- arbres de rue, posés un par un
 			local espece = a:IsA("Model") and a:GetAttribute("Espece")
 			if espece and especes[espece] then
-				local e, pied = Definition.especes[espece], a:GetAttribute("Pied")
-				local k = R.N.hasard(math.floor(pied.X), math.floor(pied.Z), 4)
-				table.insert(arbresDeRue, {
-					x = pied.X,
-					y = pied.Y,
-					z = pied.Z,
-					espece = espece,
-					hauteur = e.hauteur[1] + (e.hauteur[2] - e.hauteur[1]) * k,
-					rayon = e.rayon[1] + (e.rayon[2] - e.rayon[1]) * k,
-					tour = k * 40 % (math.pi * 2),
-				})
+				local pied = a:GetAttribute("Pied")
+				table.insert(arbresDeRue, R.arbreDeRue(espece, pied.X, pied.Y, pied.Z))
 			end
 		end
 		for _, a in monde:GetDescendants() do

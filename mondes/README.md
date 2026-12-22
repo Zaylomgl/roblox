@@ -109,6 +109,7 @@ lune run mondes/fiches
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune aux dix mondes (événements, courses, amis, marchand…), chargé tout seul |
 | `affiches/`, `lancement/` | Maquettes d'icône et de miniature ; textes et réglages à recopier sur chaque page Roblox |
+| `lib/details.luau`, `lib/rue.luau` | Ce qui se voit de près : toits, lucarnes, portes, jardins ; immeubles, voitures, mobilier de rue |
 | `lib/` | Maisons, arbres, animaux, assemblage du fichier `.rbxl` |
 
 ## Ce qui est vérifié, ce qui ne l'est pas

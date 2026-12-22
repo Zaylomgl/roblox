@@ -1,5 +1,15 @@
 # Journal des décisions
 
+## 2026-12-22 — Quatrième liste : revenir au réalisme demandé
+Le propriétaire voulait des paysages « hyper réalistes » ; c'était le point le plus loin du compte. Choix de Claude : cinquante points sur ce qui se voit (maisons, ville, montagnes, eau, lumière), sans nouvelle règle de jeu.
+
+## 2026-12-22 — Remplir le terrain selon la distance à la surface
+**Ce qu'on faisait** : remplir chaque colonne selon sa seule hauteur.
+**Pourquoi on a tourné** : dans les pentes raides, presque toutes les colonnes sautaient d'un coup (181 sur 181 mesurées dans le fjord), d'où des parois rayées. Il en reste environ une sur trois.
+
+## 2026-12-22 — Garder les plafonds, alléger les décors
+La ville refaite dépassait le budget (24 247 pièces pour 21 500). Les plafonds n'ont pas bougé : façades arrière simplifiées, village abandonné de la forêt vidé de ses meubles.
+
 ## 2026-12-22 — Troisième liste : des contrôles avant des idées
 La boucle du propriétaire redemandait cinquante améliorations. Choix de Claude : partir de défauts mesurés (écran de téléphone, rythme, pannes) plutôt que d'ajouter des gadgets à des jeux jamais essayés.
 

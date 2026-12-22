@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 3265
+    "surfacesMarchables": 3308
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,13 +50,13 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "7182 pièces (seuil interne mobile : 4000)."
+      "message": "8071 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "730 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "696 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)",
@@ -65,9 +65,9 @@
         "Workspace.Monde.Lieux.depart.Part (≈644 studs², Y=28)",
         "Workspace.Monde.Lieux.depart.Part (≈633 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=11.2)",
-        "Workspace.Monde.Jeu.Aquarium.Part (≈577 studs², Y=11.8)",
-        "Workspace.Monde.Lieux.depart.Part (≈566 studs², Y=11)",
-        "Workspace.Monde.Jeu.Aquarium.Part (≈564 studs², Y=22.1)"
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)",
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)",
+        "Workspace.Monde.Jeu.Aquarium.Part (≈577 studs², Y=11.8)"
       ]
     },
     {
@@ -88,10 +88,10 @@
     "lumieres": 97,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 8177,
+    "objets": 9066,
     "padsDeSaut": 0,
     "particulesParSeconde": 66,
-    "pieces": 7182,
+    "pieces": 8071,
     "piecesNonAncrees": 594,
     "scripts": 58,
     "sons": 0,

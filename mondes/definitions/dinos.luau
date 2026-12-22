@@ -16,6 +16,8 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
+	ravines = { bas = 70, haut = 170, force = 34, taille = 140 },
+	falaises = { pas = 34, force = 0.55 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 380, 70)
 		local bord = math.max(math.abs(tx) * 1.25, math.abs(tz))
