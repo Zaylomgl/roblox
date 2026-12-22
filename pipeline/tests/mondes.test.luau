@@ -2418,6 +2418,110 @@ local function equipe(nom)
 	end
 end
 
+-- Mourir au pire moment : rien ne reste accroché, et tout remarche ensuite.
+local function mourir(nom)
+	return function(t)
+		local p = partie(nom)
+		local a = p.arrive("Lina", 1)
+		p.vers(a, "depart")
+		local pied = vitesse(a)
+		local function sain(quand)
+			p.m:reapparaitre(a)
+			p.m:avancer(2)
+			p.sansErreur()
+			for _, o in a.Character:GetChildren() do
+				assert(not string.find(o.Name, "^Accroche_"), `{quand} : {o.Name} reste accroché`)
+			end
+			assert(vitesse(a) == pied, `{quand} : vitesse {vitesse(a)} au lieu de {pied}`)
+		end
+		local mode = p.R.def.mode
+		p.demander(a, "monter")
+		local montable = vitesse(a) > pied -- chez les dinosaures, il faut d'abord en élever un grand
+		sain("en selle")
+		p.demander(a, "planer", true)
+		sain("en vol")
+		p.demander(a, "monter") -- la monture obéit toujours après
+		if montable then
+			t.vrai(vitesse(a) > pied)
+			p.demander(a, "monter")
+		end
+		local quais = p.monde:FindFirstChild("Quais") or p.monde:FindFirstChild("Amarres")
+		for _, d in quais and quais:GetDescendants() or {} do
+			if d:IsA("ProximityPrompt") and d.Enabled then
+				p.m:actionner(d.Parent, a)
+				p.m:avancer(1)
+				sain("en barque")
+				break
+			end
+		end
+		if mode == "oeufs" then
+			local function voler()
+				p.m:actionner(p.jeu.Nid1.Oeuf1.Coquille, a)
+				t.vrai(a.Character:FindFirstChild("Accroche_oeuf1") ~= nil)
+			end
+			voler()
+			sain("un œuf dans les bras")
+			p.m:avancer(25) -- l'œuf est revenu au nid
+			voler()
+		elseif mode == "peche" then
+			local d = p.R.lieux.depart
+			for k = 0, 71 do
+				local dir = Vector3.new(math.cos(k * math.pi / 36), 0, math.sin(k * math.pi / 36))
+				local q = Vector3.new(d.x, 0, d.z)
+				for r = 60, 500, 6 do
+					q = Vector3.new(d.x, 0, d.z) + dir * r
+					if p.R.hauteur(q.X, q.Z) < -4 then
+						break
+					end
+				end
+				p.poser(a, CFrame.lookAt(q - dir * 14 + Vector3.new(0, 8, 0), q + Vector3.new(0, 8, 0)))
+				p.demander(a, "lancer")
+				if vitesse(a) == 0 then
+					break
+				end
+			end
+			t.egal(vitesse(a), 0)
+			sain("la ligne à l'eau")
+			local panier = #p.profil(a).panier
+			p.demander(a, "ferrer", true) -- l'ancienne ligne ne rapporte plus rien
+			t.egal(#p.profil(a).panier, panier)
+		end
+		p.sansErreur()
+	end
+end
+
+-- Serveur ouvert longtemps : des joueurs vont et viennent, la mémoire ne grossit pas.
+local function longue(nom)
+	return function(_)
+		local p = partie(nom)
+		local id = 0
+		local function cycle(n)
+			for _ = 1, n do
+				id += 1
+				local j = p.m:ajouterJoueur("J" .. id, id)
+				p.m:avancer(6)
+				p.demander(j, "monter")
+				p.demander(j, "planer", true)
+				p.m:avancer(6)
+				p.m:retirerJoueur(j)
+				p.m:avancer(1)
+				table.clear(p.m.evenementsClient) -- journal du simulateur, pas du jeu
+			end
+		end
+		-- seulement le monde partagé : le décor propre à chaque écran part avec le joueur dans Roblox,
+		-- mais reste ici, où tous les écrans partagent le même Workspace
+		local function objets()
+			return #p.monde:GetDescendants()
+		end
+		cycle(4)
+		local avant = objets()
+		cycle(16)
+		local apres = objets()
+		assert(apres <= avant * 1.03 + 60, `objets : {avant} → {apres} après 16 visites`)
+		p.sansErreur()
+	end
+end
+
 -- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
 local function ecrans(nom, langue)
 	return function(_)
@@ -2551,6 +2655,9 @@ local function robuste(nom)
 		local Systemes = p.game:GetService("ServerScriptService").Monde.Systemes
 		local premier, dernier = m:requerir(Systemes.Amis), m:requerir(Systemes.Voyage)
 		local ancien, suivant, tours = premier.pas, dernier.pas, 0
+		m:requerir(Systemes.Mesures).proprietaire = function(j)
+			return j == joueurs[2]
+		end
 		premier.pas = function()
 			error("panne volontaire")
 		end
@@ -2564,6 +2671,9 @@ local function robuste(nom)
 		t.vrai(tours >= 10)
 		t.vrai(#m.erreurs >= 1 and #m.erreurs <= 3)
 		premier.pas, dernier.pas = ancien, suivant
+		-- le propriétaire du jeu le voit dans son carnet, personne d'autre
+		t.egal(p.etat(joueurs[2]).pannes[1].ou, "Amis.pas")
+		t.egal(p.etat(joueurs[1]).pannes, nil)
 	end
 end
 
@@ -2579,6 +2689,8 @@ for nom, jeu in JEUX do
 		M[`{nom} : écrans lisibles à toutes les tailles, en anglais`] = ecrans(nom, "en-us")
 		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
 		M[`{nom} : envie de revenir`] = retour(nom)
+		M[`{nom} : mourir au pire moment`] = mourir(nom)
+		M[`{nom} : serveur ouvert longtemps`] = longue(nom)
 		M[`{nom} : équipes, mercis et buts`] = equipe(nom)
 	end
 end

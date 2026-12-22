@@ -269,6 +269,16 @@ O.onglet(5, "ensemble", "👥", "Ensemble", "Together", function(l)
 end)
 
 O.onglet(8, "stats", "📈", "Statistiques", "Statistics", function(l)
+	for k, x in etat and etat.pannes or {} do -- envoyé au seul propriétaire du jeu
+		if k <= 5 then
+			l(k / 10, {
+				nom = "Panne" .. k,
+				haut = dire(`🛠️ Panne : {x.ou}`, `🛠️ Error: {x.ou}`),
+				bas = dire(`{x.n} fois. Le jeu continue`, `{x.n} times. The game keeps running`),
+				couleur = O.ROUGE,
+			})
+		end
+	end
 	for k, x in carnet and carnet.stats or {} do
 		l(k, { nom = "Stat" .. k, haut = `{x.icone} {dire(x.fr, x.en)}`, bas = x.texte })
 	end

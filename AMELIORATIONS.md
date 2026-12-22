@@ -198,13 +198,13 @@ pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même r�
 
 ## La solidité
 - [x] 141. Cinq cent mille messages absurdes sans une panne, contrôle gardé pour toujours
-- [ ] 142. Longue partie : la mémoire ne grossit pas
+- [x] 142. Longue partie : la mémoire ne grossit pas
 - [x] 143. Argent toujours entier, jamais négatif ni infini, quoi qu'envoie un tricheur
 - [x] 144. Arrivées et départs en rafale, même pendant la création du monde
-- [ ] 145. Mourir au pire moment (à cheval, en barque, en pêchant, en portant un œuf) ne bloque rien
+- [x] 145. Mourir au pire moment (à cheval, en barque, en pêchant, en portant un œuf) ne bloque rien
 - [x] 146. Une panne dans un système n'arrête plus les autres
-- [ ] 147. Erreurs comptées et résumées pour le propriétaire
-- [ ] 148. Textes contrôlés : français et anglais partout, sans oubli ni phrase trop longue
+- [x] 147. Erreurs comptées et résumées pour le propriétaire
+- [x] 148. Textes contrôlés : français et anglais partout, sans oubli ni phrase trop longue
 
 ## Lancement
 - [ ] 149. Tableau de bord local : l'état des dix mondes sur une page
