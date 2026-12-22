@@ -41,6 +41,19 @@ agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
 `dinos` a huit enclos : régler le nombre de joueurs par serveur sur **8** à la publication.
 
+## Tableau de bord et guide du premier essai
+
+Une seule page, images comprises : l'état des dix mondes, leurs écrans sur téléphone et le premier
+essai dessiné étape par étape.
+
+```bash
+for m in $(basename -s .luau mondes/definitions/*.luau); do lune run mondes/apercu/ecrans "$m" fr-fr; done
+lune run mondes/tableau
+NODE_PATH=$(npm root -g) node mondes/apercu/tableau.mjs
+```
+
+Résultat : `build/tableau.html`. Écrans et schémas sont dessinés hors de Roblox.
+
 ## Arbres, rochers et sous-bois
 
 Le jeu fabrique lui-même ses modèles 3D au démarrage : troncs, branches, feuilles découpées,

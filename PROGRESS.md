@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-22 — Version 8 : prêt pour de vrais joueurs
+- `AMELIORATIONS.md`, 101 à 150 : faits et cochés.
+- Interface refaite pour les téléphones, dessinée et contrôlée hors de Roblox (`pipeline/lib/miseEnPage.luau`, `visite.luau`) : dix mondes, quatre tailles, deux langues.
+- Rythme mesuré par un robot (`mondes/lib/rythme.luau`) : la mine se finissait en 8 minutes, la ville avait un trou de 21 minutes. Corrigé.
+- Une panne dans un système n'arrête plus le monde ; elle est comptée et montrée au seul propriétaire.
+- Nouveaux systèmes : retour après une absence, week-end, mission de la semaine, éclats du jour, équipes de quatre, relever un ami.
+- `build/tableau.html` : état des dix mondes et guide illustré du premier essai.
+- Nouveaux tests par monde : écrans (fr, en), tricheurs et pannes, retour, équipes, mort au pire moment, serveur ouvert longtemps ; et deux fichiers communs, `rythme` et `textes`.
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les largeurs de texte, la barre du haut et les boutons tactiles sont des approximations.
+
 ## 2026-12-22 — Version 7 : cent améliorations des dix mondes
 - `AMELIORATIONS.md` : les cent points, faits et cochés.
 - Vingt-cinq systèmes communs (`mondes/moteur/Systemes/`) : carnet, amis, événements, courses, compagnons, trésors, marchand, objectif commun, mesures anonymes…

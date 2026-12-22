@@ -1,5 +1,15 @@
 # Journal des décisions
 
+## 2026-12-22 — Troisième liste : des contrôles avant des idées
+La boucle du propriétaire redemandait cinquante améliorations. Choix de Claude : partir de défauts mesurés (écran de téléphone, rythme, pannes) plutôt que d'ajouter des gadgets à des jeux jamais essayés.
+
+## 2026-12-22 — Mine et dinosaures : on ne saute plus d'étapes
+**Ce qu'on faisait** : un débutant pouvait miner le minerai le plus riche dès la première minute.
+**Pourquoi on a tourné** : le robot finissait la mine en 8 minutes. Chaque minerai demande maintenant une pioche assez forte ; les dinosaures rapportent moins ; les renaissances coûtent trois fois plus à chaque fois, au lieu de cinq.
+
+## 2026-12-22 — Un jour manqué ne casse plus la série de cadeaux
+Concerne aussi les autres jeux du dépôt (`RecompenseQuotidienne.JOURS_PARDONNES = 1`). Deux jours manqués la remettent à zéro.
+
 ## 2026-12-22 — Deux fois cinquante améliorations des mondes
 Demande du propriétaire : « liste 50 grosses amelioration et fait les et quand tu as finis tu en refais 50 autre ». Liste et état : `AMELIORATIONS.md`. Choix des améliorations fait par Claude ; aucune ne vend quoi que ce soit.
 

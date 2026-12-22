@@ -207,5 +207,5 @@ pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même r�
 - [x] 148. Textes contrôlés : français et anglais partout, sans oubli ni phrase trop longue
 
 ## Lancement
-- [ ] 149. Tableau de bord local : l'état des dix mondes sur une page
-- [ ] 150. Guide « les dix premières minutes dans Studio », image par image
+- [x] 149. Tableau de bord local : l'état des dix mondes sur une page
+- [x] 150. Guide « les dix premières minutes dans Studio », image par image
