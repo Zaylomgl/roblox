@@ -46,7 +46,7 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 |---|---|---|
 | Genre | Roleplay & Avatar Sim | proposition, à choisir dans la liste de Roblox |
 | Joueurs par serveur | 20 | une ville doit être vivante ; il y a 32 maisons |
-| Appareils | ordinateur, téléphone, tablette | pas de console ni de réalité virtuelle : les écrans n'y sont pas adaptés |
+| Appareils | ordinateur, téléphone, tablette | la manette est prévue mais jamais essayée : pas de console pour commencer |
 | Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
 | Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
 

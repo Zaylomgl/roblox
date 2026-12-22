@@ -188,7 +188,10 @@ return {
 	end,
 
 	photos = { { photo = { -60, 6, -560, -170, 20, -655, 60 } }, { photo = { 330, 8, 480, 605, 90, -205, 60 } } },
-	vues = { { de = { -560, 170, 1010 }, vers = { 60, 40, 200 } } },
+	vues = {
+		{ de = { -560, 170, 1010 }, vers = { 60, 40, 200 } },
+		{ lieu = "depart", recul = 84, haut = 34, cap = 150 },
+	},
 	cascades = 6,
 	lieux = {
 		{

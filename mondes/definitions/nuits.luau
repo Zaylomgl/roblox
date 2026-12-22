@@ -61,7 +61,7 @@ return {
 			if N.collines(x, z, 120, 2, 14) > 0.3 then "chene" else "sapin"
 	end,
 
-	photos = { { photo = { 30, 6, 34, -40, 12, -60, 60 } } },
+	photos = { { photo = { 22, 5, 26, -40, 14, -60, 60 } } },
 	vues = {
 		{ lieu = "depart", recul = 70, haut = 22, cap = 200 },
 		{ de = { 430, 190, 560 }, vers = { 60, 40, -60 } },

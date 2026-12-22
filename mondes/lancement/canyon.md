@@ -46,7 +46,7 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 |---|---|---|
 | Genre | Adventure | proposition, à choisir dans la liste de Roblox |
 | Joueurs par serveur | 12 | le monde est immense : assez de monde pour se croiser, assez peu pour rester fluide |
-| Appareils | ordinateur, téléphone, tablette | pas de console ni de réalité virtuelle : les écrans n'y sont pas adaptés |
+| Appareils | ordinateur, téléphone, tablette | la manette est prévue mais jamais essayée : pas de console pour commencer |
 | Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
 | Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
 
