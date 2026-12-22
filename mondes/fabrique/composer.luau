@@ -21,7 +21,7 @@ local tirage = require("./tirage")
 
 local C = {}
 
-C.MODES = { "exploration", "oeufs", "peche" }
+C.MODES = { "exploration", "oeufs", "peche", "mine" }
 C.NOTE = 2.3 -- note minimale de la meilleure photo (voir cadrage.luau)
 
 local function lister(dossier: string): { string }
@@ -136,7 +136,14 @@ function C.composer(d)
 	for _, course in monde.Parcours.courses(R) do
 		table.insert(portes, course.portes[1])
 	end
-	local cadres, vue = cadrage.choisir(R, carte.nouvelle(R), cadrage.soleil(def.lumiere), portes, mode.vedettes)
+	local cadres, vue = cadrage.choisir(
+		R,
+		carte.nouvelle(R),
+		cadrage.soleil(def.lumiere),
+		portes,
+		mode.vedettes,
+		mode.vues and mode.vues(ctx)
+	)
 	mesures.arbres = vue.nbArbres
 	if #cadres < 4 or cadres[1].genre ~= "sol" then
 		return nil, "pas assez de points de vue"

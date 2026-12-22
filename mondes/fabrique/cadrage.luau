@@ -232,12 +232,13 @@ end
 --[[
 	Quatre cadres différents, du meilleur au moins bon : le premier sert d'affiche (près du sol,
 	avec de la place pour un cavalier), un autre au moins est pris de haut.
+	`vues` : cadres propres au mode, { cadre, lieu, bonus }, essayés avec les autres.
 ]]
-function K.choisir(R, c, soleil, portes, vedettes)
+function K.choisir(R, c, soleil, portes, vedettes, vues)
 	vedettes = vedettes or {}
 	local o = K.nouveau(R, c, soleil, portes, vedettes)
 	local candidats = {}
-	local function essayer(genre, cadre, lieu)
+	local function essayer(genre, cadre, lieu, bonus: number?)
 		for k = 1, 6 do
 			cadre[k] = math.round(cadre[k])
 		end
@@ -245,7 +246,13 @@ function K.choisir(R, c, soleil, portes, vedettes)
 			return
 		end
 		local v = o.voir(cadre)
-		table.insert(candidats, { cadre = cadre, genre = genre, lieu = lieu, mesures = v, note = v.note })
+		table.insert(
+			candidats,
+			{ cadre = cadre, genre = genre, lieu = lieu, mesures = v, note = v.note + (bonus or 0) }
+		)
+	end
+	for _, v in vues or {} do
+		essayer("haut", table.clone(v[1]), v[2], v[3])
 	end
 
 	for _, l in R.def.lieux do

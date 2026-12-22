@@ -642,6 +642,104 @@ end]], {
 end
 
 --------------------------------------------------------------------------------
+-- Carrière (2048 studs)
+--------------------------------------------------------------------------------
+
+local COURONNES = {
+	pics = "	h += loin * (60 + {MONT} * N.cretes(tx, tz, 480, 5, 4))",
+	tables = "	h += loin * N.marches(math.max(24, {MONT} * (0.52 + 0.9 * N.collines(tx, tz, 380, 3, 4))), 62, 0.84)",
+	dunes = "	h += loin * (30 + {MONT} * 0.5 * N.cretes(tx, tz, 460, 2, 4))",
+	piliers = [[
+	h += loin * (30 + 44 * N.collines(tx, tz, 240, 4, 3))
+	local px, pz = N.tordre(x, z, 90, 24, 5)
+	local tour, ci, cj = 0, px // {CASE}, pz // {CASE}
+	for i = ci - 1, ci + 1 do
+		for j = cj - 1, cj + 1 do
+			local ax, az = (i + 0.15 + 0.7 * N.hasard(i, j, 52)) * {CASE}, (j + 0.15 + 0.7 * N.hasard(i, j, 53)) * {CASE}
+			local gros = 40 + 32 * N.hasard(i, j, 54)
+			if ax * ax + az * az > 710 ^ 2 and N.hasard(i, j, 51) < {PLEIN} then
+				local d = math.sqrt((px - ax) ^ 2 + (pz - az) ^ 2) / gros
+				tour = math.max(tour, (90 + {TOUR} * N.hasard(i, j, 55)) * (1 - 0.2 * d * d) * (1 - N.lisse(0.55, 1, d)))
+			end
+		end
+	end
+	h += tour]],
+}
+
+--[[
+	Une fosse en gradins, le bourg sur le plateau, des montagnes autour.
+	  style    ce qui entoure la fosse (COURONNES)
+	  couches  matériaux des gradins, du fond vers le haut : la roche a des rayures de couleur
+	  fond     lave ou lac ; dans un lac, le dernier filon est sur une île
+	Rend aussi filons (cinq { x, z }, du bord au fond), bourg et chemin (la descente en spirale).
+]]
+function F.carriere(T, style: string, couches, fond: string)
+	local a0, sens = T.entre(0, math.pi * 2), T.signe()
+	local ux, uz = math.cos(a0), math.sin(a0)
+	local cx, cz = math.round(-180 * ux), math.round(-180 * uz)
+	local rayon, marche = T.entier(450, 500, 10), T.entier(26, 34, 2)
+	-- `deg` compté depuis la direction du bourg, `k` en part du rayon de la fosse
+	local function point(deg, k)
+		local a = a0 + sens * math.rad(deg)
+		return { math.round(cx + math.cos(a) * k * rayon), math.round(cz + math.sin(a) * k * rayon) }
+	end
+	local d = T.entre(-6, 6)
+	local filons = {
+		point(24 + d, 1.03),
+		point(92 + d, 0.75 + T.entre(-0.02, 0.02)),
+		point(172 + d, 0.61 + T.entre(-0.02, 0.02)),
+		point(258 + d, 0.48),
+		{ cx, cz },
+	}
+	local noms = {}
+	for k, c in couches do
+		noms[k] = `"{c}"`
+	end
+	return {
+		filons = filons,
+		bourg = { math.round(520 * ux), math.round(520 * uz) },
+		plateau = marche * 5 + 12,
+		chemin = {
+			point(12, 1.24),
+			filons[1],
+			point(56 + d, 0.86),
+			filons[2],
+			point(130 + d, 0.68),
+			filons[3],
+			point(216 + d, 0.6),
+			filons[4],
+			point(298 + d, 0.4),
+			point(337 + d, 0.32),
+			filons[5],
+		},
+		entete = `-- Milieu de la fosse, et couches de roche de ses gradins, de bas en haut\n`
+			.. `local FX, FZ = {cx}, {cz}\nlocal COUCHES = \{ {table.concat(noms, ", ")} }`,
+		ravines = if style == "pics"
+			then { bas = 60, haut = 180, force = T.entier(38, 54, 2), taille = T.entier(150, 190, 10) }
+			else nil,
+		forme = remplir([[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, 260, 46)
+	local d = math.sqrt((tx - FX) ^ 2 + (tz - FZ) ^ 2)
+	local h = {PLATEAU} + N.collines(x, z, 260, 4, 1) * 14
+	h -= N.marches((1 - N.lisse(70, {RAYON}, d)) * {CREUX}, {MARCHE}, 0.72)
+	h += ({FOND} - h) * (1 - N.lisse(88, 150, d))
+	local loin = N.lisse(620, 900, math.sqrt((x + FX * 0.33) ^ 2 + (z + FZ * 0.33) ^ 2))
+]] .. COURONNES[style] .. "\n	return h\nend", {
+			PLATEAU = marche * 5 + 12,
+			RAYON = rayon,
+			CREUX = marche * 5,
+			MARCHE = marche,
+			FOND = if fond == "lac" then -24 else 9,
+			MONT = T.entier(280, 370, 10),
+			CASE = T.entier(150, 180, 10),
+			PLEIN = T.entier(60, 80, 2) / 100,
+			TOUR = T.entier(130, 200, 10),
+		}),
+	}
+end
+
+--------------------------------------------------------------------------------
 -- Îles volantes
 --------------------------------------------------------------------------------
 
