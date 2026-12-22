@@ -124,7 +124,20 @@ function C.composer(d)
 	def.forme, def.matiere, def.foret = ecrire.code(relief.forme), ecrire.code(def.matiere), ecrire.code(def.foret)
 	def.ravines, def.falaises = relief.ravines, relief.falaises
 	def.bloc = if B.sol.roche[1] ~= "Rock" then B.sol.roche[1] else nil -- rochers tombés au pied des parois
-	for _, cle in { "sousSol", "solChemin", "mailleArbres", "nature", "style", "eau", "climat", "prenoms", "plume" } do
+	for _, cle in
+		{
+			"sousSol",
+			"solChemin",
+			"herbeVillage",
+			"mailleArbres",
+			"nature",
+			"style",
+			"eau",
+			"climat",
+			"prenoms",
+			"plume",
+		}
+	do
 		def[cle] = if def[cle] == nil then B[cle] else def[cle]
 	end
 	def.especes, def.couleurs = def.especes or B.especes, def.couleurs or B.couleurs

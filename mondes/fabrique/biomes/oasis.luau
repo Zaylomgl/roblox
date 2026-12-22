@@ -14,6 +14,7 @@ return {
 	sousSol = "Sandstone",
 	solChemin = "Sandstone",
 	solLieu = "Sandstone",
+	herbeVillage = "Sand", -- entre les maisons
 	sol = {
 		rive = { "Grass", "LeafyGrass" },
 		haute = 5, -- la verdure monte un peu plus loin de l'eau
@@ -30,6 +31,7 @@ return {
 		LeafyGrass = { 98, 122, 58 },
 		Ground = { 190, 144, 98 },
 		Rock = { 178, 122, 84 },
+		Cobblestone = { 214, 174, 126 },
 		Mud = { 146, 116, 80 },
 	},
 	mailleArbres = 24,

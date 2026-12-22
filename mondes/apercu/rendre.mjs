@@ -56,8 +56,8 @@ const nomsMat = infos.matieres;
 const defauts = { Grass: [106, 127, 63], Slate: [63, 127, 107], Concrete: [127, 102, 63], Brick: [138, 86, 62], Sand: [143, 126, 95], WoodPlanks: [139, 109, 79], Rock: [102, 108, 111], Glacier: [101, 176, 234], Snow: [195, 199, 218], Sandstone: [137, 90, 71], Mud: [58, 46, 36], Basalt: [30, 30, 37], Ground: [102, 92, 59], CrackedLava: [232, 156, 74], Asphalt: [115, 123, 107], Cobblestone: [132, 123, 90], Ice: [129, 194, 224], LeafyGrass: [115, 132, 74], Salt: [198, 189, 181], Limestone: [206, 173, 148], Pavement: [148, 148, 140] };
 const lin = (v) => Math.pow(v / 255, 2.2);
 const couleurs = nomsMat.map((n) => (infos.couleurs?.[n] ?? defauts[n] ?? [0, 0, 0]).map(lin));
-// genre de texture : 0 roche, 1 herbe, 2 neige/sable, 3 feuillage, 4 lave
-const genres = nomsMat.map((n) => ({ Grass: 1, LeafyGrass: 3, Snow: 2, Sand: 2, Salt: 2, Ice: 2, Glacier: 2, CrackedLava: 4 })[n] ?? 0);
+// genre de texture : 0 roche, 1 herbe, 2 neige/sable, 3 feuillage, 4 lave, 5 pavés (écrit -1 : jamais mêlé à la lave au bord)
+const genres = nomsMat.map((n) => ({ Grass: 1, LeafyGrass: 3, Snow: 2, Sand: 2, Salt: 2, Ice: 2, Glacier: 2, CrackedLava: 4, Cobblestone: 5 })[n] ?? 0);
 
 function lire(x, k, z) {
 	const b = blocs.get(Math.floor(x / COTE) * 4096 + Math.floor(z / COTE));
@@ -136,7 +136,7 @@ for (const b of blocs.values()) {
 			sx += (e & 1) + (bit === 1 ? t : 0); sy += ((e >> 1) & 1) + (bit === 2 ? t : 0); sz += (e >> 2) + (bit === 4 ? t : 0); n++;
 		}
 		const px = X0 + a + sx / n + 0.5, py = (K0 + k + sy / n + 0.5) * V, pz = Z0 + c + sz / n + 0.5;
-		let gx = 0, gy = 0, gz = 0; const cc = [0, 0, 0]; let poids = 0; const gg = [0, 0, 0, 0, 0];
+		let gx = 0, gy = 0, gz = 0; const cc = [0, 0, 0]; let poids = 0; const gg = [0, 0, 0, 0, 0, 0];
 		for (let e = 0; e < 8; e++) {
 			gx += v[e] * (e & 1 ? -1 : 1); gy += v[e] * ((e >> 1) & 1 ? -1 : 1); gz += v[e] * (e >> 2 ? -1 : 1);
 			const m = Mt[ix(a + (e & 1), k + ((e >> 1) & 1), c + (e >> 2))];
@@ -148,8 +148,8 @@ for (const b of blocs.values()) {
 		pos.push(px * V, py, pz * V); nor.push(...nn);
 		const o = ombre(px + nn[0], py + nn[1] * V + 1, pz + nn[2]), ao = occlusion(px, py, pz);
 		col.push(cc[0] / poids, cc[1] / poids, cc[2] / poids, o);
-		let gm = 0; for (let q = 1; q < 5; q++) if (gg[q] > gg[gm]) gm = q;
-		gen.push(gm, ao);
+		let gm = 0; for (let q = 1; q < 6; q++) if (gg[q] > gg[gm]) gm = q;
+		gen.push(gm === 5 ? -1 : gm, ao);
 	}
 	for (let a = 0; a < nx; a++) for (let k = 0; k < ny; k++) for (let c = 0; c < nz; c++) {
 		const s = D[ix(a, k, c)] > 0.5;

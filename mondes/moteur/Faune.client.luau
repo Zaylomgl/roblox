@@ -54,9 +54,7 @@ for _, modele in modeles and modeles:GetChildren() or {} do
 end
 local habitues = ReplicatedStorage:FindFirstChild("Passants")
 for _, modele in habitues and habitues:GetChildren() or {} do
-	for _ = 1, 2 do
-		ajouter(passants, modele)
-	end
+	ajouter(passants, modele) -- une fois chacun : pas de jumeaux dans la rue
 end
 
 --------------------------------------------------------------------------------
@@ -98,8 +96,7 @@ local function animer(a, dt, p)
 		local s = sol(q.X, a.point.Y, q.Z)
 		if s then
 			a.point = s
-			local bond = math.abs(math.sin(os.clock() * (if effraye then 11 else 5))) * (if effraye then 0.7 else 0.15)
-			local centre = s + Vector3.new(0, a.haut + bond, 0)
+			local centre = s + Vector3.new(0, a.haut, 0) -- les pattes font le reste (Chair.pose)
 			a.piece.CFrame = CFrame.lookAt(centre, centre + vers)
 		else
 			a.but = a.point
@@ -147,6 +144,31 @@ local function promener(a, dt, p, lieu)
 		end
 		return
 	end
+	if a.causerie then -- arrêté face à un autre passant
+		a.causerie -= dt
+		if a.causerie > 0 then
+			return
+		end
+		a.causerie, a.repos = nil, 20
+		a.modele:SetAttribute("Parle", nil)
+		a.cap += 2
+	end
+	a.repos = math.max(0, (a.repos or 0) - dt)
+	if a.repos == 0 and not a.pause then
+		for _, b in passants do
+			local ecart = b ~= a and b.point and not b.causerie and (b.repos or 0) == 0 and b.point - a.point
+			if ecart and ecart.Magnitude < 8 and ecart.Magnitude > 2 then -- deux connaissances se croisent
+				local duree = 5 + math.random() * 5
+				for qui, vers in { [a] = ecart, [b] = -ecart } do
+					qui.causerie = duree
+					qui.modele:SetAttribute("Parle", true)
+					local centre = qui.point + Vector3.new(0, qui.haut, 0)
+					qui.piece.CFrame = CFrame.lookAt(centre, centre + Vector3.new(vers.X, 0, vers.Z))
+				end
+				return
+			end
+		end
+	end
 	a.marche -= dt
 	if a.marche <= 0 then -- change d'idée : repart, ou s'arrête un moment
 		a.marche = math.random(3, 8)
@@ -158,7 +180,6 @@ local function promener(a, dt, p, lieu)
 		end
 	end
 	local sens = Vector3.new(math.cos(a.cap), 0, math.sin(a.cap))
-	local balance = 0
 	if not a.pause then
 		a.regarde = (a.regarde or 0) - dt
 		if a.regarde <= 0 then -- mur, tonneau, joueur : on contourne
@@ -168,17 +189,16 @@ local function promener(a, dt, p, lieu)
 				return
 			end
 		end
-		local q = a.point + sens * 6.5 * dt
+		local q = a.point + sens * 5 * dt
 		local s = sol(q.X, a.point.Y - 66, q.Z, decor) -- rayon court : on ne monte pas sur les toits
 		if not s or math.abs(s.Y - a.point.Y) > 2 then
 			a.cap += 2
 			return
 		end
 		a.point = s
-		balance = math.sin(os.clock() * 8 + a.haut) * 0.05
 	end
-	local centre = a.point + Vector3.new(0, a.haut + math.abs(balance) * 2, 0)
-	a.piece.CFrame = CFrame.lookAt(centre, centre + sens) * CFrame.Angles(0, 0, balance)
+	local centre = a.point + Vector3.new(0, a.haut, 0)
+	a.piece.CFrame = CFrame.lookAt(centre, centre + sens)
 end
 
 local pas = 0

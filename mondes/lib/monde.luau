@@ -16,10 +16,18 @@ end
 M.Relief = M.module("mondes/moteur/Relief.luau")
 M.Nature = M.module("mondes/moteur/Nature.luau")
 M.Chair = M.module("mondes/moteur/Chair.luau")
+M.module("mondes/moteur/Gens.luau")(M.Chair)
+M.module("mondes/moteur/Pelages.luau")(M.Chair)
 M.module("mondes/moteur/Objets.luau")(M.Chair)
+M.module("mondes/moteur/Places.luau")(M.Chair)
 M.module("mondes/moteur/Bestiaire.luau")(M.Chair)
 M.Parcours = M.module("mondes/moteur/Parcours.luau")
 M.Paroles = M.module("mondes/moteur/Paroles.luau")
+
+-- Paysage d'un monde composé par la fabrique (« boreal », « oasis »…) ; vide pour un monde écrit à la main.
+function M.paysage(def): string
+	return def.fabrique and def.fabrique.paysage or ""
+end
 
 -- Mode de jeu : pour lire ses nombres (améliorations, renaissance…) sans lancer le jeu.
 function M.mode(nom: string)

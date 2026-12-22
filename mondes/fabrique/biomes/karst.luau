@@ -32,6 +32,7 @@ return {
 		Slate = { 126, 130, 124 },
 		Rock = { 142, 142, 134 },
 		Pavement = { 158, 152, 138 },
+		Cobblestone = { 154, 150, 136 },
 		Sandstone = { 172, 186, 92 },
 	},
 	mailleArbres = 25,

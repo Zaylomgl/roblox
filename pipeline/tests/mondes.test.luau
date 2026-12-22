@@ -2815,7 +2815,7 @@ local SANS_PIEDS = {
 -- Ces objets se portent, flottent ou penchent.
 local SUSPENDUS = { planeur = true, chapeau = true, cape = true, casier = true, epave = true, avion = true }
 
--- Le plan écrit sur un modèle donne une peau saine, de près comme sur téléphone.
+-- Le plan écrit sur un modèle donne une peau saine : de près, sur téléphone, et de loin.
 local function peauSaine(t, m)
 	local texte = m:GetAttribute("Chair")
 	local Chair = monde.Chair
@@ -2823,8 +2823,10 @@ local function peauSaine(t, m)
 	local plan = Chair.lire(texte)
 	t.egal(Chair.ecrire(plan), texte) -- le plan voyage sans se déformer
 	local haut = -math.huge
-	for _, fin in { 1, 0.6 } do
+	local de_pres, taille = nil, nil
+	for _, fin in { 1, 0.6, 0.35 } do
 		local total, bas = 0, math.huge
+		local etendue = { 0, 0, 0 }
 		for _, q in Chair.creature(plan, fin) do
 			t.egal(#q.p, q.nb * 3)
 			t.egal(#q.n, q.nb * 3)
@@ -2840,6 +2842,9 @@ local function peauSaine(t, m)
 				local x, y, z = q.p[k], q.p[k + 1], q.p[k + 2]
 				t.vrai(x == x and y == y and z == z)
 				bas, haut = math.min(bas, y), math.max(haut, y)
+				for axe, v in { x, y, z } do
+					etendue[axe] = math.max(etendue[axe], math.abs(v))
+				end
 				local n = q.n[k] ^ 2 + q.n[k + 1] ^ 2 + q.n[k + 2] ^ 2
 				t.vrai(math.abs(n - 1) < 0.02)
 			end
@@ -2860,6 +2865,21 @@ local function peauSaine(t, m)
 				end
 			end
 			total += #q.t / 3
+		end
+		if fin == 0.35 then -- vue de loin : bien plus légère, même silhouette
+			if (total > de_pres * 0.75 + 60 and math.max(table.unpack(taille)) > 2) or total < 90 or total > 6000 then
+				error(`{m.Name} ({plan.g}) de loin : {total} triangles pour {de_pres} de près`)
+			end
+			for axe = 1, 3 do
+				local r = etendue[axe] / math.max(0.4, taille[axe])
+				if r < 0.6 or r > 1.4 then
+					error(`{m.Name} ({plan.g}) de loin : silhouette × {r} sur l'axe {axe}`)
+				end
+			end
+			continue
+		end
+		if fin == 1 then
+			de_pres, taille = total, etendue
 		end
 		if total > 16000 or total < (if Chair.CHOSES[plan.g] then 200 else 300) then
 			error(`{m.Name} : {total} triangles`)
@@ -2892,8 +2912,118 @@ local function creatures(nom)
 	end
 end
 
+-- Articulations : chaque membre tient au précédent, dans toutes les attitudes ; et pas de jumeaux
+local GESTES = { "salut", "parle", "broute", "assis", "cri", "picore", "leve" }
+-- Une créature : ses membres connus, et de combien chacun bouge en marchant.
+local function articulee(t, m, plan)
+	local Chair = monde.Chair
+	local connus, bouge = {}, {}
+	for _, q in Chair.creature(plan, 1) do
+		local tronc = connus[q.parent]
+		assert(tronc or not q.parent, `{m.Name} : {q.nom} avant {q.parent}`)
+		if tronc and not q.lueur then -- l'articulation est dans la chair de son parent, ou tout contre
+			local d = math.huge
+			for k = 1, #tronc.p, 3 do
+				d = math.min(
+					d,
+					(tronc.p[k] - q.pivot[1]) ^ 2
+						+ (tronc.p[k + 1] - q.pivot[2]) ^ 2
+						+ (tronc.p[k + 2] - q.pivot[3]) ^ 2
+				)
+			end
+			local haut, bas = 0, 0 -- `bas` : ce qu'un monstre marin a sous l'eau
+			for k = 2, #tronc.p, 3 do
+				haut, bas = math.max(haut, tronc.p[k]), math.min(bas, tronc.p[k])
+			end
+			assert(math.sqrt(d) < (haut - bas) * 0.22, `{m.Name} : {q.nom} décroché de {q.parent} ({math.sqrt(d)})`)
+		end
+		connus[q.nom] = q
+		for _, geste in GESTES do
+			if (geste == "broute" or geste == "assis") and plan.g ~= "quadrupede" and plan.g ~= "lapin" then
+				continue -- réservé aux bêtes à quatre pattes (Betes.client)
+			end
+			if geste == "broute" and plan.g == "lapin" then
+				continue
+			end
+			for instant = 0, 8 do
+				local x, y, z, h = Chair.pose(q.nom, q.phase, instant * 1.3, 0, 0, 0.4, plan, { [geste] = 1 })
+				assert(
+					math.abs(x) < 2.6 and math.abs(y) < 1.6 and math.abs(z) < 2.6,
+					`{m.Name} : {q.nom} se tord ({geste})`
+				)
+				t.vrai(h == h and math.abs(h or 0) < 6)
+			end
+		end
+		for pas = 0, 6 do
+			bouge[q.nom] = math.max(bouge[q.nom] or 0, math.abs((Chair.pose(q.nom, q.phase, 1, pas, 0.6, 0, plan))))
+		end
+	end
+	return connus, bouge
+end
+
+local function articulations(nom)
+	return function(t)
+		local game = assembler.place(nom)
+		local Chair, vus, genres = monde.Chair, {}, {}
+		for _, m in game:GetDescendants() do
+			local texte = m:IsA("Model") and m:GetAttribute("Chair")
+			if not texte or vus[texte] then
+				continue
+			end
+			vus[texte] = true
+			local plan = Chair.lire(texte)
+			if Chair.CHOSES[plan.g] then
+				continue
+			end
+			local connus, bouge = articulee(t, m, plan)
+			genres[plan.g] = true
+			if plan.g == "humain" then -- coudes et genoux plient, les yeux se ferment
+				t.vrai(bouge.molletG > 0.3 and bouge.molletD > 0.3)
+				t.vrai(plan.poseBras ~= nil or bouge.avantG > 0.3)
+				t.vrai(connus.paupieres ~= nil)
+			elseif plan.g == "quadrupede" then
+				t.vrai(connus.cou and connus.machoire and bouge.jarretPG > 0.2 and bouge.canonAD > 0.2)
+			elseif plan.g == "dino" then
+				t.vrai(connus.machoire ~= nil and bouge.jarretPG > 0.2)
+			end
+		end
+		t.vrai(genres.humain and genres.quadrupede and genres.oiseau)
+		local ferme = 0
+		for k = 0, 400 do -- un clignement est bref : fermés moins d'un dixième du temps
+			ferme += if Chair.pose("paupieres", 0, k * 0.05, 0, 0, 0, { g = "humain" }) < -0.4 then 1 else 0
+		end
+		t.vrai(ferme > 3 and ferme < 40)
+
+		local gens = {}
+		for _, d in
+			{
+				game:GetService("Workspace").Monde:FindFirstChild("Habitants"),
+				game:GetService("ReplicatedStorage"):FindFirstChild("Passants"),
+			}
+		do
+			for _, m in d:GetChildren() do
+				local texte = m:GetAttribute("Chair")
+				if texte then
+					local q = Chair.lire(texte)
+					local allure = table.concat({
+						tostring(q.coiffure),
+						tostring(q.tenue),
+						table.concat(q.haut, "-"),
+						table.concat(q.peau, "-"),
+						tostring(q.enfant),
+					}, "/")
+					assert(not gens[allure], `{m.Name} et {gens[allure]} sont jumeaux`)
+					gens[allure] = m.Name
+				end
+			end
+		end
+	end
+end
+
 -- Toute la ménagerie de la fabrique, même celle qu'aucun monde n'utilise encore : un monde composé
 -- cette nuit ne doit pas découvrir une créature cassée.
+local SANS_PAUPIERES =
+	{ oeuf = true, pieuvre = true, loup = true, renarde = true, lion = true, veilleur = true, pilier = true }
 local function menagerie(t)
 	local reserve = Instance.new("Folder")
 	batir.dans(reserve)
@@ -2931,6 +3061,8 @@ local function menagerie(t)
 	for _, q in modeles do
 		local m, k = q[1], q[2]
 		local plan, haut = peauSaine(t, m)
+		local connus = articulee(t, m, plan)
+		t.vrai(connus.paupieres ~= nil or SANS_PAUPIERES[plan.g] ~= nil)
 		haut *= m:GetAttribute("Echelle") or 1
 		-- peau et pièces simples ont la même taille : le joueur ne voit pas la créature changer
 		local simple = 0
@@ -2953,6 +3085,49 @@ local function menagerie(t)
 		for _, membre in monde.Chair.creature(plan, 0.6) do
 			t.vrai(volume(membre) > 0)
 		end
+	end
+end
+
+-- Passants : tous différents, ils marchent, s'arrêtent face à face pour discuter, puis repartent
+local function passants(nom)
+	return function()
+		local p = partie(nom)
+		p.vers(p.arrive("Lina", 1), "depart")
+		local ws = p.game:GetService("Workspace")
+		local places, causent, repartent, face = {}, {}, 0, 0
+		for _ = 1, 150 do
+			p.m:avancer(1)
+			local gens = {}
+			for _, m in ws:GetChildren() do
+				if m:IsA("Model") and string.match(m.Name, "^passant%d") then
+					assert(not gens[m.Name], `{m.Name} en double`)
+					gens[m.Name] = m
+				end
+			end
+			for cle, m in gens do
+				local ici = m.PrimaryPart.CFrame
+				places[cle] = places[cle] or ici.Position
+				if m:GetAttribute("Parle") then
+					causent[cle] = true
+					for autre, n in gens do
+						local vers = n.PrimaryPart.CFrame.Position - ici.Position
+						if autre ~= cle and n:GetAttribute("Parle") and vers.Magnitude < 10 then
+							face += if vers.Unit:Dot(ici.LookVector) > 0.8 then 1 else 0
+						end
+					end
+				elseif causent[cle] then
+					causent[cle] = nil
+					repartent += 1
+				end
+			end
+		end
+		p.sansErreur()
+		local nombre = 0
+		for _ in places do
+			nombre += 1
+		end
+		assert(nombre >= 5, `{nombre} passants seulement`)
+		assert(repartent >= 2 and face >= 2, `{repartent} conversations finies, {face} face à face`)
 	end
 end
 
@@ -3150,6 +3325,150 @@ local function objets(nom)
 	end
 end
 
+-- Deux versions selon la distance, et les pièces simples hors de portée
+local function eloignement(nom)
+	return function(t)
+		local p = partie(nom, nil, { modeles3d = true })
+		p.monde:SetAttribute("CoteTextures", 32)
+		p.arrive("Lina", 1)
+		local ws = p.game:GetService("Workspace")
+		local c = p.game:GetService("ReplicatedStorage").Compagnons.renard:Clone()
+		local simples = {}
+		for _, d in c:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Chair") then
+				simples[d] = d.Transparency
+			end
+		end
+		c.Parent = ws
+		local function a(distance)
+			c.PrimaryPart.CFrame = CFrame.new(ws.CurrentCamera.CFrame.Position) * CFrame.new(distance, 0, 0)
+			p.m:avancer(6)
+			p.sansErreur()
+			local peau = 0
+			for _, d in c:GetDescendants() do
+				peau += if d.Name == "Peau" then 1 else 0
+			end
+			for d, avant in simples do
+				t.egal(d.Transparency, if peau > 0 then 1 else avant)
+			end
+			return c:GetAttribute("Detail"), peau
+		end
+		-- finesse « Équilibrée », celle du départ : limites à 63 et 231 studs
+		local detail, pres = a(10)
+		t.egal(detail, 1)
+		t.vrai(pres >= 6)
+		t.egal((a(70)), 1) -- un pas au-delà de la limite : on ne rechange pas pour si peu
+		local loin
+		detail, loin = a(120)
+		t.egal(detail, 2)
+		t.vrai(loin >= 1 and loin <= pres) -- l'ancienne peau est bien partie
+		t.egal((a(66)), 2)
+		t.egal((a(40)), 1)
+		detail, loin = a(900)
+		t.egal(detail, nil)
+		t.egal(loin, 0)
+		p.m:avancer(200) -- la sorte est oubliée, puis refaite à la demande
+		detail, loin = a(10)
+		t.egal(detail, 1)
+		t.egal(loin, pres)
+	end
+end
+
+-- Coins de vie : posés, variés, sans gêner personne ; et la vue la plus chargée reste supportable
+local PLAFOND_TRIANGLES = 175000
+local function coins(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local m = game:GetService("Workspace").Monde
+		local places = m:FindFirstChild("Places")
+		if nom ~= "ville" then
+			local genres, nombre = {}, 0
+			local depart = m.Depart.CFrame.Position
+			for _, o in places:GetChildren() do
+				t.vrai(o:IsA("Model") and o.PrimaryPart ~= nil)
+				local q = o:GetAttribute("Repere")
+				local pied = if q
+					then (o.PrimaryPart.CFrame * q).Position
+					else o:GetAttribute("Pied") or o.PrimaryPart.CFrame.Position
+				if o.Name ~= "Bac" then
+					nombre += if genres[o.Name] then 0 else 1
+					genres[o.Name] = true
+					local h = R.hauteur(pied.X, pied.Z)
+					assert(math.abs(h - pied.Y) < 0.6, `{o.Name} : pied à {pied.Y - h} du sol`)
+				end
+				assert((pied - depart).Magnitude > 7, `{o.Name} : sur le point de départ`)
+				for _, points in R.chemins do
+					for _, c in ipairs(points) do
+						local d = math.sqrt((c.x - pied.X) ^ 2 + (c.z - pied.Z) ^ 2)
+						assert(d > (points.largeur or 7), `{o.Name} : au milieu d'un sentier`)
+					end
+				end
+			end
+			local assez = if R.def.mode == "nuits" then 4 else 10
+			assert(nombre >= assez, `seulement {nombre} sortes d'objets sur les places`)
+		end
+		-- vue la plus chargée, finesse « Belle » (voir Betes.client : 90 et 330 studs)
+		local Chair, poids, liste = monde.Chair, {}, {}
+		local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 }
+		local GRANDS = { humain = 0.55, ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
+		for _, g in { "baleine", "loch", "pilier", "serpent" } do
+			LOIN[g], GRANDS[g] = 900, 2
+		end
+		for _, o in m:GetDescendants() do
+			local c = o:IsA("Model") and o:GetAttribute("Chair")
+			if c and o.PrimaryPart then
+				if not poids[c] then
+					poids[c] = {}
+					for k, fin in { 1, 0.35 } do
+						local n = 0
+						for _, q in Chair.creature(Chair.lire(c), fin) do
+							n += #q.t / 3
+						end
+						poids[c][k] = n
+					end
+				end
+				table.insert(liste, { c = poids[c], g = string.match(c, "g=(%w+)"), p = o.PrimaryPart.CFrame.Position })
+			end
+		end
+		local pire = 0
+		for i = 1, #liste, 3 do
+			local n = 0
+			for _, b in liste do
+				local d = (liste[i].p - b.p).Magnitude
+				if d < math.max(330, LOIN[b.g] or 0) then
+					n += b.c[if d > 90 * (GRANDS[b.g] or 1) then 2 else 1]
+				end
+			end
+			pire = math.max(pire, n)
+		end
+		assert(pire < PLAFOND_TRIANGLES, `{pire} triangles d'objets dans une seule vue`)
+	end
+end
+
+-- Un village : place pavée, terre et herbe entre les maisons
+local function village(nom)
+	return function(t)
+		local _, R = assembler.place(nom)
+		for _, l in R.def.lieux do
+			if ({ village = true, bourg = true, port = true })[l.genre] then
+				local vus = {}
+				for k = 1, 400 do
+					local d, a = math.sqrt(k / 400) * l.r * 0.7, k * 2.4
+					local _, _, _, _, matiere = R.surface(l.x + math.cos(a) * d, l.z + math.sin(a) * d)
+					if matiere then
+						vus[matiere] = (vus[matiere] or 0) + 1
+						if d < l.r * 0.28 then
+							t.egal(matiere, "Cobblestone")
+						end
+					end
+				end
+				t.vrai((vus.Cobblestone or 0) > 60)
+				t.vrai((vus[R.def.herbeVillage or "Grass"] or 0) > 25)
+			end
+		end
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Premier lancement : quoi que Roblox refuse, le joueur entre dans le monde
 --------------------------------------------------------------------------------
@@ -3264,8 +3583,15 @@ M["fabrique : toute la ménagerie est bien formée"] = menagerie
 for nom, mode in MODES do
 	if retenu(nom) then
 		M[`{nom} : créatures bien formées`] = creatures(nom)
+		if nom == "ville" or nom == "automne" then
+			M[`{nom} : passants qui discutent`] = passants(nom)
+		end
+		M[`{nom} : articulations et attitudes`] = articulations(nom)
 		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
 		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
+		M[`{nom} : versions proche et lointaine`] = eloignement(nom)
+		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
+		M[`{nom} : sol des villages`] = village(nom)
 		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
 		M[`{nom} : bilan d'essai dans Studio`] = bilan(nom)
 		M[`{nom} : aventure commune`] = aventure(nom)

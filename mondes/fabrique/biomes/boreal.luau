@@ -14,6 +14,7 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 	solLieu = "Pavement",
+	herbeVillage = "Snow", -- entre les maisons
 	aurore = true,
 	sol = {
 		rive = { "Glacier", "Snow" },
@@ -33,6 +34,7 @@ return {
 		Rock = { 112, 120, 132 },
 		Slate = { 88, 98, 114 },
 		Pavement = { 176, 184, 196 },
+		Cobblestone = { 156, 164, 178 },
 		Limestone = { 214, 206, 196 },
 		LeafyGrass = { 206, 160, 72 },
 	},

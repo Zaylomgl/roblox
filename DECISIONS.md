@@ -22,6 +22,11 @@ La beauté est contrôlée deux fois : sur le relief (y a-t-il quatre belles vue
 
 ## 2026-12-22 — Avatars R15 seulement
 Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
+## 2026-12-22 — Huitième liste : les habitants et les animaux
+Après les décors et les objets, les personnages étaient ce qui faisait le plus « jouet » de près. Choix de Claude : visages, tenues et gestes, sans nouvelle règle de jeu. Les détails fins ne s'affichent que de près (55 % de la distance des objets), car un personnage demande jusqu'à 16 000 triangles.
+
+## 2026-12-22 — Septième liste : alléger avant d'ajouter
+Les objets redessinés à la sixième liste demandaient jusqu'à 439 000 triangles dans une seule vue de la ville. Choix de Claude : deux versions selon la distance et un plafond testé, puis seulement ensuite remplir les places de village, trop vides sur les images. Aucune nouvelle règle de jeu.
 
 ## 2026-12-22 — Sixième liste : les objets, sans nouvelle règle de jeu
 Des animaux en peau lisse marchaient à côté de voitures et de rochers en blocs. Choix de Claude : finir ce qui se voit de près, et ne rien ajouter aux règles tant que le jeu n'a pas été essayé.

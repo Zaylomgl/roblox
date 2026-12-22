@@ -6,6 +6,7 @@ local K = require("./creatures")
 local Monstres = require("./monstres")
 local Mondes = require("./monde")
 local V = require("./voyage")
+local Places = require("./places")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
@@ -140,11 +141,16 @@ local function ville(s, monde, def)
 				elseif genre == 1 then
 					B.Rue.boiteLettres(q * CFrame.new(-10, 0, 0) * CFrame.Angles(0, math.pi, 0))
 					B.Rue.arceaux(q * CFrame.new(6, 0, 0.6))
+					if (i + j) % 2 == 0 then
+						Places.poser("velo", q * CFrame.new(11, 0, 1) * CFrame.Angles(0, math.pi / 2, 0), s, 0)
+					end
 				elseif genre == 2 then
 					B.banc(q * CFrame.new(-6, 0, 3.4), s)
 					B.Rue.poubelle(q * CFrame.new(-11, 0, 2.6))
 				elseif genre == 3 and (i + j) % 2 == 0 then
 					B.Rue.abribus(q * CFrame.new(4, 0, 1.6), s)
+				elseif genre == 4 and (i + j) % 2 == 0 then
+					Places.poser("jardiniere", q * CFrame.new(5, 0, 3), s, 0)
 				end
 				if i % 2 == 1 or j % 2 == 1 then
 					B.Rue.feu(q * CFrame.new(-t / 2 + 2.4, 0, -0.9))
@@ -184,6 +190,7 @@ local function ville(s, monde, def)
 		B.arbreVille(place * CFrame.Angles(0, c * math.pi / 4 + 0.39, 0) * CFrame.new(0, 0.4, -40), { 96, 142, 66 })
 	end
 	B.ecriteau(place * CFrame.new(12, 0.5, 44), def.titre, s)
+	Places.poser("horloge", place * CFrame.new(-14, 0.5, 44), s, 0)
 	-- huit immeubles autour de la place, puis les quartiers de maisons
 	local centre = {
 		{ -1, -1, "MAIRIE · CITY HALL", { 222, 214, 200 }, 3, { 74, 104, 150 }, "mairie" },
@@ -1029,6 +1036,108 @@ end
 local PEAUX = { { 232, 190, 158 }, { 150, 104, 76 }, { 204, 154, 118 }, { 98, 66, 50 }, { 240, 206, 178 } }
 local CHEVEUX = { { 58, 42, 34 }, { 176, 118, 58 }, { 214, 196, 150 }, { 34, 30, 32 }, { 150, 150, 154 } }
 
+-- Garde-robe de chaque monde : ce qu'on y porte, pour que personne ne soit habillé comme son voisin.
+local COULEURS = {
+	{ 70, 112, 156 },
+	{ 164, 72, 62 },
+	{ 98, 124, 82 },
+	{ 196, 156, 84 },
+	{ 118, 84, 122 },
+	{ 206, 196, 176 },
+	{ 62, 78, 92 },
+	{ 176, 112, 74 },
+	{ 92, 142, 140 },
+}
+local PANTALONS = { { 58, 66, 88 }, { 88, 74, 58 }, { 62, 62, 66 }, { 112, 96, 72 }, { 74, 84, 70 } }
+local GARDE_ROBES = {
+	fjord = { tenues = { "pull", "pull", "veste", "salopette", "robe" }, tetes = { "bonnet", "echarpe" }, bottes = 2 },
+	canyon = { tenues = { "chemise", "veste", "robe", "chemise" }, tetes = { "chapeau" }, bottes = 2 },
+	jungle = { tenues = { "chemise", "pull", "robe" }, tetes = { "chapeau" }, legers = true },
+	automne = { tenues = { "veste", "pull", "robe", "salopette" }, tetes = { "echarpe", "bonnet" }, bottes = 3 },
+	volcan = { tenues = { "pull", "veste", "salopette", "robe" }, tetes = { "bonnet", "echarpe" }, bottes = 2 },
+	peche = {
+		tenues = { "salopette", "pull", "chemise", "robe" },
+		tetes = { "chapeau", "bonnet" },
+		bottes = 2,
+		legers = true,
+	},
+	mine = { tenues = { "salopette", "chemise", "pull" }, tetes = { "bonnet" }, bottes = 1 },
+	dinos = { tenues = { "chemise", "salopette", "pull", "robe" }, tetes = { "chapeau" }, bottes = 2, legers = true },
+	ville = { tenues = { "veste", "chemise", "pull", "robe" }, tetes = { "echarpe" }, bottes = 5 },
+	nuits = { tenues = { "pull", "chemise" }, tetes = { "bonnet" }, bottes = 1 },
+	-- paysages de la fabrique (mondes/fabrique/biomes)
+	boreal = { tenues = { "pull", "veste", "pull", "salopette", "robe" }, tetes = { "bonnet", "echarpe" }, bottes = 2 },
+	cerisiers = { tenues = { "veste", "robe", "chemise", "pull" }, tetes = { "echarpe", "chapeau" }, bottes = 5 },
+	karst = { tenues = { "chemise", "robe", "pull", "salopette" }, tetes = { "chapeau" }, legers = true },
+	landes = { tenues = { "pull", "veste", "robe", "salopette" }, tetes = { "echarpe", "bonnet" }, bottes = 2 },
+	lavande = { tenues = { "chemise", "robe", "salopette", "veste" }, tetes = { "chapeau" }, bottes = 4, legers = true },
+	oasis = { tenues = { "robe", "chemise", "veste" }, tetes = { "chapeau", "echarpe" }, legers = true },
+	pastel = { tenues = { "robe", "pull", "salopette", "chemise" }, tetes = { "chapeau" }, legers = true },
+	savane = { tenues = { "chemise", "robe", "pull" }, tetes = { "chapeau" }, legers = true },
+}
+
+-- Une allure parmi d'autres : silhouette, âge, coiffure et tenue ; `plus` impose certains choix.
+local function silhouette(def, k, plus)
+	local g = GARDE_ROBES[def.nom] or GARDE_ROBES[Mondes.paysage(def)] or GARDE_ROBES.ville
+	k += string.byte(def.nom, 1) * 2 + #def.nom * 6 -- les mêmes gens n'habitent pas partout
+	local deux = k % 2 == 0
+	local tenue = g.tenues[k * 3 % #g.tenues + 1]
+	if tenue == "robe" and not deux then
+		tenue = "chemise"
+	end
+	local c = COULEURS[k * 5 % #COULEURS + 1]
+	local p = {
+		peau = PEAUX[k % #PEAUX + 1],
+		haut = c,
+		bas = PANTALONS[k * 2 % #PANTALONS + 1],
+		cheveux = CHEVEUX[k * 3 % #CHEVEUX + 1],
+		coiffure = if deux then ({ 2, 5, 7, 3, 8 })[k // 2 % 5 + 1] else ({ 1, 4, 10, 6, 1 })[k // 2 % 5 + 1],
+		silhouette = if deux then 2 else 1,
+		tenue = tenue,
+		k = 0.96 + (k * 7 % 6) * 0.014,
+		carrure = 0.95 + (k * 5 % 4) * 0.035,
+		chemise = if tenue == "veste" or tenue == "salopette"
+			then ({ { 236, 230, 216 }, { 204, 214, 224 }, { 226, 206, 170 } })[k % 3 + 1]
+			else nil,
+		manches = if g.legers and tenue ~= "veste" and k % 3 ~= 0 then "courtes" else nil,
+		short = if g.legers and tenue ~= "robe" and tenue ~= "salopette" and k % 4 == 1 then 1 else nil,
+		bottes = if g.bottes and k % g.bottes == 0 then 1 else nil,
+		chaussures = ({ { 74, 52, 40 }, { 50, 46, 48 }, { 116, 78, 50 } })[k % 3 + 1],
+		sac = if k % 7 == 3 then 1 else nil,
+		yeux = ({ { 84, 58, 40 }, { 74, 104, 124 }, { 92, 104, 62 }, { 58, 40, 32 } })[k * 3 % 4 + 1],
+		barbe = if not deux and k % 5 == 0 then 2 else nil,
+		age = if k % 6 == 5 then 1 else nil,
+		lunettes = if k % 6 == 5 or k % 9 == 4 then 1 else nil,
+	}
+	if k % 3 == 2 then
+		local quoi = g.tetes[k % #g.tetes + 1]
+		p[quoi] = if quoi == "chapeau" then { 206, 178, 116 } else COULEURS[k * 2 % #COULEURS + 1]
+	end
+	for cle, v in plus or {} do
+		p[cle] = if v == false then nil else v
+	end
+	if p.tenue == "salopette" then -- pas de tablier par-dessus la bavette
+		p.tablier = nil
+	end
+	return p
+end
+
+-- La personne numéro k de ce monde. Si quelqu'un a déjà cette allure, la suivante : pas de jumeaux,
+-- même dans un monde que la fabrique vient de composer.
+local prises = {}
+local function personne(def, k, plus)
+	local p, cle
+	for autre = k, k + 40 do
+		p = silhouette(def, autre, plus)
+		cle = `{p.coiffure}/{p.tenue}/{table.concat(p.haut, "-")}/{table.concat(p.peau, "-")}/{p.enfant}`
+		if not prises[cle] then
+			break
+		end
+	end
+	prises[cle] = true
+	return p
+end
+
 -- Ce qui fait vivre le monde : habitants, feu de repos, classement, départs de course.
 function vie(R, s, monde, game)
 	local def = R.def
@@ -1045,19 +1154,11 @@ function vie(R, s, monde, game)
 			if o then
 				B.dans(habitants)
 				local c = couleurs[(k - 1) % #couleurs + 1]
-				local m = B.personnage("Habitant_" .. l.cle, o, {
-					peau = PEAUX[k % #PEAUX + 1],
-					haut = c,
-					bas = B.nuance(c, 0.5),
-					cheveux = CHEVEUX[(k * 3) % #CHEVEUX + 1],
-					coiffure = k % 4 + 1,
-					carrure = 0.92 + (k * 7 % 5) * 0.04,
-					chemise = if k % 3 == 0 then { 236, 230, 216 } else nil,
-					tablier = if k % 3 == 1 then { 222, 206, 176 } else nil,
-					chapeau = if k % 5 == 2 then { 206, 178, 116 } else nil,
-					bonnet = if k % 5 == 4 then B.nuance(c, 1.25) else nil,
-					manches = if k % 4 == 1 then "courtes" else nil,
-				})
+				local m = B.personnage(
+					"Habitant_" .. l.cle,
+					o,
+					personne(def, k, { haut = c, tablier = if k % 4 == 1 then { 222, 206, 176 } else nil })
+				)
 				B.dans(m)
 				-- point d'exclamation au-dessus de la tête : on repère de loin qui peut parler
 				B.piece({ 0.34, 1.1, 0.34 }, o * CFrame.new(0, 7.6, 0), { 255, 206, 96 }, "Neon", { solide = false })
@@ -1145,6 +1246,7 @@ function vie(R, s, monde, game)
 			return borne
 		end)
 	end
+	return evites
 end
 
 -- Panneaux aux sorties des lieux : « où mène ce sentier ? » Rend { cf, but, metres }.
@@ -1268,6 +1370,7 @@ function D.batir(game, R)
 	local s = def.style
 	B.graine(def.graine * 7 + 5)
 	B.nombre = 0
+	table.clear(prises)
 	local monde = dossier("Monde", game:GetService("Workspace"))
 	local lieux, balises = dossier("Lieux", monde), dossier("Balises", monde)
 	dossier("Jeu", monde)
@@ -1288,7 +1391,7 @@ function D.batir(game, R)
 	V.pierres(R, s, monde)
 	V.amarres(R, s, monde)
 	V.reperes(R, monde)
-	vie(R, s, monde, game)
+	local evites = vie(R, s, monde, game)
 	B.dans(dossier("Panneaux", monde))
 	for _, p in D.panneaux(R) do
 		B.direction(p.cf, { { `{p.but.nom} · {p.metres} m`, `{p.but.nomEn} · {p.metres} m`, 1 } }, s)
@@ -1332,6 +1435,7 @@ function D.batir(game, R)
 			end
 		end
 	end
+	Places.garnir(R, s, monde, evites)
 	return monde
 end
 
@@ -1372,6 +1476,7 @@ local FAUNE = {
 			fr = "Renard polaire",
 			en = "Arctic fox",
 			face = 0.62,
+			rondes = 1,
 			touffue = 1,
 			leve = -0.4,
 			oreilles = 0.26,
@@ -1442,11 +1547,13 @@ local FAUNE = {
 			fr = "Tapir",
 			en = "Tapir",
 			face = 0.95,
-			museau = 0.6,
-			fin = 0.17,
-			epais = 1.35,
+			museau = 0.62,
+			fin = 0.3,
+			epais = 1.45,
+			cou = 0.35,
+			rondes = 1,
 			grosses = 1.25,
-			oreilles = 0.28,
+			oreilles = 0.2,
 			ventre = { 150, 142, 138 },
 			couleur = { 72, 66, 66 },
 			haut = 2.4,
@@ -1474,6 +1581,8 @@ local FAUNE = {
 			fr = "Jaguar",
 			en = "Jaguar",
 			face = 0.4,
+			felin = 1,
+			rondes = 1,
 			taches = { 44, 30, 24 },
 			ventre = { 246, 232, 204 },
 			griffes = 1,
@@ -1511,6 +1620,8 @@ local FAUNE = {
 			fr = "Tanuki",
 			en = "Raccoon dog",
 			face = 0.5,
+			rondes = 1,
+			masqueClair = 1,
 			touffue = 1,
 			leve = -0.3,
 			oreilles = 0.2,
@@ -1930,7 +2041,8 @@ function D.modeles(game, def)
 			lapin = {
 				face = 0.42,
 				haut = 1.1,
-				couleur = { 226, 214, 200 },
+				genre = "lapin",
+				couleur = { 206, 178, 146 },
 				queue = 0.3,
 				oreilles = 1,
 				fin = 0.2,
@@ -1947,6 +2059,7 @@ function D.modeles(game, def)
 				museau = 0.2,
 				iris = { 170, 214, 90 },
 				leve = 0.5,
+				felin = 1,
 			},
 			renard = {
 				face = 0.65,
@@ -1961,6 +2074,7 @@ function D.modeles(game, def)
 				bout = { 248, 244, 236 },
 				leve = -0.35,
 				pattes = { 50, 36, 32 },
+				masqueClair = 1,
 			},
 			loup = {
 				face = 0.7,
@@ -1999,6 +2113,9 @@ function D.modeles(game, def)
 			epais = c.epais,
 			griffes = c.griffes,
 			iris = c.iris,
+			genre = c.genre,
+			felin = c.felin,
+			masqueClair = c.masqueClair,
 		}, petits)
 		m.Name = nom
 		B.dans(m)
@@ -2123,6 +2240,9 @@ function D.modeles(game, def)
 					iris = f.iris,
 					laine = f.laine,
 					face = f.face,
+					felin = f.felin,
+					rondes = f.rondes,
+					masqueClair = f.masqueClair,
 				}, animaux)
 			end
 			m.Name = f.nom
@@ -2142,16 +2262,17 @@ function D.modeles(game, def)
 	if habite and def.mode ~= "nuits" then
 		local passants = dossier("Passants", game:GetService("ReplicatedStorage"))
 		B.dans(passants)
-		for k, c in { { 70, 112, 156 }, { 176, 84, 70 }, { 104, 132, 84 }, { 206, 170, 96 } } do
-			B.souder(B.personnage("passant" .. k, o, {
-				peau = PEAUX[k],
-				haut = c,
-				bas = B.nuance(c, 0.45),
-				cheveux = CHEVEUX[k],
-				coiffure = k,
-				manches = if k % 2 == 0 then "courtes" else nil,
-				chemise = if k == 3 then { 240, 236, 226 } else nil,
-			}))
+		for k = 1, 8 do -- tous différents, dont deux enfants
+			local enfant = k == 4 or k == 7
+			B.souder(B.personnage(
+				"passant" .. k,
+				o,
+				personne(def, k + 11, {
+					enfant = if enfant then 1 else nil,
+					age = if enfant then false else nil,
+					lunettes = if enfant then false else nil,
+				})
+			))
 		end
 	end
 	if def.mode == "nuits" then -- la Bête, et les campeurs à retrouver
@@ -2196,14 +2317,16 @@ function D.modeles(game, def)
 		local hauts = { { 206, 84, 60 }, { 70, 120, 170 }, { 222, 176, 72 }, { 96, 148, 92 } }
 		for k = 1, 4 do
 			B.dans(prets)
-			B.souder(B.personnage("campeur" .. k, o, {
-				peau = ({ { 232, 190, 158 }, { 150, 104, 76 }, { 204, 154, 118 }, { 98, 66, 50 } })[k],
-				haut = hauts[k],
-				bas = { 62, 66, 80 },
-				cheveux = { 58, 42, 34 },
-				coiffure = k,
-				bonnet = if k == 2 then { 206, 76, 58 } else nil,
-			}))
+			B.souder(B.personnage(
+				"campeur" .. k,
+				o,
+				personne(def, k + 3, {
+					peau = ({ { 232, 190, 158 }, { 150, 104, 76 }, { 204, 154, 118 }, { 98, 66, 50 } })[k],
+					haut = hauts[k],
+					sac = 1,
+					age = false,
+				})
+			))
 		end
 	elseif def.mode == "peche" then
 		B.dans(prets)
@@ -2267,7 +2390,10 @@ function D.modeles(game, def)
 			cheveux = CHEVEUX[1],
 			casque = { 236, 196, 70 },
 			poseBras = 1.25,
-			carrure = 1.25,
+			carrure = 1.12,
+			tenue = "salopette",
+			chemise = { 196, 142, 62 },
+			bottes = 1,
 		})
 		B.dans(apprenti)
 		B.colonne(0.86, 0.5, o * CFrame.new(0, 5.2, 0), { 236, 196, 70 }, "Metal", { attributs = { Chair = true } }) -- casque et lampe
@@ -2326,13 +2452,7 @@ function D.modeles(game, def)
 		B.dans(prets)
 		D.ajoutsMaison(def.style)
 		B.dans(prets)
-		B.souder(
-			B.personnage(
-				"passant",
-				o,
-				{ peau = { 214, 168, 132 }, haut = { 122, 168, 190 }, bas = { 74, 84, 110 }, cheveux = { 96, 64, 42 } }
-			)
-		)
+		B.souder(B.personnage("passant", o, personne(def, 6, { peau = { 214, 168, 132 }, haut = { 122, 168, 190 } })))
 		B.souder(B.personnage("voleur", o, {
 			peau = { 206, 160, 128 },
 			haut = { 40, 42, 48 },

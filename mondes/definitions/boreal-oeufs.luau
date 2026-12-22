@@ -23,6 +23,7 @@ return {
 	aurore = true,
 	sousSol = "Rock",
 	solChemin = "Ground",
+	herbeVillage = "Snow",
 	ravines = { taille = 140, bas = 70, force = 28, haut = 170 },
 	falaises = { force = 0.55, pas = 36 },
 	forme = function(x, z, N)
@@ -394,6 +395,7 @@ return {
 		tour = "bois",
 	},
 	couleurs = {
+		Cobblestone = { 156, 164, 178 },
 		Glacier = { 158, 206, 236 },
 		Ground = { 138, 118, 102 },
 		LeafyGrass = { 206, 160, 72 },

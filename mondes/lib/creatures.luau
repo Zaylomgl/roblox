@@ -528,14 +528,20 @@ function C.cheval(o, robe, accent, parentModele)
 		g = "quadrupede",
 		long = 5.6,
 		haut = 4.6,
-		large = 2.1,
-		cou = 2.6,
-		tete = 1.7,
+		large = 2.3,
+		cou = 2.2, -- encolure courte et épaisse, tête longue : un cheval, pas un cerf
+		epais = 1.22,
+		tete = 2,
 		queue = 3.4,
 		couleur = robe,
 		sabots = 1,
+		fin = 0.2,
+		museau = 0.5,
+		face = 0.78,
+		naseaux = 1.35,
+		grosses = 1.15,
 		criniere = crin,
-		oreilles = 0.55,
+		oreilles = 0.5,
 	})
 	-- tapis de selle, étriers, selle, pommeau : posés par-dessus la peau
 	a.bloc({ 2.75, 0.3, 2.9 }, a.q(0, 5.72, 0), accent)

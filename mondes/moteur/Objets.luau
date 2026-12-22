@@ -78,6 +78,31 @@ return function(Chair)
 		local ux, uy, uz = ty * cz - tz * cy, tz * cx - tx * cz, tx * cy - ty * cx
 		local ox, oy, oz = (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (a[3] + b[3]) / 2
 		local D = { l / 2, e / 2, long / 2 }
+		if U.loin() then -- simple boîte à six faces
+			if max(l, e) < 0.12 then
+				return
+			end
+			for axe = 0, 2 do
+				for _, g in { -1, 1 } do
+					local v = {}
+					for q = 0, 3 do
+						local s = { 0, 0, 0 }
+						s[axe + 1] = g
+						s[(axe + 1) % 3 + 1] = if q == 0 or q == 3 then -1 else 1
+						s[(axe + 2) % 3 + 1] = (if q < 2 then -1 else 1) * g
+						local p, k2, w = s[1] * D[1], s[2] * D[2], s[3] * D[3]
+						local x, y, z =
+							ox + cx * p + ux * k2 + tx * w,
+							oy + cy * p + uy * k2 + ty * w,
+							oz + cz * p + uz * k2 + tz * w
+						v[q] = sommet(m, x, y, z, if type(c) == "function" then c(w / long + 0.5, k2, x, y, z) else c)
+					end
+					triangle(m, v[0], v[1], v[2])
+					triangle(m, v[0], v[2], v[3])
+				end
+			end
+			return
+		end
 		local r = min(k or 0.06, D[1] * 0.6, D[2] * 0.6, D[3] * 0.6)
 		local idx = {}
 		for s = 0, 7 do
@@ -167,6 +192,12 @@ return function(Chair)
 	-- Anneau autour d'un axe horizontal X (roue) ou vertical Y : grand rayon R, petit rayon r.
 	local function anneau(m, x, y, z, R, r, c, axe, n: number?, plat: number?)
 		local N, K = n or 20, 8
+		if U.loin() then
+			if r < 0.05 then
+				return
+			end
+			N, K = max(6, floor(N / 2)), 4
+		end
 		local debut = m.nb + 1
 		for i = 0, N - 1 do
 			local a = i / N * 2 * pi
@@ -194,6 +225,9 @@ return function(Chair)
 
 	-- Toile : f(u, v) → x, y, z ; deux faces écartées de `ep`, bords fermés.
 	local function nappe(m, nu, nv, ep, c, f)
+		if U.loin() then
+			nu, nv = max(2, math.ceil(nu / 2)), max(2, math.ceil(nv / 2))
+		end
 		local P = {}
 		for i = 0, nu do
 			P[i] = {}
@@ -219,7 +253,7 @@ return function(Chair)
 					local q = P[i][j]
 					local x, y, z = normale(i, j)
 					local e = (if cote == 1 then 0.5 else -0.5) * ep
-					local teinte = if type(c) == "function" then c(i / nu, j / nv) else c
+					local teinte = if type(c) == "function" then c(i / nu, j / nv, q[1], q[2], q[3]) else c
 					S[i][j] = sommet(
 						m,
 						q[1] + x * e,
@@ -933,7 +967,8 @@ return function(Chair)
 			local k = sqrt(max(0, 1 - b * b))
 			table.insert(plans, { cos(a) * k, b, sin(a) * k, alea(0.62, 0.92) })
 		end
-		local N, K = 7 * (fin or 1), 14 * (fin or 1)
+		local f = if U.loin() then 0.6 else fin or 1
+		local N, K = max(3, floor(7 * f)), max(5, floor(14 * f))
 		local S = {}
 		for i = 0, N do
 			S[i] = {}
@@ -1160,7 +1195,14 @@ return function(Chair)
 					{ cos(b) * ecart, max(0.15, y + q * alea(-0.22, 0.24)), sin(b) * ecart, 0.27 - abs(q) * 0.055 }
 				)
 			end
-			tube(m, pts, 0.24, nuance(p, alea(0.6, 1.15)), 6, 2)
+			if U.loin() then -- une branche sur deux, plus épaisse
+				for _, q in pts do
+					q[4] *= 1.6
+				end
+			end
+			if not U.loin() or k % 2 == 0 then
+				tube(m, pts, 0.24, nuance(p, alea(0.6, 1.15)), 5, 2)
+			end
 		end
 		peau(fond, { -- coussin d'herbes sèches
 			{ 0, 0.1, -9.8, 0.4, 0.2 },
@@ -1213,15 +1255,15 @@ return function(Chair)
 				{ x, 1.58, 0.8 },
 				{ x, 2.2, 1.18 },
 				{ x, 3.75, 1.55 },
-			}, 0.11, FER, 8, 4)
-			tube(fer, { { x, 0.05, 1.5 }, { x, 0.8, 1.1 }, { x, 1.6, 0.75 } }, 0.11, FER, 8, 3)
+			}, 0.11, FER, 7, 2)
+			tube(fer, { { x, 0.05, 1.5 }, { x, 0.8, 1.1 }, { x, 1.6, 0.75 } }, 0.11, FER, 7, 2)
 			tube(
 				fer,
 				{ { x, 1.6, -0.9 }, { x, 2.45, -0.95 }, { x, 2.62, -0.5 }, { x, 2.56, 0.5 }, { x, 2.7, 1.2 } },
 				0.09,
 				FER,
-				8,
-				4
+				7,
+				2
 			)
 			for _, z in { -1.05, 1.5 } do
 				boule(fer, x, 0.07, z, 0.18, 0.09, 0.22, FER, 8)
@@ -1654,7 +1696,7 @@ return function(Chair)
 						r * 0.93,
 						r,
 						nuance(SORTES[k + 1], alea(0.82, 1.14)),
-						8
+						6
 					)
 				end
 			end
@@ -2695,6 +2737,24 @@ return function(Chair)
 		branche(0, -0.1, 0, 0, 1, 0, 0.2, 3)
 		return { m }
 	end)
+
+	-- outils prêtés à Places.luau
+	Chair.atelier = {
+		chose = chose,
+		ajouter = ajouter,
+		hasard = hasard,
+		peau = peau,
+		poutre = poutre,
+		boite = boite,
+		tourner = tourner,
+		tube = tube,
+		anneau = anneau,
+		nappe = nappe,
+		deplacer = deplacer,
+		bloc = bloc,
+		veine = veine,
+		FER = FER,
+	}
 
 	return Chair
 end

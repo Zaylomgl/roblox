@@ -31,6 +31,7 @@ return {
 		Mud = { 122, 92, 64 },
 		Rock = { 158, 104, 78 },
 		Pavement = { 108, 122, 62 },
+		Cobblestone = { 196, 152, 112 },
 	},
 	mailleArbres = 38,
 	densite = { creux = -0.25, plein = 0.45, max = 0.62 },

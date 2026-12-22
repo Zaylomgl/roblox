@@ -330,6 +330,7 @@ return {
 		lumiere = { 255, 190, 110 },
 	},
 	couleurs = {
+		Cobblestone = { 168, 132, 108 },
 		Sandstone = { 168, 88, 58 },
 		Sand = { 198, 146, 104 },
 		Limestone = { 206, 150, 116 },

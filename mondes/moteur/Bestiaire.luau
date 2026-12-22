@@ -6,7 +6,8 @@
 
 	Tout est dessiné à l'échelle 1, comme le dinosaure : dos à 7,75 studs, tête vers -Z. Le plan porte
 	l'échelle `k`. Ce qui brille la nuit (yeux, flammes, runes) est un membre à part, avec sa couleur
-	dans `lueur` : il suit le membre qui le porte.
+	dans `lueur` : il suit le membre qui le porte. De loin (`O.loin()`), même silhouette, dix fois
+	moins de triangles : plumes plates, pas de paupières, gueule fermée.
 
 	Rappel de `peau` : anneaux { x, y, z, demi-largeur, demi-hauteur }. Le « dessus » (u = 1) est le
 	dos quand les anneaux vont de la queue vers la tête, l'avant quand ils descendent.
@@ -16,7 +17,7 @@ return function(Chair)
 	local O = Chair.outils
 	local bruit, meler, nuance, lisse = O.bruit, O.meler, O.nuance, O.lisse
 	local membre, sommet, triangle = O.membre, O.sommet, O.triangle
-	local boule, pointe, robe = O.boule, O.pointe, O.robe
+	local boule, pointe, robe, paupiere = O.boule, O.pointe, O.robe, O.paupiere
 	local max, abs, sqrt = math.max, math.abs, math.sqrt
 	local sin, cos, pi = math.sin, math.cos, math.pi
 
@@ -61,30 +62,33 @@ return function(Chair)
 				carre(f(1, i, j), f(1, i + 1, j), f(1, i, j + 1), f(1, i + 1, j + 1))
 				carre(f(2, i, j), f(2, i, j + 1), f(2, i + 1, j), f(2, i + 1, j + 1))
 			end
-			carre(f(1, i, 1), f(2, i, 1), f(1, i + 1, 1), f(2, i + 1, 1))
-			carre(f(1, i, p), f(1, i + 1, p), f(2, i, p), f(2, i + 1, p))
+			if not O.loin() then -- la tranche
+				carre(f(1, i, 1), f(2, i, 1), f(1, i + 1, 1), f(2, i + 1, 1))
+				carre(f(1, i, p), f(1, i + 1, p), f(2, i, p), f(2, i + 1, p))
+			end
 		end
-		for j = 1, p - 1 do
+		for j = 1, if O.loin() then 0 else p - 1 do
 			carre(f(1, 1, j), f(1, 1, j + 1), f(2, 1, j), f(2, 1, j + 1))
 			carre(f(1, n, j), f(2, n, j), f(1, n, j + 1), f(2, n, j + 1))
 		end
 	end
 
-	-- Plume : de `a` à `b`, demi-largeur `l`, posée à plat sur un plan de normale `n`.
+	-- Plume : de `a` à `b`, demi-largeur `l`, posée à plat sur un plan de normale `n`. `simple` : pour
+	-- celles qu'on pose par dizaines (colliers, fourrures).
 	local PROFIL = { 0.42, 0.9, 1, 0.8, 0.14 }
-	local function plume(m, a, b, l, n, c, bout)
+	local function plume(m, a, b, l, n, c, bout, simple: boolean?)
 		local dx, dy, dz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
 		local sx, sy, sz = dy * n[3] - dz * n[2], dz * n[1] - dx * n[3], dx * n[2] - dy * n[1]
 		local q = max(1e-6, sqrt(sx * sx + sy * sy + sz * sz))
 		sx, sy, sz = sx / q, sy / q, sz / q
 		local grille = {}
-		for i = 1, 5, if O.finesse() < 0.8 then 2 else 1 do -- moins d'anneaux sur téléphone
+		for i = 1, 5, if simple or O.finesse() < 0.8 then 2 else 1 do -- moins d'anneaux sur téléphone
 			local t = (i - 1) / 4
 			local rang = {}
 			table.insert(grille, rang)
-			for j = -1, 1 do
+			for j = -1, 1, if O.loin() then 2 else 1 do
 				local w, h = j * l * PROFIL[i], l * (0.26 * (1 - abs(j)) + 0.3 * sin(t * pi))
-				rang[j + 2] = {
+				rang[#rang + 1] = {
 					a[1] + dx * t + sx * w + n[1] * h,
 					a[2] + dy * t + sy * w + n[2] * h,
 					a[3] + dz * t + sz * w + n[3] * h,
@@ -97,34 +101,69 @@ return function(Chair)
 		end)
 	end
 
-	-- Grands yeux ronds de dessin animé : blanc, iris, pupille, reflet.
-	local function yeux(m, x, y, z, r, iris)
+	-- Un membre qui en suit un autre : il vient juste après lui dans la liste.
+	local function suivant(porteur, nom, pivot)
+		local m = membre(nom, pivot, nil, porteur.nom)
+		porteur.suite = porteur.suite or {}
+		table.insert(porteur.suite, m)
+		return m
+	end
+
+	-- Grands yeux ronds de dessin animé : blanc, iris, pupille, reflet, et une paupière qui cligne.
+	local function yeux(m, x, y, z, r, iris, peauAutour)
+		local paup = suivant(m, "paupieres", { 0, y, z })
 		for _, s in { -1, 1 } do
 			boule(m, s * x, y, z, r, r * 1.08, r * 0.8, BLANC, 14)
+			if O.loin() then
+				boule(m, s * (x + r * 0.16), y, z - r * 0.62, r * 0.6, r * 0.66, r * 0.4, NOIR, 10)
+				continue
+			end
 			boule(m, s * (x + r * 0.12), y, z - r * 0.4, r * 0.68, r * 0.76, r * 0.52, iris, 12)
 			boule(m, s * (x + r * 0.16), y, z - r * 0.62, r * 0.44, r * 0.5, r * 0.4, NOIR, 10)
 			boule(m, s * x + r * 0.3, y + r * 0.34, z - r * 0.93, r * 0.19, r * 0.19, r * 0.14, BLANC, 8)
+			paupiere(paup, s * x, y, z, r * 1.2, 0.95, 2.6, nuance(peauAutour, 0.86), nuance(peauAutour, 0.42))
 		end
 	end
 
-	-- Un genre dessiné à l'échelle 1, puis agrandi de `plan.k`.
-	local function genre(nom, dessiner)
+	-- Mâchoire du bas, qui s'ouvre quand la créature crie ; de loin, elle reste avec la tête.
+	local function gueule(tete, y, z)
+		return if O.loin() then tete else suivant(tete, "machoire", { 0, y, z })
+	end
+
+	-- Un genre dessiné à l'échelle 1, puis agrandi de `plan.k`. Tout suit le corps, sauf ce qui suit déjà
+	-- un autre membre. `allure` : longueur des jambes, et sa façon d'aller (voir Chair.ALLURES).
+	local SEULS = { corp = true, oeuf = true, tent = true } -- un anneau de serpent sort de l'eau tout seul
+	local TETE = { tete = true, mach = true, paup = true, orei = true }
+	local function genre(nom, allure, dessiner)
+		Chair.ALLURES[nom] = allure
 		Chair.GENRES[nom] = function(plan)
 			local k, un = plan.k or 1, table.clone(plan)
 			un.k = 1
-			local membres = dessiner(un)
+			local membres, tete = {}, nil
+			for _, m in dessiner(un) do
+				if m.nom == "tete" then
+					tete = m
+				end
+				if not SEULS[string.sub(m.nom, 1, 4)] then
+					m.parent = m.parent or "corps"
+				end
+				table.insert(membres, m)
+				for _, s in m.suite or {} do
+					table.insert(membres, s)
+				end
+			end
+			-- un bébé a une grosse tête
+			local grosse = if plan.petit and tete and tete.pivot[2] > 8 then table.clone(tete.pivot) else nil
 			for _, m in membres do
-				if plan.petit and string.sub(m.nom, 1, 4) == "tete" and m.pivot[2] > 8 then
-					for i, v in m.p do -- un bébé a une grosse tête
-						local c = m.pivot[(i - 1) % 3 + 1]
-						m.p[i] = c + (v - c) * 1.3
+				local deTete = TETE[string.sub(m.nom, 1, 4)] or m.parent == "tete"
+				for _, liste in { m.p, m.pivot } do
+					for i, v in liste do
+						if grosse and deTete then
+							local c = grosse[(i - 1) % 3 + 1]
+							v = c + (v - c) * 1.3
+						end
+						liste[i] = v * k
 					end
-				end
-				for i, v in m.p do
-					m.p[i] = v * k
-				end
-				for i, v in m.pivot do
-					m.pivot[i] = v * k
 				end
 			end
 			return membres
@@ -147,19 +186,20 @@ return function(Chair)
 				return s * x + dx * cos(tour) + dz * sin(tour), y, z - 0.3 - dx * sin(tour) + dz * cos(tour)
 			end
 			local grille = {}
-			for i = 0, 3 do -- la palme, puis trois doigts dessus
-				grille[i + 1] = {}
-				for j = -2, 2 do
+			local pas = if O.loin() then { 3, 2 } else { 1, 1 }
+			for i = 0, 3, pas[1] do -- la palme, puis trois doigts dessus
+				local rang = {}
+				table.insert(grille, rang)
+				for j = -2, 2, pas[2] do
 					local a = j * 0.3
 					local l = (0.2 + i / 3 * 2.1) * (if j % 2 == 0 then 1 else 0.9)
-					local px, py, pz = place(-sin(a) * l, 0.16 + 0.24 * (1 - i / 3), -cos(a) * l)
-					grille[i + 1][j + 3] = { px, py, pz }
+					table.insert(rang, { place(-sin(a) * l, 0.16 + 0.24 * (1 - i / 3), -cos(a) * l) })
 				end
 			end
 			voile(m, grille, 0.09, function(i)
 				return nuance(ORANGE, 0.98 - 0.12 * i)
 			end)
-			for j = -1, 1 do
+			for j = -1, if O.loin() then -2 else 1 do
 				local a = j * 0.6
 				local x1, y1, z1 = place(0, 0.42, 0)
 				local x2, y2, z2 = place(-sin(a) * 1.3, 0.3, -cos(a) * 1.3)
@@ -182,7 +222,7 @@ return function(Chair)
 	----------------------------------------------------------------------------
 
 	-- Penché en avant, comme quand il court : la selle tient sur son dos.
-	genre("manchot", function(plan)
+	genre("manchot", { jambes = 1.7, dandine = 0.1 }, function(plan)
 		local c, raie = plan.couleur, plan.raie
 		local blanc = { 248, 246, 240 }
 		local corps = membre("corps", { 0, 3, 1 })
@@ -252,12 +292,12 @@ return function(Chair)
 			{ 0, 8.68, -4.6, 0.44, 0.26 },
 			{ 0, 8.5, -5.3, 0.12, 0.08 },
 		})
-		peau(tete, nuance(ORANGE, 0.82), 12, 3, {
+		peau(gueule(tete, 8.5, -3.6), nuance(ORANGE, 0.82), 12, 3, {
 			{ 0, 8.4, -3.8, 0.46, 0.2 },
 			{ 0, 8.3, -4.5, 0.34, 0.13 },
 			{ 0, 8.32, -4.95, 0.08, 0.05 },
 		})
-		yeux(tete, 0.72, 9.42, -3.5, 0.6, { 70, 48, 30 })
+		yeux(tete, 0.72, 9.42, -3.5, 0.6, { 70, 48, 30 }, blanc)
 		for _, s in { -1, 1 } do
 			boule(tete, s * 1.24, 8.42, -3.15, 0.36, 0.26, 0.24, { 255, 158, 150 }, 10) -- joues
 			for n = 0, 2 do -- aigrettes de gorfou
@@ -308,7 +348,7 @@ return function(Chair)
 		local l = sqrt(n[1] ^ 2 + n[2] ^ 2 + n[3] ^ 2) * (if n[2] < 0 then -1 else 1)
 		n = { n[1] / l, n[2] / l, n[3] / l }
 		local bout = sqrt(sx * sx + sy * sy + sz * sz)
-		for rang = 1, 3 do -- rémiges, grandes puis petites couvertures
+		for rang = 1, if O.loin() then 2 else 3 do -- rémiges, grandes puis petites couvertures
 			local nombre, long = ({ 13, 9, 7 })[rang], ({ 1, 0.58, 0.32 })[rang] * longueur
 			for k = 0, nombre - 1 do
 				local s = k / (nombre - 1)
@@ -329,7 +369,8 @@ return function(Chair)
 					longueur * ({ 0.17, 0.2, 0.2 })[rang],
 					n,
 					ton,
-					if rang == 1 then tons[4] else nuance(ton, 0.82)
+					if rang == 1 then tons[4] else nuance(ton, 0.82),
+					rang > 1
 				)
 			end
 		end
@@ -342,7 +383,7 @@ return function(Chair)
 	end
 
 	-- Oie de ferme, foulard au cou.
-	genre("oie", function(plan)
+	genre("oie", { jambes = 3, dandine = 0.07 }, function(plan)
 		local c, raie = plan.couleur, plan.raie
 		local corps = membre("corps", { 0, 5, 0.5 })
 		local plumage = robe(plan, c, function(_, u, x, y, z)
@@ -418,12 +459,12 @@ return function(Chair)
 			{ 0, 10.5, -5.95, 0.52, 0.17 },
 			{ 0, 10.46, -6.2, 0.26, 0.09 },
 		})
-		peau(tete, nuance(ORANGE, 0.82), 12, 3, {
+		peau(gueule(tete, 10.4, -4), nuance(ORANGE, 0.82), 12, 3, {
 			{ 0, 10.32, -4.1, 0.5, 0.22 },
 			{ 0, 10.24, -5.1, 0.46, 0.13 },
 			{ 0, 10.26, -5.85, 0.22, 0.06 },
 		})
-		yeux(tete, 0.84, 11.34, -3.75, 0.44, { 74, 118, 168 })
+		yeux(tete, 0.84, 11.34, -3.75, 0.44, { 74, 118, 168 }, c)
 		for _, s in { -1, 1 } do
 			boule(tete, s * 0.98, 10.62, -4, 0.22, 0.17, 0.2, { 255, 172, 160 }, 9)
 		end
@@ -468,7 +509,7 @@ return function(Chair)
 	end)
 
 	-- Autruche : œuf de plumes, long cou nu, grands cils.
-	genre("autruche", function(plan)
+	genre("autruche", { jambes = 4.9, dandine = 0.03 }, function(plan)
 		local c, raie, nue = plan.couleur, plan.raie, { 232, 182, 160 }
 		local corps = membre("corps", { 0, 5.7, 0.4 })
 		local plumage = robe(plan, c, function(_, u, x, y, z)
@@ -552,12 +593,12 @@ return function(Chair)
 			{ 0, 12.16, -5.7, 0.4, 0.12 },
 			{ 0, 12.12, -5.9, 0.12, 0.05 },
 		})
-		peau(tete, nuance(ORANGE, 0.8), 12, 2, {
+		peau(gueule(tete, 12.1, -4), nuance(ORANGE, 0.8), 12, 2, {
 			{ 0, 12.05, -4.1, 0.52, 0.16 },
 			{ 0, 11.96, -5, 0.44, 0.1 },
 			{ 0, 11.98, -5.6, 0.14, 0.05 },
 		})
-		yeux(tete, 0.72, 12.98, -3.7, 0.52, { 116, 70, 40 })
+		yeux(tete, 0.72, 12.98, -3.7, 0.52, { 116, 70, 40 }, nue)
 		for _, s in { -1, 1 } do
 			for n = 0, 2 do -- cils
 				pointe(
@@ -637,7 +678,7 @@ return function(Chair)
 	end)
 
 	-- Phénix : ailes levées, huppe et traîne de flammes.
-	genre("phenix", function(plan)
+	genre("phenix", { jambes = 4.6, dandine = 0.03 }, function(plan)
 		local c, raie = plan.couleur, plan.raie
 		local clair, braise = nuance(c, 1.25), meler(raie, { 255, 236, 120 }, 0.35)
 		local corps = membre("corps", { 0, 5.8, 0 })
@@ -682,12 +723,12 @@ return function(Chair)
 			{ 0, 9.72, -5.5, 0.22, 0.2 },
 			{ 0, 9.36, -5.7, 0.05, 0.06 },
 		})
-		peau(tete, nuance(OR, 0.8), 10, 2, {
+		peau(gueule(tete, 9.8, -4.1), nuance(OR, 0.8), 10, 2, {
 			{ 0, 9.7, -4.2, 0.4, 0.18 },
 			{ 0, 9.6, -4.9, 0.26, 0.11 },
 			{ 0, 9.6, -5.2, 0.06, 0.04 },
 		})
-		yeux(tete, 0.86, 10.62, -3.8, 0.44, { 150, 40, 20 })
+		yeux(tete, 0.86, 10.62, -3.8, 0.44, { 150, 40, 20 }, clair)
 		local function flamme(m, pts, l) -- langue de feu : jaune au cœur, couleur de l'espèce au bout
 			local r = {}
 			for i, q in pts do
@@ -759,19 +800,31 @@ return function(Chair)
 		return membres
 	end)
 
-	-- Quadrupède de Chair aux mesures données ; rend ses membres rangés par nom.
-	local function quadrupede(plan, mesures)
+	-- Quadrupède de Pelages aux mesures données ; rend ses membres rangés par nom. `tete` : pivot d'une
+	-- tête à elle, qui prend la place de l'autre avec sa mâchoire, ses paupières et ses oreilles.
+	local function quadrupede(plan, mesures, tete)
 		mesures.robe, mesures.k = plan.robe, 1
-		local membres = Chair.GENRES.quadrupede(mesures)
-		local par = {}
-		for _, m in membres do
+		local membres, par = {}, {}
+		local fin = O.finesse() -- plumes, crinière et tête à elle s'ajoutent : le corps peut être plus simple
+		O.finesse(if fin > 0.6 then math.max(0.6, fin * 0.8) else fin)
+		local base = Chair.GENRES.quadrupede(mesures)
+		O.finesse(fin)
+		for _, m in base do
+			local debut = string.sub(m.nom, 1, 4)
+			if debut == "paup" or tete and (debut == "mach" or debut == "orei") then
+				continue
+			end
+			if tete and debut == "tete" then
+				m = membre("tete", tete, nil, "cou")
+			end
 			par[m.nom] = m
+			table.insert(membres, m)
 		end
 		return membres, par
 	end
 
 	-- Dragon : ventre à plaques, ailes de cuir, cornes d'ivoire, grands yeux.
-	genre("dragon", function(plan)
+	genre("dragon", { jambes = 5.3, galop = true }, function(plan)
 		local c, raie = plan.couleur, plan.raie
 		local ventre = meler(nuance(c, 1.5), { 250, 236, 200 }, 0.55)
 		local corps = membre("corps", { 0, 6, 0 })
@@ -824,7 +877,7 @@ return function(Chair)
 			{ 0, 10.55, -8.85, 0.5, 0.36 },
 		})
 		peau(
-			tete,
+			gueule(tete, 10.1, -5.2),
 			function(_, u)
 				return if u > 0.4 then { 150, 62, 62 } else nuance(ventre, 0.96)
 			end,
@@ -838,7 +891,7 @@ return function(Chair)
 				{ 0, 9.76, -8.45, 0.2, 0.08 },
 			}
 		)
-		yeux(tete, 1.04, 11.5, -6.05, 0.58, { 236, 176, 52 })
+		yeux(tete, 1.04, 11.5, -6.05, 0.58, { 236, 176, 52 }, c)
 		for _, s in { -1, 1 } do
 			boule(tete, s * 0.46, 11.02, -8.5, 0.24, 0.2, 0.26, nuance(c, 1.05), 9) -- naseaux
 			boule(tete, s * 0.5, 11.02, -8.72, 0.11, 0.1, 0.09, nuance(c, 0.35), 7)
@@ -932,19 +985,21 @@ return function(Chair)
 				return a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f
 			end
 			local grille = {}
-			for i = 0, 18 do
+			local maille = if O.loin() then 5 else 1
+			for i = 0, 18, if O.loin() then 3 else 1 do
 				local k = i / 18
 				local x1, y1, z1 = long(bord, k)
 				local x2, y2, z2 = long(fuite, k)
 				local r = 1 - 0.2 * abs(sin(k * 3 * pi)) * (1 - 0.35 * k)
-				grille[i + 1] = {}
-				for j = 0, 5 do
+				local rang = {}
+				table.insert(grille, rang)
+				for j = 0, 5, maille do
 					local f = j / 5 * r
-					grille[i + 1][j + 1] = {
+					table.insert(rang, {
 						s * (x1 + (x2 - x1) * f),
 						y1 + (y2 - y1) * f + 0.55 * sin(j / 5 * pi) * abs(sin(k * 3 * pi)),
 						z1 + (z2 - z1) * f,
-					}
+					})
 				end
 			end
 			voile(aile, grille, 0.07, function(i, j)
@@ -976,7 +1031,7 @@ return function(Chair)
 	end)
 
 	-- Licorne : corne d'or torsadée, crinière en deux tons.
-	genre("licorne", function(plan)
+	genre("licorne", { jambes = 6.1, galop = true }, function(plan)
 		local c, raie = plan.couleur, plan.raie
 		local clair = meler(raie, BLANC, 0.45)
 		local membres, par = quadrupede(plan, {
@@ -995,8 +1050,8 @@ return function(Chair)
 			fin = 0.24,
 			face = 0.72,
 		})
-		local tete, corps, queue = par.tete, par.corps, par.queue
-		yeux(tete, 0.8, 10.55, -5.75, 0.46, { 132, 84, 190 })
+		local tete, cou, queue = par.tete, par.cou, par.queue
+		yeux(tete, 0.8, 10.55, -5.75, 0.46, { 132, 84, 190 }, c)
 		peau(
 			tete,
 			function(s)
@@ -1011,14 +1066,14 @@ return function(Chair)
 				{ 0, 14.6, -7, 0.02, 0.02 },
 			}
 		)
-		for n = 0, 8 do -- crinière : de longues mèches qui ondulent d'un côté
+		for n = 0, 8, if O.loin() then 2 else 1 do -- crinière : de longues mèches qui ondulent d'un côté
 			local s = n / 8
 			local y, z = 7.6 + 3.6 * s, -1.9 - 2.5 * s
 			local ton = if n % 2 == 0 then raie else clair
 			for _, cote in { 1, -0.55 } do
 				local l = if cote > 0 then 1 else 0.6
 				peau(
-					if s > 0.62 then tete else corps,
+					if s > 0.9 then tete else cou,
 					function(q)
 						return nuance(ton, 1.04 - 0.24 * q)
 					end,
@@ -1060,7 +1115,7 @@ return function(Chair)
 			)
 		end
 		for _, q in { "AG", "AD", "PG", "PD" } do -- sabots d'or
-			local m = par["patte" .. q]
+			local m = par["canon" .. q] or par["patte" .. q]
 			local x = (if string.sub(q, 2, 2) == "G" then -1 else 1) * 2.75 * 0.29 * 1.03
 			local z = if string.sub(q, 1, 1) == "A" then -5.4 * 0.38 - 0.14 else 5.4 * 0.4 + 0.16
 			peau(m, OR, 12, 1, {
@@ -1073,7 +1128,7 @@ return function(Chair)
 	end)
 
 	-- Griffon : corps de lion, tête et ailes d'aigle.
-	genre("griffon", function(plan)
+	genre("griffon", { jambes = 6.1, galop = true }, function(plan)
 		local c, raie = plan.couleur, plan.raie
 		local plumage = meler(raie, { 250, 244, 230 }, 0.35)
 		local membres, par = quadrupede(plan, {
@@ -1084,34 +1139,29 @@ return function(Chair)
 			tete = 2.3,
 			queue = 4.2,
 			couleur = c,
-			epais = 1.25,
+			epais = 1.08, -- sous la collerette
 			grosses = 1.25,
 			griffes = 1,
 			leve = 0.5,
 			bout = raie,
-		})
-		local corps = par.corps
-		local tete = membre("tete", { 0, 8.9, -4 })
-		for k, m in membres do
-			if m.nom == "tete" then
-				membres[k] = tete
-			end
-		end
+		}, { 0, 8.9, -4 })
+		local tete = par.tete
 		for rang = 0, 4 do -- collerette de plumes, du poitrail à la nuque
-			local nombre = 13 - rang
+			local nombre = if O.loin() then 7 else 13 - rang
 			for n = 0, nombre - 1 do
 				local a = (n + (rang % 2) * 0.5) / nombre * 2 * pi
 				local r = 1.92 - rang * 0.12
 				local y0, z0 = 6.9 + rang * 0.62, -2.6 - rang * 0.36
 				local nx, ny = sin(a), cos(a)
 				plume(
-					corps,
+					par.cou,
 					{ nx * r * 0.8, y0 + ny * r * 0.62 + 0.4, z0 - ny * r * 0.42 - 0.2 },
 					{ nx * r * 1.22, y0 + ny * r * 0.8 - 0.75, z0 - ny * r * 0.55 + 0.75 },
-					0.46,
+					if O.loin() then 0.86 else 0.46,
 					{ nx, ny * 0.7, -0.35 },
 					nuance(plumage, 0.92 + (n + rang) % 3 * 0.06),
-					nuance(raie, 0.9)
+					nuance(raie, 0.9),
+					true
 				)
 			end
 		end
@@ -1146,12 +1196,12 @@ return function(Chair)
 				{ 0, 9.1, -7.25, 0.03, 0.03 },
 			}
 		)
-		peau(tete, nuance(OR, 0.75), 12, 2, {
+		peau(gueule(tete, 10, -5.3), nuance(OR, 0.75), 12, 2, {
 			{ 0, 9.92, -5.5, 0.5, 0.24 },
 			{ 0, 9.74, -6.3, 0.34, 0.16 },
 			{ 0, 9.72, -6.75, 0.08, 0.05 },
 		})
-		yeux(tete, 0.92, 11, -5.15, 0.44, { 226, 156, 40 })
+		yeux(tete, 0.92, 11, -5.15, 0.44, { 226, 156, 40 }, plumage)
 		for _, s in { -1, 1 } do
 			peau(tete, nuance(raie, 0.72), 9, 3, { -- sourcil d'aigle
 				{ s * 0.42, 11.28, -5.75, 0.1, 0.1 },
@@ -1183,7 +1233,7 @@ return function(Chair)
 			local a = n / 7 * 2 * pi
 			plume(
 				queue,
-				{ 0, 9, 5.8 },
+				{ 0, 8.6, 6.1 },
 				{ sin(a) * 0.9, 9.9 + cos(a) * 0.6, 7.1 },
 				0.36,
 				{ sin(a), cos(a), 0.2 },
@@ -1196,20 +1246,20 @@ return function(Chair)
 
 	----------------------------------------------------------------------------
 	-- Bêtes de la nuit : leurs yeux et leurs braises sont des membres à part, en matière lumineuse
-	-- (`lueur` = couleur). Même début de nom et même pivot que la tête : ils tournent avec elle.
+	-- (`lueur` = couleur).
 	----------------------------------------------------------------------------
 
-	local function lueur(membres, parent, couleur, suffixe)
-		local m = membre(parent.nom .. (suffixe or "Lueur"), parent.pivot, parent.phase)
+	local function lueur(porteur, couleur)
+		local m = suivant(porteur, "lueur", { 0, 0, 0 })
 		m.lueur = couleur
-		table.insert(membres, m)
 		return m
 	end
 
 	-- Fourrure en épis : couronnes de mèches autour de l'encolure. `couleur(n, rang)`.
 	local function epis(m, rangs, couleur, etroit)
+		local gros = if O.loin() then 1.9 else 1 -- de loin, moitié moins de mèches, deux fois plus larges
 		for rang, q in rangs do
-			local y, z, r, nombre, long, recul = q[1], q[2], q[3], q[4], q[5], q[6]
+			local y, z, r, nombre, long, recul = q[1], q[2], q[3], math.floor(q[4] / gros), q[5], q[6]
 			for n = 0, nombre - 1 do
 				local a = (n + (rang % 2) * 0.5) / nombre * 2 * pi
 				local nx, ny = sin(a), cos(a)
@@ -1219,18 +1269,14 @@ return function(Chair)
 					m,
 					{ nx * r * 0.72, y + ny * r * 0.72, z - 0.2 },
 					{ nx * (r + l * 0.42), y + ny * (r + l * 0.42) - l * 0.18, z + l * recul },
-					l * (etroit or 0.24),
+					l * (etroit or 0.24) * gros,
 					{ nx, ny, 0 },
 					ton,
-					bout
+					bout,
+					true
 				)
 			end
 		end
-	end
-
-	local function remplacer(membres, ancien, nouveau)
-		membres[table.find(membres, ancien)] = nouveau
-		return nouveau
 	end
 
 	-- Oreille dressée : cornet sombre dehors, clair dedans (l'avant est vers -Z).
@@ -1252,7 +1298,7 @@ return function(Chair)
 	end
 
 	-- Loup de givre : pelage bleu nuit, échine de glace.
-	genre("loup", function(plan)
+	genre("loup", { jambes = 6.7, galop = true }, function(plan)
 		local c, glace = plan.couleur, { 178, 230, 255 }
 		local clair = meler(c, { 236, 244, 255 }, 0.55)
 		local membres, par = quadrupede(plan, {
@@ -1276,8 +1322,8 @@ return function(Chair)
 			museau = 0.34,
 			face = 0.86,
 			nez = { 26, 26, 34 },
-		})
-		epis(par.corps, {
+		}, { 0, 9, -4.4 })
+		epis(par.cou, {
 			{ 7.5, -2.9, 2.1, 15, 2, 0.62 },
 			{ 8, -3.6, 1.85, 14, 1.8, 0.62 },
 			{ 8.5, -4.2, 1.55, 12, 1.5, 0.62 },
@@ -1302,7 +1348,7 @@ return function(Chair)
 			end
 		end
 		-- tête de loup : crâne large, stop marqué, museau carré, crocs
-		local tete = remplacer(membres, par.tete, membre("tete", { 0, 9, -4.4 }))
+		local tete = par.tete
 		peau(
 			tete,
 			robe(plan, c, function(_, u, x, y, z)
@@ -1323,8 +1369,9 @@ return function(Chair)
 				{ 0, 8.66, -8.45, 0.36, 0.3 },
 			}
 		)
+		local machoire = gueule(tete, 8.4, -5)
 		peau(
-			tete,
+			machoire,
 			function(_, u)
 				return if u > 0.4 then { 122, 48, 56 } else clair
 			end,
@@ -1338,7 +1385,7 @@ return function(Chair)
 			}
 		)
 		boule(tete, 0, 8.94, -8.5, 0.32, 0.25, 0.24, { 24, 24, 32 }, 10)
-		local yeuxM = lueur(membres, tete, plan.yeux or { 150, 242, 255 })
+		local yeuxM = lueur(tete, plan.yeux or { 150, 242, 255 })
 		for _, s in { -1, 1 } do
 			oreille(tete, s, 0.86, 10.2, -4.4, 2.1, 0.56, c, clair)
 			boule(yeuxM, s * 0.82, 9.62, -6.06, 0.34, 0.25, 0.3, BLANC, 12)
@@ -1348,7 +1395,7 @@ return function(Chair)
 				{ s * 1.4, 10.42, -5.4, 0.07 },
 			})
 			pointe(tete, s * 0.42, 8.4, -8.05, s * 0.44, 7.72, -8.1, 0.13, IVOIRE)
-			pointe(tete, s * 0.34, 7.96, -7.75, s * 0.36, 8.5, -7.8, 0.1, IVOIRE)
+			pointe(machoire, s * 0.34, 7.96, -7.75, s * 0.36, 8.5, -7.8, 0.1, IVOIRE)
 			for n = 0, 3 do
 				pointe(
 					tete,
@@ -1374,7 +1421,8 @@ return function(Chair)
 				)
 			end
 		end
-		local queue = remplacer(membres, par.queue, membre("queue", { 0, 7.1, 3.6 }))
+		local queue = membre("queue", { 0, 7.1, 3.6 })
+		membres[table.find(membres, par.queue)] = queue
 		peau(
 			queue,
 			function(s, _, x, y, z)
@@ -1395,7 +1443,7 @@ return function(Chair)
 	end)
 
 	-- Renarde aux neuf queues : blanche, une flamme au bout de chaque queue.
-	genre("renarde", function(plan)
+	genre("renarde", { jambes = 6.6, galop = true }, function(plan)
 		local c, flamme = plan.couleur, plan.yeux or { 255, 122, 190 }
 		local sombre = { 82, 62, 84 }
 		local membres, par = quadrupede(plan, {
@@ -1414,15 +1462,15 @@ return function(Chair)
 			museau = 0.36,
 			face = 1,
 			nez = { 40, 30, 40 },
-		})
-		epis(par.corps, {
+		}, { 0, 8.7, -4 })
+		epis(par.cou, {
 			{ 7.4, -2.7, 1.5, 12, 1.5, 0.6 },
 			{ 8, -3.3, 1.35, 11, 1.4, 0.6 },
 		}, function(n)
 			return if n % 2 == 0 then BLANC else nuance(c, 1.04), nuance(c, 0.9)
 		end)
 		-- tête de renarde : crâne rond, museau fin, joues en pointe, grandes oreilles
-		local tete = remplacer(membres, par.tete, membre("tete", { 0, 8.7, -4 }))
+		local tete = par.tete
 		peau(
 			tete,
 			robe(plan, c, function(_, u, x, y, z)
@@ -1441,14 +1489,14 @@ return function(Chair)
 				{ 0, 8.46, -7.3, 0.2, 0.18 },
 			}
 		)
-		peau(tete, BLANC, 12, 3, {
+		peau(gueule(tete, 8.2, -4.8), BLANC, 12, 3, {
 			{ 0, 8, -4.6, 0.7, 0.4 },
 			{ 0, 8.02, -5.8, 0.4, 0.22 },
 			{ 0, 8.12, -6.6, 0.24, 0.13 },
 			{ 0, 8.2, -6.9, 0.08, 0.05 },
 		})
 		boule(tete, 0, 8.6, -7.32, 0.21, 0.17, 0.18, { 40, 30, 40 }, 9)
-		local feu = lueur(membres, tete, { 255, 196, 70 })
+		local feu = lueur(tete, { 255, 196, 70 })
 		for _, s in { -1, 1 } do
 			oreille(tete, s, 0.7, 9.8, -4, 2.7, 0.62, c, { 250, 176, 206 })
 			for n = 0, 2 do -- joues en pointe
@@ -1494,7 +1542,7 @@ return function(Chair)
 				}
 			)
 			table.insert(membres, queue)
-			local bout = lueur(membres, queue, flamme)
+			local bout = lueur(queue, flamme)
 			local bx, by = x * 1.12, y + 1.4 * cos(a)
 			peau(bout, BLANC, 9, 3, { -- langue de feu
 				{ bx * 0.985, by - 0.75, z + 0.2, 0.2 },
@@ -1507,7 +1555,7 @@ return function(Chair)
 	end)
 
 	-- Lion d'ombre : noir, une crinière de braises.
-	genre("lion", function(plan)
+	genre("lion", { jambes = 6.6, galop = true }, function(plan)
 		local c, braise = plan.couleur, plan.yeux or { 255, 116, 40 }
 		local rouille = { 128, 46, 26 }
 		local membres, par = quadrupede(plan, {
@@ -1529,8 +1577,8 @@ return function(Chair)
 			museau = 0.3,
 			face = 0.66,
 			nez = { 30, 20, 20 },
-		})
-		epis(par.corps, {
+		}, { 0, 9, -4.4 })
+		epis(par.cou, {
 			{ 7.4, -2.5, 2.3, 17, 2.3, 0.56 },
 			{ 8.1, -3.3, 2.35, 17, 2.4, 0.42 },
 			{ 8.8, -4, 2.2, 16, 2.2, 0.26 },
@@ -1539,12 +1587,12 @@ return function(Chair)
 			local ton = nuance(rouille, 0.55 + n % 4 * 0.12 + rang * 0.1)
 			return ton, meler(ton, braise, 0.45)
 		end, 0.2)
-		local feu = lueur(membres, par.corps, braise) -- une mèche sur trois est une braise
+		local feu = lueur(par.cou, braise) -- une mèche sur trois est une braise
 		epis(feu, { { 7.75, -2.9, 2.55, 11, 2.6, 0.5 }, { 8.5, -3.75, 2.45, 11, 2.5, 0.3 } }, function()
 			return BLANC, BLANC
 		end, 0.12)
 		-- tête de lion : large, museau court, babines, menton
-		local tete = remplacer(membres, par.tete, membre("tete", { 0, 9, -4.4 }))
+		local tete = par.tete
 		peau(
 			tete,
 			robe(plan, c, function(_, u, x, y, z)
@@ -1564,13 +1612,13 @@ return function(Chair)
 			}
 		)
 		boule(tete, 0, 9.16, -7.56, 0.42, 0.24, 0.22, { 34, 22, 22 }, 10)
-		peau(tete, nuance(c, 1.25), 14, 3, {
+		peau(gueule(tete, 8.4, -5), nuance(c, 1.25), 14, 3, {
 			{ 0, 8.1, -4.9, 1.05, 0.56 },
 			{ 0, 7.92, -6.1, 0.8, 0.4 },
 			{ 0, 7.9, -6.9, 0.58, 0.32 },
 			{ 0, 7.96, -7.25, 0.26, 0.16 },
 		})
-		local yeuxM = lueur(membres, tete, { 255, 226, 90 })
+		local yeuxM = lueur(tete, { 255, 226, 90 })
 		for _, s in { -1, 1 } do
 			boule(tete, s * 0.36, 8.62, -7.16, 0.5, 0.42, 0.44, nuance(c, 1.6), 12) -- babines
 			boule(tete, s * 1.24, 10.72, -4.6, 0.56, 0.6, 0.24, nuance(c, 0.85), 12)
@@ -1586,7 +1634,7 @@ return function(Chair)
 				pointe(tete, s * 0.7, 8.66 - n * 0.12, -7.1, s * 1.7, 8.8 - n * 0.3, -6.7, 0.03, IVOIRE)
 			end
 		end
-		local bout = lueur(membres, par.queue, braise)
+		local bout = lueur(par.queue, braise)
 		for n = 0, 6 do
 			local a = n / 7 * 2 * pi
 			plume(
@@ -1605,7 +1653,7 @@ return function(Chair)
 	-- Pierre taillée à la serpe : une boîte aux coins cassés, en facettes, moussue sur le dessus.
 	local function pierre(m, x, y, z, sx, sy, sz, rx, rz, c, mousse, graine)
 		local crx, srx, crz, srz = cos(rx), sin(rx), cos(rz), sin(rz)
-		local N = 3
+		local N = if O.loin() then 1 elseif O.finesse() < 0.8 then 2 else 3
 		local function point(a, b, d) -- point du cube [-1, 1]^3 → pierre
 			local q = (abs(a) ^ 7 + abs(b) ^ 7 + abs(d) ^ 7) ^ (1 / 7)
 			local bosse = 0.9 + 0.2 * bruit(a * 1.7 + graine, b * 1.7, d * 1.7 + graine)
@@ -1650,7 +1698,7 @@ return function(Chair)
 	end
 
 	-- Veilleur de pierre : des menhirs qui tiennent debout, des runes, de la mousse.
-	genre("veilleur", function(plan)
+	genre("veilleur", { jambes = 5.4, dandine = 0.06 }, function(plan)
 		local c, rune, mousse = plan.couleur, plan.yeux or { 120, 255, 170 }, { 92, 126, 58 }
 		local corps = membre("corps", { 0, 6, 0 })
 		pierre(corps, 0, 8.1, 0, 2.75, 2.7, 1.8, 0, 0, c, nil, 1)
@@ -1663,8 +1711,8 @@ return function(Chair)
 		pierre(tete, 0, 13.95, -1.5, 1.35, 0.36, 0.5, 0.2, 0, nuance(c, 0.9), nil, 7)
 		pierre(tete, 0, 12.1, -1.45, 0.8, 0.5, 0.5, -0.1, 0, nuance(c, 0.98), nil, 8)
 		local membres = { corps, tete }
-		local runes = lueur(membres, corps, rune)
-		local regard = lueur(membres, tete, rune)
+		local runes = lueur(corps, rune)
+		local regard = lueur(tete, rune)
 		peau(runes, BLANC, 6, 1, { { 0, 10, -1.92, 0.13, 0.1 }, { 0, 6.8, -1.96, 0.13, 0.1 } })
 		for _, s in { -1, 1 } do
 			for n = 0, 2 do
@@ -1679,7 +1727,7 @@ return function(Chair)
 			pierre(bras, s * 3.7, 11.1, 0, 1.35, 0.8, 1.45, 0, s * 0.2, nuance(c, 0.96), mousse, 13 + s)
 			pierre(bras, s * 4.6, 5.6, -0.7, 1.2, 2.1, 1.2, 0.25, s * 0.05, nuance(c, 1.08), nil, 16 + s)
 			pierre(bras, s * 4.7, 3.1, -1.3, 1.45, 1.05, 1.5, 0.2, 0, nuance(c, 0.86), nil, 19 + s)
-			local marque = lueur(membres, bras, rune)
+			local marque = lueur(bras, rune)
 			peau(marque, BLANC, 6, 1, { { s * 4.6, 6.8, -1.72, 0.1, 0.09 }, { s * 4.6, 4.9, -2.12, 0.1, 0.09 } })
 			table.insert(membres, bras)
 			local jambe = membre(if s < 0 then "jambeG" else "jambeD", { s * 1.5, 5.4, 0 }, if s < 0 then 0 else pi)
@@ -1716,7 +1764,7 @@ return function(Chair)
 	end
 
 	-- La dame du loch : long cou, petite tête, trois bosses qui s'éloignent.
-	genre("loch", function(plan)
+	genre("loch", { jambes = 6 }, function(plan)
 		local c, v = plan.couleur, plan.ventre
 		local ailette = nuance(c, 0.66)
 		local corps = membre("corps", { 0, 0, 4 })
@@ -1745,7 +1793,7 @@ return function(Chair)
 		for n = 0, 4 do
 			crete(corps)(0, 4.4 - abs(n - 1.4) * 0.55, 2 + n * 2, 0, 1)
 		end
-		local tete = membre("tete", { 0, 0, 0 })
+		local tete = membre("tete", { 0, 1.6, -0.6 }) -- là où le cou sort du dos
 		peau(tete, peauDe, 22, 4, {
 			{ 0, -2.4, 2.4, 3.8, 3.8 },
 			{ 0, 1.2, -0.4, 3.3, 3.5 },
@@ -1760,7 +1808,7 @@ return function(Chair)
 			{ 0, 17.8, -11, 1.1, 0.8 },
 		})
 		peau(
-			tete,
+			gueule(tete, 17, -6.2),
 			function(_, u)
 				return if u > 0.4 then { 170, 84, 88 } else v
 			end,
@@ -1773,7 +1821,7 @@ return function(Chair)
 				{ 0, 16.5, -10.7, 0.4, 0.16 },
 			}
 		)
-		yeux(tete, 1.9, 19.7, -7, 1, { 232, 190, 84 })
+		yeux(tete, 1.9, 19.7, -7, 1, { 232, 190, 84 }, c)
 		for n = 0, 6 do -- voilette le long du cou
 			local y = 3.4 + n * 2.1
 			local z = ({ 1.9, 0.4, -0.7, -1.3, -1.6, -1.8, -2.2 })[n + 1]
@@ -1837,7 +1885,7 @@ return function(Chair)
 	end)
 
 	-- Dragon du lac : cou en S, bois dorés, moustaches, et un flotteur rouge en guise de chapeau.
-	genre("serpent", function(plan)
+	genre("serpent", { jambes = 6 }, function(plan)
 		local c, v = plan.couleur, plan.ventre
 		local crin, rouge = { 240, 112, 146 }, { 214, 58, 48 }
 		local corps = membre("corps", { 0, 0, 2 })
@@ -1894,7 +1942,7 @@ return function(Chair)
 			{ 0, 17.3, -12.2, 0.9, 0.6 },
 		})
 		peau(
-			tete,
+			gueule(tete, 16.6, -6.4),
 			function(_, u)
 				return if u > 0.4 then { 190, 74, 84 } else v
 			end,
@@ -1907,7 +1955,7 @@ return function(Chair)
 				{ 0, 15.6, -11.4, 0.5, 0.2 },
 			}
 		)
-		yeux(tete, 1.8, 19, -7.3, 0.98, { 90, 190, 150 })
+		yeux(tete, 1.8, 19, -7.3, 0.98, { 90, 190, 150 }, c)
 		for n = -1, 1 do -- barbiche
 			plume(
 				tete,
@@ -2043,7 +2091,7 @@ return function(Chair)
 	-- des dessins luisent sur la coquille, selon la rareté : 1 pois, 2 zigzag, 3 étoiles.
 	----------------------------------------------------------------------------
 
-	genre("oeuf", function(plan)
+	genre("oeuf", nil, function(plan)
 		local c, tache, motif = plan.couleur, plan.tache, plan.motif
 		local oeuf = membre("oeuf", { 0, 0, 0 })
 		oeuf.reflet = if plan.robe == "dore" then 0.2 else 0.06
@@ -2076,7 +2124,7 @@ return function(Chair)
 		if not motif then
 			return membres
 		end
-		local dessin = lueur(membres, oeuf, if plan.robe == "dore" then { 255, 246, 200 } else tache)
+		local dessin = lueur(oeuf, if plan.robe == "dore" then { 255, 246, 200 } else tache)
 		-- point de la coquille à la hauteur `a`, au tour `b`, et sa normale
 		local function place(a, b)
 			local r, y = profil(a)
@@ -2128,7 +2176,7 @@ return function(Chair)
 	end)
 
 	-- La baleine qui chante : ronde, des étoiles sur le dos, un jet d'étoiles.
-	genre("baleine", function(plan)
+	genre("baleine", nil, function(plan)
 		local c, v = plan.couleur, plan.ventre
 		local corps = membre("corps", { 0, 2, 2 })
 		peau(
@@ -2152,7 +2200,7 @@ return function(Chair)
 				{ 0, 2.6, -9.4, 1.6, 1.4 },
 			}
 		)
-		yeux(corps, 5.1, 5.6, -7, 1.5, { 96, 74, 190 })
+		yeux(corps, 5.1, 5.6, -7, 1.5, { 96, 74, 190 }, c)
 		peau(corps, nuance(c, 0.42), 8, 4, { -- sourire
 			{ -3.6, 3.7, -8.5, 0.14 },
 			{ -2, 2.6, -9.3, 0.26 },
@@ -2165,7 +2213,7 @@ return function(Chair)
 		end
 		local membres = { corps }
 		local or_ = { 255, 236, 150 }
-		local ciel = lueur(membres, corps, or_)
+		local ciel = lueur(corps, or_)
 		for n = 0, 13 do
 			local a, h = n * 2.4, 0.3 + n % 5 * 0.13
 			local r = sqrt(1 - h * h)
@@ -2222,7 +2270,7 @@ return function(Chair)
 	end)
 
 	-- « Un pilier a bougé » : un rocher coiffé de verdure, avec des yeux, des lianes et deux mains.
-	genre("pilier", function(plan)
+	genre("pilier", nil, function(plan)
 		local c, v, mousse = plan.couleur, plan.ventre, { 88, 138, 66 }
 		-- colonne de roche : anneaux bosselés, puis arêtes vives
 		local function colonne(m, anneaux, cotes, ton)
@@ -2287,7 +2335,7 @@ return function(Chair)
 			{ 0.1, 15, 0, 6 },
 			{ 0, 17.8, 0.2, 6.3 },
 			{ 0, 19.2, 0.2, 5.6 },
-		}, 16, roche)
+		}, if O.loin() then 8 else 16, roche)
 		local function touffe(m, x, y, z, r, k)
 			boule(m, x, y, z, r, r * 0.8, r, function(_, u, px, py, pz)
 				return nuance(mousse, k * (0.72 + 0.3 * u + 0.34 * bruit(px * 2.4, py * 2.4, pz * 2.4)))
@@ -2330,7 +2378,7 @@ return function(Chair)
 		end
 		-- visage : arcades, yeux d'or, nez, bouche qui grommelle
 		local membres = { corps }
-		local regard = lueur(membres, corps, { 255, 206, 84 })
+		local regard = lueur(corps, { 255, 206, 84 })
 		pierre(corps, 0, 9.4, -5.4, 1, 1.5, 1, 0.2, 0, nuance(c, 1.1), nil, 3)
 		peau(corps, { 54, 44, 44 }, 12, 3, {
 			{ -2.9, 5.9, -4.7, 0.2, 0.24 },

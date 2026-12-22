@@ -409,6 +409,7 @@ return {
 		tour = "bois",
 	},
 	couleurs = {
+		Cobblestone = { 154, 150, 136 },
 		Grass = { 104, 142, 70 },
 		Ground = { 134, 108, 80 },
 		LeafyGrass = { 74, 112, 58 },

@@ -8,9 +8,15 @@
 	(moteur/Betes.client.luau) et l'aperçu dessine exactement les mêmes.
 
 	Plan : { g = genre, … mesures et couleurs … }, écrit en une ligne par `ecrire`, relu par `lire`.
-	Créature : liste de membres { nom, pivot = {x,y,z}, phase, p, n, c, t, nb } — tableaux plats :
+	Créature : liste de membres { nom, pivot = {x,y,z}, phase, parent, p, n, c, t, nb } — tableaux plats :
 	positions et normales (3 par sommet), couleurs 0..1 (3 par sommet), triangles (3 indices, base 1).
-	Repère : pieds à y = 0, regard vers -Z. Un membre tourne autour de son pivot.
+	Repère : pieds à y = 0, regard vers -Z. Un membre tourne autour de son pivot et suit son parent
+	(l'avant-bras suit le bras) ; un parent vient toujours avant ses enfants dans la liste.
+
+	Un membre qui porte `lueur` (couleur) brille la nuit : yeux, flammes, runes.
+
+	Les personnages sont dans Gens.luau, les animaux à quatre pattes dans Pelages.luau, les créatures
+	de la fabrique dans Bestiaire.luau.
 ]]
 
 local Chair = {}
@@ -96,8 +102,8 @@ end
 -- Peau tendue sur des anneaux
 --------------------------------------------------------------------------------
 
-local function membre(nom, pivot, phase: number?)
-	return { nom = nom, pivot = pivot, phase = phase, p = {}, n = {}, c = {}, t = {}, nb = 0 }
+local function membre(nom, pivot, phase: number?, parent: string?)
+	return { nom = nom, pivot = pivot, phase = phase, parent = parent, p = {}, n = {}, c = {}, t = {}, nb = 0 }
 end
 
 local function sommet(m, x, y, z, c)
@@ -136,11 +142,24 @@ end
 	o.couleur : fonction (s, u, x, y, z) → couleur ; s = avancement 0..1, u = -1 dessous … 1 dessus.
 	o.pas : anneaux entre deux points ; o.cotes : côtés.
 	o.selonX : à donner aux formes couchées le long de X.
+	o.forme : fonction (x, y, z, a, anneau) → x, y, z, pour sculpter la surface (creuser une orbite…).
+	o.droit : anneaux toujours horizontaux, pour une forme verticale au profil très découpé.
+	o.serre : resserre les côtés vers l'avant (0 = réguliers), là où un visage a ses détails.
 	o.carre : section de plus en plus carrée (1 = ronde) ; o.bout : longueur des bouts arrondis (0 = plats).
 ]]
 local finesse = 1
+local loin = false -- vu de loin (finesse sous 0,5) : ni bille ni fil trop fin pour un pixel
 local function peau(m, points, o)
-	local cotes = max(5, floor((o.cotes or 16) * finesse + 0.5))
+	if loin then
+		local gros = 0
+		for _, q in points do
+			gros = max(gros, q[4], q[5])
+		end
+		if gros < 0.07 then
+			return
+		end
+	end
+	local cotes = max(if loin then 4 else 5, floor((o.cotes or 16) * finesse + 0.5))
 	local pas = max(1, floor((o.pas or 3) * finesse + 0.5))
 	local anneaux = {}
 	local nb = #points
@@ -159,6 +178,7 @@ local function peau(m, points, o)
 	end
 	local couleur = o.couleur
 	local carre = o.carre and 1 / o.carre
+	local forme, serre = o.forme, o.serre or 0
 	local premiers = {}
 	local bouts = {}
 	for k, r in anneaux do
@@ -173,10 +193,14 @@ local function peau(m, points, o)
 		end
 		l = max(1e-6, sqrt(cx * cx + cy * cy + cz * cz))
 		cx, cy, cz = cx / l, cy / l, cz / l
+		if o.droit then -- anneaux gardés à l'horizontale : ils ne peuvent pas se croiser
+			cx, cy, cz, tx, ty, tz = 1, 0, 0, 0, if ty < 0 then -1 else 1, 0
+		end
 		local hx, hy, hz = cy * tz - cz * ty, cz * tx - cx * tz, cx * ty - cy * tx
 		premiers[k] = m.nb + 1
 		for i = 0, cotes - 1 do
 			local a = i / cotes * 2 * pi
+			a -= serre * cos(a)
 			local ca, sa = cos(a), sin(a)
 			if carre then
 				ca = (if ca < 0 then -1 else 1) * abs(ca) ^ carre
@@ -185,6 +209,9 @@ local function peau(m, points, o)
 			local x = r[1] + cx * r[4] * ca + hx * r[5] * sa
 			local y = r[2] + cy * r[4] * ca + hy * r[5] * sa
 			local z = r[3] + cz * r[4] * ca + hz * r[5] * sa
+			if forme then
+				x, y, z = forme(x, y, z, a, r)
+			end
 			sommet(m, x, y, z, if type(couleur) == "function" then couleur(r.s, sa, x, y, z) else couleur)
 		end
 		if k == 1 or k == #anneaux then
@@ -210,9 +237,13 @@ local function peau(m, points, o)
 end
 
 local function boule(m, x, y, z, rx, ry, rz, c, cotes: number?)
+	if loin and max(rx, ry, rz) < 0.13 then
+		return
+	end
 	local pts = {}
-	for k = 0, 4 do
-		local a = -pi / 2 + (0.12 + k / 4 * 0.76) * pi
+	local rangs = if loin then 2 else 4
+	for k = 0, rangs do
+		local a = -pi / 2 + (0.12 + k / rangs * 0.76) * pi
 		table.insert(pts, { x, y, z + sin(a) * rz, cos(a) * rx, cos(a) * ry })
 	end
 	peau(m, pts, { couleur = c, cotes = cotes or 10, pas = 1 })
@@ -225,6 +256,30 @@ local function pointe(m, x1, y1, z1, x2, y2, z2, r, c)
 		{ (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, r * 0.7, r * 0.7 },
 		{ x2, y2, z2, 0.01, 0.01 },
 	}, { couleur = c, cotes = 6, pas = 1 })
+end
+
+-- Morceau d'une patte : les anneaux i à j, bouts arrondis pour que l'articulation reste pleine.
+local function segment(m, pts, i, j, couleur, cotes)
+	local bout = {}
+	local function dedans(a, b) -- s'enfonce dans le segment voisin en s'amincissant : pas de couture
+		return {
+			a[1] + (b[1] - a[1]) * 0.4,
+			a[2] + (b[2] - a[2]) * 0.4,
+			a[3] + (b[3] - a[3]) * 0.4,
+			(a[4] + (b[4] - a[4]) * 0.4) * 0.78,
+			(a[5] + (b[5] - a[5]) * 0.4) * 0.78,
+		}
+	end
+	if i > 1 then
+		table.insert(bout, dedans(pts[i], pts[i - 1]))
+	end
+	for k = i, j do
+		table.insert(bout, pts[k])
+	end
+	if j < #pts then
+		table.insert(bout, dedans(pts[j], pts[j + 1]))
+	end
+	peau(m, bout, { couleur = couleur, cotes = cotes, pas = 3 })
 end
 
 local function finir(membres)
@@ -254,6 +309,39 @@ local function oeil(m, x, y, z, r, iris)
 		255,
 		255,
 	}, 5)
+end
+
+--[[
+	Paupière : calotte qui coiffe l'œil, du bord (`bas`, en radians, 0 = droit devant) à `haut`.
+	Le bord est sombre : ce sont les cils. Rien de loin.
+]]
+local function paupiere(m, x, y, z, r, bas, haut, c, cils)
+	if loin then
+		return
+	end
+	local L, R = max(4, floor(7 * finesse)), 4
+	local premier = m.nb
+	for i = 0, R do
+		local f = bas + (haut - bas) * i / R
+		for k = 0, L do
+			local a = (k / L - 0.5) * 2.7
+			sommet(m, x + r * sin(a), y + r * cos(a) * sin(f), z - r * cos(a) * cos(f), if i == 0 then cils or c else c)
+		end
+	end
+	local sens = if haut > bas then 1 else -1
+	for i = 0, R - 1 do
+		for k = 0, L - 1 do
+			local a = premier + i * (L + 1) + k + 1
+			local b, d, e = a + 1, a + L + 1, a + L + 2
+			if sens > 0 then
+				triangle(m, a, d, b)
+				triangle(m, b, d, e)
+			else
+				triangle(m, a, b, d)
+				triangle(m, b, e, d)
+			end
+		end
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -382,7 +470,7 @@ function GENRES.dino(plan)
 			)
 		end
 	end
-	local tete = membre("tete", { 0, 9.35 * k, -4.6 * k })
+	local tete = membre("tete", { 0, 9.35 * k, -4.6 * k }, nil, "corps")
 	peau(
 		tete,
 		P({
@@ -397,8 +485,9 @@ function GENRES.dino(plan)
 		{ couleur = couleur, cotes = 18, pas = 3 }
 	)
 	local gueule = { 134, 52, 52 }
+	local mach = if loin then tete else membre("machoire", { 0, 9 * k, -4.9 * k }, nil, "tete")
 	peau(
-		tete,
+		mach,
 		P({
 			{ 0, 8.98, -4.75, 0.6, 0.34 },
 			{ 0, 8.6, -5.6, 0.7, 0.3 },
@@ -429,7 +518,7 @@ function GENRES.dino(plan)
 				IVOIRE
 			)
 			pointe(
-				tete,
+				mach,
 				x * (l - 0.1) * k,
 				(8.42 - n * 0.05) * k,
 				z * k,
@@ -441,8 +530,21 @@ function GENRES.dino(plan)
 			)
 		end
 	end
+	if not loin then -- langue
+		peau(
+			mach,
+			P({
+				{ 0, 8.95, -5.3, 0.3, 0.1 },
+				{ 0, 8.78, -6.3, 0.27, 0.09 },
+				{ 0, 8.52, -7.2, 0.13, 0.05 },
+			}),
+			{ couleur = { 196, 96, 104 }, cotes = 8, pas = 2 }
+		)
+	end
+	local paup = membre("paupieres", { 0, 9.95 * k, -5.65 * k }, nil, "tete")
 	for _, x in { -1, 1 } do
 		oeil(tete, x * 0.84 * k, 9.95 * k, -5.65 * k, 0.2 * k, { 250, 186, 60 })
+		paupiere(paup, x * 0.86 * k, 9.95 * k, -5.65 * k, 0.235 * k, 0.75, 2.4, nuance(base, 0.8), nuance(base, 0.4))
 		peau( -- arcade
 			tete,
 			P({
@@ -454,7 +556,7 @@ function GENRES.dino(plan)
 		)
 		boule(tete, x * 0.26 * k, 9.58 * k, -8.15 * k, 0.07 * k, 0.07 * k, 0.1 * k, NOIR, 6)
 	end
-	local queue = membre("queue", { 0, 5.85 * k, 7.4 * k })
+	local queue = membre("queue", { 0, 5.85 * k, 7.4 * k }, nil, "corps")
 	peau(
 		queue,
 		P({
@@ -467,34 +569,45 @@ function GENRES.dino(plan)
 		{ couleur = couleur, cotes = 14, pas = 3 }
 	)
 	local membres = { corps, tete, queue }
+	if not loin then
+		table.insert(membres, mach)
+		table.insert(membres, paup)
+	end
 	for _, x in { -1, 1 } do
-		local m = membre(if x < 0 then "patteG" else "patteD", { x * 1.3 * k, 5.6 * k, 1 * k }, if x < 0 then 0 else pi)
-		peau(
-			m,
-			P({
-				{ x * 0.95, 6.5, 1.2, 0.6, 0.8 },
-				{ x * 1.32, 5.5, 0.95, 0.86, 1.3 },
-				{ x * 1.55, 4.3, 0.35, 0.72, 1 },
-				{ x * 1.66, 3.3, -0.15, 0.52, 0.66 },
-				{ x * 1.7, 2.5, 0.3, 0.42, 0.52 },
-				{ x * 1.72, 1.55, 0.95, 0.27, 0.3 },
-				{ x * 1.72, 1, 1, 0.27, 0.3 },
-				{ x * 1.72, 0.45, 0.35, 0.36, 0.34 },
-				{ x * 1.72, 0.3, -0.1, 0.34, 0.26 },
-			}),
-			{
-				couleur = function(s, _, px, py, pz)
-					local c = couleur(s, 0.15, px, py, pz)
-					return meler(c, nuance(c, 0.6), lisse(0.55, 0.95, s))
-				end,
-				cotes = 14,
-				pas = 3,
-			}
-		)
+		local nom, phase = if x < 0 then "PG" else "PD", if x < 0 then 0 else pi
+		local m = membre("patte" .. nom, { x * 1.3 * k, 5.6 * k, 1 * k }, phase, "corps")
+		local tibia = if loin
+			then m
+			else membre("jarret" .. nom, { x * 1.66 * k, 3.4 * k, -0.1 * k }, phase, "patte" .. nom)
+		local pied = if loin
+			then m
+			else membre("canon" .. nom, { x * 1.72 * k, 1.35 * k, 0.98 * k }, phase, "jarret" .. nom)
+		local pts = P({
+			{ x * 0.95, 6.5, 1.2, 0.6, 0.8 },
+			{ x * 1.32, 5.5, 0.95, 0.86, 1.3 },
+			{ x * 1.55, 4.3, 0.35, 0.72, 1 },
+			{ x * 1.66, 3.3, -0.15, 0.52, 0.66 },
+			{ x * 1.7, 2.5, 0.3, 0.42, 0.52 },
+			{ x * 1.72, 1.55, 0.95, 0.27, 0.3 },
+			{ x * 1.72, 1, 1, 0.27, 0.3 },
+			{ x * 1.72, 0.45, 0.35, 0.36, 0.34 },
+			{ x * 1.72, 0.3, -0.1, 0.34, 0.26 },
+		})
+		local function cuir(s, _, px, py, pz)
+			local c = couleur(s, 0.15, px, py, pz)
+			return meler(c, nuance(c, 0.6), lisse(3.2, 0.8, py / k))
+		end
+		if loin then
+			segment(m, pts, 1, 9, cuir, 14)
+		else
+			segment(m, pts, 1, 4, cuir, 16)
+			segment(tibia, pts, 4, 6, cuir, 14)
+			segment(pied, pts, 6, 9, cuir, 14)
+		end
 		for e = -1, 1 do
 			local dx = e * 0.42
 			peau(
-				m,
+				pied,
 				P({
 					{ x * 1.72 + dx * 0.4, 0.3, 0.05, 0.22, 0.22 },
 					{ x * 1.72 + dx * 0.85, 0.26, -0.65, 0.2, 0.2 },
@@ -503,7 +616,7 @@ function GENRES.dino(plan)
 				{ couleur = nuance(base, 0.55), cotes = 9, pas = 2 }
 			)
 			pointe(
-				m,
+				pied,
 				(x * 1.72 + dx * 1.2) * k,
 				0.2 * k,
 				(-1.3 + abs(e) * 0.2) * k,
@@ -515,314 +628,9 @@ function GENRES.dino(plan)
 			)
 		end
 		table.insert(membres, m)
-	end
-	return membres
-end
-
---------------------------------------------------------------------------------
--- Quadrupède : cheval, cerf, renard, lapin, ours… selon les mesures
---------------------------------------------------------------------------------
-
-function GENRES.quadrupede(plan)
-	local L, H, W = plan.long, plan.haut, plan.large
-	local cou, T = plan.cou, plan.tete
-	local base = plan.couleur
-	local ventre = plan.ventre or meler(nuance(base, 1.3), { 226, 214, 196 }, 0.25)
-	local patte = plan.pattes or nuance(base, 0.62)
-	local couleur = robe(plan, base, function(_, u, x, y, z)
-		local c = meler(ventre, base, lisse(-0.8, -0.25, u))
-		c = meler(c, nuance(base, 0.68), lisse(0.45, 1, u) * 0.75)
-		if plan.taches then
-			c = meler(c, plan.taches, lisse(0.66, 0.74, bruit(x / W * 4.4, y / W * 4.4, z / W * 4.4)) * 0.9)
-		end
-		return meler(c, nuance(c, 0.82), bruit(x / W * 1.6, y / W * 1.6, z / W * 9)) -- mèches du pelage
-	end)
-	local hTete, zTete = H + W * 0.3 + cou, -L / 2 - W * 0.3 - cou * 0.45
-	local corps = membre("corps", { 0, H, 0 })
-	local epais = plan.epais or 1 -- encolure de l'ours ou du bison
-	peau(corps, {
-		{ 0, H + W * 0.06, L / 2 + W * 0.42, W * 0.2, W * 0.22 },
-		{ 0, H + W * 0.02, L / 2 + W * 0.16, W * 0.42, W * 0.46 },
-		{ 0, H, L * 0.32, W * 0.52, W * 0.57 },
-		{ 0, H - W * 0.02, L * 0.06, W * 0.5, W * 0.52 },
-		{ 0, H - W * 0.03, -L * 0.2, W * 0.52, W * 0.6 },
-		{ 0, H + W * 0.04, -L * 0.42, W * 0.46, W * 0.62 },
-		{ 0, H + W * 0.26 + cou * 0.12, -L / 2 - W * 0.02, W * 0.33 * epais, W * 0.48 * epais },
-		{ 0, H + W * 0.3 + cou * 0.5, -L / 2 - W * 0.14 - cou * 0.2, W * 0.23 * epais, W * 0.33 * epais },
-		{ 0, hTete - T * 0.02, zTete + T * 0.12, max(W * 0.17, T * 0.24) * epais, max(W * 0.21, T * 0.28) * epais },
-		{ 0, hTete + T * 0.06, zTete - T * 0.1, T * 0.2, T * 0.22 },
-	}, { couleur = couleur, cotes = 18, pas = 4 })
-
-	if plan.laine then -- toison : grosses mèches serrées
-		for n = 0, 63 do
-			local s, a = (n + 0.5) / 64, n * 2.39996
-			local z = L * 0.5 + W * 0.2 - s * (L + W * 0.35)
-			local r = W * 0.5 * sqrt(max(0.25, 1 - (abs(s - 0.5) * 1.75) ^ 4))
-			if sin(a) > -0.75 then
-				local k = W * (0.17 + 0.05 * bruit(n, 1, 2))
-				boule(
-					corps,
-					cos(a) * r,
-					H + W * 0.03 + sin(a) * r * 1.05,
-					z,
-					k,
-					k,
-					k,
-					nuance(base, 0.9 + 0.12 * bruit(n, 5, 5)),
-					8
-				)
-			end
-		end
-	end
-
-	-- tête : crâne, chanfrein, museau
-	local tete = membre("tete", { 0, hTete - T * 0.05, zTete + T * 0.2 })
-	local bas = plan.museau or 0.34 -- de combien le nez descend
-	local fin = plan.fin or 0.2 -- largeur du museau
-	local face = plan.face or 1 -- longueur du museau : 0,4 pour un chat, 1 pour un cheval
-	local function avance(d)
-		return zTete - T * (0.22 + (d - 0.22) * face)
-	end
-	peau(tete, {
-		{ 0, hTete + T * 0.02, zTete + T * 0.4, T * 0.2, T * 0.24 },
-		{ 0, hTete + T * 0.1, zTete + T * 0.12, T * 0.34, T * 0.37 },
-		{ 0, hTete + T * 0.08, zTete - T * 0.22, T * 0.35, T * 0.38 },
-		{ 0, hTete - T * 0.04, avance(0.6), T * (fin + 0.06), T * (0.27 + 0.06 * (1 - face)) },
-		{ 0, hTete - T * bas * 0.6, avance(0.95), T * fin, T * 0.2 },
-		{ 0, hTete - T * bas * 0.85, avance(1.2), T * fin * 0.92, T * 0.16 },
-		{ 0, hTete - T * bas * 0.92, avance(1.3), T * fin * 0.5, T * 0.09 },
-	}, {
-		couleur = function(s, u, x, y, z)
-			local c = couleur(s, u * 0.8 + 0.1, x, y, z)
-			return meler(c, plan.nez or nuance(base, 0.4), lisse(0.8, 0.95, s) * 0.8)
-		end,
-		cotes = 16,
-		pas = 3,
-	})
-	for _, x in { -1, 1 } do
-		oeil(tete, x * T * 0.31, hTete + T * 0.16, zTete - T * 0.32, T * 0.075, plan.iris)
-		boule(tete, x * T * fin * 0.42, hTete - T * bas * 0.78, avance(1.27), T * 0.035, T * 0.035, T * 0.05, NOIR, 5)
-		local e = plan.oreilles or T * 0.36
-		peau(tete, { -- oreille en cornet
-			{ x * T * 0.22, hTete + T * 0.3, zTete + T * 0.12, T * 0.09, T * 0.07 },
-			{
-				x * (T * 0.27 + e * 0.12),
-				hTete + T * 0.34 + e * 0.4,
-				zTete + T * 0.14,
-				max(T * 0.12, e * 0.16),
-				T * 0.06,
-			},
-			{ x * (T * 0.27 + e * 0.24), hTete + T * 0.34 + e, zTete + T * 0.12, T * 0.02, T * 0.02 },
-		}, {
-			couleur = function(s, u, px, py, pz)
-				return if u > 0.3 and s < 0.85
-					then meler(ventre, { 220, 160, 150 }, 0.35)
-					else nuance(couleur(s, 0.6, px, py, pz), 0.85)
-			end,
-			cotes = 9,
-			pas = 3,
-		})
-		if plan.bois then -- ramure : une perche courbée et ses andouillers
-			local B, os = plan.bois, { 176, 154, 122 }
-			local bx, by, bz = x * T * 0.16, hTete + T * 0.36, zTete + T * 0.1
-			local e1 = max(T * 0.075, B * 0.035)
-			local perche = {
-				{ bx, by, bz, e1 * 1.2, e1 * 1.2 },
-				{ bx + x * B * 0.2, by + B * 0.22, bz + B * 0.12, e1, e1 },
-				{ bx + x * B * 0.4, by + B * 0.5, bz + B * 0.2, e1 * 0.85, e1 * 0.85 },
-				{ bx + x * B * 0.5, by + B * 0.8, bz + B * 0.1, e1 * 0.6, e1 * 0.6 },
-				{ bx + x * B * 0.44, by + B * 1.05, bz - B * 0.06, e1 * 0.15, e1 * 0.15 },
-			}
-			peau(tete, perche, { couleur = os, cotes = 8, pas = 3 })
-			for _, a in
-				{
-					{ 0.08, 0.1, 0.05, 0.16, 0.3, -0.24 },
-					{ 0.26, 0.3, 0.15, 0.34, 0.52, -0.16 },
-					{ 0.42, 0.55, 0.19, 0.7, 0.8, 0.16 },
-					{ 0.49, 0.78, 0.1, 0.68, 1, 0.22 },
-				}
-			do
-				peau(tete, {
-					{ bx + x * B * a[1], by + B * a[2], bz + B * a[3], e1 * 0.75, e1 * 0.75 },
-					{
-						bx + x * B * (a[1] + a[4]) / 2,
-						by + B * ((a[2] + a[5]) / 2 - 0.03),
-						bz + B * (a[3] + a[6]) / 2,
-						e1 * 0.55,
-						e1 * 0.55,
-					},
-					{ bx + x * B * a[4], by + B * a[5], bz + B * a[6], e1 * 0.1, e1 * 0.1 },
-				}, {
-					couleur = function(s)
-						return meler(os, IVOIRE, s)
-					end,
-					cotes = 7,
-					pas = 2,
-				})
-			end
-		elseif plan.cornes then -- cornes recourbées (bouquetin, chèvre, bison)
-			local C = plan.cornes
-			peau(tete, {
-				{ x * T * 0.18, hTete + T * 0.34, zTete - T * 0.02, T * 0.1, T * 0.11 },
-				{ x * T * 0.26, hTete + T * 0.4 + C * 0.5, zTete + C * 0.08, T * 0.09, T * 0.1 },
-				{ x * T * 0.32, hTete + T * 0.38 + C * 0.75, zTete + C * 0.45, T * 0.07, T * 0.075 },
-				{ x * T * 0.34, hTete + T * 0.3 + C * 0.65, zTete + C * 0.8, T * 0.02, T * 0.02 },
-			}, {
-				couleur = function(s)
-					return nuance({ 120, 104, 84 }, 0.8 + 0.3 * sin(s * 70))
-				end,
-				cotes = 9,
-				pas = 6,
-			})
-		end
-	end
-	local crin = plan.criniere
-	if crin then
-		for n = 0, 6 do -- mèches qui retombent le long de l'encolure
-			local s = n / 6
-			local y = H + W * 0.62 + (hTete + T * 0.34 - H - W * 0.62) * s
-			local z = -L * 0.36 + (zTete + T * 0.12 + L * 0.36) * s
-			local cote = if n % 2 == 0 then 1 else 0.6
-			peau(corps, {
-				{ 0, y + W * 0.05, z + W * 0.03, W * 0.05, W * 0.15 },
-				{ W * 0.13 * cote, y - W * 0.02, z + W * 0.1, W * 0.05, W * 0.15 },
-				{ W * 0.27 * cote, y - W * 0.36, z + W * 0.13, W * 0.035, W * 0.13 },
-				{ W * 0.28 * cote, y - W * 0.6, z + W * 0.17, W * 0.01, W * 0.03 },
-			}, {
-				couleur = function(sm)
-					return nuance(crin, 0.8 + 0.35 * sm)
-				end,
-				cotes = 7,
-				pas = 2,
-			})
-		end
-		peau(tete, { -- toupet
-			{ 0, hTete + T * 0.46, zTete + T * 0.16, T * 0.1, T * 0.06 },
-			{ 0, hTete + T * 0.44, zTete - T * 0.24, T * 0.1, T * 0.05 },
-			{ T * 0.03, hTete + T * 0.26, zTete - T * 0.52, T * 0.02, T * 0.02 },
-		}, { couleur = crin, cotes = 8, pas = 2 })
-	end
-
-	local membres = { corps, tete }
-	if plan.yeux then -- yeux qui brillent dans le noir : un membre lumineux, qui tourne avec la tête
-		local feu = membre("teteLueur", tete.pivot)
-		feu.lueur = plan.yeux
-		for _, x in { -1, 1 } do
-			boule(
-				feu,
-				x * T * 0.33,
-				hTete + T * 0.16,
-				zTete - T * 0.33,
-				T * 0.085,
-				T * 0.085,
-				T * 0.085,
-				{ 255, 255, 255 },
-				10
-			)
-		end
-		table.insert(membres, feu)
-	end
-	if plan.queue and plan.queue > 0 then
-		local Q = plan.queue
-		local y0, z0 = H + W * 0.22, L / 2 + W * 0.3
-		local queue = membre("queue", { 0, y0, z0 })
-		local g = if crin then 0.17 elseif plan.touffue then 0.3 else 0.1
-		local leve = plan.leve or -0.75 -- pente de la queue
-		peau(queue, {
-			{ 0, y0, z0 - W * 0.1, W * 0.1, W * 0.1 },
-			{ 0, y0 + Q * 0.25 * leve + W * 0.06, z0 + Q * 0.28, W * g * 0.8, W * g * 0.8 },
-			{ 0, y0 + Q * 0.66 * leve, z0 + Q * 0.5, W * g, W * g },
-			{ 0, y0 + Q * leve, z0 + Q * 0.62, W * g * 0.7, W * g * 0.7 },
-			{ 0, y0 + Q * 1.16 * leve, z0 + Q * 0.66, W * 0.02, W * 0.02 },
-		}, {
-			couleur = function(s, u, x, y, z)
-				local c = crin or couleur(s, u * 0.5 + 0.3, x, y, z)
-				return if plan.bout
-					then meler(c, plan.bout, lisse(0.68, 0.78, s))
-					else nuance(c, 0.85 + 0.25 * bruit(x * 14 / W, y / W, z / W))
-			end,
-			cotes = 12,
-			pas = 3,
-		})
-		table.insert(membres, queue)
-	end
-	-- pattes : droites devant, coudées derrière ; allure diagonale
-	local sabots = plan.sabots
-	local gros = plan.grosses or 1
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			local m = membre(
-				`patte{if z < 0 then "A" else "P"}{if x < 0 then "G" else "D"}`,
-				{ x * W * 0.3, H * 0.92, z * L * 0.4 },
-				if x * z < 0 then 0 else pi
-			)
-			local px = x * W * 0.29
-			local g = gros
-			local pts
-			if z < 0 then
-				local zz = -L * 0.38
-				pts = {
-					{ px * 0.8, H + W * 0.14, zz, W * 0.16, W * 0.26 },
-					{ px, H * 0.84, zz - W * 0.03, W * 0.2 * g, W * 0.29 * g },
-					{ px * 1.03, H * 0.62, zz, W * 0.145 * g, W * 0.18 * g },
-					{ px * 1.03, H * 0.44, zz - W * 0.03, W * 0.105 * g, W * 0.12 * g },
-					{ px * 1.03, H * 0.38, zz - W * 0.02, W * 0.1 * g, W * 0.11 * g },
-					{ px * 1.03, H * 0.22, zz + W * 0.02, W * 0.072 * g, W * 0.08 * g },
-					{ px * 1.03, H * 0.1, zz, W * 0.085 * g, W * 0.095 * g },
-					{ px * 1.03, H * 0.045, zz - W * 0.05, W * 0.1 * g, W * 0.12 * g },
-				}
-			else
-				local zz = L * 0.4
-				pts = {
-					{ px * 0.75, H + W * 0.16, zz, W * 0.2, W * 0.34 },
-					{ px, H * 0.86, zz - W * 0.02, W * 0.24 * g, W * 0.38 * g },
-					{ px * 1.05, H * 0.64, zz - W * 0.08, W * 0.18 * g, W * 0.25 * g },
-					{ px * 1.05, H * 0.47, zz + W * 0.08, W * 0.11 * g, W * 0.14 * g },
-					{ px * 1.05, H * 0.37, zz + W * 0.22, W * 0.085 * g, W * 0.12 * g },
-					{ px * 1.05, H * 0.22, zz + W * 0.17, W * 0.075 * g, W * 0.085 * g },
-					{ px * 1.05, H * 0.1, zz + W * 0.12, W * 0.085 * g, W * 0.095 * g },
-					{ px * 1.05, H * 0.045, zz + W * 0.06, W * 0.1 * g, W * 0.12 * g },
-				}
-			end
-			peau(m, pts, {
-				couleur = function(s, _, sx, sy, sz)
-					local c = couleur(s, 0.1, sx, sy, sz)
-					return meler(c, patte, lisse(0.3, 0.75, s))
-				end,
-				cotes = 12,
-				pas = 3,
-			})
-			local pied = pts[#pts]
-			if sabots then
-				peau(m, {
-					{ pied[1], H * 0.075, pied[3], W * 0.1 * g, W * 0.12 * g },
-					{ pied[1], H * 0.03, pied[3] - W * 0.02, W * 0.13 * g, W * 0.15 * g },
-					{ pied[1], 0.01, pied[3] - W * 0.03, W * 0.14 * g, W * 0.165 * g },
-				}, { couleur = CORNE, cotes = 10, pas = 1 })
-			else
-				peau(m, { -- coussinets et doigts
-					{ pied[1], H * 0.05, pied[3] + W * 0.12, W * 0.08 * g, H * 0.035 },
-					{ pied[1], H * 0.055, pied[3] - W * 0.04, W * 0.13 * g, H * 0.05 },
-					{ pied[1], H * 0.045, pied[3] - W * 0.2, W * 0.125 * g, H * 0.042 },
-					{ pied[1], H * 0.03, pied[3] - W * 0.27, W * 0.07 * g, H * 0.02 },
-				}, { couleur = nuance(patte, 0.9), cotes = 10, pas = 2 })
-				if plan.griffes then
-					for e = -1, 1 do
-						pointe(
-							m,
-							pied[1] + e * W * 0.08,
-							H * 0.045,
-							pied[3] - W * 0.22,
-							pied[1] + e * W * 0.1,
-							H * 0.004,
-							pied[3] - W * 0.42,
-							W * 0.035,
-							CORNE
-						)
-					end
-				end
-			end
-			table.insert(membres, m)
+		if not loin then
+			table.insert(membres, tibia)
+			table.insert(membres, pied)
 		end
 	end
 	return membres
@@ -848,7 +656,7 @@ function GENRES.oiseau(plan)
 		{ 0, h + r * 0.06, -r * 0.85, r * 0.5, r * 0.56 },
 		{ 0, h + r * 0.28, -r * 1.2, r * 0.28, r * 0.34 },
 		{ 0, h + r * 0.42, -r * 1.3, r * 0.16, r * 0.2 },
-	}, { couleur = plumes, cotes = 16, pas = 3 })
+	}, { couleur = plumes, cotes = 22, pas = 3 })
 	for n = -2, 2 do -- éventail de la queue
 		peau(corps, {
 			{ n * r * 0.07, h + r * 0.2, r * 1.25, r * 0.1, r * 0.04 },
@@ -860,6 +668,7 @@ function GENRES.oiseau(plan)
 	local g = plan.grosseTete or 1
 	local tete = membre("tete", { 0, h + r * 0.4, -r * 1.15 })
 	local cTete = plan.tete or dos
+	local paup = membre("paupieres", { 0, yT + r * 0.12, zT - r * 0.14 * g }, nil, "tete")
 	local cCou = plan.colCou or meler(ventre, cTete, 0.4)
 	peau(tete, { -- cou en S, puis crâne
 		{ 0, h + r * 0.2, -r * 0.95, r * 0.36, r * 0.4 },
@@ -873,7 +682,7 @@ function GENRES.oiseau(plan)
 		couleur = function(s)
 			return meler(cCou, cTete, lisse(0.45, 0.7, s))
 		end,
-		cotes = 14,
+		cotes = 20,
 		pas = 3,
 	})
 	local b = plan.longBec
@@ -924,23 +733,40 @@ function GENRES.oiseau(plan)
 				8
 			)
 		else
-			oeil(tete, x * r * 0.27 * g, yT + r * 0.12, zT - r * 0.18 * g, r * 0.07 * g, plan.iris)
+			oeil(tete, x * r * 0.27 * g, yT + r * 0.12, zT - r * 0.14 * g, r * 0.058 * g, plan.iris)
+			paupiere(
+				paup,
+				x * r * 0.275 * g,
+				yT + r * 0.12,
+				zT - r * 0.14 * g,
+				r * 0.068 * g,
+				0.7,
+				2.4,
+				nuance(cTete, 0.8),
+				nuance(cTete, 0.4)
+			)
 		end
 		if plan.aigrettes then
-			pointe(
-				tete,
-				x * r * 0.2 * g,
-				yT + r * 0.3 * g,
-				zT,
-				x * r * 0.34 * g,
-				yT + r * 0.72 * g,
-				zT + r * 0.08,
-				r * 0.09,
-				nuance(dos, 0.7)
-			)
+			for n = 0, 2 do -- trois plumes en éventail
+				local bx, bz = x * r * (0.13 + n * 0.05) * g, zT - r * (0.02 - n * 0.05)
+				peau(tete, {
+					{ bx, yT + r * 0.22 * g, bz, r * 0.09, r * 0.05 },
+					{ bx + x * r * 0.05, yT + r * (0.42 - n * 0.02) * g, bz + r * 0.06, r * 0.08, r * 0.035 },
+					{
+						bx + x * r * (0.12 + n * 0.05),
+						yT + r * (0.6 - n * 0.08) * g,
+						bz + r * 0.14,
+						r * 0.01,
+						r * 0.01,
+					},
+				}, { couleur = nuance(dos, 0.62 + n * 0.12), cotes = 7, pas = 2 })
+			end
 		end
 	end
 	local membres = { corps, tete }
+	if #paup.t > 0 then
+		table.insert(membres, paup)
+	end
 	local aile = plan.aile or dos
 	for _, x in { -1, 1 } do
 		local m = membre(if x < 0 then "aileG" else "aileD", { x * r * 0.45, h + r * 0.3, -r * 0.4 })
@@ -1050,7 +876,7 @@ function GENRES.poisson(plan)
 	local nageoire = nuance(c, 1.2)
 	local dorsale = corps
 	if plan.brille then -- poisson rare : sa dorsale luit dans l'eau
-		dorsale = membre("corpsLueur", { 0, 0, 0 })
+		dorsale = membre("lueur", { 0, 0, 0 }, nil, "corps")
 		dorsale.lueur = plan.brille
 	end
 	for n = 0, 4 do -- dorsale en rayons
@@ -1152,287 +978,218 @@ function GENRES.pieuvre(plan)
 end
 
 --------------------------------------------------------------------------------
--- Humain : taille d'un personnage Roblox (5,5 studs), proportions plus naturelles
---------------------------------------------------------------------------------
 
-function GENRES.humain(plan)
-	local chair, haut, bas, poil = plan.peau, plan.haut, plan.bas, plan.cheveux
-	local carrure = plan.carrure or 1
-	local tissu = function(c, plis)
-		return function(_, _, x, y, z)
-			local f = sin(y * plis + sin(x * 5) * 1.4 + z * 3) * 0.07 -- plis du tissu
-			return nuance(c, 0.93 + f + 0.1 * (bruit(x * 9, y * 9, z * 9) - 0.5))
+-- Tous les membres d'une créature. `fin` : 1 = de près, 0,6 = téléphone, 0,35 = vu de loin.
+function Chair.creature(plan, fin: number?)
+	local f = GENRES[plan.g]
+	assert(f, `créature inconnue : {plan.g}`)
+	finesse = fin or 1
+	loin = finesse < 0.5
+	local membres, faces = {}, 0
+	for _, m in f(plan) do -- de loin, un membre trop fin n'a plus rien à montrer
+		if m.nb > 0 then
+			table.insert(membres, m)
+			faces += #m.t / 3
 		end
 	end
-	local corps = membre("corps", { 0, 3, 0 })
-	local laine = tissu(haut, 7)
-	local ouvert = plan.chemise
-	peau(corps, {
-		{ 0, 2.34, 0, 0.5 * carrure, 0.33 },
-		{ 0, 2.6, 0, 0.52 * carrure, 0.345 },
-		{ 0, 3, 0.01, 0.51 * carrure, 0.34 },
-		{ 0, 3.5, 0, 0.6 * carrure, 0.38 },
-		{ 0, 3.92, 0.02, 0.68 * carrure, 0.37 },
-		{ 0, 4.14, 0.03, 0.56 * carrure, 0.31 },
-		{ 0, 4.27, 0.03, 0.27, 0.24 },
-		{ 0, 4.34, 0.03, 0.2, 0.2 },
-	}, {
-		couleur = function(s, u, x, y, z)
-			if ouvert and z < 0 and abs(x) < 0.05 + (y - 2.2) * 0.09 then
-				return nuance(ouvert, 0.95)
-			end
-			return laine(s, u, x, y, z)
-		end,
-		cotes = 22,
-		pas = 4,
-	})
-	peau(corps, { -- ceinture
-		{ 0, 2.36, 0, 0.545 * carrure, 0.365 },
-		{ 0, 2.44, 0, 0.55 * carrure, 0.37 },
-		{ 0, 2.52, 0, 0.545 * carrure, 0.365 },
-	}, { couleur = { 62, 44, 34 }, cotes = 18, pas = 1 })
-	boule(corps, 0, 2.44, -0.375, 0.09, 0.07, 0.03, { 206, 178, 104 }, 8)
-	peau(corps, { -- col
-		{ 0, 4.2, 0.03, 0.32, 0.29 },
-		{ 0, 4.32, 0.03, 0.245, 0.245 },
-		{ 0, 4.4, 0.04, 0.235, 0.235 },
-	}, { couleur = nuance(haut, 0.72), cotes = 14, pas = 1 })
-	if plan.echarpe then -- écharpe épaisse, un pan qui pend devant
-		peau(corps, {
-			{ 0, 4.4, 0, 0.27, 0.27 },
-			{ 0, 4.32, 0, 0.42, 0.4 },
-			{ 0, 4.12, 0, 0.5, 0.46 },
-			{ 0, 3.92, 0, 0.46, 0.43 },
-			{ 0, 3.84, 0, 0.3, 0.3 },
-		}, { couleur = tissu(plan.echarpe, 5), cotes = 22, pas = 3 })
-		peau(corps, {
-			{ 0.22, 4, -0.4, 0.15, 0.06 },
-			{ 0.25, 3.5, -0.46, 0.17, 0.05 },
-			{ 0.24, 3, -0.44, 0.19, 0.05 },
-			{ 0.24, 2.92, -0.44, 0.12, 0.03 },
-		}, { couleur = tissu(plan.echarpe, 5), cotes = 12, pas = 3 })
+	if loin and faces < 90 then -- petit objet tout en détails : il disparaîtrait
+		return Chair.creature(plan, 0.6)
 	end
-	if plan.manteau then -- long manteau fendu devant
-		peau(corps, {
-			{ 0, 2.6, 0, 0.55 * carrure, 0.38 },
-			{ 0, 2.1, 0.02, 0.62 * carrure, 0.44 },
-			{ 0, 1.4, 0.05, 0.7 * carrure, 0.5 },
-			{ 0, 0.75, 0.08, 0.78 * carrure, 0.56 },
-		}, { couleur = tissu(plan.manteau, 3), cotes = 20, pas = 3 })
-	end
-	if plan.tablier then
-		peau(corps, {
-			{ 0, 1.75, -0.33, 0.46, 0.05 },
-			{ 0, 2.5, -0.37, 0.44, 0.05 },
-			{ 0, 3.2, -0.36, 0.36, 0.05 },
-			{ 0, 3.75, -0.38, 0.26, 0.04 },
-		}, { couleur = tissu(plan.tablier, 5), cotes = 10, pas = 3 })
-	end
-
-	local tete = membre("tete", { 0, 4.35, 0.02 })
-	peau(tete, {
-		{ 0, 4.2, 0.04, 0.17, 0.17 },
-		{ 0, 4.42, 0.03, 0.165, 0.17 },
-		{ 0, 4.54, -0.05, 0.22, 0.26 },
-		{ 0, 4.68, -0.05, 0.31, 0.36 },
-		{ 0, 4.86, -0.02, 0.37, 0.42 },
-		{ 0, 5.04, 0, 0.395, 0.45 },
-		{ 0, 5.22, 0.02, 0.375, 0.43 },
-		{ 0, 5.37, 0.03, 0.27, 0.31 },
-		{ 0, 5.43, 0.03, 0.12, 0.14 },
-	}, {
-		couleur = function(_, _, x, y, z)
-			local c = chair
-			if z < -0.2 then -- joues et lèvres
-				c = meler(c, { 214, 104, 92 }, (1 - lisse(0, 0.13, sqrt((abs(x) - 0.2) ^ 2 + (y - 4.8) ^ 2))) * 0.22)
-			end
-			return nuance(c, 0.97 + 0.05 * bruit(x * 8, y * 8, z * 8))
-		end,
-		cotes = 20,
-		pas = 3,
-	})
-	peau(tete, { -- nez
-		{ 0, 5.0, -0.41, 0.04, 0.05 },
-		{ 0, 4.9, -0.45, 0.055, 0.06 },
-		{ 0, 4.83, -0.45, 0.07, 0.06 },
-		{ 0, 4.79, -0.42, 0.04, 0.03 },
-	}, { couleur = nuance(chair, 0.96), cotes = 8, pas = 2 })
-	peau(tete, { -- bouche
-		{ -0.12, 4.67, -0.375, 0.012, 0.016 },
-		{ 0, 4.655, -0.405, 0.012, 0.022 },
-		{ 0.12, 4.67, -0.375, 0.012, 0.016 },
-	}, { couleur = meler(chair, { 150, 54, 54 }, 0.65), cotes = 6, pas = 3 })
-	for _, x in { -1, 1 } do
-		boule(tete, x * 0.155, 4.97, -0.365, 0.072, 0.05, 0.05, { 246, 244, 240 }, 10)
-		boule(tete, x * 0.15, 4.97, -0.405, 0.034, 0.038, 0.022, plan.yeux or { 70, 50, 38 }, 8)
-		boule(tete, x * 0.15, 4.972, -0.42, 0.016, 0.018, 0.012, NOIR, 6)
-		peau(tete, { -- sourcil
-			{ x * 0.07, 5.06, -0.42, 0.018, 0.018 },
-			{ x * 0.155, 5.085, -0.415, 0.02, 0.02 },
-			{ x * 0.24, 5.05, -0.36, 0.012, 0.012 },
-		}, { couleur = nuance(poil, 0.8), cotes = 6, pas = 2 })
-		peau(tete, { -- oreille
-			{ x * 0.375, 4.8, 0.03, 0.03, 0.04 },
-			{ x * 0.42, 4.92, 0.05, 0.035, 0.075 },
-			{ x * 0.4, 5.03, 0.05, 0.02, 0.05 },
-		}, { couleur = nuance(chair, 0.93), cotes = 8, pas = 2 })
-	end
-	local coiffe = plan.coiffure or 1
-	local meche = function(_, _, x, y, z)
-		return nuance(poil, 0.75 + 0.5 * bruit(x * 22, y * 3, z * 22))
-	end
-	peau(tete, { -- calotte : dégage le visage, descend sur la nuque
-		{ 0, if coiffe == 2 then 4.3 else 4.72, 0.24, 0.31, 0.2 },
-		{ 0, 4.92, 0.17, 0.4, 0.33 },
-		{ 0, 5.1, 0.1, 0.43, 0.41 },
-		{ 0, 5.26, 0.03, 0.425, 0.475 },
-		{ 0, 5.42, 0.02, 0.33, 0.37 },
-		{ 0, 5.52, 0.03, 0.13, 0.15 },
-	}, { couleur = meche, cotes = 18, pas = 3 })
-	if coiffe == 2 then -- cheveux longs, sur les épaules
-		for _, x in { -1, 1 } do
-			peau(tete, {
-				{ x * 0.3, 5.2, 0.02, 0.13, 0.22 },
-				{ x * 0.41, 4.8, 0.08, 0.09, 0.2 },
-				{ x * 0.4, 4.4, 0.1, 0.1, 0.18 },
-				{ x * 0.34, 4.08, 0.12, 0.03, 0.06 },
-			}, { couleur = meche, cotes = 10, pas = 3 })
-		end
-	elseif coiffe == 3 then -- chignon
-		boule(tete, 0, 5.4, 0.4, 0.19, 0.19, 0.19, meche, 12)
-	elseif coiffe == 4 then -- barbe
-		peau(tete, {
-			{ 0, 4.86, -0.08, 0.375, 0.4 },
-			{ 0, 4.68, -0.09, 0.335, 0.385 },
-			{ 0, 4.5, -0.13, 0.23, 0.28 },
-			{ 0, 4.36, -0.17, 0.07, 0.09 },
-		}, { couleur = meche, cotes = 16, pas = 3 })
-	end
-	if plan.chapeau then
-		local c = plan.chapeau
-		peau(tete, {
-			{ 0, 5.24, 0.03, 0.8, 0.84 },
-			{ 0, 5.29, 0.03, 0.78, 0.82 },
-			{ 0, 5.31, 0.03, 0.46, 0.51 },
-			{ 0, 5.5, 0.03, 0.43, 0.47 },
-			{ 0, 5.72, 0.03, 0.34, 0.38 },
-			{ 0, 5.76, 0.03, 0.1, 0.1 },
-		}, {
-			couleur = function(s, _, x, y, z)
-				if y > 5.3 and y < 5.42 then
-					return nuance(haut, 0.7)
-				end
-				return nuance(c, 0.85 + 0.25 * bruit(x * 16, y * 26, z * 16) + s * 0.05)
-			end,
-			cotes = 22,
-			pas = 2,
-		})
-	elseif plan.bonnet then
-		peau(tete, {
-			{ 0, 5.1, 0.03, 0.455, 0.5 },
-			{ 0, 5.22, 0.03, 0.46, 0.505 },
-			{ 0, 5.42, 0.04, 0.38, 0.42 },
-			{ 0, 5.62, 0.06, 0.2, 0.22 },
-			{ 0, 5.68, 0.06, 0.08, 0.08 },
-		}, {
-			couleur = function(_, u, x, y)
-				return nuance(plan.bonnet, 0.85 + 0.2 * sin(math.atan2(u, x) * 14) * (if y < 5.24 then 0.3 else 1))
-			end,
-			cotes = 24,
-			pas = 3,
-		})
-	end
-	if plan.casque then -- casque de mineur et sa lampe
-		peau(tete, {
-			{ 0, 5.14, 0, 0.56, 0.64 },
-			{ 0, 5.18, 0, 0.55, 0.63 },
-			{ 0, 5.2, 0.02, 0.455, 0.51 },
-			{ 0, 5.42, 0.03, 0.42, 0.47 },
-			{ 0, 5.62, 0.03, 0.26, 0.29 },
-			{ 0, 5.68, 0.03, 0.08, 0.09 },
-		}, { couleur = plan.casque, cotes = 20, pas = 2 })
-		boule(tete, 0, 5.36, -0.48, 0.1, 0.1, 0.07, { 120, 122, 128 }, 10)
-		boule(tete, 0, 5.36, -0.53, 0.075, 0.075, 0.05, { 255, 250, 220 }, 10)
-	end
-	if plan.masque then
-		peau(tete, {
-			{ 0, 4.9, 0, 0.395, 0.445 },
-			{ 0, 4.98, 0, 0.405, 0.455 },
-			{ 0, 5.06, 0, 0.402, 0.455 },
-		}, { couleur = { 24, 24, 28 }, cotes = 20, pas = 1 })
-		for _, x in { -1, 1 } do
-			boule(tete, x * 0.155, 4.98, -0.425, 0.06, 0.036, 0.03, { 246, 244, 240 }, 8)
-			boule(tete, x * 0.15, 4.98, -0.45, 0.02, 0.022, 0.012, NOIR, 6)
-		end
-	end
-
-	local membres = { corps, tete }
-	for _, x in { -1, 1 } do
-		local ep = x * 0.7 * carrure
-		local bras = membre(if x < 0 then "brasG" else "brasD", { ep, 3.95, 0.02 }, if x < 0 then pi else 0)
-		local court = plan.manches == "courtes"
-		peau(bras, {
-			{ ep * 0.78, 4.02, 0.02, 0.12, 0.15 },
-			{ ep * 1.02, 3.84, 0.02, 0.175, 0.2 },
-			{ ep * 1.12, 3.45, 0.03, 0.165, 0.185 },
-			{ ep * 1.18, 3.1, 0.03, 0.155, 0.175 },
-			{ ep * 1.2, 2.7, -0.03, 0.13, 0.15 },
-			{ ep * 1.2, 2.45, -0.07, 0.12, 0.135 },
-		}, {
-			couleur = function(s, u, px, py, pz)
-				return if court and py < 3.35 then nuance(chair, 0.96) else laine(s, u, px, py, pz)
-			end,
-			cotes = 14,
-			pas = 3,
-		})
-		peau(bras, { -- main
-			{ ep * 1.2, 2.5, -0.06, 0.085, 0.095 },
-			{ ep * 1.21, 2.34, -0.09, 0.085, 0.13 },
-			{ ep * 1.2, 2.16, -0.11, 0.075, 0.125 },
-			{ ep * 1.17, 2.02, -0.12, 0.05, 0.08 },
-		}, { couleur = chair, cotes = 10, pas = 3 })
-		peau(bras, { -- pouce
-			{ ep * 1.17, 2.36, -0.17, 0.045, 0.045 },
-			{ ep * 1.13, 2.24, -0.24, 0.04, 0.04 },
-			{ ep * 1.12, 2.14, -0.25, 0.025, 0.025 },
-		}, { couleur = nuance(chair, 0.96), cotes = 7, pas = 2 })
-		table.insert(membres, bras)
-	end
-	local toile = tissu(bas, 5)
-	for _, x in { -1, 1 } do
-		local jx = x * 0.27 * carrure
-		local jambe = membre(if x < 0 then "jambeG" else "jambeD", { jx, 2.35, 0 }, if x < 0 then 0 else pi)
-		peau(jambe, {
-			{ jx * 0.9, 2.5, 0, 0.25 * carrure, 0.31 },
-			{ jx, 2.15, 0, 0.275, 0.32 },
-			{ jx * 1.02, 1.7, -0.01, 0.24, 0.275 },
-			{ jx * 1.02, 1.25, -0.03, 0.195, 0.225 },
-			{ jx * 1.02, 0.8, 0.02, 0.18, 0.21 },
-			{ jx * 1.02, 0.32, 0.03, 0.17, 0.195 },
-			{ jx * 1.02, 0.24, 0.03, 0.165, 0.19 },
-		}, { couleur = toile, cotes = 14, pas = 3 })
-		local cuir = plan.chaussures or { 74, 52, 40 }
-		peau(jambe, { -- chaussure et semelle
-			{ jx * 1.02, 0.17, 0.24, 0.1, 0.13 },
-			{ jx * 1.02, 0.19, 0.12, 0.165, 0.19 },
-			{ jx * 1.03, 0.15, -0.12, 0.17, 0.15 },
-			{ jx * 1.05, 0.12, -0.36, 0.165, 0.115 },
-			{ jx * 1.05, 0.09, -0.5, 0.09, 0.07 },
-		}, {
-			couleur = function(_, u)
-				return if u < -0.55 then nuance(cuir, 0.45) else cuir
-			end,
-			cotes = 12,
-			pas = 3,
-		})
-		table.insert(membres, jambe)
-	end
-	return membres
+	return finir(membres)
 end
 
---------------------------------------------------------------------------------
+--[[
+	Pose d'un membre : angles (x, y, z) autour de son pivot, puis de combien il monte (en studs).
+	t = secondes ; pas = distance parcourue, en longueurs de patte ; allure = 0 arrêté … 1 course ;
+	regard = angle de la tête vers le joueur, déjà limité.
+	gestes (facultatif), chacun de 0 à 1 : salut, parle, broute, assis, cri, picore, leve (tête levée, -1 … 1).
+]]
+local RIEN = {}
 
--- Pour dessiner d'autres créatures et des objets avec la même peau (Bestiaire.luau, Objets.luau).
+-- Tenues d'une affiche (plan.pose) : un bras levé pour saluer, les deux pour porter un œuf au-dessus
+-- de la tête, ou assis à cheval, rênes en main.
+local TENUES = {
+	salut = { brasD = { 0.12, 0, 2.5 }, avantD = { 0, 0, 0.2 }, brasG = { 0, 0, -0.12 }, avantG = { 0.25, 0, 0 } },
+	porte = { brasD = { 0, 0, 2.85 }, brasG = { 0, 0, -2.85 }, avantD = { 0, 0, 0 }, avantG = { 0, 0, 0 } },
+	cheval = {
+		brasG = { 0.6, 0, 0.1 },
+		brasD = { 0.6, 0, -0.1 },
+		avantG = { 0.75, 0, 0 },
+		avantD = { 0.75, 0, 0 },
+		jambeG = { 0.95, 0, -0.5 },
+		jambeD = { 0.95, 0, 0.5 },
+		molletG = { -1, 0, 0.3 },
+		molletD = { -1, 0, -0.3 },
+	},
+}
+
+-- Allure des créatures du bestiaire, à l'échelle 1 : longueur de leurs jambes ; `galop` si elles courent
+-- sur quatre pattes, `dandine` (radians) si elles se balancent d'un pied sur l'autre.
+Chair.ALLURES = {}
+
+local function ferme(t) -- clin d'œil : bref, irrégulier, parfois double
+	local a, b = t % 4.3, (t * 1.31 + 1.9) % 7.1
+	local c = math.min(a, b)
+	return if c < 0.17 then sin(c / 0.17 * pi) else 0
+end
+
+-- De combien l'encolure descend pour que le museau touche l'herbe.
+local function pencher(plan)
+	local W, cou, T = plan.large, plan.cou, plan.tete
+	local dy, dz = W * 0.18 + cou, W * 0.3 + cou * 0.45 + plan.long * 0.1
+	local long = sqrt(dy * dy + dz * dz) + T * 0.55
+	return -(math.atan2(dy, dz) + math.asin(clamp((plan.haut + W * 0.1 - T * 0.25) / long, 0, 0.93)))
+end
+
+function Chair.pose(nom: string, phase: number?, t: number, pas: number, allure: number, regard: number, plan, gestes)
+	gestes = gestes or RIEN
+	local prefixe = string.sub(nom, 1, 4)
+	local g = plan and plan.g
+	local arriere = string.sub(nom, -2, -2) == "P" -- patte de derrière
+	local marche = min(1, allure * 6)
+	local cycle = pas + (phase or 0)
+	local assis = gestes.assis or 0
+	local tenue = plan and TENUES[plan.pose]
+	if tenue and tenue[nom] then
+		return tenue[nom][1], tenue[nom][2], tenue[nom][3], 0
+	elseif prefixe == "lueu" then -- ce qui brille suit simplement son porteur
+		return 0, 0, 0, 0
+	elseif prefixe == "roue" then
+		return (pi - pas) % (2 * pi) - pi, 0, 0, 0
+	elseif prefixe == "paup" then
+		return -ferme(t) * 0.95, 0, 0, 0
+	elseif prefixe == "mach" then
+		return -0.025 * (1 + sin(t * 1.4)) - (gestes.cri or 0) * 0.5 - (gestes.broute or 0) * (0.1 + 0.1 * sin(t * 7)),
+			0,
+			0,
+			0
+	elseif prefixe == "orei" then -- tressaille de temps en temps, chaque oreille à son heure
+		local d = (t * 0.83 + (if nom == "oreilleG" then 0 else 1.7)) % 3.6
+		local vif = if d < 0.35 then sin(d / 0.35 * pi * 3) * 0.22 else 0
+		return allure * 0.45, vif + regard * 0.3, vif * 0.5, 0
+	elseif g == "lapin" then -- bonds : l'arrière pousse, l'avant reçoit
+		if prefixe == "corp" then
+			return sin(cycle) * 0.3 * marche + sin(t * 3) * 0.012 + assis * 0.5,
+				0,
+				0,
+				max(0, sin(cycle)) * 0.32 * plan.haut * marche
+		elseif prefixe == "tete" then
+			return -sin(cycle) * 0.2 * marche - assis * 0.4 + sin(t * 0.9) * 0.05, regard, 0, 0
+		elseif prefixe == "cano" then
+			return -max(0, sin(cycle)) * 0.7 * marche, 0, 0, 0
+		elseif prefixe == "patt" then
+			return if arriere
+				then (-0.15 - 0.5 * sin(cycle)) * marche - assis * 0.5
+				else sin(cycle) * 0.75 * marche - assis * 0.35,
+				0,
+				0,
+				0
+		end
+		return sin(t * 2) * 0.05, sin(t * 5) * 0.08, 0, 0
+	elseif g == "humain" then
+		local salut, parle = gestes.salut or 0, gestes.parle or 0
+		local prises = plan.poseBras -- les mains tiennent quelque chose
+		if prefixe == "jamb" then
+			return sin(cycle) * (0.3 + 0.4 * allure) * marche, 0, 0, 0
+		elseif prefixe == "moll" then -- le genou plie quand la jambe revient devant
+			return -(0.05 + max(0, cos(cycle + 0.35)) * (0.35 + 0.75 * allure)) * marche, 0, 0, 0
+		elseif prefixe == "bras" then
+			local droit = nom == "brasD"
+			local z = (if droit then 1 else -1) * (0.05 + sin(t * 1.3) * 0.012)
+			if prises then
+				return prises + sin(t * 2.2) * 0.04, 0, 0, 0
+			end
+			local x = sin(cycle) * (0.12 + 0.45 * allure) * marche + 0.03
+			if droit then
+				return x * (1 - salut), 0, z + salut * 1.95, 0
+			end
+			return x + parle * (0.25 + 0.12 * sin(t * 2.3)), 0, z, 0
+		elseif prefixe == "avan" then
+			local droit = nom == "avantD"
+			if prises then
+				return 0.25, 0, 0, 0
+			end
+			local x = 0.16 + (0.2 + 0.85 * allure) * marche + max(0, sin(cycle)) * 0.2 * marche
+			if droit then
+				return x * (1 - salut), 0, salut * (0.55 + 0.38 * sin(t * 9)), 0
+			end
+			return x + parle * (0.95 + 0.3 * sin(t * 3.1 + 1)), parle * 0.3 * sin(t * 1.7), 0, 0
+		elseif prefixe == "tete" then
+			return (gestes.leve or 0) * 0.45 + sin(t * 0.9) * 0.03 + parle * sin(t * 3.4) * 0.05,
+				regard + sin(t * 0.37) * 0.12 * (1 - allure),
+				sin(t * 0.53) * 0.03,
+				0
+		end
+		-- buste : respiration, appui d'une jambe sur l'autre, penché en courant
+		return -0.1 * allure + sin(t * 1.4) * 0.008,
+			sin(cycle) * 0.07 * marche,
+			sin(t * 0.45) * 0.018 * (1 - marche),
+			abs(sin(pas)) * 0.05 * marche
+	elseif prefixe == "patt" or prefixe == "jamb" then
+		local a = sin(cycle) * (0.24 + 0.4 * allure) * marche
+		if assis > 0 then
+			return a * (1 - assis) + assis * (if arriere then 0.58 else -0.67), 0, 0, 0
+		end
+		return a, 0, 0, 0
+	elseif prefixe == "jarr" then -- jambe de derrière : se replie quand la patte avance
+		return -max(0, cos(cycle)) * (0.2 + 0.55 * allure) * marche * (1 - assis) - assis * 1.5, 0, 0, 0
+	elseif prefixe == "cano" then
+		local plie = max(0, cos(cycle)) * (0.3 + 0.75 * allure) * marche * (1 - assis)
+		return if arriere then plie * 0.9 + assis * 1.5 else -plie, 0, 0, 0
+	elseif prefixe == "bras" then
+		return sin(cycle) * (0.1 + 0.45 * allure) * marche, 0, sin(t * 1.3) * 0.015, 0
+	elseif prefixe == "cou" then
+		local broute = gestes.broute or 0
+		local x = sin(pas * 2) * 0.05 * allure + sin(t * 0.8) * 0.02 - assis * 0.45 - allure * 0.12
+		return if broute > 0 then x + broute * (pencher(plan) + 0.05 * sin(t * 2.1)) else x, regard * 0.4, 0, 0
+	elseif prefixe == "tete" then
+		local x = sin(t * 0.9) * 0.04 + sin(pas * 2) * 0.05 * allure - (gestes.picore or 0) * (0.75 + 0.35 * sin(t * 9))
+		if (gestes.broute or 0) > 0 then -- le chanfrein reste incliné vers l'avant, le nez dans l'herbe
+			x -= gestes.broute * (pencher(plan) + 0.85)
+		end
+		x += (gestes.cri or 0) * 0.3 - assis * 0.12
+		return x, regard + sin(t * 0.37) * 0.1 * (1 - allure), 0, 0
+	elseif prefixe == "queu" then
+		local vif = if plan and plan.griffes == nil and plan.touffue and assis > 0 then 1 else 0 -- content de s'asseoir
+		return sin(t * 0.7) * 0.05 + allure * 0.25,
+			sin(t * (1.6 + vif * 5) + cycle) * (0.12 + 0.12 * allure + 0.15 * vif),
+			0,
+			0
+	elseif prefixe == "aile" then
+		local cote = if nom == "aileG" then -1 else 1
+		if plan and plan.ouvertes then
+			return 0, 0, cote * (sin(t * 11) * 0.45 + 0.1), 0
+		elseif plan and plan.battement then -- grandes ailes : lentes au repos, amples en courant
+			return 0, 0, cote * sin(t * 2.4 + pas * 0.8) * (0.06 + 0.2 * allure) * plan.battement, 0
+		end
+		local d = t % 13 -- s'ébroue de temps en temps
+		local ebat = if d < 0.9 then sin(d / 0.9 * pi) * (0.5 + 0.3 * sin(t * 26)) else 0
+		return 0, 0, cote * ebat, 0
+	elseif prefixe == "oeuf" then -- immobile, puis il frémit : quelque chose bouge dedans
+		local v = max(0, sin(t * 0.7) - 0.9) * 10
+		return sin(t * 17) * 0.05 * v, 0, sin(t * 23) * 0.07 * v, 0
+	elseif prefixe == "tent" then
+		return sin(t * 0.8 + (phase or 0)) * 0.14, sin(t * 0.55 + (phase or 0) * 2) * 0.16, 0, 0
+	end
+	local allures = Chair.ALLURES[g] or RIEN
+	local haut = if g == "quadrupede" then plan.haut elseif allures.galop then allures.jambes * (plan.k or 1) else nil
+	if haut then -- échine : galop, trot, assise sur l'arrière-train
+		return sin(pas * 2 + 0.6) * 0.09 * allure * marche + sin(t * 1.4) * 0.006 + assis * 0.67,
+			0,
+			0,
+			abs(sin(pas)) * 0.05 * haut * marche - assis * 0.6 * haut
+	end
+	if g == "dino" then -- balancement lourd d'un pied sur l'autre
+		return sin(t * 1.4) * 0.008 - 0.06 * allure,
+			0,
+			sin(cycle) * 0.05 * marche,
+			abs(cos(pas)) * 0.16 * (plan.k or 1) * marche
+	end
+	local dandine = (allures.dandine or 0) * marche
+	return sin(t * 1.4) * 0.006, 0, sin(cycle) * dandine, abs(cos(pas)) * dandine * 2 * (plan and plan.k or 1)
+end
+
+-- Pour dessiner d'autres créatures et des objets avec la même peau (Gens, Pelages, Objets, Places, Bestiaire).
 Chair.outils = {
 	bruit = bruit,
 	meler = meler,
@@ -1444,77 +1201,20 @@ Chair.outils = {
 	peau = peau,
 	boule = boule,
 	pointe = pointe,
+	oeil = oeil,
+	paupiere = paupiere,
+	segment = segment,
 	robe = robe,
-	finesse = function()
+	NOIR = NOIR,
+	IVOIRE = IVOIRE,
+	CORNE = CORNE,
+	loin = function()
+		return loin
+	end,
+	finesse = function(autre: number?) -- `autre` : la change, le temps d'un membre moins détaillé
+		finesse = autre or finesse
 		return finesse
 	end,
 }
-
--- Tous les membres d'une créature. `fin` : 1 = de près, 0,6 = téléphone.
-function Chair.creature(plan, fin: number?)
-	local f = GENRES[plan.g]
-	assert(f, `créature inconnue : {plan.g}`)
-	finesse = fin or 1
-	return finir(f(plan))
-end
-
--- Tenues d'une affiche (plan.pose) : un bras levé pour saluer, les deux pour porter un œuf au-dessus
--- de la tête, ou assis à cheval, rênes en main.
-local TENUES = {
-	salut = { brasD = { 0.12, 0, 2.5 }, brasG = { 0, 0, -0.12 } },
-	porte = { brasD = { 0, 0, 2.85 }, brasG = { 0, 0, -2.85 } },
-	cheval = {
-		brasG = { 0.95, 0, 0.12 },
-		brasD = { 0.95, 0, -0.12 },
-		jambeG = { 0.6, 0, -0.5 },
-		jambeD = { 0.6, 0, 0.5 },
-	},
-}
-
--- Angles d'un membre au repos : tenue d'affiche, ou bras qui portent quelque chose.
-function Chair.repos(nom: string, plan): (number, number, number)
-	local tenue = TENUES[plan.pose] and TENUES[plan.pose][nom]
-	if tenue then
-		return tenue[1], tenue[2], tenue[3]
-	end
-	return if plan.poseBras and string.sub(nom, 1, 4) == "bras" then plan.poseBras else 0, 0, 0
-end
-
---[[
-	Pose d'un membre : angles (x, y, z) autour de son pivot.
-	t = secondes ; pas = distance parcourue, en longueurs de patte ; allure = 0 arrêté … 1 course ;
-	regard = angle de la tête vers le joueur, déjà limité.
-]]
-function Chair.pose(nom: string, phase: number?, t: number, pas: number, allure: number, regard: number, plan)
-	local prefixe = string.sub(nom, 1, 4)
-	if prefixe == "roue" then
-		return (pi - pas) % (2 * pi) - pi, 0, 0
-	elseif prefixe == "patt" or prefixe == "jamb" then
-		return sin(pas + (phase or 0)) * (0.12 + 0.5 * allure) * min(1, allure * 6), 0, 0
-	elseif prefixe == "bras" then
-		if plan and plan.poseBras then -- les mains tiennent quelque chose
-			return plan.poseBras + sin(t * 2.2) * 0.04, 0, 0
-		end
-		return sin(pas + (phase or 0)) * (0.1 + 0.45 * allure) * min(1, allure * 6), 0, sin(t * 1.3) * 0.015
-	elseif prefixe == "tete" then
-		return sin(t * 0.9) * 0.04 + sin(pas * 2) * 0.05 * allure, regard + sin(t * 0.37) * 0.1 * (1 - allure), 0
-	elseif prefixe == "queu" then
-		return sin(t * 0.7) * 0.05, sin(t * 1.6 + pas + (phase or 0)) * (0.12 + 0.12 * allure), 0
-	elseif prefixe == "aile" then
-		local cote = if nom == "aileG" then -1 else 1
-		if plan and plan.ouvertes then
-			return 0, 0, cote * (sin(t * 11) * 0.45 + 0.1)
-		elseif plan and plan.battement then -- grandes ailes : lentes au repos, amples en courant
-			return 0, 0, cote * sin(t * 2.4 + pas * 0.8) * (0.06 + 0.2 * allure) * plan.battement
-		end
-		return 0, 0, 0
-	elseif prefixe == "oeuf" then -- immobile, puis il frémit : quelque chose bouge dedans
-		local v = max(0, sin(t * 0.7) - 0.9) * 10
-		return sin(t * 17) * 0.05 * v, 0, sin(t * 23) * 0.07 * v
-	elseif prefixe == "tent" then
-		return sin(t * 0.8 + (phase or 0)) * 0.14, sin(t * 0.55 + (phase or 0) * 2) * 0.16, 0
-	end
-	return sin(t * 1.4) * 0.006, 0, 0 -- respiration
-end
 
 return Chair

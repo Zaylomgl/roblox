@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1402
+    "surfacesMarchables": 1411
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,24 +50,24 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "6048 pièces (seuil interne mobile : 4000)."
+      "message": "5724 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "37 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "36 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos5.Dalle (≈1840 studs², Y=18.6)",
-        "Workspace.Monde.Jeu.Enclos.Enclos2.Dalle (≈1840 studs², Y=18.6)"
+        "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos2.Dalle (≈1840 studs², Y=18.6)",
+        "Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)"
       ]
     },
     {
@@ -93,16 +93,16 @@
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 5,
-    "lumieres": 30,
+    "emetteursParticules": 4,
+    "lumieres": 29,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 7760,
+    "objets": 7435,
     "padsDeSaut": 0,
-    "particulesParSeconde": 87,
-    "pieces": 6048,
-    "piecesNonAncrees": 1208,
-    "scripts": 66,
+    "particulesParSeconde": 78,
+    "pieces": 5724,
+    "piecesNonAncrees": 1191,
+    "scripts": 67,
     "sons": 0,
     "spawns": 1
   },

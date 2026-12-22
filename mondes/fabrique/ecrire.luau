@@ -30,6 +30,7 @@ local ORDRE = {
 	"aurore",
 	"sousSol",
 	"solChemin",
+	"herbeVillage",
 	"bloc",
 	"ravines",
 	"falaises",

@@ -276,6 +276,7 @@ return {
 		lumiere = { 255, 190, 110 },
 	},
 	couleurs = {
+		Cobblestone = { 92, 90, 94 },
 		Asphalt = { 46, 46, 50 },
 		Basalt = { 54, 52, 56 },
 		Slate = { 84, 84, 88 },

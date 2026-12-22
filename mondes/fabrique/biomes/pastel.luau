@@ -33,6 +33,7 @@ return {
 		Slate = { 150, 140, 196 },
 		Snow = { 224, 208, 238 },
 		Pavement = { 222, 210, 234 },
+		Cobblestone = { 214, 198, 222 },
 		Ground = { 214, 180, 190 },
 		Limestone = { 226, 206, 222 },
 	},
