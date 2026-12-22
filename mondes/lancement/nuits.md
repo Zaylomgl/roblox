@@ -52,6 +52,23 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 
 **Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : Ambiance sombre, une créature poursuit les joueurs la nuit et peut les mettre à terre. Peur légère, pas de sang, pas d'arme à feu. À déclarer dans la partie « peur » du questionnaire.
 
+## Boutique
+
+| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
+|---|---|---|---|
+| Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
+| Grand feu d'artifice (Fireworks show) | achat répétable | 49 R$ | Une minute de fusées que tout le serveur voit. Que du style. |
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier nuits <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu nuits
+./mondes/verifier.sh nuits   # reconstruit la place, boutique comprise
+```
+
+**Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance.
+
 ## Images
 
 | Fichier | Taille | |
@@ -68,4 +85,5 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 - [ ] Deux ou trois personnes l'ont compris sans explication
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
 - [ ] Le propriétaire a donné son accord

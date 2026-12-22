@@ -5,12 +5,16 @@
 	page ne peut donc pas annoncer ce que le jeu n'a pas. Vérifié par pipeline/tests/lancement.test.luau.
 ]]
 
+local boutique = require("./boutique")
 local monde = require("./monde")
 
 local L = {}
 
 -- Taille maximale d'une description et d'un nom de page. À revérifier sur le Creator Hub.
 L.DESCRIPTION, L.NOM = 1000, 50
+
+-- Mots que ces textes n'emploient pas : promesses invérifiables, ou vente.
+L.INTERDITS = { "robux", "free", "gratuit", "http", "best", "meilleur", "n°1" }
 
 local COMMUN = {
 	en = "Play with friends for a bonus. Your progress is saved.",
@@ -35,7 +39,7 @@ L.PAGES = {
 		genre = "Simulation",
 		joueurs = 12,
 		pourquoi = "assez de monde pour les filons à plusieurs, sans file d'attente à la forge",
-		contenu = "Le joueur casse des rochers et forge des objets. Aucun combat. La qualité d'une pièce forgée est tirée au sort, sans jamais demander de Robux.",
+		contenu = "Le joueur casse des rochers et forge des objets. Aucun combat. La qualité d'une pièce forgée est tirée au sort.",
 		en = "Dig deeper. Forge better. Become a legend.\n\n⛏️ Mine {minerais} ores, from copper to blazing magmite\n🔨 Forge daggers, swords and shields. Will yours be LEGENDARY?\n👷 Hire apprentices who mine for you\n💥 Break giant veins together\n⬇️ Reach the deepest level of the mine",
 		fr = "Creuse plus bas. Forge mieux. Deviens une légende.\n\n⛏️ Extrais {minerais} minerais, du cuivre à la magmite brûlante\n🔨 Forge dagues, épées et boucliers. La tienne sera-t-elle LÉGENDAIRE ?\n👷 Engage des apprentis qui minent pour toi\n💥 Cassez ensemble des filons géants\n⬇️ Atteins le fond de la mine",
 	},
@@ -87,6 +91,33 @@ L.PAGES = {
 	},
 }
 
+-- Ce qu'un mode tire au sort et donne au joueur, et le lien avec la monnaie du jeu, qui s'achète
+-- aussi en Robux. Les autres modes ne donnent rien au hasard.
+local TIRAGES = {
+	oeufs = {
+		"la mutation d'un animal, quand son œuf éclot",
+		"fait éclore plus vite (sans changer les chances)",
+	},
+	mine = { "la qualité d'une pièce forgée", "améliore ces chances (niveau de la forge)" },
+	peche = { "l'espèce et la rareté de chaque prise", "améliore ces chances (niveau de la canne)" },
+}
+
+-- La boutique du monde, article par article, et ce qu'il faut savoir du hasard avant de vendre.
+local function vente(def): (string, string)
+	local c = boutique.configuration(def)
+	local lignes = { "| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |", "|---|---|---|---|" }
+	for _, liste in { { c.PASSES, "passe, à vie" }, { c.PRODUITS, "achat répétable" } } do
+		for _, a in liste[1] do
+			table.insert(lignes, `| {a.nom} ({a.nomEn}) | {liste[2]} | {a.prix} R$ | {a.description} |`)
+		end
+	end
+	local tirage = TIRAGES[def.mode]
+	return table.concat(lignes, "\n"),
+		if tirage
+			then `**Tirage au sort** : {tirage[1]}. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. Mais la monnaie du jeu {tirage[2]} et s'achète aussi en Robux : lire la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.`
+			else "**Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance."
+end
+
 local function nombres(def)
 	local jeu = def.jeu or {}
 	local r = { lieux = #def.lieux, eclats = def.reliques, campeurs = 4 }
@@ -105,25 +136,52 @@ local function nombres(def)
 	return r
 end
 
+-- Description complète, nombres compris. `l.paysage` : page d'un monde fabriqué, complétée comme
+-- celles des mondes d'exploration.
+function L.texte(l, langue: string, n: { [string]: number }): string
+	local brut = l[langue] .. (if l.paysage then PAYSAGE[langue] else "")
+	local s = string.gsub(brut, "{(%a+)}", function(cle)
+		return tostring(assert(n[cle], `nombre inconnu « {cle} »`))
+	end)
+	return s .. "\n\n" .. COMMUN[langue]
+end
+
+-- Ce qui empêche de recopier cette page sur Roblox, ou nil.
+function L.defaut(p): string?
+	if utf8.len(p.titre) > L.NOM then
+		return `nom de {utf8.len(p.titre)} caractères`
+	end
+	for _, langue in { "en", "fr" } do
+		local texte = p[langue]
+		local long = utf8.len(texte)
+		if long > L.DESCRIPTION or long <= 150 then
+			return `{langue} : {long} caractères`
+		elseif string.find(texte, "[{}]") then
+			return `{langue} : une accolade est restée`
+		end
+		for _, mot in L.INTERDITS do
+			if string.find(string.lower(texte), "%f[%w]" .. mot .. "%f[%W]") then
+				return `{langue} : mot interdit « {mot} »`
+			end
+		end
+	end
+	return if p.en == p.fr then "le même texte dans les deux langues" else nil
+end
+
 function L.page(nom)
 	local def = monde.definition(nom)
 	local l, n = def.page or L.PAGES[nom], nombres(def)
-	local function texte(langue)
-		-- `paysage` : page d'un monde fabriqué, complétée comme celles des mondes d'exploration
-		local brut = l[langue] .. (if l.paysage then PAYSAGE[langue] else "")
-		local s = string.gsub(brut, "{(%a+)}", function(cle)
-			return tostring(assert(n[cle], `{nom} : nombre inconnu « {cle} »`))
-		end)
-		return s .. "\n\n" .. COMMUN[langue]
-	end
+	local articles, tirage = vente(def)
 	return {
 		titre = `{def.emoji} {def.titre}`,
-		en = texte("en"),
-		fr = texte("fr"),
+		en = L.texte(l, "en", n),
+		fr = L.texte(l, "fr", n),
 		genre = l.genre or "Adventure",
 		joueurs = l.joueurs or 12,
 		pourquoi = l.pourquoi or "le monde est immense : assez de monde pour se croiser, assez peu pour rester fluide",
 		contenu = l.contenu or "Exploration paisible, animaux, courses amicales. Aucun combat.",
+		articles = articles,
+		tirage = tirage,
 	}
 end
 
@@ -166,6 +224,20 @@ Fiche écrite par `lune run mondes/fiches`, à ne pas modifier à la main. Le d�
 
 **Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : {contenu}
 
+## Boutique
+
+{articles}
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier {nom} <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu {nom}
+./mondes/verifier.sh {nom}   # reconstruit la place, boutique comprise
+```
+
+{tirage}
+
 ## Images
 
 | Fichier | Taille | |
@@ -182,6 +254,7 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 - [ ] Deux ou trois personnes l'ont compris sans explication
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
 - [ ] Le propriétaire a donné son accord
 ]]
 

@@ -29,16 +29,7 @@ end
 for _, nom in monde.noms() do
 	M[`{nom} : page Roblox prête`] = function(t)
 		local p = lancement.page(nom)
-		t.vrai(utf8.len(p.titre) <= lancement.NOM)
-		for _, texte in { p.en, p.fr } do
-			t.vrai(utf8.len(texte) <= lancement.DESCRIPTION and utf8.len(texte) > 150)
-			t.faux(string.find(texte, "[{}]"))
-			for _, mot in { "robux", "free", "gratuit", "http", "best", "meilleur", "n°1" } do
-				local trouve = string.find(string.lower(texte), "%f[%w]" .. mot .. "%f[%W]")
-				t.faux(trouve and mot)
-			end
-		end
-		t.vrai(p.en ~= p.fr)
+		t.egal(lancement.defaut(p), nil)
 		t.vrai(fs.readFile(`mondes/lancement/{nom}.md`) == lancement.fiche(nom)) -- sinon : lune run mondes/fiches
 		local l, h = taille(`mondes/affiches/{nom}-icone.png`)
 		t.egal(`{l}×{h}`, "512×512")

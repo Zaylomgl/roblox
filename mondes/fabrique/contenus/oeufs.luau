@@ -170,7 +170,7 @@ return {
 			},
 		},
 		page = {
-			en = "It waddles. It slides. It is FASTER than you.\n\n🥚 Grab eggs from {nids} frozen nests\n🐧 Raise a penguin colony that earns coins\n🌌 Some eggs hatch giant, rainbow or cosmic penguins\n🔁 Three alike make one golden penguin\n🧊 Ride your best penguin under the northern lights",
+			en = "It waddles. It slides. It is FASTER than you.\n\n🥚 Grab eggs from {nids} frozen nests\n🐧 Raise a penguin colony that earns coins\n🌌 Some eggs hatch giant, rainbow or cosmic penguins\n🔁 Three alike make one golden penguin\n🧊 Ride your favorite penguin under the northern lights",
 			fr = "Il se dandine. Il glisse. Et il court PLUS VITE que toi.\n\n🥚 Attrape des œufs dans {nids} nids gelés\n🐧 Élève une colonie de manchots qui gagne des pièces\n🌌 Certains naissent géants, arc-en-ciel ou cosmiques\n🔁 Trois pareils en font un doré\n🧊 Monte ton plus beau manchot sous les aurores",
 		},
 	},
@@ -413,7 +413,7 @@ return {
 			},
 		},
 		page = {
-			en = "Half lion. Half eagle. Fully furious about that egg.\n\n🥚 Raid {nids} griffin nests across the misty moor\n🦅 Hatch griffins and build a guard that earns coins\n👑 Look for golden, giant and rainbow ones\n🔁 Merge three griffins of a kind into gold\n🏰 Ride past the old ramparts on your best griffin",
+			en = "Half lion. Half eagle. Fully furious about that egg.\n\n🥚 Raid {nids} griffin nests across the misty moor\n🦅 Hatch griffins and build a guard that earns coins\n👑 Look for golden, giant and rainbow ones\n🔁 Merge three griffins of a kind into gold\n🏰 Ride past the old ramparts on your favorite griffin",
 			fr = "Moitié lion. Moitié aigle. Et très fâché pour cet œuf.\n\n🥚 Visite {nids} nids de griffons sur la lande brumeuse\n🦅 Fais éclore des griffons et forme une garde qui gagne des pièces\n👑 Cherche les dorés, les géants et les arc-en-ciel\n🔁 Réunis trois griffons pareils en un doré\n🏰 Passe les vieux remparts sur ton plus beau griffon",
 		},
 	},

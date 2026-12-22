@@ -13,6 +13,7 @@ local Creatures = require("../../mondes/lib/creatures")
 local Monstres = require("../../mondes/lib/monstres")
 local choisir = require("../../mondes/fabrique/choisir")
 local composer = require("../../mondes/fabrique/composer")
+local lancement = require("../../mondes/lib/lancement")
 
 local CFrame, Instance = roblox.CFrame, roblox.Instance
 
@@ -103,6 +104,26 @@ M["chaque paysage et chaque contenu existent en français et en anglais"] = func
 			t.vrai(#composer.titres(nom, paysage) >= 3)
 		end
 	end
+end
+
+-- Sans ce test, un seul mot de travers ferait refuser tous les essais du travail hebdomadaire.
+M["la page Roblox de chaque mélange est prête à recopier"] = function(t)
+	local nombres = { lieux = 10, eclats = 30, campeurs = 4, minerais = 5, eaux = 5, especes = 25, nids = 5 }
+	for _, p in composer.possibles() do
+		local mode, accroche = composer.mode(p.mode), composer.paysage(p.paysage).accroche
+		local l = if mode.contenus
+			then mode.contenus[p.paysage].page
+			else { fr = accroche[1], en = accroche[2], paysage = true }
+		for _, titre in composer.titres(p.mode, p.paysage) do
+			local defaut = lancement.defaut({
+				titre = `🐾 {titre} 10`,
+				en = lancement.texte(l, "en", nombres),
+				fr = lancement.texte(l, "fr", nombres),
+			})
+			assert(not defaut, `{p.paysage} · {p.mode} · {titre} : {defaut}`)
+		end
+	end
+	t.vrai(true)
 end
 
 -- Construit un modèle et rend sa taille : { bas, haut, large }.

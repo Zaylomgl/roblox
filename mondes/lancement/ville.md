@@ -52,6 +52,29 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 
 **Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : Vie quotidienne, métiers, voitures. Un métier de police court après un voleur de dessin animé. Les joueurs peuvent se parler par le chat de Roblox.
 
+## Boutique
+
+| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
+|---|---|---|---|
+| Billets x2 (Cash x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
+| Double salaire (Double salary) | passe, à vie | 149 R$ | Le salaire versé chaque minute est doublé, pour toujours. |
+| Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
+| Bourse : 300 billets (Pouch: 300 cash) | achat répétable | 25 R$ | +300 💵, tout de suite. |
+| Sacoche : 1 500 billets (Bag: 1,500 cash) | achat répétable | 99 R$ | +1 500 💵, tout de suite. |
+| Coffre : 6 000 billets (Chest: 6,000 cash) | achat répétable | 299 R$ | +6 000 💵, tout de suite. |
+| Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
+| Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier ville <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu ville
+./mondes/verifier.sh ville   # reconstruit la place, boutique comprise
+```
+
+**Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance.
+
 ## Images
 
 | Fichier | Taille | |
@@ -68,4 +91,5 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 - [ ] Deux ou trois personnes l'ont compris sans explication
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
 - [ ] Le propriétaire a donné son accord

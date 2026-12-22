@@ -50,7 +50,30 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 | Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
 | Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
 
-**Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : Le joueur casse des rochers et forge des objets. Aucun combat. La qualité d'une pièce forgée est tirée au sort, sans jamais demander de Robux.
+**Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : Le joueur casse des rochers et forge des objets. Aucun combat. La qualité d'une pièce forgée est tirée au sort.
+
+## Boutique
+
+| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
+|---|---|---|---|
+| Or x2 (Gold x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
+| Sac géant (Giant backpack) | passe, à vie | 149 R$ | Ton sac porte 2 fois plus de minerais, pour toujours. |
+| Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
+| Bourse : 2 400 or (Pouch: 2,400 gold) | achat répétable | 25 R$ | +2 400 🪙, tout de suite. |
+| Sacoche : 12 000 or (Bag: 12,000 gold) | achat répétable | 99 R$ | +12 000 🪙, tout de suite. |
+| Coffre : 48 000 or (Chest: 48,000 gold) | achat répétable | 299 R$ | +48 000 🪙, tout de suite. |
+| Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
+| Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier mine <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu mine
+./mondes/verifier.sh mine   # reconstruit la place, boutique comprise
+```
+
+**Tirage au sort** : la qualité d'une pièce forgée. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. Mais la monnaie du jeu améliore ces chances (niveau de la forge) et s'achète aussi en Robux : lire la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
 ## Images
 
@@ -68,4 +91,5 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 - [ ] Deux ou trois personnes l'ont compris sans explication
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
 - [ ] Le propriétaire a donné son accord

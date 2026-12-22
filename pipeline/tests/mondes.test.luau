@@ -335,60 +335,58 @@ end
 -- Une partie par mode de jeu, jouée dans chaque monde de ce mode : JEUX[mode](t, nom du monde).
 local JEUX = {}
 
-do
-	JEUX.exploration = function(t, nom)
-		local p = partie(nom)
-		local a = p.arrive("Lina", 1)
-		p.sansErreur()
-		local etats = p.messages("etat")
-		t.vrai(#etats > 0)
-		t.faux(p.ecran(a).Accueil.Visible)
-		-- découvrir un lieu : payé une seule fois, puis on peut y voyager
-		local cle = p.R.def.lieux[2].cle
-		p.demander(a, "voyager", cle)
-		t.vrai(
-			(a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(
-				p.R.lieux[cle].x,
-				p.R.lieux[cle].y,
-				p.R.lieux[cle].z
-			)).Magnitude > 200
-		)
-		p.vers(a, cle)
-		t.vrai(p.profil(a).lieux[cle])
-		t.vrai(p.note(p.R.lieux[cle].nom))
-		p.vers(a, "depart")
-		p.m:avancer(4)
-		p.demander(a, "voyager", cle)
-		local l = p.R.lieux[cle]
-		t.vrai((a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(l.x, l.y, l.z)).Magnitude < l.r * 1.4 + 12)
-		-- trente éclats, au sec, ramassables une fois
-		local eclats = p.messages("monde")[1].eclats
-		t.egal(#eclats, 30)
-		p.aller(a, eclats[1].X, eclats[1].Y, eclats[1].Z)
-		t.vrai(p.profil(a).eclats["1"])
-		-- monture : plus vite, puis à pied
-		local pied = vitesse(a)
-		p.demander(a, "monter")
-		t.vrai(vitesse(a) > pied * 1.8)
-		t.vrai(a.Character:FindFirstChild("Accroche_cheval") ~= nil)
-		p.libre(a)
-		p.demander(a, "monter")
-		t.egal(vitesse(a), pied)
-		t.vrai(a.Character:FindFirstChild("Accroche_cheval") == nil)
-		-- amélioration : refusée sans argent, puis payée
-		p.demander(a, "planer", true)
-		t.vrai(a.Character:FindFirstChild("Accroche_planeur") ~= nil)
-		p.donner(a, 5000)
-		p.demander(a, "ameliorer", "vitesse")
-		t.egal(p.profil(a).niveaux.vitesse, 1)
-		t.vrai(vitesse(a) > pied)
-		-- demandes absurdes : ignorées sans erreur
-		p.demander(a, "ameliorer", "nimporte")
-		p.demander(a, "ameliorer", 12)
-		p.demander(a, "voyager", {})
-		p.demander(a, "voyager", "ailleurs")
-		p.sansErreur()
-	end
+function JEUX.exploration(t, nom)
+	local p = partie(nom)
+	local a = p.arrive("Lina", 1)
+	p.sansErreur()
+	local etats = p.messages("etat")
+	t.vrai(#etats > 0)
+	t.faux(p.ecran(a).Accueil.Visible)
+	-- découvrir un lieu : payé une seule fois, puis on peut y voyager
+	local cle = p.R.def.lieux[2].cle
+	p.demander(a, "voyager", cle)
+	t.vrai(
+		(a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(
+			p.R.lieux[cle].x,
+			p.R.lieux[cle].y,
+			p.R.lieux[cle].z
+		)).Magnitude > 200
+	)
+	p.vers(a, cle)
+	t.vrai(p.profil(a).lieux[cle])
+	t.vrai(p.note(p.R.lieux[cle].nom))
+	p.vers(a, "depart")
+	p.m:avancer(4)
+	p.demander(a, "voyager", cle)
+	local l = p.R.lieux[cle]
+	t.vrai((a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(l.x, l.y, l.z)).Magnitude < l.r * 1.4 + 12)
+	-- trente éclats, au sec, ramassables une fois
+	local eclats = p.messages("monde")[1].eclats
+	t.egal(#eclats, 30)
+	p.aller(a, eclats[1].X, eclats[1].Y, eclats[1].Z)
+	t.vrai(p.profil(a).eclats["1"])
+	-- monture : plus vite, puis à pied
+	local pied = vitesse(a)
+	p.demander(a, "monter")
+	t.vrai(vitesse(a) > pied * 1.8)
+	t.vrai(a.Character:FindFirstChild("Accroche_cheval") ~= nil)
+	p.libre(a)
+	p.demander(a, "monter")
+	t.egal(vitesse(a), pied)
+	t.vrai(a.Character:FindFirstChild("Accroche_cheval") == nil)
+	-- amélioration : refusée sans argent, puis payée
+	p.demander(a, "planer", true)
+	t.vrai(a.Character:FindFirstChild("Accroche_planeur") ~= nil)
+	p.donner(a, 5000)
+	p.demander(a, "ameliorer", "vitesse")
+	t.egal(p.profil(a).niveaux.vitesse, 1)
+	t.vrai(vitesse(a) > pied)
+	-- demandes absurdes : ignorées sans erreur
+	p.demander(a, "ameliorer", "nimporte")
+	p.demander(a, "ameliorer", 12)
+	p.demander(a, "voyager", {})
+	p.demander(a, "voyager", "ailleurs")
+	p.sansErreur()
 end
 
 function JEUX.oeufs(t, nom)

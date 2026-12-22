@@ -220,7 +220,7 @@ for mode, nom in PAR_MODE do
 				t.vrai(texte(a.PlayerGui, article.nomEn) ~= nil)
 			end
 		end
-		local _, prix = 0, 0
+		local prix = 0 -- boutons d'achat, avec leur vrai prix
 		for _, d in a.PlayerGui:GetDescendants() do
 			prix += if d:IsA("TextButton") and string.sub(d.Text, 1, 3) == "R$ " then 1 else 0
 		end
@@ -250,8 +250,6 @@ function EFFETS.exploration(t, p, a, acheter)
 	t.egal(p.vitesse(a), pied) -- à pied, rien ne change
 end
 function EFFETS.oeufs(t, p, a, acheter)
-	local s = { achats = {}, donnees = { niveaux = {} } }
-	t.egal(s.achats.eclosion, nil)
 	acheter("CouveuseRoyale")
 	local nid = p.game:GetService("Workspace").Monde.Jeu.Nid1
 	local garde = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Garde)
