@@ -13,16 +13,20 @@
 	- Le Terrain voxel (FillBlock, WriteVoxels…) n'est pas simulé.
 ]]
 
+local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
 local M = {}
 
 -- Générateur pseudo-aléatoire déterministe (Park–Miller, « minimal standard »).
+-- `Random.new()` sans graine part toujours du même nombre : un test ne réussit pas « selon l'heure ».
+-- GRAINE=42 devant la commande essaie une autre suite de hasards.
+local GRAINE = tonumber(process.env.GRAINE) or 20261222
 local RandomShim = {}
 RandomShim.__index = RandomShim
 
 function RandomShim.new(seed: number?)
-	local s = math.floor(seed or os.time()) % 2147483646
+	local s = math.floor(seed or GRAINE) % 2147483646
 	if s < 0 then
 		s += 2147483646
 	end

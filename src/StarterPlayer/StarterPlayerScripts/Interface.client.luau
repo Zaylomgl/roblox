@@ -101,12 +101,22 @@ local ecran = creer("ScreenGui", {
 	Parent = joueur:WaitForChild("PlayerGui"),
 })
 
+-- Les fenêtres passent devant tout le reste, y compris l'interface propre au jeu.
+local ecranFenetres = creer("ScreenGui", {
+	Name = "FenetresNoyau",
+	ResetOnSpawn = false,
+	DisplayOrder = 10,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = joueur:WaitForChild("PlayerGui"),
+})
+local COMPACTE = Configuration.INTERFACE_COMPACTE == true
+
 -- Compteur de monnaie (en haut, visible aussi sur mobile où le classement est masqué).
 local compteur = creer("Frame", {
 	Name = "Compteur",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
-	Size = UDim2.new(0, 180, 0, 44),
+	AnchorPoint = Vector2.new(if COMPACTE then 0 else 0.5, 0),
+	Position = if COMPACTE then UDim2.fromOffset(10, 4) else UDim2.new(0.5, 0, 0, 8),
+	Size = if COMPACTE then UDim2.fromOffset(110, 40) else UDim2.new(0, 180, 0, 44),
 	BackgroundColor3 = COULEURS.fond,
 	BackgroundTransparency = 0.15,
 	Parent = ecran,
@@ -116,16 +126,22 @@ local texteCompteur = texte({ Size = UDim2.fromScale(1, 1), Text = MONNAIE .. "�
 -- Barre de boutons à gauche.
 local barre = creer("Frame", {
 	Name = "Barre",
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 0),
-	Size = UDim2.new(0, 64, 0, 140),
+	AnchorPoint = Vector2.new(0, if COMPACTE then 0 else 0.5),
+	Position = if COMPACTE then UDim2.fromOffset(126, 4) else UDim2.new(0, 10, 0.5, 0),
+	Size = if COMPACTE then UDim2.fromOffset(94, 40) else UDim2.new(0, 64, 0, 140),
 	BackgroundTransparency = 1,
 	Parent = ecran,
-}, { creer("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
+}, {
+	creer("UIListLayout", {
+		FillDirection = if COMPACTE then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
+		Padding = UDim.new(0, if COMPACTE then 6 else 12),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
 
 local function boutonBarre(icone: string, ordre: number)
 	local b = bouton({
-		Size = UDim2.new(0, 64, 0, 64),
+		Size = if COMPACTE then UDim2.fromOffset(44, 40) else UDim2.new(0, 64, 0, 64),
 		Text = icone,
 		BackgroundColor3 = COULEURS.fond,
 		TextColor3 = COULEURS.texte,
@@ -150,12 +166,14 @@ local boutonBoutique = boutonBarre("🛒", 2)
 -- Panneau générique (centré, fermable).
 local function panneau(titre: string)
 	local cadre = creer("Frame", {
+		Name = "Fenetre",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.86, 0.72),
 		BackgroundColor3 = COULEURS.fond,
 		Visible = false,
-		Parent = ecran,
+		ZIndex = 10,
+		Parent = ecranFenetres,
 	}, {
 		arrondi(18),
 		contour(COULEURS.contour, 3),
@@ -201,7 +219,8 @@ local function notifier(message: string, couleur: Color3?)
 		BackgroundColor3 = COULEURS.fond,
 		TextColor3 = couleur or COULEURS.texte,
 		Text = message,
-		Parent = ecran,
+		ZIndex = 20,
+		Parent = ecranFenetres,
 	})
 	arrondi(14).Parent = toast
 	contour(couleur or COULEURS.contour, 2).Parent = toast
@@ -471,6 +490,18 @@ boutonBoutique.Activated:Connect(function()
 	cadreBoutique.Visible = not cadreBoutique.Visible
 end)
 
+-- Les mondes ont leur propre fenêtre d'accueil : elle range celle du cadeau, puis la rouvre.
+if COMPACTE then
+	for nom, montrer in { OuvrirCadeau = true, RangerCadeau = false } do
+		local e = Instance.new("BindableEvent")
+		e.Name = nom
+		e.Event:Connect(function()
+			cadreCadeau.Visible = montrer and etat ~= nil and etat.recompense.disponible
+		end)
+		e.Parent = cadreCadeau.Parent
+	end
+end
+
 -- État initial (le profil peut mettre quelques secondes à charger).
 task.spawn(function()
 	for _ = 1, 30 do
@@ -479,7 +510,10 @@ task.spawn(function()
 		end)
 		if ok and e then
 			appliquer(e)
-			if e.recompense.disponible then
+			-- à la toute première visite, on laisse d'abord découvrir le jeu : la pastille suffit
+			local retour = joueur.PlayerGui:FindFirstChild("Retour") -- « Bon retour ! » passe avant
+			local occupe = COMPACTE and (e.premiereFois or (retour and retour.Fenetre.Visible))
+			if e.recompense.disponible and not occupe then
 				cadreCadeau.Visible = true -- on montre le cadeau dès l'arrivée s'il est disponible
 			end
 			return

@@ -15,7 +15,9 @@ return {
 	sousSol = "Basalt",
 	solChemin = "Asphalt",
 
-	ravines = { bas = 60, haut = 190, force = 48, taille = 150 },
+	ravines = { bas = 60, haut = 190, force = 58, taille = 165 },
+	falaises = { pas = 38, force = 0.6 },
+	bloc = "Basalt",
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 700, 170)
 		local r = math.sqrt(tx * tx + tz * tz)
@@ -26,13 +28,17 @@ return {
 		local cone = math.max(0, 1 - v / 900)
 		h += 560 * cone ^ 1.75 + N.cretes(x, z, 300, 4, 5) * 46 * N.lisse(0, 0.35, cone) * N.lisse(120, 260, v)
 		h -= 150 * (1 - N.lisse(70, 150, v))
+		-- barrancos : la pluie creuse des ravins en étoile, qui s'élargissent vers le bas
+		local angle = math.atan2(tz + 380, tx - 260) + 0.22 * N.bruit(x, z, 190, 50)
+		local sillon = math.abs(math.sin(angle * 8 + N.bruit(x, z, 420, 51) * 2.4))
+		h -= (1 - sillon) ^ 2 * 46 * N.lisse(0.12, 0.4, cone) * N.lisse(150, 330, v)
 		-- montagnes glacées à l'ouest
 		local g = math.max(0, 1 - math.sqrt((tx + 880) ^ 2 + (tz + 160) ^ 2) / 780)
 		h += N.cretes(tx, tz, 620, 5, 6) * 470 * N.lisse(0, 0.6, g)
 		return h
 	end,
 
-	matiere = function(x, z, h, pente, N)
+	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 34, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		local volcan = math.sqrt((x - 260) ^ 2 + (z + 380) ^ 2) + 60 * N.bruit(x, z, 170, 9)
 		-- coulées : rubans qui descendent du cratère
@@ -50,11 +56,13 @@ return {
 		if h < 9 + v * 3 and pente < 0.8 then
 			return "Asphalt" -- sable noir (couleur changée plus bas)
 		end
-		if x < -330 and h > 150 + v * 26 then
-			return if pente > 1.5 then "Slate" elseif v > 0.45 then "Glacier" else "Snow"
+		if x < -330 and h > 110 and N.neige(x, z, h, pente, px, pz, 150) then
+			return if v > 0.5 and pente < 0.8 then "Glacier" else "Snow"
 		end
 		if h > 260 + v * 40 or pente > 0.95 + v * 0.2 then
-			return if v > 0.3 then "Slate" else "Basalt"
+			return N.roche(x, z, h, "Basalt", "Slate", "Rock")
+		elseif pente > 0.66 + v * 0.12 or h > 170 + v * 40 then
+			return if v > 0.1 then "Ground" else "Slate" -- cendre et scories
 		end
 		return if v > 0.1 then "LeafyGrass" elseif v > -0.5 then "Grass" else "Ground"
 	end,

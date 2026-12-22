@@ -18,7 +18,8 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
-	ravines = { bas = 80, haut = 230, force = 62, taille = 190 },
+	ravines = { bas = 80, haut = 230, force = 84, taille = 215 },
+	falaises = { pas = 42, force = 0.65 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 560, 120)
 		local lac = math.sqrt((tx + 60) ^ 2 + ((tz + 40) * 1.35) ^ 2)
@@ -31,17 +32,19 @@ return {
 		return h + (-12 - h) * (1 - N.lisse(24, 58, d))
 	end,
 
-	matiere = function(x, z, h, pente, N)
+	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		if h < 3 + v * 2 then
 			return if v > 0 then "Pavement" else "Mud"
 		end
-		if h > 330 + v * 40 and pente < 1.2 then
+		if h > 240 and N.neige(x, z, h, pente, px, pz, 325) then
 			return "Snow"
-		elseif pente > 1.05 + v * 0.2 then
-			return if v > 0.2 then "Slate" else "Rock"
-		elseif pente > 0.75 then
-			return "Ground"
+		elseif pente > 1 + v * 0.2 then
+			return N.roche(x, z, h, "Rock", "Slate", "Limestone")
+		elseif pente > 0.72 + v * 0.12 then
+			return if h > 130 then "Slate" else "Ground"
+		elseif h > 270 + v * 40 then
+			return "Slate"
 		end
 		return if v > 0.42 then "LeafyGrass" elseif v < -0.7 then "Ground" else "Grass"
 	end,
@@ -96,13 +99,14 @@ return {
 		},
 	},
 	foret = function(x, z, h, pente, N)
-		if h < 7 or pente > 0.95 or h > 330 then
+		local lisiere = 262 + N.bruit(x, z, 210, 18) * 90
+		if h < 7 or pente > 0.95 or h > lisiere then
 			return 0
 		end
 		local bois = N.lisse(-0.35, 0.2, N.collines(x, z, 300, 3, 13)) * 0.9
 		local melange = N.collines(x, z, 170, 2, 14)
 		if h > 170 or melange < -0.42 then
-			return bois * (1 - N.lisse(260, 330, h)), "sapin"
+			return bois * (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9), "sapin"
 		end
 		return bois, if melange > 0.18 then "bouleau" elseif N.bruit(x, z, 46, 17) > 0.1 then "erableOr" else "erable"
 	end,
@@ -212,7 +216,7 @@ return {
 		mur = { 232, 222, 202 },
 		murM = "Plaster",
 		bois = { 74, 52, 42 },
-		toit = { 58, 60, 68 },
+		toit = { 92, 90, 96 },
 		toitM = "ClayRoofTiles",
 		pierre = { 128, 126, 120 },
 		pierreM = "Cobblestone",
@@ -230,7 +234,7 @@ return {
 		Slate = { 92, 92, 94 },
 		Snow = { 238, 240, 244 },
 		Pavement = { 132, 126, 116 },
-		Limestone = { 204, 198, 188 },
+		Limestone = { 148, 142, 134 },
 	},
 	eau = { couleur = { 36, 74, 82 }, transparence = 0.4, reflet = 0.85, vague = 0.04, vitesse = 4 },
 	lumiere = {

@@ -3,7 +3,7 @@
 	des missions en ville, un salaire régulier, et rien n'oblige à travailler : on joue libre.
 ]]
 
-local M = { gainLieu = 20, renaissance = 15000 }
+local M = { gainLieu = 20, renaissance = 9000 }
 
 local SALAIRE = 60 -- secondes entre deux salaires
 local PAUSE = 5 -- secondes entre deux missions
@@ -29,7 +29,7 @@ M.ameliorations = {
 		nomEn = "Promotion",
 		max = 15,
 		base = 80,
-		facteur = 1.6,
+		facteur = 1.45,
 		effet = function(n)
 			return `Salaire et missions +{n * 25} %`, `Salary and jobs +{n * 25}%`
 		end,
@@ -224,6 +224,9 @@ end
 local function embaucher(ctx, s, metier)
 	finirMission(s)
 	ctx.repere(s, "mission", nil)
+	if s.metier ~= metier then
+		s.serie = 0
+	end
 	s.metier = metier
 	s.donnees.metier = metier.cle
 	ctx.signaler(s, "embauche", 1)
@@ -528,7 +531,8 @@ local function nouvelleMission(ctx, s, etape)
 		local m
 		for _ = 1, 20 do
 			m = maisons[ctx.hasard:NextInteger(1, #maisons)]
-			if m ~= s.maison and not (t.feu and m.feu) then
+			-- jamais là où le joueur se tient déjà : l'étape serait finie avant d'être lue
+			if m ~= s.maison and not (t.feu and m.feu) and ctx.distance(s, m.porte) > 40 then
 				break
 			end
 		end
@@ -550,13 +554,21 @@ local function nouvelleMission(ctx, s, etape)
 	end
 	local racine = ctx.racine(s)
 	mission.trajet = if racine then (racine.CFrame.Position - mission.point).Magnitude else 100
+	mission.debut = os.clock()
 	if etape then
 		mission.trajet += s.mission.trajet
+		mission.debut = s.mission.debut
 	end
 	s.mission = mission
 	ctx.repere(s, "mission", mission.point + Vector3.new(0, 14, 0), t.fr, t.en)
 	ctx.noter(s, t.fr, t.en, "rare")
 	s.change = true
+end
+
+-- Temps en dessous duquel le client laisse un pourboire : à l'aise en voiture, juste en courant.
+function M.tempsVif(trajet, t)
+	local arrets = if t.suite then (t.suite.fois or 1) * t.suite.duree else 0
+	return 7 + trajet / 26 + t.duree + arrets
 end
 
 function M.pas(ctx, dt)
@@ -600,15 +612,32 @@ function M.pas(ctx, dt)
 							nouvelleMission(ctx, s, t.suite)
 						elseif s.mission.reste <= 0 then
 							-- payé selon le trajet, plafonné : un long détour n'est pas un trésor
+							-- pourboire si on n'a pas traîné ; série de missions : +4 % chacune, jusqu'à +40 %
+							local mis = os.clock() - s.mission.debut
+							local rapide = mis <= M.tempsVif(s.mission.trajet, t)
+							s.serie = (s.serie or 0) + 1
+							local prime = 1 + math.min(0.4, 0.04 * (s.serie - 1))
 							local gain = ctx.gagner(
 								s,
-								(t.gain + math.min(700, s.mission.trajet) * 0.05) * multiplicateur(ctx, s),
+								(t.gain + math.min(700, s.mission.trajet) * 0.05)
+									* multiplicateur(ctx, s)
+									* prime
+									* (if rapide then 1.25 else 1),
 								"mission"
 							)
+							if rapide then
+								ctx.signaler(s, "vif", 1)
+							end
 							finirMission(s)
 							ctx.signaler(s, "travail", 1)
 							ctx.repere(s, "mission", nil)
-							ctx.noter(s, `✅ {t.finFr} +{gain}`, `✅ {t.finEn} +{gain}`, "bien")
+							local fr = if rapide then " · pourboire 💨" else ""
+							local en = if rapide then " · tip 💨" else ""
+							if s.serie >= 3 then
+								fr ..= ` · série {s.serie}`
+								en ..= ` · streak {s.serie}`
+							end
+							ctx.noter(s, `✅ {t.finFr} +{gain}{fr}`, `✅ {t.finEn} +{gain}{en}`, "bien")
 							s.change = true
 						end
 					end

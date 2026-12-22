@@ -26,6 +26,7 @@ local CLIENTS = {
 	{ "Ensemble", "Ensemble" },
 	{ "Voyage", "Voyage" },
 	{ "Merveilles", "Merveilles" },
+	{ "Retour", "Retour" },
 }
 
 local function rvb(c)
@@ -98,6 +99,7 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	injection.injecter(game, "src")
 	game:GetService("ReplicatedStorage").Partage.Configuration.Source =
 		boutique.source(def, options and options.boutique)
+	game:GetService("StarterGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor -- téléphones
 	local serveur = dossier("Monde", game:GetService("ServerScriptService"))
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), serveur)

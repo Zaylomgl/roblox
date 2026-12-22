@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2113
+    "surfacesMarchables": 2289
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,30 +50,30 @@
       "categorie": "Performance",
       "code": "TROP_DE_PARTICULES",
       "gravite": "avertissement",
-      "message": "602 particules/s au total (seuil interne : 600)."
+      "message": "681 particules/s au total (seuil interne : 600)."
     },
     {
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "4141 pièces (seuil interne mobile : 4000)."
+      "message": "5135 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "174 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "134 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈695 studs², Y=11.2)",
         "Workspace.Monde.Lieux.plage.Part (≈692 studs², Y=7.4)",
         "Workspace.Monde.Lieux.depart.Part (≈647 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=28.5)",
+        "Workspace.Monde.Lieux.depart.Part (≈634 studs², Y=28.5)",
         "Workspace.Monde.Lieux.depart.Part (≈605 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈594 studs², Y=11.2)",
-        "Workspace.Monde.Lieux.depart.Part (≈593 studs², Y=28)",
-        "Workspace.Monde.Lieux.phare.Part (≈591 studs², Y=31.5)",
-        "Workspace.Monde.Lieux.depart.Part (≈477 studs², Y=11.2)"
+        "Workspace.Monde.Lieux.depart.Part (≈593 studs², Y=28)"
       ]
     },
     {
@@ -90,16 +90,16 @@
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 68,
-    "lumieres": 88,
+    "emetteursParticules": 79,
+    "lumieres": 87,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 5147,
+    "objets": 6157,
     "padsDeSaut": 0,
-    "particulesParSeconde": 602,
-    "pieces": 4141,
+    "particulesParSeconde": 681,
+    "pieces": 5135,
     "piecesNonAncrees": 588,
-    "scripts": 56,
+    "scripts": 58,
     "sons": 0,
     "spawns": 1
   },

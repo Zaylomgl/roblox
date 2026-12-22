@@ -11,5 +11,5 @@ for nom in "$@"; do
 	lune run mondes/apercu/exporter "$nom"
 	node mondes/apercu/rendre.mjs "$nom" "mondes/apercus/$nom.jpg"
 	if [ "$affiches" = 1 ]; then node mondes/apercu/affiches.mjs "$nom"; fi
-	rm -f "build/mondes/$nom.bin" # plus de 100 Mo, inutile une fois l'image faite
+	[ -n "${GARDER:-}" ] || rm -f "build/mondes/$nom.bin" # plus de 100 Mo, inutile une fois l'image faite
 done

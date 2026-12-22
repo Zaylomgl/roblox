@@ -1,7 +1,8 @@
 --[[
 	Pièces d'un monde construit, au format de l'aperçu (apercu/page.js) :
 	  { f = forme, s = taille, c = repère (12 nombres), k = couleur, m = matière, t = transparence }
-	Rend la liste, et ajouter(objet, place) pour y mettre un modèle de plus.
+	Rend la liste, ajouter(objet, place) pour y mettre un modèle de plus, et les arbres de rue
+	{ espèce, x, y, z }, que l'aperçu dessine avec leur vrai modèle.
 ]]
 
 local roblox = require("@lune/roblox")
@@ -22,6 +23,17 @@ return function(def, M)
 	end
 	for _, p in M.Bords:GetChildren() do
 		caches[p] = next(remplacees) ~= nil
+	end
+	local rue = {}
+	for _, a in M:GetDescendants() do
+		local espece = a:IsA("Model") and a:GetAttribute("Espece")
+		if espece and remplacees[espece] then
+			local pied = a:GetAttribute("Pied")
+			table.insert(rue, { espece, pied.X, pied.Y, pied.Z })
+			for _, p in a:GetDescendants() do
+				caches[p] = true
+			end
+		end
 	end
 
 	local liste = {}
@@ -56,7 +68,11 @@ return function(def, M)
 			return
 		end
 		poser(
-			if p.ClassName == "WedgePart" then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block",
+			if p.ClassName == "WedgePart"
+				then "Wedge"
+				elseif p.ClassName == "CornerWedgePart" then "CornerWedge"
+				elseif p:IsA("Part") then p.Shape.Name
+				else "Block",
 			{ p.Size.X, p.Size.Y, p.Size.Z },
 			place * p.CFrame,
 			{ math.round(p.Color.R * 255), math.round(p.Color.G * 255), math.round(p.Color.B * 255) },
@@ -70,5 +86,5 @@ return function(def, M)
 	for _, p in M:GetDescendants() do
 		ajouter(p, CFrame.new())
 	end
-	return liste, ajouter
+	return liste, ajouter, rue
 end

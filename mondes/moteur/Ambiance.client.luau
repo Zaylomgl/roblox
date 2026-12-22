@@ -199,18 +199,36 @@ local HEURES = {
 	{ 24, rgb(206, 218, 255), -0.1 },
 }
 local BLEU = rgb(58, 70, 104)
+-- Couleur de l'air au ras de l'horizon, et brume en plus : { heure, couleur, force, brume }
+local HORIZON = {
+	{ 0, BLEU, 0, 0.02 },
+	{ 4.8, rgb(150, 150, 190), 0.3, 0.07 },
+	{ 6.4, rgb(255, 206, 176), 0.62, 0.11 }, -- brume du matin dans les creux
+	{ 8.6, rgb(255, 236, 210), 0.2, 0.03 },
+	{ 10.5, rgb(255, 255, 255), 0, 0 },
+	{ 15.5, rgb(255, 240, 214), 0.05, 0 },
+	{ 17.8, rgb(255, 188, 128), 0.6, 0.03 }, -- couchant
+	{ 19, rgb(206, 140, 160), 0.5, 0.05 },
+	{ 20.5, BLEU, 0, 0.03 },
+	{ 24, BLEU, 0, 0.02 },
+}
 local NUITS = { rouge = rgb(255, 128, 112), etoiles = rgb(206, 226, 255) } -- nuits spéciales du jeu des nuits
 local melange = { densite = 0, couvert = 0, gris = 0, teinte = rgb(255, 255, 255) }
 
-local function colorer(dt)
-	local h = Lighting.ClockTime
-	local a, b = HEURES[1], HEURES[#HEURES]
-	for k = 1, #HEURES - 1 do
-		if h >= HEURES[k][1] and h <= HEURES[k + 1][1] then
-			a, b = HEURES[k], HEURES[k + 1]
+-- Les deux lignes qui encadrent l'heure `h`, et la part de la seconde.
+local function encadrer(table_, h)
+	local a, b = table_[1], table_[#table_]
+	for k = 1, #table_ - 1 do
+		if h >= table_[k][1] and h <= table_[k + 1][1] then
+			a, b = table_[k], table_[k + 1]
 		end
 	end
-	local t = (h - a[1]) / math.max(0.01, b[1] - a[1])
+	return a, b, (h - a[1]) / math.max(0.01, b[1] - a[1])
+end
+
+local function colorer(dt, p)
+	local h = Lighting.ClockTime
+	local a, b, t = encadrer(HEURES, h)
 	local k = math.min(1, dt / 6) -- le temps change en quelques secondes, jamais d'un coup
 	for _, cle in { "densite", "couvert", "gris" } do
 		melange[cle] += (courant[cle] - melange[cle]) * k
@@ -224,9 +242,15 @@ local function colorer(dt)
 	etalonnage.Brightness = -melange.gris * 0.16
 	if air then
 		local n = nuit()
-		air.Density = math.min(0.75, base.densite + melange.densite)
-		air.Haze = base.brume + melange.densite * 6
-		air.Color, air.Decay = base.couleur:Lerp(BLEU, n * 0.85), base.declin:Lerp(BLEU, n * 0.85)
+		local c, d, u = encadrer(HORIZON, h)
+		local force, matin = c[3] + (d[3] - c[3]) * u, c[4] + (d[4] - c[4]) * u
+		-- en montant on sort de la brume : du sommet, le regard porte plus loin
+		local altitude = math.clamp((p.Y - 60) / 340, 0, 1)
+		air.Density = math.clamp((base.densite + matin) * (1 - 0.28 * altitude) + melange.densite, 0, 0.75)
+		air.Haze = base.brume + (melange.densite + matin * (1 - altitude)) * 6
+		local lueur = c[2]:Lerp(d[2], u)
+		air.Color = base.couleur:Lerp(BLEU, n * 0.85):Lerp(lueur, force * (1 - melange.gris))
+		air.Decay = base.declin:Lerp(BLEU, n * 0.85):Lerp(lueur, force * 0.45 * (1 - melange.gris))
 	end
 	if nuages then
 		nuages.Cover = math.min(0.95, base.couvert + melange.couvert)
@@ -437,6 +461,28 @@ local lucioles = creer("ParticleEmitter", {
 	Parent = piece({ Name = "Lucioles", Transparency = 1, Size = Vector3.new(80, 10, 80) }),
 })
 
+-- Pollen et poussières qui dérivent dans la lumière du jour
+local pollen = creer("ParticleEmitter", {
+	Name = "Pollen",
+	Texture = ETINCELLE,
+	Color = ColorSequence.new(rgb(255, 244, 214)),
+	Size = NumberSequence.new(0.09),
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.3, 0.45),
+		NumberSequenceKeypoint.new(0.7, 0.45),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+	LightEmission = 0.4,
+	LightInfluence = 1, -- à l'ombre, on ne les voit pas
+	Lifetime = NumberRange.new(6, 10),
+	Speed = NumberRange.new(0.3, 1.1),
+	Acceleration = Vector3.new(0.12, -0.02, 0.05),
+	SpreadAngle = Vector2.new(180, 180),
+	Rate = 0,
+	Parent = piece({ Name = "Pollen", Transparency = 1, Size = Vector3.new(56, 16, 56) }),
+})
+
 local function animerPapillons(p, dt, temps)
 	local montre = nuit() < 0.4 and not courant.particules and O.reglages.finesse > 1
 	for _, o in papillons do
@@ -493,13 +539,15 @@ RunService.RenderStepped:Connect(function(dt)
 	if (monde:GetAttribute("Meteo") or "clair") ~= meteo then
 		changer()
 	end
-	colorer(lent)
+	colorer(lent, p)
 	if #rubans > 0 then
 		animerAurores(p, temps)
 	end
 	local n = nuit()
 	lucioles.Parent.CFrame = CFrame.new(p.X, p.Y + 3, p.Z)
 	lucioles.Rate = if n > 0.7 and not courant.particules and O.reglages.finesse > 1 then 14 else 0
+	pollen.Parent.CFrame = CFrame.new(p.X, p.Y + 6, p.Z)
+	pollen.Rate = if n < 0.3 and not courant.particules and O.reglages.finesse > 1 then 9 else 0
 	-- à l'abri d'un toit, il ne pleut pas sur la tête du joueur
 	if emetteur then
 		local toit = workspace:Raycast(p + Vector3.new(0, 2, 0), Vector3.new(0, 34, 0))

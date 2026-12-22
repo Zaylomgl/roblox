@@ -129,6 +129,14 @@ function Moteur.nouveau(game, options: Options?)
 	game.JobId = "serveur-de-test"
 	local entrees = game:GetService("UserInputService") -- appareil simulé : un ordinateur
 	entrees.TouchEnabled, entrees.KeyboardEnabled = false, true
+	local ws = game:GetService("Workspace")
+	local camera = ws.CurrentCamera
+	if not camera then
+		camera = roblox.Instance.new("Camera")
+		camera.Parent = ws
+		ws.CurrentCamera = camera
+	end
+	camera.ViewportSize = roblox.Vector2.new(1920, 1080)
 	return self
 end
 
@@ -820,6 +828,11 @@ function Moteur:_creerPersonnage(nom: string)
 	humanoide.Parent = perso
 	perso.Parent = self.game:GetService("Workspace")
 	return perso
+end
+
+-- Taille de l'écran du joueur (Camera.ViewportSize), en pixels.
+function Moteur:ecran(large: number, haut: number)
+	self.game:GetService("Workspace").CurrentCamera.ViewportSize = roblox.Vector2.new(large, haut)
 end
 
 -- `langue` : langue du compte Roblox (Player.LocaleId), français par défaut dans les tests.

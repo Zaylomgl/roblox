@@ -6,14 +6,14 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 7182 (dont 594 non ancrées) |
+| Pièces | 8071 (dont 594 non ancrées) |
 | Lumières (dont avec ombres) | 97 (1) |
 | Particules / s | 66 |
-| Scripts | 56 |
+| Scripts | 58 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 3265 |
+| Surfaces atteintes depuis le spawn | 0 / 3308 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
@@ -31,8 +31,8 @@
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
   - `Workspace.Monde.Habitants.Habitant_glace.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 7182 pièces (seuil interne mobile : 4000).
-- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 730 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
+- ⚠️ **[Performance] TROP_DE_PIECES** — 8071 pièces (seuil interne mobile : 4000).
+- ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 696 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)`
   - `Workspace.Monde.Lieux.glace.Part (≈653 studs², Y=11)`
@@ -40,9 +40,9 @@
   - `Workspace.Monde.Lieux.depart.Part (≈644 studs², Y=28)`
   - `Workspace.Monde.Lieux.depart.Part (≈633 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=11.2)`
+  - `Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)`
+  - `Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)`
   - `Workspace.Monde.Jeu.Aquarium.Part (≈577 studs², Y=11.8)`
-  - `Workspace.Monde.Lieux.depart.Part (≈566 studs², Y=11)`
-  - `Workspace.Monde.Jeu.Aquarium.Part (≈564 studs², Y=22.1)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
 
 ---

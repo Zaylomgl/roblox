@@ -7,13 +7,16 @@
 	MONDES=fjord,mine lune run pipeline/test mondes   → seulement ces mondes
 ]]
 
+local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
 local assembler = require("../../mondes/lib/assembler")
+local miseEnPage = require("../lib/miseEnPage")
 local monde = require("../../mondes/lib/monde")
+local visite = require("../lib/visite")
 
 local M = {}
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
@@ -182,6 +185,66 @@ for _, nom in monde.noms() do
 				end
 			end
 		end
+
+		-- Une orientation vide (NaN) fait disparaître la pièce : poteaux d'étals et de ponts envolés.
+		M[`{nom} : chaque pièce a une place et une orientation`] = function(_)
+			for _, o in assembler.place(nom):GetService("Workspace"):GetDescendants() do
+				if o:IsA("BasePart") then
+					for _, v in { o.CFrame:GetComponents() } do
+						if v ~= v or math.abs(v) == math.huge then
+							error(`{o:GetFullName()} : position ou orientation impossible`)
+						end
+					end
+				end
+			end
+		end
+
+		-- Un relief crédible : ni aiguilles isolées, ni parois en escalier, ni bloc sur le passage.
+		M[`{nom} : relief sans aiguilles ni marches`] = function(t)
+			local R = monde.relief(nom)
+			for x = -R.demi + 40, R.demi - 40, 16 do
+				for z = -R.demi + 40, R.demi - 40, 16 do
+					local h, autour = R.hauteur(x, z), -math.huge
+					for k = 0, 7 do
+						local a = k * math.pi / 4
+						autour = math.max(autour, R.hauteur(x + math.cos(a) * 14, z + math.sin(a) * 14))
+					end
+					if h - autour > 30 then
+						error(`aiguille de {math.floor(h - autour)} studs en {x}, {z}`)
+					end
+				end
+			end
+			-- dans une pente raide, la surface s'étale sur plusieurs voxels au lieu de sauter d'un coup
+			local cas, marches = 0, 0
+			for i = -6, 5, 3 do
+				for j = -6, 5, 3 do
+					if math.max(math.abs(i), math.abs(j)) * 128 < R.demi - 140 then
+						local b = R.bloc(i, j, monde.PALETTE)
+						for a = 2, 31, 3 do
+							for c = 2, 31, 3 do
+								local p = R.pente(b.x + (a - 0.5) * 4, b.z + (c - 0.5) * 4)
+								if p > 1.2 and p < 2.5 then
+									local partiels = 0
+									for k = 1, b.ny do
+										local o = b.occupations[a][k][c]
+										partiels += if o > 0.03 and o < 0.97 then 1 else 0
+									end
+									cas += 1
+									marches += if partiels < 2 then 1 else 0
+								end
+							end
+						end
+					end
+				end
+			end
+			if marches > cas * 0.6 then
+				error(`paroi en escalier : {marches} colonnes sur {cas}`)
+			end
+			t.vrai(#R.blocs > 0)
+			for _, f in R.blocs do
+				t.vrai(R.degagement(f.x, f.z) > math.max(f.rx, f.rz) + 4)
+			end
+		end
 	end
 end
 
@@ -193,7 +256,7 @@ local function partie(nom: string, donnees, reglages)
 	local game, R = assembler.place(nom)
 	local ws = game:GetService("Workspace")
 	ws.Monde:SetAttribute("RayonRelief", 170) -- relief réduit autour du départ : le reste a ses propres tests
-	local m = Moteur.nouveau(game)
+	local m = Moteur.nouveau(game, { debut = reglages and reglages.debut })
 	m.sol = R.hauteur
 	m.modeles3d = reglages and reglages.modeles3d
 	if donnees then
@@ -341,7 +404,7 @@ function JEUX.exploration(t, nom)
 	p.sansErreur()
 	local etats = p.messages("etat")
 	t.vrai(#etats > 0)
-	t.faux(p.ecran(a).Accueil.Visible)
+	t.faux(a.PlayerGui.Accueil.Accueil.Visible)
 	-- découvrir un lieu : payé une seule fois, puis on peut y voyager
 	local cle = p.R.def.lieux[2].cle
 	p.demander(a, "voyager", cle)
@@ -463,6 +526,17 @@ function JEUX.mine(t, nom)
 	t.vrai(filon.Parent == nil)
 	p.m:avancer(8)
 	t.vrai(filon.Parent ~= nil)
+	-- un débutant ne peut plus aller droit au minerai le plus riche ; avec la bonne pioche, si
+	local profond = p.jeu.Filons5:GetChildren()[1].PrimaryPart
+	for _ = 1, 4 do
+		p.m:actionner(profond, b)
+	end
+	t.vrai(p.note("Il faut une pioche de niveau 12"))
+	p.profil(b).niveaux.pioche = 12
+	for _ = 1, 4 do
+		p.m:actionner(profond, b)
+	end
+	t.vrai((p.profil(b).sac["5"] or 0) >= 1)
 	-- forger puis vendre
 	p.profil(a).sac = { ["1"] = 3 }
 	p.m:actionner(p.jeu.Enclume, a)
@@ -471,6 +545,17 @@ function JEUX.mine(t, nom)
 	p.m:actionner(p.jeu.Marchand, a)
 	t.egal(#p.profil(a).objets, 0)
 	t.vrai(p.note("Vendu"))
+	-- cadence : le cinquième coup d'affilée compte triple
+	local dur = p.jeu.Filons2:GetChildren()[1]
+	p.profil(b).niveaux.pioche = 3
+	for _ = 1, 5 do
+		p.m:actionner(dur.PrimaryPart, b)
+	end
+	local critiques = 0
+	for _, c in p.messages("coup") do
+		critiques += if c.critique then 1 else 0
+	end
+	t.vrai(critiques >= 1)
 	-- sac plein
 	p.profil(a).sac = { ["1"] = 12 }
 	p.m:actionner(filon.Roche, a)
@@ -526,6 +611,17 @@ function JEUX.peche(t, nom)
 	t.egal(#p.profil(a).panier, 1)
 	t.vrai(vitesse(a) > 0)
 	t.vrai(p.note("Nouvelle espèce"))
+	-- série : les prises suivantes valent plus, un raté l'arrête
+	local serie = 1
+	for _ = 1, 4 do
+		p.demander(a, "lancer")
+		p.m:avancer(5.2)
+		p.demander(a, "ferrer", true)
+		serie += 1
+		t.egal(#p.profil(a).panier, serie)
+	end
+	t.vrai(p.note("5 prises d'affilée : +20 %"))
+	p.profil(a).panier = { 10 }
 	-- raté
 	p.demander(a, "lancer")
 	p.m:avancer(5.2)
@@ -573,7 +669,13 @@ function JEUX.nuits(t, nom)
 	t.egal(E.phase, "nuit")
 	local x, z = E.centre.X + 150, E.centre.Z
 	p.poser(b, CFrame.new(x, p.R.hauteur(x, z) + 3, z))
-	p.m:avancer(40)
+	for _ = 1, 70 do -- elle part d'un côté tiré au hasard : plus ou moins loin
+		p.m:avancer(1)
+		if p.note("La Bête t'a eu") then
+			break
+		end
+	end
+	p.m:avancer(6) -- Tom réapparaît
 	t.vrai(p.note("La Bête t'a eu"))
 	t.egal(a.Character.Humanoid.Health, 100)
 	local bete = E.bete.PrimaryPart.CFrame.Position
@@ -584,6 +686,39 @@ function JEUX.nuits(t, nom)
 	t.egal(E.nuit, 2)
 	t.egal(p.profil(a).record, 1)
 	t.egal(p.profil(b).record, 0) -- dévoré : pas de prime
+	-- à terre près du feu d'une amie : relevé, il survit, et tout le camp touche la prime
+	E.reste = 60
+	p.m:avancer(6) -- Tom réapparaît avant le coucher du soleil
+	E.feu, E.reste = 100, 0.2
+	p.vers(a, "depart")
+	p.vers(b, "depart")
+	p.m:avancer(1)
+	t.egal(E.phase, "nuit")
+	E.reste = 500
+	b.Character.Humanoid.Health = 20
+	p.poser(b, CFrame.new(x, p.R.hauteur(x, z) + 3, z))
+	for _ = 1, 140 do
+		p.m:avancer(0.5)
+		if vitesse(b) == 0 then
+			break
+		end
+	end
+	t.vrai(p.note("est à terre"))
+	t.egal(vitesse(b), 0)
+	t.egal(b.Character.Humanoid.Health, 1)
+	p.m:actionner(b.Character.HumanoidRootPart, a)
+	t.vrai(p.note("Tu as relevé Tom"))
+	t.vrai(vitesse(b) > 0 and b.Character.Humanoid.Health >= 55)
+	t.vrai(b.Character.HumanoidRootPart:FindFirstChildOfClass("ProximityPrompt") == nil)
+	p.vers(a, "depart")
+	p.vers(b, "depart")
+	E.feu, E.reste = 100, 0.2
+	p.m:avancer(1)
+	t.vrai(p.note("Tout le camp a survécu"))
+	t.egal(p.profil(b).record, 2)
+	-- seul : Bête plus lente et feu plus durable ; à huit : l'inverse
+	local seul, huit = mode.adapter(1), mode.adapter(8)
+	t.vrai(seul.bete < 1 and huit.bete > 1 and seul.feu < huit.feu)
 	-- feu éteint à l'aube : on recommence
 	E.reste = 0.2
 	p.m:avancer(1)
@@ -660,6 +795,8 @@ function JEUX.ville(t, nom)
 			error(`mission jamais finie : {cle}`)
 		end
 	end
+	t.vrai(p.note("pourboire")) -- livré en quelques secondes
+	t.vrai(mode.tempsVif(700, mode.MISSIONS.livreur or mode.MISSIONS.boulanger) > 700 / 62 + 3) -- faisable en voiture
 	p.demander(a, "monter")
 	t.vrai(a.Character:FindFirstChild("Accroche_voiture1") ~= nil)
 	p.libre(a)
@@ -924,7 +1061,7 @@ function PROFONDEUR.oeufs(t, nom)
 	local apres = mode.valeur({ def = p.R.def }, db.dinos[1]) + mode.valeur({ def = p.R.def }, neuf)
 	t.vrai(apres >= avant)
 	da.dinos = {} -- plus de revenus : le prix de la renaissance se lit mieux
-	renaitre(t, p, a, 150000)
+	renaitre(t, p, a, leMode(p).renaissance)
 end
 
 function PROFONDEUR.mine(t, nom)
@@ -1013,7 +1150,7 @@ function PROFONDEUR.mine(t, nom)
 	p.m:reapparaitre(a)
 	p.m:avancer(1)
 	t.vrai(a.Character:FindFirstChild("Accroche_piece_3") ~= nil)
-	renaitre(t, p, a, 120000)
+	renaitre(t, p, a, leMode(p).renaissance)
 	t.egal(d.equipe["3"].r, 2)
 end
 
@@ -1117,7 +1254,7 @@ function PROFONDEUR.peche(t, nom)
 	p.demander(a, "enlever_casier", {})
 	t.egal(#d.casiers, 0)
 	t.egal(p.jeu:FindFirstChild("Casier"), nil)
-	renaitre(t, p, a, 100000)
+	renaitre(t, p, a, leMode(p).renaissance)
 end
 
 function PROFONDEUR.nuits(t, nom)
@@ -1230,7 +1367,7 @@ function PROFONDEUR.nuits(t, nom)
 	p.m:avancer(1)
 	t.faux(mode.bati("Tour"))
 	t.egal(p.jeu:FindFirstChild("Tour"), nil)
-	renaitre(t, p, a, 3000)
+	renaitre(t, p, a, leMode(p).renaissance)
 end
 
 function PROFONDEUR.ville(t, nom)
@@ -1277,7 +1414,7 @@ function PROFONDEUR.ville(t, nom)
 	local caisse = a.Character:FindFirstChild("Accroche_voiture1").Caisse
 	t.egal(math.floor(caisse.Color.R * 255 + 0.5), 244)
 	p.demander(a, "monter")
-	renaitre(t, p, a, 15000)
+	renaitre(t, p, a, leMode(p).renaissance)
 	t.vrai(d.decors.fontaine)
 	p.m:retirerJoueur(a)
 	p.m:avancer(1)
@@ -1912,7 +2049,7 @@ local function aventure(nom)
 		t.vrai(carnets[#carnets].guide ~= nil)
 		t.egal(#carnets[#carnets].missions, 3)
 		t.vrai(#carnets[#carnets].succes * 3 >= 30)
-		t.vrai(a.PlayerGui.Carnet.Guide.Visible)
+		t.vrai(a.PlayerGui.Bord.Gauche.Guide.Visible)
 		local o = a.Character.HumanoidRootPart.CFrame.Position
 		for k = 1, 8 do
 			p.aller(a, o.X + (k % 2) * 40, o.Y, o.Z)
@@ -2148,7 +2285,7 @@ local function aventure(nom)
 			t.vrai(carte.Panneau.Fond.Epingles:FindFirstChild(l.cle) ~= nil)
 		end
 		p.m:cliquer(a.PlayerGui.Monde.Boutons.Ameliorer)
-		t.vrai(not carte.Panneau.Visible and a.PlayerGui.Monde.Panneau.Visible)
+		t.vrai(not carte.Panneau.Visible and a.PlayerGui.Ameliorations.Panneau.Visible)
 		p.m:cliquer(a.PlayerGui.Monde.Boutons.Photo)
 		t.vrai(not a.PlayerGui.Monde.Enabled and a.PlayerGui.Photo.Enabled)
 		p.m:cliquer(a.PlayerGui.Photo.Barre.Filtre)
@@ -2167,6 +2304,461 @@ local function aventure(nom)
 	end
 end
 
+-- Envie de revenir : absence récompensée, week-end, jour, semaine, anniversaire, lanterne.
+local function retour(nom)
+	return function(t)
+		local JOUR = 86400
+		local samedi = 1_760_000_000 // JOUR * JOUR + 2 * JOUR + 10 * 3600 -- le 9 octobre 2025 était un jeudi
+		local p = partie(nom, {
+			donnees = {
+				version = 1,
+				monnaie = 0,
+				stats = { visites = 4 },
+				jeu = {
+					lieux = {},
+					retour = { vu = samedi - 10 * 3600, premier = samedi - 366 * JOUR, repos = "x" },
+				},
+			},
+		}, { debut = samedi })
+		local a = p.arrive("Lina", 1)
+		p.m:avancer(4)
+		p.sansErreur()
+		local d = p.profil(a)
+		-- dix heures d'absence : 12 min 30 de gains doublés, annoncées avec le week-end
+		t.vrai(d.retour.repos > 700 and d.retour.repos <= 750)
+		local fenetre = a.PlayerGui.Retour.Fenetre
+		t.vrai(fenetre.Visible)
+		t.vrai(string.find(fenetre.Lignes.Text, "gains doublés pendant 13 min", 1, true) ~= nil)
+		t.vrai(string.find(fenetre.Lignes.Text, "Week-end doré", 1, true) ~= nil)
+		t.vrai(p.note("🎂 1 an que tu es venu"))
+		-- le cadeau du jour laisse la place, puis revient
+		local cadeau = nil
+		for _, f in a.PlayerGui.FenetresNoyau:GetChildren() do
+			if f:IsA("Frame") and f.Visible then
+				cadeau = f
+			end
+		end
+		t.egal(cadeau, nil)
+		p.m:cliquer(fenetre.Continuer)
+		t.faux(fenetre.Visible)
+		for _, f in a.PlayerGui.FenetresNoyau:GetChildren() do
+			if f:IsA("Frame") and f.Visible then
+				cadeau = f
+			end
+		end
+		t.vrai(cadeau ~= nil)
+		cadeau.Visible = false
+		-- mission de la semaine : comptée, payée une seule fois
+		local Contenu = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Contenu)
+		local carnets = p.messages("carnet")
+		local semaine = carnets[#carnets].semaine
+		t.vrai(semaine.n >= 12 and semaine.fait == 0)
+		p.demander(a, "semaine")
+		t.faux(p.note("Mission de la semaine +"))
+		d.aventure.semaine.fait = semaine.n
+		p.demander(a, "semaine")
+		p.demander(a, "semaine")
+		local payes = 0
+		for _, n in p.messages("note") do
+			payes += if string.find(n.fr, "Mission de la semaine +", 1, true) then 1 else 0
+		end
+		t.egal(payes, 1)
+		t.vrai(d.aventure.semaine.pris)
+		t.vrai(#Contenu.semaine(p.R.def.mode, 3).fr > 0)
+		-- éclats du jour : seulement dans les paysages, au sec, une fois chacun
+		local eclats = p.messages("eclats_jour")
+		if p.R.def.mode == "exploration" then
+			local points = eclats[1].points
+			t.egal(#points, 5)
+			for _, q in points do
+				local eau = p.R.niveauEau(q.X, q.Z)
+				t.vrai(not eau or q.Y > eau)
+			end
+			for k = 1, 5 do
+				p.aller(a, points[k].X, points[k].Y, points[k].Z)
+			end
+			t.vrai(p.note("Les 5 éclats du jour"))
+			t.egal(#p.messages("eclat_jour"), 5)
+			-- la nuit, une lanterne près d'un lieu connu s'éteint ; on la rallume
+			local cle = p.R.def.lieux[2].cle
+			d.lieux[cle] = true
+			p.game:GetService("Lighting").ClockTime = 22
+			p.m:avancer(2)
+			local l = p.jeu.Lanterne
+			t.faux(l.PointLight.Enabled)
+			local q = l.CFrame.Position
+			p.aller(a, q.X, q.Y - 2, q.Z)
+			p.m:actionner(l, a)
+			t.vrai(l.PointLight.Enabled)
+			t.vrai(p.note("a rallumé la lanterne"))
+			p.game:GetService("Lighting").ClockTime = 9
+			p.m:avancer(2)
+			t.vrai(p.jeu:FindFirstChild("Lanterne") == nil)
+		else
+			t.egal(#eclats, 0)
+		end
+		-- règles pures
+		local Retour = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Retour)
+		t.egal(Retour.repos(3 * 3600), 0)
+		t.egal(Retour.repos(90 * JOUR), Retour.REPOS_MAX)
+		local lundi = samedi - 10 * 3600 + 2 * JOUR
+		t.faux(Retour.estWeekend(lundi))
+		t.faux(Retour.estWeekend(lundi + 4 * JOUR + 16 * 3600))
+		t.vrai(Retour.estWeekend(lundi + 4 * JOUR + 17 * 3600))
+		t.vrai(Retour.estWeekend(lundi + 6 * JOUR + 21 * 3600))
+		t.faux(Retour.estWeekend(lundi + 6 * JOUR + 22 * 3600))
+		t.egal(Retour.anniversaire(0, 300 * JOUR), nil)
+		-- un joueur tout neuf n'a pas de fenêtre de retour
+		local b = p.arrive("Tom", 2)
+		p.m:avancer(4)
+		t.faux(b.PlayerGui.Retour.Fenetre.Visible)
+		p.sansErreur()
+	end
+end
+
+-- Merci, équipes, coup de pouce aux débutants, confettis, but suivant.
+local function equipe(nom)
+	return function(t)
+		local p = partie(nom)
+		local j = {}
+		for k, prenom in { "Lina", "Tom", "Zoé", "Max", "Ali" } do
+			j[k] = p.m:ajouterJoueur(prenom, k)
+		end
+		p.m:avancer(4)
+		p.sansErreur()
+		-- merci : les deux y gagnent, pas deux fois de suite
+		p.demander(j[1], "merci", 2)
+		t.egal(p.profil(j[2]).compte.merci, 1)
+		p.demander(j[1], "merci", 2)
+		t.egal(p.profil(j[2]).compte.merci, 1)
+		p.demander(j[1], "merci", 1) -- pas à soi-même
+		p.demander(j[1], "merci", 99)
+		t.vrai(#p.messages("confettis") >= 1)
+		-- inviter, accepter ; pas plus de quatre
+		p.demander(j[2], "equipe_accepter") -- sans invitation
+		t.egal(p.etat(j[2]).ensemble.equipe, nil)
+		for k = 2, 4 do
+			p.demander(j[1], "equipe_inviter", k)
+			t.egal(p.etat(j[k]).ensemble.invitation, "Lina")
+			p.demander(j[k], "equipe_accepter")
+			p.m:avancer(3)
+		end
+		t.egal(p.etat(j[1]).ensemble.equipe, 4)
+		p.demander(j[1], "equipe_inviter", 5)
+		t.vrai(p.note("Ton équipe est complète"))
+		-- une invitation s'éteint toute seule
+		p.demander(j[4], "equipe_quitter")
+		t.egal(p.etat(j[1]).ensemble.equipe, 3)
+		p.m:avancer(3)
+		p.demander(j[1], "equipe_inviter", 5)
+		p.m:avancer(62)
+		t.egal(p.etat(j[5]).ensemble.invitation, nil)
+		-- rejoindre un coéquipier qui n'est pas un ami
+		p.vers(j[2], "depart")
+		local loin = p.R.def.lieux[3]
+		p.vers(j[1], loin.cle)
+		p.demander(j[2], "rejoindre", 1)
+		local function ecart()
+			local a, b = j[1].Character.HumanoidRootPart, j[2].Character.HumanoidRootPart
+			return (a.CFrame.Position - b.CFrame.Position).Magnitude
+		end
+		t.vrai(ecart() < 12)
+		t.vrai(
+			j[2].PlayerGui.Carte:FindFirstChild("Equipier", true) ~= nil
+				or j[2].PlayerGui.Bord:FindFirstChild("Equipier", true) ~= nil
+		)
+		-- le dernier parti dissout l'équipe
+		p.m:retirerJoueur(j[1])
+		p.m:retirerJoueur(j[3])
+		p.m:avancer(2)
+		t.egal(p.etat(j[2]).ensemble.equipe, nil)
+		-- un débutant à côté d'un joueur avancé
+		local carnet = p.profil(j[5]).aventure
+		carnet.xp = 20000
+		p.vers(j[4], "depart")
+		p.vers(j[5], "depart")
+		local recus = #p.messages("confettis")
+		p.demander(j[4], "merci", 5) -- donne de l'expérience : le niveau se met à jour
+		p.m:avancer(3)
+		t.vrai(p.note("Tu guides un débutant"))
+		t.vrai(p.note("Près d'un joueur avancé"))
+		t.vrai(#p.messages("confettis") > recus)
+		-- premiers pas finis : le but le plus proche prend la suite
+		carnet.guide = 99
+		p.m:avancer(2)
+		p.demander(j[2], "merci", 5)
+		p.m:avancer(3)
+		local dernier = nil
+		for _, e in p.m.evenementsClient do
+			if e.joueur == j[5] and type(e.args[1]) == "table" and e.args[1].type == "carnet" then
+				dernier = e.args[1]
+			end
+		end
+		t.vrai(dernier.guide.suite and dernier.guide.fait < dernier.guide.but)
+		t.egal(j[5].PlayerGui.Bord.Gauche.Guide.Visible, true)
+		p.sansErreur()
+	end
+end
+
+-- Mourir au pire moment : rien ne reste accroché, et tout remarche ensuite.
+local function mourir(nom)
+	return function(t)
+		local p = partie(nom)
+		local a = p.arrive("Lina", 1)
+		p.vers(a, "depart")
+		local pied = vitesse(a)
+		local function sain(quand)
+			p.m:reapparaitre(a)
+			p.m:avancer(2)
+			p.sansErreur()
+			for _, o in a.Character:GetChildren() do
+				assert(not string.find(o.Name, "^Accroche_"), `{quand} : {o.Name} reste accroché`)
+			end
+			assert(vitesse(a) == pied, `{quand} : vitesse {vitesse(a)} au lieu de {pied}`)
+		end
+		local mode = p.R.def.mode
+		p.demander(a, "monter")
+		local montable = vitesse(a) > pied -- chez les dinosaures, il faut d'abord en élever un grand
+		sain("en selle")
+		p.demander(a, "planer", true)
+		sain("en vol")
+		p.demander(a, "monter") -- la monture obéit toujours après
+		if montable then
+			t.vrai(vitesse(a) > pied)
+			p.demander(a, "monter")
+		end
+		local quais = p.monde:FindFirstChild("Quais") or p.monde:FindFirstChild("Amarres")
+		for _, d in quais and quais:GetDescendants() or {} do
+			if d:IsA("ProximityPrompt") and d.Enabled then
+				p.m:actionner(d.Parent, a)
+				p.m:avancer(1)
+				sain("en barque")
+				break
+			end
+		end
+		if mode == "oeufs" then
+			local function voler()
+				p.m:actionner(p.jeu.Nid1.Oeuf1.Coquille, a)
+				t.vrai(a.Character:FindFirstChild("Accroche_oeuf1") ~= nil)
+			end
+			voler()
+			sain("un œuf dans les bras")
+			p.m:avancer(25) -- l'œuf est revenu au nid
+			voler()
+		elseif mode == "peche" then
+			local d = p.R.lieux.depart
+			for k = 0, 71 do
+				local dir = Vector3.new(math.cos(k * math.pi / 36), 0, math.sin(k * math.pi / 36))
+				local q = Vector3.new(d.x, 0, d.z)
+				for r = 60, 500, 6 do
+					q = Vector3.new(d.x, 0, d.z) + dir * r
+					if p.R.hauteur(q.X, q.Z) < -4 then
+						break
+					end
+				end
+				p.poser(a, CFrame.lookAt(q - dir * 14 + Vector3.new(0, 8, 0), q + Vector3.new(0, 8, 0)))
+				p.demander(a, "lancer")
+				if vitesse(a) == 0 then
+					break
+				end
+			end
+			t.egal(vitesse(a), 0)
+			sain("la ligne à l'eau")
+			local panier = #p.profil(a).panier
+			p.demander(a, "ferrer", true) -- l'ancienne ligne ne rapporte plus rien
+			t.egal(#p.profil(a).panier, panier)
+		end
+		p.sansErreur()
+	end
+end
+
+-- Serveur ouvert longtemps : des joueurs vont et viennent, la mémoire ne grossit pas.
+local function longue(nom)
+	return function(_)
+		local p = partie(nom)
+		local id = 0
+		local function cycle(n)
+			for _ = 1, n do
+				id += 1
+				local j = p.m:ajouterJoueur("J" .. id, id)
+				p.m:avancer(6)
+				p.demander(j, "monter")
+				p.demander(j, "planer", true)
+				p.m:avancer(6)
+				p.m:retirerJoueur(j)
+				p.m:avancer(1)
+				table.clear(p.m.evenementsClient) -- journal du simulateur, pas du jeu
+			end
+		end
+		-- seulement le monde partagé : le décor propre à chaque écran part avec le joueur dans Roblox,
+		-- mais reste ici, où tous les écrans partagent le même Workspace
+		local function objets()
+			return #p.monde:GetDescendants()
+		end
+		cycle(4)
+		local avant = objets()
+		cycle(16)
+		local apres = objets()
+		assert(apres <= avant * 1.03 + 60, `objets : {avant} → {apres} après 16 visites`)
+		p.sansErreur()
+	end
+end
+
+-- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
+local function ecrans(nom, langue)
+	return function(_)
+		local p = partie(nom)
+		local a = p.arrive("Lina", 1, langue)
+		p.m:avancer(8)
+		local fautes = {}
+		visite(p.m, p.game, a, function(titre)
+			for _, appareil in miseEnPage.APPAREILS do
+				p.m:ecran(appareil.l, appareil.h)
+				p.m:avancer(0.2)
+				local boites = miseEnPage.calculer(a.PlayerGui, appareil.l, appareil.h)
+				assert(#boites > 2, `{titre} : écran vide`)
+				for _, x in miseEnPage.problemes(boites, appareil.l, appareil.h, miseEnPage.zones(appareil)) do
+					table.insert(fautes, `{appareil.nom}, {titre} : {x}`)
+				end
+			end
+		end)
+		if #fautes > 0 then
+			error(`{#fautes} défaut(s) d'écran\n` .. table.concat(fautes, "\n", 1, math.min(12, #fautes)))
+		end
+		p.sansErreur()
+	end
+end
+
+-- Messages absurdes, arrivées en rafale, morts au pire moment, système en panne : le monde tient.
+local ABSURDES = {
+	0,
+	-1,
+	1,
+	2,
+	3,
+	1e9,
+	0 / 0,
+	math.huge,
+	-math.huge,
+	1.5,
+	"",
+	"a",
+	"depart",
+	"maison",
+	string.rep("x", 5000),
+	true,
+	false,
+	{},
+	{ cle = "sons", valeur = 1 },
+	{ cle = {}, valeur = {} },
+	{ cle = "finesse", valeur = 0 / 0 },
+	{ 1, 2, 3 },
+	Vector3.new(0 / 0, 0, 0),
+	Vector3.new(1e9, 0, 0),
+}
+local ACTIONS = nil
+local function actions() -- toutes les demandes que le code du jeu sait traiter
+	if not ACTIONS then
+		local vues = {}
+		for _, dossier in { "mondes/moteur/", "mondes/moteur/Modes/", "mondes/moteur/Systemes/" } do
+			for _, f in fs.readDir(dossier) do
+				if string.find(f, "%.luau$") then
+					local source = fs.readFile(dossier .. f)
+					for _, motif in { 'FireServer%("([%w_]+)"', 'action == "([%w_]+)"' } do
+						for nom in string.gmatch(source, motif) do
+							vues[nom] = true
+						end
+					end
+				end
+			end
+		end
+		ACTIONS = {}
+		for nom in vues do
+			table.insert(ACTIONS, nom)
+		end
+		table.sort(ACTIONS)
+	end
+	return ACTIONS
+end
+
+local function robuste(nom)
+	return function(t)
+		local p = partie(nom)
+		local m = p.m
+		-- rafale d'arrivées et de départs pendant que le monde se crée
+		local joueurs = {}
+		for k = 1, 8 do
+			joueurs[k] = m:ajouterJoueur("J" .. k, k, if k % 2 == 0 then "en-us" else "fr-fr")
+			if k % 3 == 0 then
+				m:retirerJoueur(joueurs[k])
+				joueurs[k] = m:ajouterJoueur("J" .. k, k)
+			end
+		end
+		m:avancer(6)
+		p.sansErreur()
+		local signal = m:signal(p.remote, "OnServerEvent")
+		local alea = 7
+		local function hasard(n)
+			alea = (alea * 1103515245 + 12345) % 2147483648
+			return alea // 65536 % n + 1
+		end
+		local function bombarder(tours)
+			for _ = 1, tours do
+				for _, action in actions() do
+					for _, v in ABSURDES do
+						signal:Fire(joueurs[hasard(8)], action, v, ABSURDES[hasard(#ABSURDES)])
+					end
+					m:avancer(0.25)
+				end
+			end
+		end
+		local function objets()
+			return #p.game:GetService("Workspace"):GetDescendants()
+		end
+		bombarder(1)
+		local avant = objets()
+		-- mourir au milieu de tout cela, plusieurs fois
+		for k = 1, 8 do
+			if joueurs[k].Character and joueurs[k].Character:FindFirstChildOfClass("Humanoid") then
+				m:reapparaitre(joueurs[k])
+			end
+		end
+		bombarder(3)
+		p.sansErreur()
+		-- la mémoire ne grossit pas : quelques objets de décor vont et viennent, pas davantage
+		local apres = objets()
+		assert(apres < avant * 1.12 + 400, `objets : {avant} → {apres}`)
+		for k = 1, 8 do
+			local v = joueurs[k].leaderstats:GetChildren()[1].Value
+			assert(v == v and v >= 0 and v < 1e9 and v == math.floor(v), `argent absurde : {v}`)
+			assert(joueurs[k].Character and joueurs[k].Character.Humanoid.WalkSpeed < 400, "vitesse absurde")
+		end
+		-- un système en panne : les autres et la boucle du monde continuent
+		local Systemes = p.game:GetService("ServerScriptService").Monde.Systemes
+		local premier, dernier = m:requerir(Systemes.Amis), m:requerir(Systemes.Voyage)
+		local ancien, suivant, tours = premier.pas, dernier.pas, 0
+		m:requerir(Systemes.Mesures).proprietaire = function(j)
+			return j == joueurs[2]
+		end
+		premier.pas = function()
+			error("panne volontaire")
+		end
+		dernier.pas = function(...)
+			tours += 1
+			if suivant then
+				suivant(...)
+			end
+		end
+		m:avancer(5)
+		t.vrai(tours >= 10)
+		t.vrai(#m.erreurs >= 1 and #m.erreurs <= 3)
+		premier.pas, dernier.pas = ancien, suivant
+		-- le propriétaire du jeu le voit dans son carnet, personne d'autre
+		t.egal(p.etat(joueurs[2]).pannes[1].ou, "Amis.pas")
+		t.egal(p.etat(joueurs[1]).pannes, nil)
+	end
+end
+
 for nom, mode in MODES do
 	if retenu(nom) then
 		M[`{nom} : aventure commune`] = aventure(nom)
@@ -2177,6 +2769,13 @@ for nom, mode in MODES do
 		M[`{nom} : partie jouée`] = function(t)
 			JEUX[mode](t, nom) -- un mode sans partie écrite échoue : aucun monde n'échappe aux tests
 		end
+		M[`{nom} : écrans lisibles à toutes les tailles, en français`] = ecrans(nom, "fr-fr")
+		M[`{nom} : écrans lisibles à toutes les tailles, en anglais`] = ecrans(nom, "en-us")
+		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
+		M[`{nom} : envie de revenir`] = retour(nom)
+		M[`{nom} : mourir au pire moment`] = mourir(nom)
+		M[`{nom} : serveur ouvert longtemps`] = longue(nom)
+		M[`{nom} : équipes, mercis et buts`] = equipe(nom)
 	end
 end
 

@@ -86,6 +86,19 @@ python3 pipeline/opencloud.py boutique --jeu <nom>
 
 Puis reconstruire la place : `./mondes/verifier.sh <nom>`.
 
+## Tableau de bord et guide du premier essai
+
+Une seule page, images comprises : l'état des dix mondes, leurs écrans sur téléphone et le premier
+essai dessiné étape par étape.
+
+```bash
+for m in $(basename -s .luau mondes/definitions/*.luau); do lune run mondes/apercu/ecrans "$m" fr-fr; done
+lune run mondes/tableau
+NODE_PATH=$(npm root -g) node mondes/apercu/tableau.mjs
+```
+
+Résultat : `build/tableau.html`. Écrans et schémas sont dessinés hors de Roblox.
+
 ## Arbres, rochers et sous-bois
 
 Le jeu fabrique lui-même ses modèles 3D au démarrage : troncs, branches, feuilles découpées,
@@ -153,6 +166,7 @@ lune run mondes/cadrer fjord
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune aux dix mondes (événements, courses, amis, marchand…), chargé tout seul |
 | `affiches/`, `lancement/` | Maquettes d'icône et de miniature ; textes et réglages à recopier sur chaque page Roblox |
+| `lib/details.luau`, `lib/rue.luau` | Ce qui se voit de près : toits, lucarnes, portes, jardins ; immeubles, voitures, mobilier de rue |
 | `lib/` | Maisons, arbres, animaux, créatures et monstres marins, assemblage du fichier `.rbxl` |
 
 ## Ce qui est vérifié, ce qui ne l'est pas

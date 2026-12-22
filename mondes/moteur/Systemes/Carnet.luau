@@ -45,6 +45,17 @@ local function missions(s)
 	return s.missions
 end
 
+-- Semaine du lundi au dimanche : le 1er janvier 1970 était un jeudi.
+local function semaine(s)
+	local a, n = s.donnees.aventure, (os.time() // 86400 + 3) // 7
+	if type(a.semaine) ~= "table" or a.semaine.n ~= n then
+		a.semaine = { n = n, fait = 0, pris = false }
+		s.semaine = nil
+	end
+	s.semaine = s.semaine or Contenu.semaine(ctx.def.mode, n, possible)
+	return s.semaine, a.semaine
+end
+
 local function defaut(t, cle, valeur)
 	if type(t[cle]) ~= type(valeur) then
 		t[cle] = valeur
@@ -114,7 +125,31 @@ local function experience(s, montant)
 		if s.joueur.Character then
 			M.apparu(ctx, s, s.joueur.Character)
 		end
+		ctx.systemes.Ensemble.confettis(ctx, s)
 	end
+end
+
+-- Une fois les premiers pas finis : le but le plus proche d'être atteint, missions puis succès.
+local function prochainBut(s)
+	local d, a = s.donnees, s.donnees.aventure
+	local mieux, but = -1, nil
+	local function proposer(icone, fr, en, fait, n, poids)
+		local part = fait / n
+		if part < 1 and part * poids > mieux then
+			mieux = part * poids
+			but = { fr = `{icone} {fr}`, en = `{icone} {en}`, fait = math.floor(fait), but = n, suite = true }
+		end
+	end
+	for k, m in missions(s) do
+		proposer("📜", m.fr, m.en, a.fait[tostring(k)] or 0, m.n, 1.6)
+	end
+	for _, su in M.succes do
+		local n = su.paliers[(a.paliers[su.cle] or 0) + 1]
+		if n then
+			proposer("🏆", string.format(su.detailFr, n), string.format(su.detailEn, n), d.compte[su.fait] or 0, n, 1)
+		end
+	end
+	return but
 end
 
 function M.evenement(_, s, fait, n)
@@ -161,6 +196,19 @@ function M.evenement(_, s, fait, n)
 			end
 		end
 	end
+	local grande, suivi = semaine(s)
+	if grande.fait == fait then
+		local avant = tonumber(suivi.fait) or 0
+		suivi.fait = math.min(grande.n, avant + n)
+		if avant < grande.n and suivi.fait >= grande.n then
+			ctx.noter(
+				s,
+				"🗓️ Mission de la semaine finie ! Ouvre ton carnet",
+				"🗓️ Weekly mission done! Open your journal",
+				"rare"
+			)
+		end
+	end
 	-- succès
 	for _, su in M.succes do
 		if su.fait == fait then
@@ -193,6 +241,7 @@ local REGLAGES = {
 	mouvement = "boolean",
 	auto = "boolean",
 	sentier = "boolean",
+	vibrer = "boolean",
 }
 
 function M.action(_, s, action, argument)
@@ -216,6 +265,16 @@ function M.action(_, s, action, argument)
 					"rare"
 				)
 			end
+			s.carnet = true
+		end
+	elseif action == "semaine" then
+		local grande, suivi = semaine(s)
+		if suivi.pris ~= true and suivi.fait >= grande.n then
+			suivi.pris = true
+			local gain = ctx.gagner(s, ctx.echelle(s) * 5, "mission_de_la_semaine")
+			ctx.noter(s, `🗓️ Mission de la semaine +{gain}`, `🗓️ Weekly mission +{gain}`, "rare")
+			ctx.signaler(s, "missions", 1)
+			experience(s, Contenu.XP.mission * 5)
 			s.carnet = true
 		end
 	elseif action == "cadeau" then
@@ -295,6 +354,7 @@ local function envoyer(s)
 		titres[k] = { fr = t.fr, en = t.en, niveau = t.niveau, porte = a.titre == k }
 	end
 	local etape = M.guide[a.guide]
+	local grande, suivi = semaine(s)
 	ctx.envoyer(s, {
 		type = "carnet",
 		niveau = s.niveau,
@@ -307,8 +367,9 @@ local function envoyer(s)
 			en = etape.en,
 			fait = math.min(etape.n, math.floor(d.compte[etape.fait] or 0)),
 			but = etape.n,
-		},
+		} or prochainBut(s),
 		missions = liste,
+		semaine = { fr = grande.fr, en = grande.en, n = grande.n, fait = suivi.fait, pris = suivi.pris == true },
 		succes = succes,
 		titres = titres,
 		cadeaux = M.CADEAUX,

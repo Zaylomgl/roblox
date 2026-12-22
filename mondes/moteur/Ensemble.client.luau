@@ -15,14 +15,15 @@ local versServeur = messages:WaitForChild("VersServeur")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(joueur)
 local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
 
-local ecran = O.ecran("Ensemble", 4)
+local ecran = O.ecran("Ensemble", 14)
 local etat, carnet = nil, nil
+local choisi = nil -- joueur dont les actions sont dépliées
 
 --------------------------------------------------------------------------------
 -- Code cadeau : une petite fenêtre à part, que les mises à jour ne redessinent pas
 --------------------------------------------------------------------------------
 
-local fenetre = creer("Frame", {
+local fenetre = O.fenetre(creer("Frame", {
 	Name = "Code",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.4),
@@ -31,7 +32,7 @@ local fenetre = creer("Frame", {
 	Visible = false,
 	ZIndex = 30,
 	Parent = ecran,
-}, { arrondi(16), creer("UISizeConstraint", { MaxSize = Vector2.new(380, 150) }) })
+}, { arrondi(16), creer("UISizeConstraint", { MaxSize = Vector2.new(380, 150) }) }))
 texte({
 	Position = UDim2.fromOffset(16, 10),
 	Size = UDim2.new(1, -32, 0, 24),
@@ -172,18 +173,87 @@ O.onglet(5, "ensemble", "👥", "Ensemble", "Together", function(l)
 			part = b.fait / b.n,
 		})
 	end
+	if e and e.invitation then
+		l(0.5, {
+			nom = "Invitation",
+			haut = dire(`💙 {e.invitation} t'invite`, `💙 {e.invitation} invites you`),
+			bas = dire("Équipe de quatre au plus", "Teams of up to four"),
+			action = dire("Accepter", "Accept"),
+			f = function()
+				versServeur:FireServer("equipe_accepter")
+			end,
+		})
+	end
+	if e and e.equipe then
+		l(0.6, {
+			nom = "Equipe",
+			haut = dire(`💙 Mon équipe : {e.equipe}/4`, `💙 My team: {e.equipe}/4`),
+			bas = dire(
+				"Côte à côte : gains +10 %. Cœurs sur la boussole",
+				"Side by side: +10%. Hearts on the compass"
+			),
+			action = dire("Quitter", "Leave"),
+			fond = O.GRIS,
+			f = function()
+				versServeur:FireServer("equipe_quitter")
+			end,
+		})
+	end
+	-- un joueur touché ouvre ses actions juste en dessous
 	for k, j in e and e.joueurs or {} do
+		local ouvert = choisi == j.id
 		l(10 + k, {
 			nom = "Joueur" .. k,
-			haut = (if j.ami then "👫 " else "🙂 ") .. j.nom,
+			haut = (if j.equipe then "💙 " elseif j.ami then "👫 " else "🙂 ") .. j.nom,
 			bas = dire(`Niveau {j.niveau}`, `Level {j.niveau}`),
-			action = if j.ami then dire("Rejoindre", "Join") else nil,
-			f = if j.ami
-				then function()
-					versServeur:FireServer("rejoindre", j.id)
-				end
-				else nil,
+			action = if ouvert then "▲" else "…",
+			fond = O.BLEU,
+			f = function()
+				choisi = if ouvert then nil else j.id
+				O.dessinerCarnet()
+			end,
 		})
+		if ouvert then
+			local function agir(rang, nom, haut, bas, mot, demande)
+				l(10 + k + rang / 10, {
+					nom = nom,
+					haut = "      " .. haut,
+					bas = bas,
+					action = mot,
+					f = function()
+						versServeur:FireServer(demande, j.id)
+					end,
+				})
+			end
+			agir(
+				1,
+				"Merci",
+				dire("🙏 Dire merci", "🙏 Say thanks"),
+				dire("Un petit gain pour vous deux", "A small reward for both"),
+				dire("Merci", "Thanks"),
+				"merci"
+			)
+			if j.ami or j.equipe then
+				agir(
+					2,
+					"Rejoindre",
+					dire("🧭 Aller à côté", "🧭 Go to them"),
+					nil,
+					dire("Rejoindre", "Join"),
+					"rejoindre"
+				)
+			end
+			if j.libre and not j.equipe then
+				agir(
+					3,
+					"InviterEquipe",
+					dire("💙 Faire équipe", "💙 Team up"),
+					dire("Gains +10 % côte à côte", "+10% side by side"),
+					dire("Inviter", "Invite"),
+					"equipe_inviter"
+				)
+			end
+		end
 	end
 	for k, g in GESTES do
 		l(50 + k, {
@@ -199,6 +269,16 @@ O.onglet(5, "ensemble", "👥", "Ensemble", "Together", function(l)
 end)
 
 O.onglet(8, "stats", "📈", "Statistiques", "Statistics", function(l)
+	for k, x in etat and etat.pannes or {} do -- envoyé au seul propriétaire du jeu
+		if k <= 5 then
+			l(k / 10, {
+				nom = "Panne" .. k,
+				haut = dire(`🛠️ Panne : {x.ou}`, `🛠️ Error: {x.ou}`),
+				bas = dire(`{x.n} fois. Le jeu continue`, `{x.n} times. The game keeps running`),
+				couleur = O.ROUGE,
+			})
+		end
+	end
 	for k, x in carnet and carnet.stats or {} do
 		l(k, { nom = "Stat" .. k, haut = `{x.icone} {dire(x.fr, x.en)}`, bas = x.texte })
 	end
@@ -253,6 +333,44 @@ local function fusee(m)
 	task.delay(3.4, function()
 		tete:Destroy()
 	end)
+end
+
+-- Confettis : montée de niveau, merci, grande réussite.
+local function confettis(m)
+	if m.moi then
+		O.vibrer("fete")
+	end
+	if not O.reglages.mouvement then
+		return
+	end
+	local ancre = creer("Part", {
+		Name = "Confettis",
+		Anchored = true,
+		CanCollide = false,
+		CanTouch = false,
+		CanQuery = false,
+		Transparency = 1,
+		Size = Vector3.new(1, 1, 1),
+		CFrame = CFrame.new(m.point + Vector3.new(0, 5, 0)),
+		Parent = workspace,
+	})
+	for _, c in { O.OR, O.VERT, O.BLEU, O.ROUGE } do
+		creer("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(c),
+			Size = NumberSequence.new(0.7, 0.25),
+			Lifetime = NumberRange.new(1.4, 2.4),
+			Speed = NumberRange.new(12, 24),
+			SpreadAngle = Vector2.new(70, 70),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-240, 240),
+			Acceleration = Vector3.new(0, -22, 0),
+			Drag = 1.2,
+			Enabled = false,
+			Parent = ancre,
+		}):Emit(({ 8, 16, 26 })[O.reglages.finesse])
+	end
+	task.delay(2.6, ancre.Destroy, ancre)
 end
 
 -- Météorite : une boule de feu traverse le ciel et tombe là où le serveur pose le rocher.
@@ -327,6 +445,8 @@ messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 	if m.type == "etat" then
 		etat = O.fusion(m)
 		debut = debut or os.clock() -- le monde est là, même si son message est arrivé avant ce script
+	elseif m.type == "confettis" then
+		confettis(m)
 	elseif m.type == "carnet" then
 		carnet = m
 	elseif m.type == "fusee" then

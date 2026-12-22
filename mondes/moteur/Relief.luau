@@ -11,7 +11,7 @@
 
 	Une définition fournit surtout trois fonctions :
 	  forme(x, z, N)                     hauteur brute du sol
-	  matiere(x, z, h, pente, N)         matériau de Terrain
+	  matiere(x, z, h, pente, N, px, pz) matériau de Terrain (px, pz : sens de la montée)
 	  foret(x, z, h, pente, N)           densité d'arbres (0 à 1) et espèce
 	Le moteur ajoute par-dessus : replats des lieux, sentiers à pente douce, lacs, volumes
 	(arches, grottes, pitons) et arbres.
@@ -59,8 +59,11 @@ local function outils(graine: number)
 	function N.cretes(x, z, taille, octaves, canal)
 		local total, ampleur, poids, c = 0, 0.5, 1, (canal or 0) * 17.3 + 0.5
 		local px, pz = x / taille + dx, z / taille + dz
+		local rond = 0.13 -- les grandes arêtes sont usées, les petites restent vives : sinon, des aiguilles
 		for _ = 1, octaves do
-			local v = 1 - abs(bruit(px, pz, c)) * 1.9
+			local n = bruit(px, pz, c)
+			local v = 1 - (sqrt(n * n + rond * rond) - rond) * 1.9
+			rond *= 0.45
 			v = max(0, v)
 			v = v * v * poids
 			poids = clamp(v * 1.7, 0, 1) -- les détails se concentrent sur les hauteurs, comme l'érosion
@@ -89,6 +92,18 @@ local function outils(graine: number)
 		local f = k - base
 		local m = clamp((f - 0.5) / max(0.02, 1 - raideur) + 0.5, 0, 1)
 		return (base + f * (1 - raideur) + m * raideur) * hauteur
+	end
+
+	-- Gradins naturels : talus d'éboulis, paroi, puis corniche plate.
+	function N.gradins(h, hauteur)
+		local k = h / hauteur
+		local base = floor(k)
+		local f = k - base
+		local m = if f < 0.45
+			then f / 0.45 * 0.34
+			elseif f < 0.6 then 0.34 + (f - 0.45) / 0.15 * 0.62
+			else 0.96 + (f - 0.6) * 0.1
+		return (base + m) * hauteur
 	end
 
 	function N.hasard(i, j, canal)
@@ -193,13 +208,44 @@ function Relief.nouveau(def)
 
 	-- Ravines : l'eau creuse les hautes pentes en sillons ramifiés. `bas` et `haut` : altitudes
 	-- entre lesquelles l'effet apparaît ; `force` : profondeur ; `taille` : écart des sillons.
-	local ravines = def.ravines
+	-- Vires : `falaises` = { pas, force, taille } casse les parois en gradins irréguliers,
+	-- par endroits seulement (une paroi partout striée ferait gâteau).
+	local ravines, falaises = def.ravines, def.falaises
+	function N.ravine(x, z) -- 0 au fond d'un couloir, vers 1 sur une arête
+		local tx, tz = N.tordre(x, z, ravines.taille * 1.4, ravines.taille * 0.35, 40)
+		return N.cretes(tx, tz, ravines.taille, 4, 41)
+	end
+	-- La neige tient au-dessus de `limite`, plus bas à l'ombre et dans les couloirs ; le vent et
+	-- la pente en dégagent les arêtes et les parois.
+	function N.neige(x, z, h, pente, _px, pz, limite)
+		local ombre = if pente > 0.05 then pz / pente else 0 -- versant opposé au soleil
+		local l = limite + N.bruit(x, z, 400, 9) * 60 + N.bruit(x, z, 38, 7) * 34 - ombre * 38
+		if h < l then
+			return false
+		end
+		local creux = if ravines then 0.5 - N.ravine(x, z) else 0
+		return pente < 0.95 + (h - l) / 340 + creux * 1.7 + N.bruit(x, z, 17, 46) * 0.3
+	end
+	-- Roche d'une paroi : masse principale, bancs sombres qui suivent les couches, veines claires.
+	function N.roche(x, z, h, masse, banc, veine)
+		local couche = math.sin((h + N.bruit(x, z, 190, 47) * 60) * 0.085) + N.bruit(x, z, 30, 48) * 0.7
+		if couche > 0.72 then
+			return banc
+		end
+		return if abs(N.bruit(x + h * 0.8, z - h * 0.5, 90, 49)) < 0.012 then veine else masse
+	end
 	local function brute(x, z)
 		local h = forme(x, z, N)
 		if ravines and h > ravines.bas then
 			local k = N.lisse(ravines.bas, ravines.haut, h)
-			local tx, tz = N.tordre(x, z, ravines.taille * 1.4, ravines.taille * 0.35, 40)
-			h += (N.cretes(tx, tz, ravines.taille, 3, 41) - 0.42) * ravines.force * k
+			h += (N.ravine(x, z) - 0.5) * ravines.force * k
+			if falaises then
+				local ou = N.lisse(-0.15, 0.35, N.bruit(x, z, falaises.taille or 420, 43)) * k
+				if ou > 0 then
+					local decale = N.bruit(x, z, 260, 44) * falaises.pas * 1.6 + N.bruit(x, z, 46, 45) * 7
+					h += (N.marches(h + decale, falaises.pas, 0.7) - decale - h) * ou * falaises.force
+				end
+			end
 		end
 		return h
 	end
@@ -591,7 +637,7 @@ function Relief.nouveau(def)
 						libre = libre and (p.x - c.x) ^ 2 + (p.z - c.z) ^ 2 > 120 ^ 2
 					end
 					if libre then
-						local haut = 26 + 12 * N.hasard(i, #R.arches, 93)
+						local haut = 28 + 11 * N.hasard(i, #R.arches, 93)
 						local a = { x = p.x, y = p.y, z = p.z, haut = haut, cap = math.atan2(nz, nx) }
 						while not onPasse(a) and a.haut < haut + 16 do
 							a.haut += 1
@@ -767,6 +813,21 @@ function Relief.nouveau(def)
 		end
 	end
 
+	-- Arbre de rue planté à la main : `nom` au point (x, y, z).
+	function R.arbreDeRue(nom, x, y, z)
+		local e = especes[nom]
+		local k = N.hasard(floor(x), floor(z), 4)
+		return {
+			x = x,
+			y = y,
+			z = z,
+			espece = nom,
+			hauteur = e.hauteur[1] + (e.hauteur[2] - e.hauteur[1]) * k,
+			rayon = e.rayon[1] + (e.rayon[2] - e.rayon[1]) * k,
+			tour = k * 40 % (math.pi * 2),
+		}
+	end
+
 	-- 4. Volumes de la définition (arches, grottes, pitons), rangés par bloc -----------------
 
 	local volumesParBloc = {}
@@ -783,6 +844,57 @@ function Relief.nouveau(def)
 	for _, f in (if type(def.volumes) == "function" then def.volumes(R, N) else def.volumes) or {} do
 		assert(DISTANCES[f.genre], `volume inconnu : {f.genre}`)
 		rangerVolume(f)
+	end
+
+	-- Blocs tombés au pied des parois, et rochers qui affleurent près des rives. Loin des sentiers
+	-- et des lieux ; `def.blocs` : combien de chaque.
+	-- Semés au premier bloc écrit : amarres et cercle de pierres (R.libres) sont alors connus.
+	R.blocs = nil
+	function R.semerBlocs()
+		R.blocs = {}
+		local voulus, essai = def.blocs or { 70, 40 }, 0
+		local pose = { 0, 0 }
+		while (pose[1] < voulus[1] or pose[2] < voulus[2]) and essai < 9000 do
+			essai += 1
+			local x = (N.hasard(essai, 21, 101) - 0.5) * def.taille * 0.94
+			local z = (N.hasard(essai, 22, 102) - 0.5) * def.taille * 0.94
+			local h, eau = R.hauteur(x, z), R.niveauEau(x, z)
+			local mouille = eau ~= nil and h < eau
+			local genre = if mouille then 2 else 1
+			local bon = pose[genre] < voulus[genre] and R.degagement(x, z) > 24
+			if bon and mouille then
+				bon = h > eau - 6 -- au bord seulement : les barques passent plus loin
+			elseif bon then
+				local a = N.hasard(essai, 23, 103) * math.pi * 2
+				local c, s = math.cos(a), math.sin(a)
+				bon = R.pente(x, z) < 0.5
+					and max(R.hauteur(x + c * 60, z + s * 60), R.hauteur(x - c * 60, z - s * 60)) > h + 44
+			end
+			for _, c in bon and R.grottes or {} do
+				bon = bon and (c.x - x) ^ 2 + (c.z - z) ^ 2 > 60 ^ 2
+			end
+			for _, l in bon and R.libres or {} do
+				bon = bon and (l.x - x) ^ 2 + (l.z - z) ^ 2 > (l.r + 16) ^ 2
+			end
+			if bon then
+				pose[genre] += 1
+				local r = if mouille then 4 + 6 * N.hasard(essai, 24, 104) else 5 + 9 * N.hasard(essai, 24, 104) ^ 2
+				local f = {
+					genre = "ellipsoide",
+					x = x,
+					y = if mouille then eau - r * 0.25 else h + r * 0.2,
+					z = z,
+					rx = r * (0.8 + 0.5 * N.hasard(essai, 25, 105)),
+					ry = r * (0.6 + 0.4 * N.hasard(essai, 26, 106)),
+					rz = r * (0.8 + 0.5 * N.hasard(essai, 27, 107)),
+					rugueux = 1.6,
+					grain = 7,
+					matiere = def.bloc or "Rock",
+				}
+				table.insert(R.blocs, f)
+				rangerVolume(f)
+			end
+		end
 	end
 
 	for _, c in R.grottes do
@@ -819,12 +931,30 @@ function Relief.nouveau(def)
 	end
 
 	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
-	local function matiereDuSol(x, z, h, pente, distance, troncon, case)
+	local function matiereDuSol(x, z, h, pente, distance, troncon, case, px, pz)
 		local surface
 		if troncon and distance < troncon.largeur * (0.85 + 0.3 * N.bruit(x, z, 14, 23)) then
 			surface = troncon.sol
+			if surface == "Ground" then -- sentier de terre : l'herbe revient par plaques, la boue près de l'eau
+				local eau = R.niveauEau(x, z)
+				local usure = N.bruit(x, z, 21, 60)
+				if eau and h < eau + 3.5 then
+					surface = "Mud"
+				elseif pente > 0.5 and usure > 0 then
+					surface = "Slate" -- marches de pierre dans les raidillons
+				elseif usure > 0.3 then
+					surface = matiere(x, z, h, pente, N, px, pz)
+				end
+			end
 		else
-			surface = matiere(x, z, h, pente, N)
+			surface = matiere(x, z, h, pente, N, px, pz) -- px, pz : sens de la montée
+			if surface == "Grass" or surface == "LeafyGrass" then -- berge : galets et vase, pas de gazon dans l'eau
+				local eau = R.niveauEau(x, z)
+				local limon = N.bruit(x, z, 26, 61)
+				if eau and h < eau + 1.6 + limon * 1.8 then
+					surface = if limon > 0.05 then "Slate" else "Mud"
+				end
+			end
 		end
 		for _, lieu in case and case.lieux or {} do -- place de village, terre battue du camp…
 			if
@@ -848,7 +978,7 @@ function Relief.nouveau(def)
 			return nil
 		end
 		local case = cases[cle(floor(x / CASE), floor(z / CASE))]
-		return h, -px * l, l, -pz * l, matiereDuSol(x, z, h, sqrt(px * px + pz * pz), d, troncon, case)
+		return h, -px * l, l, -pz * l, matiereDuSol(x, z, h, sqrt(px * px + pz * pz), d, troncon, case, px, pz)
 	end
 
 	-- 5. Un bloc de 32 × 32 colonnes ---------------------------------------------------------
@@ -860,6 +990,9 @@ function Relief.nouveau(def)
 		`sansHouppier[espece]` : espèce remplacée par un modèle 3D, donc pas dessinée en Terrain.
 	]]
 	function R.bloc(i, j, palette, sansHouppier)
+		if not R.blocs then
+			R.semerBlocs()
+		end
 		local ox, oz = i * BLOC, j * BLOC
 		local hauteurs, distances, sols = {}, {}, {}
 		local bas, haut = math.huge, -math.huge
@@ -901,7 +1034,7 @@ function Relief.nouveau(def)
 			end
 		end
 		local y0 = floor((bas - 14) / VOXEL)
-		local y1 = math.ceil((max(haut, eauHaute or -math.huge) + 2) / VOXEL)
+		local y1 = math.ceil((max(haut, eauHaute or -math.huge) + 6) / VOXEL)
 		local ny = y1 - y0
 		local occupations, matieres = table.create(COTE), table.create(COTE)
 		local case = cases[cle(floor((ox + 1) / CASE), floor((oz + 1) / CASE))]
@@ -917,26 +1050,34 @@ function Relief.nouveau(def)
 			for b = 1, COTE do
 				local z = oz + (b - 0.5) * VOXEL
 				local h = hauteurs[a + 1][b + 1]
-				local px = hauteurs[a + 2][b + 1] - hauteurs[a][b + 1]
-				local pz = hauteurs[a + 1][b + 2] - hauteurs[a + 1][b]
-				local pente = sqrt(px * px + pz * pz) / (2 * VOXEL)
-				local surface = matiereDuSol(x, z, h, pente, distances[a + 1][b + 1], sols[a + 1][b + 1], case)
+				local px = (hauteurs[a + 2][b + 1] - hauteurs[a][b + 1]) / (2 * VOXEL)
+				local pz = (hauteurs[a + 1][b + 2] - hauteurs[a + 1][b]) / (2 * VOXEL)
+				local pente = sqrt(px * px + pz * pz)
+				local surface = matiereDuSol(x, z, h, pente, distances[a + 1][b + 1], sols[a + 1][b + 1], case, px, pz)
 				local dessus = palette[surface]
 				local eau = if #lacs > 0 then R.niveauEau(x, z) else mer
 				local plein = (h / VOXEL) - y0 -- hauteur du sol en voxels depuis le bas du bloc
-				local entiers = floor(plein)
-				for k = 1, min(ny, entiers) do
+				-- Remplissage selon la distance à la surface, pas seulement selon la hauteur : dans
+				-- une pente raide il s'étale sur plusieurs voxels, sinon la paroi se couvre de marches.
+				local raideur = 1 / sqrt(1 + min(pente, 3) ^ 2)
+				local etale = 0.5 / raideur
+				local surs = floor(plein + 0.5 - etale) -- voxels entièrement pleins
+				for k = 1, min(ny, surs) do
 					occX[k][b] = 1
-					matX[k][b] = if k >= entiers - 1 then dessus else sousSol
+					matX[k][b] = if k >= surs - 1 then dessus else sousSol
 				end
-				local reste = plein - entiers
-				if entiers < ny and reste > 0.02 then
-					occX[entiers + 1][b], matX[entiers + 1][b] = reste, dessus
+				for k = max(1, surs + 1), min(ny, math.ceil(plein + 0.5 + etale)) do
+					local v = 0.5 + (plein - k + 0.5) * raideur
+					if v > 0.02 then
+						occX[k][b], matX[k][b] = min(1, v), dessus
+					end
 				end
 				if eau and h < eau then
 					local niveau = eau / VOXEL - y0
-					for k = max(1, entiers + (if reste > 0.5 then 2 else 1)), min(ny, math.ceil(niveau)) do
-						occX[k][b], matX[k][b] = clamp(niveau - (k - 1), 0.05, 1), EAU
+					for k = max(1, floor(plein)), min(ny, math.ceil(niveau)) do
+						if occX[k][b] <= 0.5 then
+							occX[k][b], matX[k][b] = clamp(niveau - (k - 1), 0.05, 1), EAU
+						end
 					end
 				end
 			end

@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2973
+    "surfacesMarchables": 3181
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,30 +50,30 @@
       "categorie": "Performance",
       "code": "TROP_DE_PARTICULES",
       "gravite": "avertissement",
-      "message": "744 particules/s au total (seuil interne : 600)."
+      "message": "1066 particules/s au total (seuil interne : 600)."
     },
     {
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "20900 pièces (seuil interne mobile : 4000)."
+      "message": "19396 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "296 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "249 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
-        "Workspace.Monde.Lieux.ruines.Part (≈2386 studs², Y=18.8)",
-        "Workspace.Monde.Lieux.ruines.Part (≈1719 studs², Y=20.1)",
-        "Workspace.Monde.Lieux.eglise.Part (≈1200 studs², Y=279.5)",
-        "Workspace.Monde.Lieux.depart.Part (≈884 studs², Y=87)",
-        "Workspace.Monde.Lieux.depart.Part (≈868 studs², Y=104)",
-        "Workspace.Monde.Lieux.depart.Part (≈842 studs², Y=87)",
-        "Workspace.Monde.Lieux.depart.Part (≈679 studs², Y=97.1)",
-        "Workspace.Monde.Lieux.depart.Part (≈679 studs², Y=87.2)",
-        "Workspace.Monde.Lieux.depart.Part (≈643 studs², Y=87.2)",
-        "Workspace.Monde.Lieux.depart.Part (≈611 studs², Y=87)"
+        "Workspace.Monde.Lieux.ruines.Part (≈2386 studs², Y=22.8)",
+        "Workspace.Monde.Lieux.ruines.Part (≈1719 studs², Y=24.1)",
+        "Workspace.Monde.Lieux.depart.Part (≈882 studs², Y=107)",
+        "Workspace.Monde.Lieux.depart.Part (≈865 studs², Y=124)",
+        "Workspace.Monde.Lieux.depart.Part (≈844 studs², Y=107)",
+        "Workspace.Monde.Lieux.eglise.Part (≈788 studs², Y=311.5)",
+        "Workspace.Monde.Lieux.depart.Part (≈689 studs², Y=132.6)",
+        "Workspace.Monde.Lieux.depart.Part (≈689 studs², Y=132.6)",
+        "Workspace.Monde.Lieux.depart.Part (≈677 studs², Y=107.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈677 studs², Y=117.1)"
       ]
     },
     {
@@ -90,16 +90,16 @@
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 79,
+    "emetteursParticules": 117,
     "lumieres": 94,
     "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 22390,
+    "objets": 20855,
     "padsDeSaut": 0,
-    "particulesParSeconde": 744,
-    "pieces": 20900,
+    "particulesParSeconde": 1066,
+    "pieces": 19396,
     "piecesNonAncrees": 596,
-    "scripts": 56,
+    "scripts": 58,
     "sons": 0,
     "spawns": 1
   },

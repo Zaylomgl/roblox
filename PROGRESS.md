@@ -1,5 +1,27 @@
 # Travail accompli
 
+## 2026-12-22 — Version 9 : le réalisme, de près et de loin
+- `AMELIORATIONS.md`, 151 à 200 : faits et cochés.
+- Maisons et monuments refaits (`mondes/lib/details.luau`) : toits en vraies tuiles, lucarnes, gouttières, colombages, lierre, jardins, flèche d'église, moulin, pagode.
+- Ville refaite (`mondes/lib/rue.luau`) : façades en pierre, balcons, boutiques, toits-terrasses, mobilier, voitures.
+- Montagnes refaites (`Relief.luau`) : arêtes érodées, ravins, vires, éboulis, trois roches, neige selon la pente et l'ombre, blocs tombés. Les parois ne sont plus en escalier.
+- Lumière du matin et du soir, brume qui s'éclaircit en altitude, pollen, fenêtres qui s'allument une à une.
+- Défaut trouvé : les barres verticales (poteaux d'étals, de puits, de ponts, de clôtures) avaient une orientation vide et disparaissaient. Corrigé.
+- Défaut trouvé : à la pêche, une ligne lancée avant de changer de corps rapportait encore un poisson. Corrigé.
+- Les tests ne tirent plus leur hasard de l'heure (`GRAINE=…` pour en essayer un autre) : 48 passages, huit ou quatre hasards par monde, tous réussis.
+- Deux tests de plus par monde : relief sans aiguilles ni marches, chaque pièce bien orientée.
+- Non vérifié : tout cela dans le vrai moteur Roblox. La lumière du matin et du soir, le pollen et les embruns n'apparaissent pas non plus dans les aperçus.
+
+## 2026-12-22 — Version 8 : prêt pour de vrais joueurs
+- `AMELIORATIONS.md`, 101 à 150 : faits et cochés.
+- Interface refaite pour les téléphones, dessinée et contrôlée hors de Roblox (`pipeline/lib/miseEnPage.luau`, `visite.luau`) : dix mondes, quatre tailles, deux langues.
+- Rythme mesuré par un robot (`mondes/lib/rythme.luau`) : la mine se finissait en 8 minutes, la ville avait un trou de 21 minutes. Corrigé.
+- Une panne dans un système n'arrête plus le monde ; elle est comptée et montrée au seul propriétaire.
+- Nouveaux systèmes : retour après une absence, week-end, mission de la semaine, éclats du jour, équipes de quatre, relever un ami.
+- `build/tableau.html` : état des dix mondes et guide illustré du premier essai.
+- Nouveaux tests par monde : écrans (fr, en), tricheurs et pannes, retour, équipes, mort au pire moment, serveur ouvert longtemps ; et deux fichiers communs, `rythme` et `textes`.
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les largeurs de texte, la barre du haut et les boutons tactiles sont des approximations.
+
 ## 2026-12-22 — Version 7 : cent améliorations des dix mondes
 - `AMELIORATIONS.md` : les cent points, faits et cochés.
 - Vingt-cinq systèmes communs (`mondes/moteur/Systemes/`) : carnet, amis, événements, courses, compagnons, trésors, marchand, objectif commun, mesures anonymes…

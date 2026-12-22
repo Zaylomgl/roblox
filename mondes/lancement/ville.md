@@ -60,9 +60,9 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 | Billets x2 (Cash x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
 | Double salaire (Double salary) | passe, à vie | 149 R$ | Le salaire versé chaque minute est doublé, pour toujours. |
 | Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
-| Bourse : 300 billets (Pouch: 300 cash) | achat répétable | 25 R$ | +300 💵, tout de suite. |
-| Sacoche : 1 500 billets (Bag: 1,500 cash) | achat répétable | 99 R$ | +1 500 💵, tout de suite. |
-| Coffre : 6 000 billets (Chest: 6,000 cash) | achat répétable | 299 R$ | +6 000 💵, tout de suite. |
+| Bourse : 180 billets (Pouch: 180 cash) | achat répétable | 25 R$ | +180 💵, tout de suite. |
+| Sacoche : 900 billets (Bag: 900 cash) | achat répétable | 99 R$ | +900 💵, tout de suite. |
+| Coffre : 3 600 billets (Chest: 3,600 cash) | achat répétable | 299 R$ | +3 600 💵, tout de suite. |
 | Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
 | Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
 

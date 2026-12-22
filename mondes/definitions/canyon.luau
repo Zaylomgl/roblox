@@ -28,6 +28,7 @@ return {
 	sousSol = "Sandstone",
 	solChemin = "Sand",
 
+	bloc = "Sandstone",
 	ravines = { bas = 90, haut = 200, force = 26, taille = 110 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 420, 110)
@@ -42,7 +43,9 @@ return {
 		local fond = 16 + N.lisse(60, 520, d) * 46 + N.collines(x, z, 120, 3, 6) * 9
 		local mur = N.lisse(ouverture + 330, ouverture + 760, d)
 		local h = fond + (plateau - fond) * math.max(mur, buttes * N.lisse(150, 330, d) * 0.86)
-		h = N.marches(h, 46, 0.74) * 0.86 + h * 0.14 + N.collines(x, z, 60, 3, 8) * 5
+		-- les bancs durs font corniche, les tendres s'éboulent en talus ; hauteurs jamais égales
+		local decale = N.bruit(x, z, 520, 52) * 34
+		h = (N.gradins(h + decale, 50) - decale) * 0.88 + h * 0.12 + N.collines(x, z, 60, 3, 8) * 5
 		return h + (-16 - h) * (1 - N.lisse(26, 62, d))
 	end,
 
@@ -55,6 +58,10 @@ return {
 			return if v > -0.1 then "Grass" else "LeafyGrass"
 		end
 		if pente > 0.85 + v * 0.15 then
+			-- vernis du désert : coulures sombres qui descendent des corniches
+			if N.bruit(x, z, 11, 53) > 0.34 and N.bruit(x, z, 90, 54) > -0.1 then
+				return "Rock"
+			end
 			return if strate > 0.35 then "Limestone" elseif strate < -0.55 then "Rock" else "Sandstone"
 		elseif pente > 0.45 then
 			return if v > 0.1 then "Ground" else "Sandstone"

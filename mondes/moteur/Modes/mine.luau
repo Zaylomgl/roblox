@@ -5,6 +5,10 @@
 
 local M = { gainLieu = 12, renaissance = 120000 }
 
+-- Niveau de pioche demandé par chaque minerai. Sans lui, un débutant gagnait le plus en allant
+-- droit au minerai le plus profond, et le jeu était fini en huit minutes (voir lib/rythme.luau).
+M.PIOCHE = { 0, 3, 6, 9, 12 }
+
 local REPOUSSE = 7
 local OBJETS_MAX = 40
 local COMMANDE_PAUSE = 45 -- secondes avant une nouvelle commande
@@ -119,22 +123,46 @@ function M.qualite(ctx, niveau, v)
 	return 1
 end
 
+M.RYTHME = 4 -- secondes au plus entre deux coups pour garder la cadence
+
 local function piocher(ctx, s, filon)
 	if filon.vide then
 		return
 	end
+	local voulue = M.PIOCHE[filon.rang] or 0
+	if ctx.niveau(s, "pioche") < voulue then
+		return ctx.noter(
+			s,
+			`⛏️ Trop dur ! Il faut une pioche de niveau {voulue}`,
+			`⛏️ Too hard! You need a level {voulue} pickaxe`,
+			"mal"
+		)
+	end
 	if charge(s) >= M.capacite(ctx, s) then
 		return ctx.noter(s, "🎒 Sac plein ! Va à la forge", "🎒 Backpack full! Go to the forge", "mal")
 	end
-	filon.pv -= M.force(ctx, s)
-	filon.mineurs[s] = os.clock()
-	ctx.envoyer(s, { type = "coup", point = filon.piece.CFrame.Position, part = math.max(0, filon.pv / filon.max) })
+	-- coup critique tous les cinq coups donnés sans s'arrêter : garder le rythme paie, pas le hasard
+	local quand = os.clock()
+	s.cadence = if quand - (s.dernierCoup or -9) < M.RYTHME then (s.cadence or 0) + 1 else 1
+	s.dernierCoup = quand
+	local critique = s.cadence % 5 == 0
+	filon.pv -= M.force(ctx, s) * (if critique then 3 else 1)
+	filon.mineurs[s] = quand
+	ctx.envoyer(s, {
+		type = "coup",
+		point = filon.piece.CFrame.Position,
+		part = math.max(0, filon.pv / filon.max),
+		critique = critique or nil,
+	})
+	if critique then
+		ctx.signaler(s, "critique", 1)
+	end
 	if filon.pv > 0 then
 		return
 	end
 	local minerai = ctx.def.jeu.minerais[filon.rang]
-	for t, quand in filon.mineurs do
-		if ctx.sessions[t.joueur] == t and os.clock() - quand < 12 and charge(t) < M.capacite(ctx, t) then
+	for t, dernier in filon.mineurs do
+		if ctx.sessions[t.joueur] == t and os.clock() - dernier < 12 and charge(t) < M.capacite(ctx, t) then
 			local n = if ctx.hasard:NextNumber() < 0.15 and charge(t) + 2 <= M.capacite(ctx, t) then 2 else 1
 			local cle = tostring(filon.rang)
 			t.donnees.sac[cle] = (t.donnees.sac[cle] or 0) + n
@@ -643,6 +671,8 @@ function M.demarrer(ctx)
 				objetEn = minerai.nomEn,
 				duree = 0.35,
 				distance = 11,
+				outil = if M.PIOCHE[r] > 0 then "pioche" else nil,
+				niveau = M.PIOCHE[r],
 			}, function(s)
 				piocher(ctx, s, filon)
 			end)
@@ -686,6 +716,12 @@ local function trois(s)
 	return false
 end
 
+-- La pioche tant qu'un minerai reste trop dur ; ensuite, le moins cher.
+function M.conseil(ctx, s)
+	local n = ctx.niveau(s, "pioche")
+	return if n < M.PIOCHE[#M.PIOCHE] and n <= ctx.niveau(s, "sac") * 2 + 2 then "pioche" else nil
+end
+
 function M.objectif(ctx, s)
 	if #s.donnees.objets > 0 and not trois(s) then
 		return `Vends tes {#s.donnees.objets} pièce(s) au marchand 🪙`,
@@ -695,7 +731,7 @@ function M.objectif(ctx, s)
 	end
 	local meilleur = 1
 	for r, m in ctx.def.jeu.minerais do -- filon conseillé : six coups de pioche au plus
-		if m.durete / M.force(ctx, s) <= 6 then
+		if m.durete / M.force(ctx, s) <= 6 and ctx.niveau(s, "pioche") >= M.PIOCHE[r] then
 			meilleur = r
 		end
 	end

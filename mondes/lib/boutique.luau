@@ -37,6 +37,7 @@ function B.configuration(def, ids: { [string]: number }?)
 		MONNAIE = { nom = def.monnaie.nom, nomEn = def.monnaie.nomEn, icone = def.monnaie.icone },
 		RECOMPENSES_QUOTIDIENNES = articles.RECOMPENSES_QUOTIDIENNES,
 		SAUVEGARDE_AUTO_SECONDES = Commune.SAUVEGARDE_AUTO_SECONDES,
+		INTERFACE_COMPACTE = true, -- compteur et boutons sur une ligne : la place est à l'écran du monde
 		PASSES = articles.PASSES,
 		PRODUITS = articles.PRODUITS,
 	}

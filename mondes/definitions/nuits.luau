@@ -14,7 +14,8 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
-	ravines = { bas = 60, haut = 160, force = 34, taille = 160 },
+	ravines = { bas = 60, haut = 160, force = 44, taille = 170 },
+	falaises = { pas = 30, force = 0.55 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 320, 80)
 		local d = math.sqrt(x * x + z * z)
@@ -29,7 +30,7 @@ return {
 		if h < 4 + v * 2 then
 			return "Mud"
 		elseif pente > 0.9 + v * 0.2 then
-			return if v > 0 then "Slate" else "Rock"
+			return N.roche(x, z, h, "Rock", "Slate", "Slate")
 		end
 		return if v > 0.4 then "LeafyGrass" elseif v < -0.35 then "Ground" else "Grass"
 	end,
@@ -190,6 +191,7 @@ return {
 	reliques = 0,
 	monnaie = { nom = "Lueurs", nomEn = "Embers", icone = "🕯️" },
 	style = {
+		abandon = true, -- maisons vides : ni rideaux, ni fleurs, ni fumée
 		murs = { { 104, 84, 66 }, { 92, 76, 62 } },
 		mur = { 104, 84, 66 },
 		murM = "WoodPlanks",

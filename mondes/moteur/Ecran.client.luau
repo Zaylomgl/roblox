@@ -31,10 +31,12 @@ local ecran = creer("ScreenGui", {
 	Parent = joueur:WaitForChild("PlayerGui"),
 })
 
--- Écran d'accueil pendant que le serveur crée le relief
+-- Écran d'accueil pendant que le serveur crée le relief : par-dessus tout, barre de Roblox comprise
+local ecranAccueil = O.ecran("Accueil", 50)
+ecranAccueil.IgnoreGuiInset = true
 local accueil = creer(
 	"Frame",
-	{ Name = "Accueil", Size = UDim2.fromScale(1, 1), BackgroundColor3 = FOND, ZIndex = 50, Parent = ecran }
+	{ Name = "Accueil", Size = UDim2.fromScale(1, 1), BackgroundColor3 = FOND, ZIndex = 50, Parent = ecranAccueil }
 )
 texte({
 	Name = "Titre",
@@ -107,27 +109,36 @@ task.spawn(function()
 	end
 end)
 
+-- La discussion de Roblox s'ouvre d'habitude en haut à gauche, sur le compteur et les premiers pas :
+-- elle passe en bas à gauche.
+task.spawn(function()
+	pcall(function()
+		local fenetre = game:GetService("TextChatService"):WaitForChild("ChatWindowConfiguration", 10)
+		if fenetre then
+			fenetre.VerticalAlignment = Enum.VerticalAlignment.Bottom
+			fenetre.HeightScale = 0.7
+		end
+	end)
+end)
+
 local objectif = texte({
 	Name = "Objectif",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 62),
-	Size = UDim2.new(0.62, 0, 0, 30),
+	Size = UDim2.new(1, 0, 0, 30),
+	LayoutOrder = 2,
 	BackgroundTransparency = 0.35,
 	BackgroundColor3 = FOND,
 	Text = "",
 	Visible = false,
-	Parent = ecran,
+	Parent = O.haut(),
 }, 17)
 arrondi(10).Parent = objectif
-creer("UISizeConstraint", { MaxSize = Vector2.new(560, 30), Parent = objectif })
 
 local pile = creer("Frame", {
 	Name = "Notes",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 100),
-	Size = UDim2.new(0.8, 0, 0, 200),
+	Size = UDim2.new(1, 0, 0, 160),
+	LayoutOrder = 9,
 	BackgroundTransparency = 1,
-	Parent = ecran,
+	Parent = O.haut(),
 }, {
 	creer("UIListLayout", {
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -153,7 +164,7 @@ local jauges = creer("Frame", {
 })
 
 -- Trois boutons par colonne, la suivante à gauche : le pouce garde le saut et l'action libres
-creer("Frame", {
+local colonne = creer("Frame", {
 	Name = "Boutons",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -10, 0.36, 0),
@@ -172,6 +183,14 @@ creer("Frame", {
 	}),
 })
 
+O.format(function(petit)
+	local cote = if petit then 48 else 52
+	colonne.UIGridLayout.CellSize = UDim2.fromOffset(cote, cote)
+	colonne.UIGridLayout.CellPadding = UDim2.fromOffset(if petit then 6 else 8, if petit then 6 else 8)
+	colonne.AnchorPoint = Vector2.new(1, if petit then 0 else 0.5)
+	colonne.Position = if petit then UDim2.new(1, -10, 0, 8) else UDim2.new(1, -10, 0.36, 0)
+end)
+
 local bouton = O.boutonColonne
 
 --------------------------------------------------------------------------------
@@ -181,7 +200,7 @@ local bouton = O.boutonColonne
 local etat = nil
 local ouvert = nil -- "ameliorations", "lieux" ou nil
 
-local panneau = creer("Frame", {
+local panneau = O.fenetre(creer("Frame", {
 	Name = "Panneau",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.52),
@@ -190,11 +209,15 @@ local panneau = creer("Frame", {
 	BackgroundTransparency = 0.06,
 	Visible = false,
 	ZIndex = 10,
-	Parent = ecran,
+	Parent = O.ecran("Ameliorations", 10),
 }, {
 	arrondi(18),
 	creer("UISizeConstraint", { MaxSize = Vector2.new(480, 440) }),
-})
+}))
+O.format(function(petit) -- sur téléphone, chaque ligne de plus compte
+	panneau.Size = if petit then UDim2.fromScale(0.86, 0.96) else UDim2.fromScale(0.86, 0.66)
+	panneau.Position = UDim2.fromScale(0.5, if petit then 0.5 else 0.52)
+end)
 local titrePanneau = texte({
 	Name = "Titre",
 	Position = UDim2.fromOffset(18, 10),
@@ -301,10 +324,10 @@ local function dessinerPanneau()
 			ligne(
 				k,
 				a.cle,
-				`{a.icone} {dire(a.fr, a.en)}  {a.niveau}/{a.max}`,
+				`{if a.cle == etat.conseil then "⭐ " else ""}{a.icone} {dire(a.fr, a.en)}  {a.niveau}/{a.max}`,
 				dire(a.effetFr, a.effetEn),
 				if a.prix then tostring(a.prix) else "MAX",
-				if a.prix then VERT else FOND,
+				if not a.prix then FOND elseif a.prix <= O.argent() then VERT else GRIS,
 				if a.prix
 					then function()
 						versServeur:FireServer("ameliorer", a.cle)
@@ -355,7 +378,7 @@ fermer.Activated:Connect(fermerPanneau)
 local function ameliorer()
 	basculer("ameliorations")
 end
-bouton("Ameliorer", "⬆️", 1, ameliorer, "U")
+local boutonAmeliorer = bouton("Ameliorer", "⬆️", 1, ameliorer, "U")
 O.raccourci({ Enum.KeyCode.U, Enum.KeyCode.DPadRight }, ameliorer)
 function O.ouvrirLieux() -- la carte dessinée est dans Carte.client ; ici, la liste
 	basculer("lieux")
@@ -388,6 +411,11 @@ local action = creer("TextButton", {
 	}),
 })
 
+O.format(function(petit, v) -- juste au-dessus du bouton de saut, dont la taille suit l'écran
+	action.Position = UDim2.new(1, -16, 1, if math.min(v.X, v.Y) <= 500 then -98 else -150)
+	action.Size = if petit then UDim2.fromOffset(108, 50) else UDim2.fromOffset(150, 58)
+end)
+
 --------------------------------------------------------------------------------
 -- Notes
 --------------------------------------------------------------------------------
@@ -399,27 +427,35 @@ local noter
 function O.noterIci(f, e, genre) -- message local, sans passer par le serveur
 	noter({ fr = f, en = e, genre = genre })
 end
+local derniere = nil -- dernier message, pour compter les répétitions au lieu de les empiler
 function noter(m)
+	local dit = dire(m.fr, m.en)
+	if derniere and derniere.dit == dit and derniere.t.Parent and os.clock() - derniere.quand < 2.4 then
+		derniere.fois += 1
+		derniere.t.Text = `{dit}  ×{derniere.fois}`
+		return
+	end
 	numero += 1
 	if COULEURS_NOTE[m.genre] then
 		O.son(m.genre)
 	end
 	local t = texte({
 		Name = "Note",
-		Size = UDim2.new(1, 0, 0, if m.genre == "rare" then 34 else 26),
+		Size = UDim2.new(1, 0, 0, (if m.genre == "rare" then 34 else 26) + (if O.petit then 6 else 0)),
 		Text = dire(m.fr, m.en),
 		TextColor3 = COULEURS_NOTE[m.genre] or BLANC,
 		TextStrokeTransparency = 0.45,
 		LayoutOrder = numero,
 		Parent = pile,
 	}, if m.genre == "rare" then 27 else 20)
+	derniere = { t = t, dit = dit, quand = os.clock(), fois = 1 }
 	local notes = {}
 	for _, e in pile:GetChildren() do
 		if e:IsA("TextLabel") then
 			table.insert(notes, e)
 		end
 	end
-	if #notes > 5 then
+	if #notes > (if O.petit then 3 else 5) then
 		table.sort(notes, function(a, b)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
@@ -548,7 +584,8 @@ local barre = creer("Frame", {
 	BackgroundColor3 = FOND,
 	Visible = false,
 	Parent = ecran,
-}, { arrondi(12), creer("UISizeConstraint", { MaxSize = Vector2.new(420, 34) }) })
+}, { arrondi(12) })
+O.centrer(barre, { part = 0.66, ancre = 0.5 }, 420)
 local zone = creer(
 	"Frame",
 	{ Name = "Zone", Size = UDim2.fromScale(0.3, 1), BackgroundColor3 = VERT, Parent = barre },
@@ -758,6 +795,17 @@ ProximityPromptService.PromptShown:Connect(function(p)
 	if fr and p:GetAttribute("Fr") then
 		p.ActionText, p.ObjectText = p:GetAttribute("Fr"), p:GetAttribute("ObjetFr") or ""
 	end
+	local outil, voulu = p:GetAttribute("Outil"), p:GetAttribute("Niveau")
+	if outil and etat then -- pas encore assez fort : on dit ce qu'il manque au lieu de laisser essayer
+		for _, a in etat.ameliorations do
+			if a.cle == outil then
+				local dur = a.niveau < voulu
+				p.ActionText = if dur
+					then `🔒 {dire(a.fr, a.en)} {dire("niveau", "level")} {voulu}`
+					else dire(p:GetAttribute("Fr"), p:GetAttribute("En") or p.ActionText)
+			end
+		end
+	end
 end)
 
 --------------------------------------------------------------------------------
@@ -804,6 +852,50 @@ local function afficherEtat(m)
 	end
 end
 
+-- Argent : chaque gain s'envole au-dessus du compteur ; pastille quand on peut acheter.
+local argent = nil
+local function envoler(n)
+	local noyau = joueur.PlayerGui:FindFirstChild("InterfaceNoyau")
+	local compteur = noyau and noyau:FindFirstChild("Compteur")
+	if not compteur then
+		return
+	end
+	local t = texte({
+		Name = "Gain",
+		Position = UDim2.fromScale(0, 0.1),
+		Size = UDim2.fromScale(1, 0.7),
+		Text = if n > 0 then `+{n}` else tostring(n),
+		TextColor3 = if n > 0 then VERT else ROUGE,
+		TextStrokeTransparency = 0.2,
+		ZIndex = 5,
+		Parent = compteur,
+	}, 24)
+	O.glisser(t, 0.8, { Position = UDim2.fromScale(0, -0.8) })
+	task.delay(0.8, t.Destroy, t)
+end
+task.spawn(function()
+	while true do
+		task.wait(0.4) -- les petits gains rapprochés s'additionnent
+		local v = O.argent()
+		if argent and v ~= argent and not accueil.Visible then
+			envoler(v - argent)
+		end
+		argent = v
+		if etat then
+			local possible = false
+			for _, a in etat.ameliorations do
+				possible = possible or (a.prix ~= nil and a.prix <= v)
+			end
+			if possible ~= (boutonAmeliorer:FindFirstChild("Pastille") ~= nil) then
+				O.pastille(boutonAmeliorer, possible)
+				if ouvert == "ameliorations" then
+					dessinerPanneau()
+				end
+			end
+		end
+	end
+end)
+
 local RECEPTION = {
 	chargement = function(m)
 		attente.Text = dire("Création du monde… ", "Creating the world… ") .. `{math.floor(m.part * 100)} %`
@@ -820,6 +912,7 @@ local RECEPTION = {
 			peche.depart = 0.2 + math.random() * (0.75 - m.zone)
 			zone.Position, zone.Size = UDim2.fromScale(peche.depart, 0), UDim2.fromScale(m.zone, 1)
 			barre.Visible = true
+			O.vibrer("fort")
 			action.Text = dire("🎣 FERRE !", "🎣 HOOK!")
 		end
 	end,
@@ -830,7 +923,12 @@ local RECEPTION = {
 		end
 	end,
 	coup = function(m) -- éclats de roche au point d'impact
-		for _ = 1, 4 do
+		O.vibrer(if m.critique then "fort" else "leger")
+		if m.critique then
+			O.flotter(m.point + Vector3.new(0, 4, 0), dire("CRITIQUE ×3 !", "CRITICAL ×3!"), O.OR)
+			O.son("coup")
+		end
+		for _ = 1, if m.critique then 10 else 4 do
 			local p = creer("Part", {
 				Anchored = true,
 				CanCollide = false,

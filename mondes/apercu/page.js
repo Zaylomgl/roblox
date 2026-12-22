@@ -100,12 +100,17 @@ const maille = new THREE.Mesh(g, terrain); maille.frustumCulled = false; scene.a
 		vec3 aq=abs(vq); vec2 f = aq.y>.6 ? vl.xz : aq.x>aq.z ? vl.zy : vl.xy; float t; float k=1.;
 		if (vm.y>1.5) { float r=floor(f.y/1.1+.5); float id=ha(vec3(r,floor(vp.x*.1),3.)); float fil=fb(vec3(f.x*.5+id*9.,f.y*7.,id*5.)); float j=abs(fract(f.y/1.1+.5)-.5)*2.; k=(.72+.5*fil)*(.88+.24*id)*(1.-.62*smoothstep(.86,.97,j)); }
 		else if (vm.y>.5) { float fil=fb(vec3(f*vec2(6.,.7),1.)); float fil2=fb(vec3(f*vec2(.7,6.),1.)); k=.62+.72*mix(fil,fil2,.5); }
+		else if (vm.y<-.5) { float g=-vm.y; vec2 u; float j;
+			if (g<2.5) { float pas=g<1.5?.75:.95, lar=g<1.5?.62:.9; float r=floor(f.y/pas); u=vec2(f.x/lar+.5*mod(r,2.),f.y/pas); float id=ha(vec3(floor(u.x),r,7.)); vec2 q=fract(u); j=smoothstep(.0,.2,q.y)*mix(1.,.8+.2*sin(q.x*3.14159),g<1.5?1.:.35)*smoothstep(0.,.07,min(q.x,1.-q.x)+.02); k=(.5+.5*j)*(.78+.44*id)*(.8+.4*fb(vp*2.)); }
+			else if (g<3.5) { float r=floor(f.y/.62); u=vec2(f.x/1.5+.5*mod(r,2.),f.y/.62); vec2 q=fract(u); float id=ha(vec3(floor(u.x),r,9.)); j=smoothstep(0.,.12,min(q.y,1.-q.y))*smoothstep(0.,.05,min(q.x,1.-q.x)); k=mix(1.25,.72+.4*id,j)*(.85+.3*fb(vp*4.)); }
+			else if (g<4.5) { vec2 c0=f/1.25, ci=floor(c0); float d1=9.,d2=9.,id=0.; for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++){ vec2 e=vec2(float(a),float(b)); vec2 h2=vec2(ha(vec3(ci+e,1.)),ha(vec3(ci+e,2.))); float d=length(e+h2-fract(c0)); if(d<d1){d2=d1;d1=d;id=ha(vec3(ci+e,3.));} else if(d<d2) d2=d; } k=mix(.45,.76+.44*id,smoothstep(.03,.16,d2-d1))*(.85+.3*fb(vp*3.)); }
+			else { float gros=fb(vp*.35), fin=fb(vp*7.); float bas=smoothstep(3.,0.,vl.y+0.*vm.w); k=.8+.26*gros+.12*fin; } }
 		else { t=fb(vp*1.1); float fin=fb(vp*5.); k=mix(1.,.5+.6*t+.42*fin,vm.w); }
 		vec3 a=vc*k; vec3 c=a*(teinteSoleil()*force*max(dot(n,S),0.)*2.6*.92*po+amb*mix(.7,1.,po)*(.62+.38*n.y)*mix(1.,.35,nuit)+vec3(.03)); if (vm.x>.5) c=vc*mix(1.6,2.6,nuit)+pow(vc,vec3(3.))*.6; gl_FragColor=vec4(finir(voiler(c,vp,cameraPosition)), vm.x<0.?-vm.x*.999:1.); }` });
-	const bois = /Wood|Planks/;
+	const bois = /Wood|Planks/, MOTIFS = { WoodPlanks: 2, ClayRoofTiles: -1, RoofShingles: -2, Slate: 0, Brick: -3, Cobblestone: -4, Plaster: -5 };
 	for (const [f, l] of cles) { const g = f==="Ball" ? new THREE.SphereGeometry(.5,14,10) : f==="Cylinder" ? (()=>{const c=new THREE.CylinderGeometry(.5,.5,1,16); c.rotateZ(Math.PI/2); return c;})() : f==="Block" ? new THREE.BoxGeometry(1,1,1) : coins(f,[1,1,1]);
 		const im = new THREE.InstancedMesh(g, m, l.length); const ic=new Float32Array(l.length*3), iq=new Float32Array(l.length*4); const M=new THREE.Matrix4(), e=new THREE.Matrix4();
-		l.sort((a,b)=>(a.t??0)-(b.t??0)); l.forEach((p,i)=>{ const c=p.c; M.set(c[3],c[4],c[5],c[0],c[6],c[7],c[8],c[1],c[9],c[10],c[11],c[2],0,0,0,1); e.makeScale(...p.s); M.multiply(e); im.setMatrixAt(i,M); ic.set(p.k.map(v=>Math.pow(v/255,2.2)),i*3); const neon=p.m==="Neon"; iq.set([neon?1:p.t>0?-(1-p.t):0, p.m==='WoodPlanks'?2:bois.test(p.m)?1:0, 1, neon||p.m==="SmoothPlastic"||p.m==="Glass"||p.m==="Fabric"?.12:.75],i*4); });
+		l.sort((a,b)=>(a.t??0)-(b.t??0)); l.forEach((p,i)=>{ const c=p.c; M.set(c[3],c[4],c[5],c[0],c[6],c[7],c[8],c[1],c[9],c[10],c[11],c[2],0,0,0,1); e.makeScale(...p.s); M.multiply(e); im.setMatrixAt(i,M); ic.set(p.k.map(v=>Math.pow(v/255,2.2)),i*3); const neon=p.m==="Neon"; iq.set([neon?1:p.t>0?-(1-p.t):0, MOTIFS[p.m] ?? (bois.test(p.m)?1:0), 1, neon||p.m==="SmoothPlastic"||p.m==="Glass"||p.m==="Fabric"?.12:.75],i*4); });
 		g.setAttribute("ic", new THREE.InstancedBufferAttribute(ic,3)); g.setAttribute("im", new THREE.InstancedBufferAttribute(iq,4)); im.frustumCulled=false; im.userData.ombre=true; im.renderOrder=0; scene.add(im); } }
 // nature
 const NI = await (await fetch("/nature.json")).json(), NB = await (await fetch("/nature.bin")).arrayBuffer();

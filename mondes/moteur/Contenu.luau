@@ -55,6 +55,14 @@ C.XP = {
 	travail = 25,
 	decor = 50,
 	renaissance = 400,
+	eclatjour = 25,
+	critique = 1,
+	vif = 8,
+	camp = 60,
+	sauvetage = 50,
+	merci = 5,
+	guide = 1,
+	lanterne = 40,
 }
 
 -- Expérience totale nécessaire pour atteindre le niveau n.
@@ -324,6 +332,19 @@ function C.missions(mode: string, jour: number, possible: ((string) -> boolean)?
 	return r
 end
 
+-- Mission de la semaine : une mission propre au jeu, en bien plus grand.
+C.SEMAINE = 12
+function C.semaine(mode: string, semaine: number, possible: ((string) -> boolean)?)
+	local propres = {}
+	for _, l in PAR_MODE[mode].missions do
+		if l[2] > 1 and (not possible or possible(l[1])) then -- « 1 poisson » n'a pas de pluriel
+			table.insert(propres, l)
+		end
+	end
+	local l = propres[semaine % #propres + 1]
+	return ranger({ l[1], l[2] * C.SEMAINE, l[3], l[4] })
+end
+
 -- Page « Statistiques » : seuls les compteurs non nuls s'affichent.
 C.STATS = {
 	{ "marche", "👣", "Mètres parcourus", "Meters travelled" },
@@ -331,6 +352,12 @@ C.STATS = {
 	{ "vol", "🪂", "Secondes en vol plané", "Seconds gliding" },
 	{ "lieu", "📍", "Lieux découverts", "Places found" },
 	{ "eclat", "💠", "Éclats ramassés", "Shards collected" },
+	{ "eclatjour", "🌟", "Éclats du jour", "Daily shards" },
+	{ "lanterne", "🏮", "Lanternes rallumées", "Lanterns relit" },
+	{ "critique", "💥", "Coups critiques", "Critical hits" },
+	{ "vif", "💨", "Pourboires", "Tips" },
+	{ "sauvetage", "💪", "Amis relevés", "Friends helped up" },
+	{ "merci", "🙏", "Mercis échangés", "Thank-yous shared" },
 	{ "tresor", "💰", "Trésors déterrés", "Treasures dug up" },
 	{ "course", "🏁", "Courses finies", "Races finished" },
 	{ "or", "🥇", "Médailles d'or", "Gold medals" },

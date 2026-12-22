@@ -310,6 +310,15 @@ local function perdreCampeurs()
 end
 
 function M.demarrer(ctx)
+	E.reglage = M.adapter(1)
+	-- repère « à terre » : montré à tous les autres joueurs du camp
+	function ctx.appelSecours(s, point)
+		for _, a in ctx.sessions do
+			if a ~= s then
+				ctx.repere(a, `secours{s.joueur.UserId}`, point, "À relever", "Help up")
+			end
+		end
+	end
 	E.reste = ctx.def.jeu.jour
 	E.bete = ctx.montures.bete:Clone()
 	E.hauteurBete = E.bete.PrimaryPart.CFrame.Position.Y
@@ -442,7 +451,8 @@ local function eteindre(torche)
 	table.remove(E.torches, table.find(E.torches, torche))
 end
 
-function M.sortir(_, s)
+function M.sortir(ctx, s)
+	M.relever(ctx, s)
 	for k = #E.torches, 1, -1 do
 		if E.torches[k].s == s then
 			eteindre(E.torches[k])
@@ -555,6 +565,7 @@ local function tenirRoles(ctx)
 end
 
 function M.mort(ctx, s)
+	M.relever(ctx, s)
 	s.bois = 0
 	s.present = false
 	s.change = true
@@ -648,6 +659,15 @@ function M.jauges(ctx, s)
 	}
 end
 
+-- La Bête et le feu s'adaptent : seul, on a le temps d'apprendre ; à huit, elle est plus vive.
+function M.adapter(joueurs)
+	return {
+		bete = math.clamp(0.88 + 0.04 * (joueurs - 1), 0.88, 1.12),
+		feu = if joueurs <= 1 then 0.85 else 1 + 0.2 * (joueurs - 1),
+		morsure = if joueurs <= 1 then 0.8 else 1,
+	}
+end
+
 local function tomberLaNuit(ctx)
 	E.phase, E.reste = "nuit", ctx.def.jeu.nuit
 	local a = ctx.hasard:NextNumber(0, math.pi * 2)
@@ -657,6 +677,7 @@ local function tomberLaNuit(ctx)
 	E.morsure = 0
 	for _, s in ctx.sessions do
 		s.present = s.pret and ctx.vivant(s)
+		s.veille = s.present -- était là au coucher du soleil
 	end
 	E.genre = M.genre(E.nuit)
 	local g = M.NUITS[E.genre]
@@ -676,8 +697,30 @@ local function lever(ctx)
 	if M.NUITS[E.genre or "calme"].meteo then
 		ctx.systemes.Ciel.changer(ctx, "clair")
 	end
+	-- prime d'équipe : tous ceux qui étaient là au coucher du soleil ont tenu
+	local veilleurs, tous_la = 0, true
+	for _, s in ctx.sessions do
+		M.relever(ctx, s)
+		if s.pret and s.veille then
+			veilleurs += 1
+			tous_la = tous_la and s.present
+		end
+	end
+	local equipe = veilleurs >= 2 and tous_la and not eteint
+	if equipe then
+		prime *= 1.5
+		ctx.noter(
+			nil,
+			"🤝 Tout le camp a survécu : prime ×1,5",
+			"🤝 The whole camp survived: ×1.5 reward",
+			"rare"
+		)
+	end
 	for _, s in ctx.sessions do
 		if s.pret then
+			if equipe and s.veille then
+				ctx.signaler(s, "camp", 1)
+			end
 			if s.present and not eteint then
 				s.donnees.record = math.max(s.donnees.record, E.nuit)
 				local gain = ctx.gagner(s, (25 + 15 * E.nuit) * prime, "nuit")
@@ -718,6 +761,79 @@ local function lever(ctx)
 	tous(ctx)
 end
 
+-- À terre : le joueur ne bouge plus, ses amis ont vingt secondes pour le relever.
+M.A_TERRE = 20
+function M.relever(ctx, s, sauveur)
+	local t = s.aTerre
+	if not t then
+		return
+	end
+	s.aTerre, s.allures.terre = nil, nil
+	t.invite:Destroy()
+	ctx.appelSecours(s, nil)
+	ctx.ajusterVitesse(s)
+	local h = s.joueur.Character and s.joueur.Character:FindFirstChildOfClass("Humanoid")
+	if sauveur and h then
+		h.Health = math.max(h.Health, 55)
+		local gain = ctx.gagner(sauveur, 30 + 10 * E.nuit, "sauvetage")
+		ctx.signaler(sauveur, "sauvetage", 1)
+		ctx.noter(
+			sauveur,
+			`💪 Tu as relevé {s.joueur.DisplayName} +{gain}`,
+			`💪 You helped {s.joueur.DisplayName} up +{gain}`,
+			"rare"
+		)
+		ctx.noter(
+			s,
+			`💪 {sauveur.joueur.DisplayName} t'a relevé ! Cours vers la lumière`,
+			`💪 {sauveur.joueur.DisplayName} helped you up! Run to the light`,
+			"bien"
+		)
+	end
+end
+
+local function tomber(ctx, s, h)
+	h.Health = 1
+	ctx.descendre(s)
+	s.allures.terre = 0
+	ctx.ajusterVitesse(s)
+	local racine = ctx.racine(s)
+	s.aTerre = { reste = M.A_TERRE }
+	s.aTerre.invite = ctx.invite(racine, {
+		fr = "Relever",
+		en = "Help up",
+		objetFr = s.joueur.DisplayName,
+		objetEn = s.joueur.DisplayName,
+		duree = 1.5,
+		distance = 10,
+	}, function(autre)
+		if autre ~= s and not autre.aTerre then
+			M.relever(ctx, s, autre)
+		end
+	end)
+	ctx.appelSecours(s, racine.CFrame.Position + Vector3.new(0, 9, 0))
+	ctx.noter(s, "💔 À terre ! Un ami peut te relever", "💔 You're down! A friend can help you up", "mal")
+	for _, a in ctx.sessions do
+		if a ~= s and a.pret then
+			ctx.noter(a, `🆘 {s.joueur.DisplayName} est à terre !`, `🆘 {s.joueur.DisplayName} is down!`, "mal")
+		end
+	end
+end
+
+local function mordre(ctx, s)
+	local h = s.joueur.Character:FindFirstChildOfClass("Humanoid")
+	local aide = false
+	for _, a in ctx.sessions do
+		aide = aide or (a ~= s and a.pret and ctx.vivant(a) and not a.aTerre)
+	end
+	local coup = DEGATS * E.reglage.morsure
+	if h.Health <= coup and aide then
+		tomber(ctx, s, h)
+	else
+		h:TakeDamage(coup)
+	end
+end
+
 local function chasser(ctx, dt)
 	local p = E.bete.PrimaryPart
 	local ici = p.CFrame.Position
@@ -726,7 +842,7 @@ local function chasser(ctx, dt)
 	for _, s in ctx.sessions do
 		if s.pret and ctx.vivant(s) then
 			local racine = ctx.racine(s)
-			local expose = racine and (racine.CFrame.Position - E.centre).Magnitude > surete
+			local expose = racine and not s.aTerre and (racine.CFrame.Position - E.centre).Magnitude > surete
 			if expose and not eclaire(racine.CFrame.Position) then
 				local d = (racine.CFrame.Position - ici).Magnitude
 				if d < mieux then
@@ -745,14 +861,14 @@ local function chasser(ctx, dt)
 		end
 		if mieux < 9 and E.morsure <= 0 then
 			E.morsure = CADENCE
-			cible.joueur.Character:FindFirstChildOfClass("Humanoid"):TakeDamage(DEGATS)
+			mordre(ctx, cible)
 		end
 	else -- rôde à la limite de la lumière
 		local a = os.clock() * 0.12
 		but = E.centre + Vector3.new(math.cos(a), 0, math.sin(a)) * (surete + 26)
 		vitesse = 12
 	end
-	vitesse *= M.NUITS[E.genre or "calme"].bete * (if M.bati("Tour") then 0.88 else 1)
+	vitesse *= M.NUITS[E.genre or "calme"].bete * E.reglage.bete * (if M.bati("Tour") then 0.88 else 1)
 	local vers = Vector3.new(but.X - ici.X, 0, but.Z - ici.Z)
 	if vers.Magnitude > 4 then
 		local q = ici + vers.Unit * math.min(vers.Magnitude - 3, vitesse * dt)
@@ -779,9 +895,22 @@ function M.pas(ctx, dt)
 		return -- personne : le temps s'arrête
 	end
 	local J = ctx.def.jeu
+	E.reglage = M.adapter(joueurs)
+	for _, s in ctx.sessions do
+		if s.aTerre then
+			s.aTerre.reste -= dt
+			if s.aTerre.reste <= 0 then -- personne n'est venu
+				M.relever(ctx, s)
+				local h = s.joueur.Character and s.joueur.Character:FindFirstChildOfClass("Humanoid")
+				if h then
+					h:TakeDamage(h.MaxHealth)
+				end
+			end
+		end
+	end
 	E.reste -= dt
 	-- le feu tient environ un jour et demi ; plus de joueurs = il brûle un peu plus vite
-	local usure = 100 / ((J.jour + J.nuit) * 0.85) * (1 + 0.2 * (joueurs - 1)) * (1 - 0.12 * E.secourus)
+	local usure = 100 / ((J.jour + J.nuit) * 0.85) * E.reglage.feu * (1 - 0.12 * E.secourus)
 	usure *= if M.bati("Abri") then 0.75 else 1
 	E.feu = math.max(0, E.feu - usure * dt)
 	local Lighting = game:GetService("Lighting")

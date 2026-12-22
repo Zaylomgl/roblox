@@ -6,7 +6,7 @@
 	lib/creatures.luau) et jeu.bete (son icône et son nom).
 ]]
 
-local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 150000 }
+local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 500000 }
 
 local TERRITOIRE = 150 -- la gardienne abandonne au-delà de cette distance de son nid
 local REVEIL = 1.3 -- secondes avant qu'elle ne parte
@@ -43,7 +43,7 @@ M.ameliorations = {
 		nomEn = "Speed",
 		max = 18,
 		base = 30,
-		facteur = 2.3,
+		facteur = 2.5,
 		effet = function(n)
 			return `Vitesse {math.floor(18 + n * 2.4)}`, `Speed {math.floor(18 + n * 2.4)}`
 		end,
@@ -536,7 +536,18 @@ local function deposer(ctx, s)
 	local r, dore = s.porte.rang, s.porte.dore
 	local rang = rangs(ctx)[r]
 	lacher(ctx, s)
-	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")) * ctx.achat(s, "eclosion"))
+	-- vols réussis d'affilée : chaque œuf éclôt plus vite (−8 % chacun, jusqu'à −40 %)
+	s.serie = (s.serie or 0) + 1
+	local vif = 1 - math.min(0.4, 0.08 * (s.serie - 1))
+	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")) * vif * ctx.achat(s, "eclosion"))
+	if s.serie >= 2 then
+		ctx.noter(
+			s,
+			`🔥 {s.serie} œufs sans se faire attraper : éclosion −{math.floor(100.5 - vif * 100)} %`,
+			`🔥 {s.serie} eggs without getting caught: hatching −{math.floor(100.5 - vif * 100)}%`,
+			"bien"
+		)
+	end
 	ctx.signaler(s, "oeuf", 1)
 	if dore then
 		ctx.signaler(s, "dore", 1)
@@ -696,6 +707,12 @@ function M.fiche(ctx, s)
 	return { lignes = lignes }
 end
 
+-- La vitesse tant qu'elle ouvre un nid de plus ; la nourriture suit d'assez près.
+function M.conseil(ctx, s)
+	local v = ctx.niveau(s, "vitesse")
+	return if v < 11 and v <= ctx.niveau(s, "nourriture") + 2 then "vitesse" else nil
+end
+
 function M.objectif(ctx, s)
 	if s.porte then
 		return "Rapporte l'œuf dans ton enclos ! 🏃", "Bring the egg back to your pen! 🏃"
@@ -748,6 +765,7 @@ local function garder(ctx, nid, dt)
 	nid.gardienne.CFrame = CFrame.lookAt(Vector3.new(p.X, y, p.Z), Vector3.new(but.X, y, but.Z))
 	if cible and vers.Magnitude - pas < PRISE + nid.rang then
 		lacher(ctx, cible)
+		cible.serie = 0
 		ctx.placer(cible, cible.enclos:GetAttribute("Porte") + Vector3.new(0, 4, 0))
 		ctx.noter(
 			cible,

@@ -13,7 +13,8 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
-	ravines = { bas = 60, haut = 180, force = 50, taille = 170 },
+	ravines = { bas = 60, haut = 180, force = 66, taille = 185 },
+	falaises = { pas = 38, force = 0.65 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 260, 46)
 		local d = math.sqrt(tx * tx + (tz + 180) ^ 2)
@@ -26,10 +27,10 @@ return {
 		return plateau - fosse + mont
 	end,
 
-	matiere = function(x, z, h, pente, N)
+	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 28, 7) + 0.5 * N.bruit(x, z, 10, 8)
 		local d = math.sqrt(x * x + (z + 180) ^ 2)
-		if h > 330 + v * 30 and pente < 1.3 then
+		if h > 270 and N.neige(x, z, h, pente, px, pz, 330) then
 			return "Snow"
 		elseif d < 80 and v > 0.05 then
 			return "CrackedLava"
@@ -39,7 +40,9 @@ return {
 			end
 			return if h < 60 then "Basalt" elseif v > 0.2 then "Rock" else "Ground"
 		elseif pente > 0.95 + v * 0.2 then
-			return "Rock"
+			return N.roche(x, z, h, "Rock", "Slate", "Ground")
+		elseif pente > 0.7 or h > 290 + v * 40 then
+			return "Slate"
 		end
 		return if v > 0.4 then "LeafyGrass" elseif v < -0.5 then "Ground" else "Grass"
 	end,

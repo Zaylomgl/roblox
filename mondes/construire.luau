@@ -24,11 +24,10 @@ fs.writeDir("build")
 fs.writeFile(`build/{nom}.rbxl`, roblox.serializePlace(game))
 
 if table.find(process.args, "--pieces") then
+	local liste, _, rue = pieces(R.def, game:GetService("Workspace").Monde)
 	fs.writeDir("build/mondes")
-	fs.writeFile(
-		`build/mondes/{nom}-pieces.json`,
-		serde.encode("json", (pieces(R.def, game:GetService("Workspace").Monde)))
-	)
+	fs.writeFile(`build/mondes/{nom}-pieces.json`, serde.encode("json", liste))
+	fs.writeFile(`build/mondes/{nom}-rue.json`, serde.encode("json", rue))
 end
 print(
 	`✔ build/{nom}.rbxl — {R.def.titre} : {nombre} pièces, {#monde.noms()} mondes connus, {string.format(

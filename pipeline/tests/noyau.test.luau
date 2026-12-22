@@ -134,11 +134,13 @@ M["récompense : série sur jours consécutifs, puis cycle de 7"] = function(t)
 	t.egal(etat.serie, 9)
 end
 
-M["récompense : un jour manqué casse la série"] = function(t)
+M["récompense : un jour manqué est pardonné, deux cassent la série"] = function(t)
 	local etat = Profil.defaut(T0).recompense
 	RecompenseQuotidienne.reclamer(etat, T0, RECOMPENSES)
 	RecompenseQuotidienne.reclamer(etat, T0 + JOUR, RECOMPENSES)
-	t.egal(RecompenseQuotidienne.reclamer(etat, T0 + 3 * JOUR, RECOMPENSES), 10)
+	t.egal(RecompenseQuotidienne.reclamer(etat, T0 + 3 * JOUR, RECOMPENSES), 30)
+	t.egal(etat.serie, 3)
+	t.egal(RecompenseQuotidienne.reclamer(etat, T0 + 6 * JOUR, RECOMPENSES), 10)
 	t.egal(etat.serie, 1)
 end
 

@@ -16,6 +16,8 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
+	ravines = { bas = 70, haut = 170, force = 34, taille = 140 },
+	falaises = { pas = 34, force = 0.55 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 380, 70)
 		local bord = math.max(math.abs(tx) * 1.25, math.abs(tz))
@@ -179,7 +181,7 @@ return {
 				nomEn = "Common",
 				couleur = { 168, 206, 132 },
 				tache = { 92, 140, 70 },
-				revenu = 2,
+				revenu = 1,
 				eclosion = 8,
 				vitesse = 19,
 				taille = 1,
@@ -189,7 +191,7 @@ return {
 				nomEn = "Rare",
 				couleur = { 96, 168, 236 },
 				tache = { 40, 90, 190 },
-				revenu = 5,
+				revenu = 3,
 				eclosion = 15,
 				vitesse = 26,
 				taille = 1.15,
@@ -199,7 +201,7 @@ return {
 				nomEn = "Epic",
 				couleur = { 182, 110, 236 },
 				tache = { 110, 40, 190 },
-				revenu = 13,
+				revenu = 8,
 				eclosion = 25,
 				vitesse = 35,
 				taille = 1.3,
@@ -209,7 +211,7 @@ return {
 				nomEn = "Legendary",
 				couleur = { 246, 184, 70 },
 				tache = { 214, 110, 30 },
-				revenu = 34,
+				revenu = 20,
 				eclosion = 40,
 				vitesse = 44,
 				taille = 1.5,
@@ -219,7 +221,7 @@ return {
 				nomEn = "Mythic",
 				couleur = { 244, 84, 84 },
 				tache = { 255, 220, 90 },
-				revenu = 90,
+				revenu = 50,
 				eclosion = 60,
 				vitesse = 53,
 				taille = 1.8,

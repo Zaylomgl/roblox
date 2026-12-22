@@ -141,6 +141,7 @@ end
 function M.mort(ctx, s)
 	annuler(ctx, s)
 end
+M.nouveauCorps = M.mort
 
 -- Aquarium : les cinq plus belles espèces de chacun ; les deux premières nagent au port.
 M.VITRINE, M.PRIME = 5, 0.02 -- places, et gains en plus pour chaque place occupée
@@ -251,12 +252,20 @@ local function ferrer(ctx, s, reussi)
 	end
 	annuler(ctx, s)
 	if reussi ~= true then
+		s.serie = 0
 		return ctx.noter(s, "Il s'est échappé…", "It got away…", "mal")
 	end
 	local k = ligne.rarete
 	local eau, rarete = ctx.def.jeu.eaux[ligne.rang], ctx.def.jeu.raretes[k]
 	local poids = ctx.hasard:NextNumber(0.7, 1.6)
-	local valeur = math.max(1, math.floor(eau.valeur * rarete.fois * poids))
+	-- série de ferrages réussis : +5 % par prise, jusqu'à +50 % ; un seul raté la remet à zéro
+	s.serie = (s.serie or 0) + 1
+	local prime = 1 + math.min(0.5, 0.05 * (s.serie - 1))
+	local valeur = math.max(1, math.floor(eau.valeur * rarete.fois * poids * prime))
+	if s.serie % 5 == 0 then
+		local pc = math.floor(prime * 100 - 99.5)
+		ctx.noter(s, `🔥 {s.serie} prises d'affilée : +{pc} %`, `🔥 {s.serie} catches in a row: +{pc}%`, "rare")
+	end
 	ctx.signaler(s, "poisson", 1)
 	if k >= 4 then
 		ctx.signaler(s, "rare", 1)
@@ -676,6 +685,12 @@ M.evenements = {
 		return e
 	end,
 }
+
+-- La canne ouvre les eaux plus riches ; le panier suit.
+function M.conseil(ctx, s)
+	local c = ctx.niveau(s, "canne")
+	return if c < 8 and c <= ctx.niveau(s, "sac") + 1 then "canne" else nil
+end
 
 function M.objectif(ctx, s)
 	if #s.donnees.panier >= M.capacite(ctx, s) then

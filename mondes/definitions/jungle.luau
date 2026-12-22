@@ -15,6 +15,7 @@ return {
 	sousSol = "Limestone",
 	solChemin = "Ground",
 
+	bloc = "Limestone",
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 600, 160)
 		local r = math.sqrt(tx * tx + tz * tz)
@@ -27,7 +28,12 @@ return {
 		local k = N.collines(tx, tz, 270, 3, 5)
 		local piton = N.lisse(0.3, 0.46, k) * (0.55 + 0.45 * N.lisse(0.4, 0.9, k))
 		local haut = 210 + 120 * N.bruit(x, z, 500, 6)
-		return h + piton * haut + N.collines(x, z, 80, 3, 7) * 5 * N.lisse(-4, 12, h)
+		-- vires : la paroi recule par paliers, où la forêt s'accroche
+		local mont = piton * haut
+		local decale = N.bruit(x, z, 230, 52) * 40 + N.bruit(x, z, 40, 53) * 8
+		mont += (N.marches(mont + decale, 44, 0.68) - decale - mont) * 0.62 * N.lisse(8, 40, mont)
+		mont += (N.cretes(tx, tz, 70, 3, 54) - 0.5) * 24 * N.lisse(20, 70, mont) -- cannelures du calcaire
+		return h + mont + N.collines(x, z, 80, 3, 7) * 5 * N.lisse(-4, 12, h)
 	end,
 
 	matiere = function(x, z, h, pente, N)
@@ -36,7 +42,7 @@ return {
 			return "Sand"
 		end
 		if pente > 2.1 + v * 0.9 then
-			return if v > 0.25 then "Slate" else "Limestone"
+			return N.roche(x, z, h, "Limestone", "Slate", "Rock")
 		elseif pente > 1 then
 			return if v > 0.2 then "Limestone" else "LeafyGrass"
 		end

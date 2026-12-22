@@ -20,7 +20,8 @@ return {
 	sousSol = "Slate",
 	solChemin = "Ground",
 
-	ravines = { bas = 70, haut = 230, force = 78, taille = 210 },
+	ravines = { bas = 70, haut = 230, force = 96, taille = 230 },
+	falaises = { pas = 46, force = 0.7 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 520, 90)
 		local d1 = N.versLigne(tx, tz, FJORD)
@@ -35,21 +36,20 @@ return {
 		return h + (-58 - h) * (1 - N.lisse(rive - 95, rive, d))
 	end,
 
-	matiere = function(x, z, h, pente, N)
+	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 38, 7) + 0.5 * N.bruit(x, z, 13, 8)
 		if h < 3.5 + v * 2 then
 			return if pente > 0.9 then "Slate" else "Ground"
 		end
-		local neige = 300 + v * 46 + N.bruit(x, z, 400, 9) * 60
-		if h > neige and pente < 1.15 + (h - neige) / 260 then
+		if h > 200 and N.neige(x, z, h, pente, px, pz, 285) then
 			return "Snow"
 		end
-		if pente > 1.05 + v * 0.22 then
-			return if v > 0.28 then "Slate" else "Rock"
-		elseif pente > 0.72 + v * 0.15 then
-			return if v > 0 then "Ground" else "Slate"
+		if pente > 0.98 + v * 0.22 then
+			return N.roche(x, z, h, "Rock", "Slate", "Limestone")
+		elseif pente > 0.7 + v * 0.15 then -- éboulis au pied des parois, terre plus bas
+			return if h > 120 or v > 0.1 then "Slate" else "Ground"
 		end
-		return if h > neige - 40 and v > 0.3 then "Slate" elseif v > 0.62 then "LeafyGrass" else "Grass"
+		return if h > 235 + v * 50 then "Slate" elseif v > 0.62 then "LeafyGrass" else "Grass"
 	end,
 
 	mailleArbres = 21,
@@ -75,11 +75,13 @@ return {
 		},
 	},
 	foret = function(x, z, h, pente, N)
-		if h < 7 or h > 330 or pente > 0.95 then
+		-- la lisière monte dans les creux abrités et s'arrête plus bas sur les arêtes
+		local lisiere = 235 + N.bruit(x, z, 210, 18) * 90
+		if h < 7 or h > lisiere or pente > 0.95 then
 			return 0
 		end
 		local bois = N.collines(x, z, 340, 3, 13)
-		return N.lisse(-0.15, 0.35, bois + 0.15) * 0.85 * (1 - N.lisse(230, 330, h)),
+		return N.lisse(-0.15, 0.35, bois + 0.15) * 0.85 * (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9),
 			if h > 205 then "sapinBlanc" else "sapin"
 	end,
 
@@ -214,6 +216,7 @@ return {
 		Ground = { 104, 92, 76 },
 		Rock = { 104, 106, 110 },
 		Slate = { 82, 86, 94 },
+		Limestone = { 146, 142, 136 },
 		Snow = { 236, 242, 250 },
 		Mud = { 66, 54, 46 },
 		Sand = { 150, 144, 130 },

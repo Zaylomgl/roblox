@@ -13,9 +13,9 @@ local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Out
 local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
 
 local MEDAILLES = { "🥉", "🥈", "🥇" }
-local ecran = O.ecran("Carnet", 2)
+local ecran = O.ecran("Carnet", 10)
 local etat = nil
-local onglet = "missions"
+local onglet = "menu"
 local onglets = {} -- { cle, icone, fr, en, dessiner }
 
 --------------------------------------------------------------------------------
@@ -24,13 +24,13 @@ local onglets = {} -- { cle, icone, fr, en, dessiner }
 
 local barre = creer("TextButton", {
 	Name = "Niveau",
-	Position = UDim2.new(0, 10, 0, 62),
-	Size = UDim2.fromOffset(150, 24),
+	Size = UDim2.new(1, 0, 0, 22),
+	LayoutOrder = 1,
 	BackgroundColor3 = O.FOND,
 	BackgroundTransparency = 0.3,
 	Text = "",
 	Visible = false,
-	Parent = ecran,
+	Parent = O.gauche(),
 }, { arrondi(9) })
 local plein = creer("Frame", {
 	Name = "Plein",
@@ -43,12 +43,12 @@ local niveau = texte({ Name = "Texte", Size = UDim2.fromScale(1, 1), Text = "", 
 
 local guide = creer("Frame", {
 	Name = "Guide",
-	Position = UDim2.new(0, 10, 0, 92),
-	Size = UDim2.fromOffset(230, 58),
+	Size = UDim2.new(1, 0, 0, 58),
+	LayoutOrder = 2,
 	BackgroundColor3 = O.FOND,
 	BackgroundTransparency = 0.2,
 	Visible = false,
-	Parent = ecran,
+	Parent = O.gauche(),
 }, { arrondi(12), creer("UIStroke", { Color = O.OR, Thickness = 1.5, Transparency = 0.3 }) })
 local guideTitre = texte({
 	Name = "Titre",
@@ -73,7 +73,7 @@ local guideTexte = texte({
 -- Panneau
 --------------------------------------------------------------------------------
 
-local panneau = creer("Frame", {
+local panneau = O.fenetre(creer("Frame", {
 	Name = "Panneau",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.52),
@@ -83,7 +83,11 @@ local panneau = creer("Frame", {
 	Visible = false,
 	ZIndex = 10,
 	Parent = ecran,
-}, { arrondi(18), creer("UISizeConstraint", { MaxSize = Vector2.new(580, 480) }) })
+}, { arrondi(18), creer("UISizeConstraint", { MaxSize = Vector2.new(580, 480) }) }))
+O.format(function(petit)
+	panneau.Size = UDim2.fromScale(0.9, if petit then 0.96 else 0.78)
+	panneau.Position = UDim2.fromScale(0.5, if petit then 0.5 else 0.52)
+end)
 local barreOnglets = creer("ScrollingFrame", {
 	Name = "Onglets",
 	Position = UDim2.fromOffset(12, 10),
@@ -222,6 +226,7 @@ local function dessiner()
 		}, { arrondi(12) }).Activated:Connect(function()
 			O.son("clic")
 			onglet = o.cle
+			contenu.CanvasPosition = Vector2.zero
 			dessiner()
 		end)
 		if o.cle == onglet then
@@ -241,6 +246,9 @@ O.dessinerCarnet = dessiner
 function O.ouvrirCarnet(cle)
 	O.fermerAutres("carnet")
 	O.carnetOuvert = true
+	if cle and cle ~= onglet then
+		contenu.CanvasPosition = Vector2.zero
+	end
 	onglet = cle or onglet
 	dessiner()
 end
@@ -280,6 +288,44 @@ O.onglet(1, "missions", "📜", "Missions du jour", "Daily missions", function(l
 					versServeur:FireServer("mission", k)
 				end
 				else nil,
+		})
+	end
+	local g = e.semaine
+	local finie = g.fait >= g.n
+	l(5, {
+		nom = "Semaine",
+		haut = `🗓️ {dire(g.fr, g.en)}`,
+		bas = dire(`Mission de la semaine · {g.fait}/{g.n}`, `Weekly mission · {g.fait}/{g.n}`),
+		part = g.fait / g.n,
+		couleur = O.OR,
+		action = if g.pris then "✓" elseif finie then dire("Réclamer", "Claim") else "🎁",
+		f = if finie and not g.pris
+			then function()
+				versServeur:FireServer("semaine")
+			end
+			else nil,
+	})
+	local x = O.etat -- dernier état du jeu : bonus en cours et éclats du jour
+	if x and x.eclatsJour then
+		l(6, {
+			nom = "EclatsDuJour",
+			haut = dire("🌟 Éclats du jour", "🌟 Daily shards"),
+			bas = dire(
+				`{x.eclatsJour.fait}/{x.eclatsJour.n} · dorés, ailleurs chaque jour`,
+				`{x.eclatsJour.fait}/{x.eclatsJour.n} · golden, somewhere new every day`
+			),
+			part = x.eclatsJour.fait / x.eclatsJour.n,
+		})
+	end
+	if x and x.bonus and #x.bonus > 0 then
+		local noms = {}
+		for k, b in x.bonus do
+			noms[k] = dire(b.fr, b.en)
+		end
+		l(0, {
+			nom = "Bonus",
+			haut = dire("Gains augmentés en ce moment", "Boosted earnings right now"),
+			bas = table.concat(noms, "  ·  "),
 		})
 	end
 	local minutes = e.cadeaux[e.cadeau + 1]
@@ -384,6 +430,14 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 		"Lightens the scenery if the game stutters"
 	)
 	choix(
+		6.2,
+		"vibrer",
+		"Vibrations",
+		"Vibration",
+		"Manette et téléphones compatibles",
+		"Controllers and supported phones"
+	)
+	choix(
 		6.5,
 		"sentier",
 		"Sentier lumineux",
@@ -403,14 +457,88 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 	})
 end)
 
+-- Accueil du carnet : une tuile nommée par onglet, avec une pastille s'il y a quelque chose à prendre.
+local COURTS = {
+	missions = { "Missions", "Missions" },
+	histoire = { "Histoire", "Story" },
+	jeu = { "Mon jeu", "My game" },
+	succes = { "Succès", "Awards" },
+	decouvertes = { "Découvertes", "Discoveries" },
+	cuisine = { "Cuisine", "Cooking" },
+	photos = { "Photos", "Photos" },
+	compagnons = { "Compagnons", "Pets" },
+	tenues = { "Tenues", "Outfits" },
+	ensemble = { "Amis", "Friends" },
+	animaux = { "Animaux", "Animals" },
+	classement = { "Classement", "Top players" },
+	titres = { "Titres", "Titles" },
+	stats = { "Mes chiffres", "My stats" },
+	reglages = { "Réglages", "Settings" },
+	aide = { "Commandes", "Controls" },
+}
+O.onglet(0, "menu", "🏠", "Mon carnet", "My journal", function()
+	local parLigne = if O.petit then 4 else 5
+	local n = #onglets - 1
+	local grille = creer("Frame", {
+		Name = "Tuiles",
+		Size = UDim2.new(1, -8, 0, math.ceil(n / parLigne) * 80),
+		BackgroundTransparency = 1,
+		ZIndex = 12,
+		Parent = contenu,
+	}, {
+		creer("UIGridLayout", {
+			CellSize = UDim2.new(1 / parLigne, -8, 0, 72),
+			CellPadding = UDim2.fromOffset(8, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	for k, o in onglets do
+		if o.cle ~= "menu" then
+			local nom = COURTS[o.cle] or { o.fr, o.en }
+			local tuile = creer("TextButton", {
+				Name = o.cle,
+				BackgroundColor3 = O.FOND_CLAIR,
+				Text = "",
+				LayoutOrder = k,
+				ZIndex = 12,
+				Parent = grille,
+			}, { arrondi(12) })
+			texte({
+				Name = "Icone",
+				Position = UDim2.fromOffset(0, 8),
+				Size = UDim2.new(1, 0, 0, 32),
+				Text = o.icone,
+				ZIndex = 13,
+				Parent = tuile,
+			}, 28)
+			texte({
+				Name = "Nom",
+				Position = UDim2.new(0, 4, 0, 45),
+				Size = UDim2.new(1, -8, 0, 20),
+				Text = dire(nom[1], nom[2]),
+				ZIndex = 13,
+				Parent = tuile,
+			}, 15)
+			if O.attentes[o.cle] then
+				O.pastille(tuile, true)
+				tuile.Pastille.Position = UDim2.new(1, -9, 0, 9)
+			end
+			tuile.Activated:Connect(function()
+				O.son("clic")
+				O.ouvrirCarnet(o.cle)
+			end)
+		end
+	end
+end)
+
 local function basculer()
 	if O.carnetOuvert then
 		fermer()
 	else
-		O.ouvrirCarnet()
+		O.ouvrirCarnet("menu")
 	end
 end
-O.boutonColonne("Carnet", "📖", 3, basculer, "J")
+local boutonCarnet = O.boutonColonne("Carnet", "📖", 3, basculer, "J")
 O.raccourci({ Enum.KeyCode.J, Enum.KeyCode.DPadUp }, basculer)
 barre.Activated:Connect(function()
 	O.ouvrirCarnet("succes")
@@ -436,8 +564,18 @@ messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 	guide.Visible = m.guide ~= nil
 	if m.guide then
 		local g = m.guide
-		guideTitre.Text = dire(`Premiers pas {g.k}/{g.n}`, `First steps {g.k}/{g.n}`)
+		guideTitre.Text = if g.suite
+			then dire("Prochain but", "Next goal")
+			else dire(`Premiers pas {g.k}/{g.n}`, `First steps {g.k}/{g.n}`)
 		guideTexte.Text = dire(g.fr, g.en) .. (if g.but > 1 then ` ({g.fait}/{g.but})` else "")
 	end
+	local attend = m.semaine.fait >= m.semaine.n and not m.semaine.pris
+	for _, x in m.missions do
+		attend = attend or (x.fait >= x.n and not x.pris)
+	end
+	local minutes = m.cadeaux[m.cadeau + 1]
+	attend = attend or (minutes ~= nil and m.temps >= minutes * 60)
+	O.attentes.missions = attend or nil
+	O.pastille(boutonCarnet, next(O.attentes) ~= nil)
 	dessiner()
 end)

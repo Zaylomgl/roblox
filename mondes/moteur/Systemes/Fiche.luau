@@ -4,7 +4,7 @@
 	Ligne : { cle, fr, en, basFr, basEn, part, boutonFr, boutonEn, action, argument, confirmer }.
 ]]
 
-local M = { BONUS = 0.5, HAUSSE = 5, MAX = 20 }
+local M = { BONUS = 0.5, HAUSSE = 3, MAX = 20 }
 
 function M.solde(s)
 	local stats = s.joueur:FindFirstChild("leaderstats")
@@ -52,6 +52,7 @@ function M.action(ctx, s, action)
 		ctx.Mode.renaitre(ctx, s)
 	end
 	ctx.ajusterVitesse(s)
+	ctx.systemes.Ensemble.confettis(ctx, s)
 	ctx.signaler(s, "renaissance", 1)
 	local pc = d.renaissances * M.BONUS * 100
 	ctx.noter(s, `🌅 Renaissance ! Tous tes gains : +{pc} %`, `🌅 Reborn! All your earnings: +{pc}%`, "rare")

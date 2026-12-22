@@ -137,3 +137,148 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 98. Icône et miniatures des dix mondes
 - [x] 99. Fiches de lancement : textes et réglages de chaque page Roblox
 - [x] 100. Budget de performance vérifié à chaque test, et mesure du parcours des débutants
+
+---
+
+# Troisième liste (101 à 150) : prêt pour de vrais joueurs
+
+Les deux premières listes ajoutaient des idées. Celle-ci part de trois contrôles qui n'avaient jamais
+été faits : dessiner l'interface à la taille d'un téléphone, faire jouer un robot pendant des heures
+pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même règle pour les cases.
+
+## L'écran
+- [x] 101. Interface refaite : plus rien ne se chevauche, du petit téléphone à l'ordinateur
+- [x] 102. Fenêtres toujours devant ; sur téléphone, le reste s'efface pendant qu'on lit
+- [x] 103. Contrôle automatique des écrans : dix mondes, quatre tailles, deux langues, toutes les fenêtres
+- [x] 104. Carnet : un menu de tuiles nommées au lieu de dix-sept icônes muettes
+- [x] 105. Grande carte sur téléphone, épingles qui ne se cachent plus
+- [x] 106. Pastilles rouges : on voit quand quelque chose nous attend
+- [x] 107. Téléphone toujours en paysage, discussion déplacée pour ne rien couvrir
+- [x] 108. Messages répétés regroupés (« ×4 ») au lieu de défiler
+- [x] 109. Première arrivée sans fenêtre devant les yeux
+- [x] 110. Commandes affichées selon l'appareil : doigt, clavier ou manette
+
+## Le rythme
+- [x] 111. Robot économe : simule des heures de jeu et date chaque achat
+- [x] 112. Mine : chaque minerai demande une pioche assez forte (le jeu se finissait en huit minutes)
+- [x] 113. Dinosaures : progression étalée
+- [x] 114. Ville : promotions moins chères, plus de trou de vingt minutes
+- [x] 115. Renaissances de plus en plus longues, mais jamais hors d'atteinte
+- [x] 116. Meilleur achat conseillé par une étoile
+- [x] 117. Compteur qui bouge : chaque gain s'envole à côté de l'argent
+- [x] 118. Nuits : la Bête et le feu s'adaptent au nombre de joueurs
+- [x] 119. Mine : la pioche demandée est écrite sur chaque filon trop dur
+- [x] 120. Un but à la fois : après les premiers pas, le jeu montre toujours l'objectif le plus proche
+
+## L'envie de revenir
+- [x] 121. « Bon retour ! » : ce qui s'est passé et ce qui t'attend
+- [x] 122. Repos : après une absence, les gains sont doublés un moment
+- [x] 123. Week-end doré : gains augmentés du vendredi soir au dimanche soir
+- [x] 124. Mission de la semaine, avec une grande récompense
+- [x] 125. Un jour manqué ne casse plus la série de cadeaux
+- [x] 126. Paysages : cinq éclats du jour, ailleurs chaque jour
+- [x] 127. Paysages : une balise s'éteint chaque nuit, à rallumer
+- [x] 128. Anniversaire de la première visite
+
+## Le plaisir du geste
+- [x] 129. Mine : coup critique tous les cinq coups, si l'on garde le rythme
+- [x] 130. Pêche : série de ferrages réussis, de mieux en mieux payée
+- [x] 131. Ville : pourboire quand on est rapide, série de missions
+- [x] 132. Dinosaures : œufs volés d'affilée, éclosion de plus en plus rapide
+- [x] 133. Nuits : prime d'équipe quand tout le camp survit
+- [x] 134. Nuits : relever un ami blessé
+- [x] 135. Vibration de la manette et du téléphone sur les moments forts
+- [x] 136. Confettis quand on monte de niveau
+
+## Ensemble
+- [x] 137. Dire merci à un autre joueur : les deux y gagnent
+- [x] 138. Équipes de quatre, visibles sur la boussole, avec gains partagés
+- [x] 139. Rattraper son retard : aide aux nouveaux près d'un joueur avancé
+- [x] 140. Rejoindre un coéquipier d'un geste, même s'il n'est pas un ami Roblox
+
+## La solidité
+- [x] 141. Cinq cent mille messages absurdes sans une panne, contrôle gardé pour toujours
+- [x] 142. Longue partie : la mémoire ne grossit pas
+- [x] 143. Argent toujours entier, jamais négatif ni infini, quoi qu'envoie un tricheur
+- [x] 144. Arrivées et départs en rafale, même pendant la création du monde
+- [x] 145. Mourir au pire moment (à cheval, en barque, en pêchant, en portant un œuf) ne bloque rien
+- [x] 146. Une panne dans un système n'arrête plus les autres
+- [x] 147. Erreurs comptées et résumées pour le propriétaire
+- [x] 148. Textes contrôlés : français et anglais partout, sans oubli ni phrase trop longue
+
+## Lancement
+- [x] 149. Tableau de bord local : l'état des dix mondes sur une page
+- [x] 150. Guide « les dix premières minutes dans Studio », image par image
+
+# Quatrième liste (151 à 200) : le réalisme, de près et de loin
+
+Tirée des images des dix mondes : toits en escalier, murs nus, arbres en boule dans la ville,
+montagnes trop pointues et trop lisses. Une case n'est cochée qu'une fois l'image refaite et les tests réussis.
+
+## Maisons
+- [x] 151. Toits d'un seul tenant, en vraies tuiles ou bardeaux de Roblox, épais au bord
+- [x] 152. Planches de rive, gouttières et descentes d'eau
+- [x] 153. Lucarnes sur les grandes maisons
+- [x] 154. Cheminées à couronnement et conduits
+- [x] 155. Colombages ou bardage sur les pignons, avec fenêtre de grenier
+- [x] 156. Rideaux aux fenêtres
+- [x] 157. Vraie porte entrouverte : panneaux, ferrures, poignée
+- [x] 158. Soubassement de pierres irrégulières et seuil usé
+- [x] 159. Lierre sur certaines façades
+- [x] 160. Maisons toutes différentes : pente du toit, teinte, aile en retour
+- [x] 161. Potager, haie ou corde à linge derrière la maison
+
+## Monuments
+- [x] 162. Clocher de l'église : une vraie flèche lisse
+- [x] 163. Église : fenêtres hautes, contreforts et porche
+- [x] 164. Moulin : toit conique lisse, galerie et vraies ailes en treillis
+- [x] 165. Phare : dôme et cheminée de lanterne
+- [x] 166. Toits japonais à vrais pans inclinés
+- [x] 167. Puits et étals : toits et toiles qui tombent
+
+## La ville
+- [x] 168. Fenêtres d'immeubles encadrées, avec montants
+- [x] 169. Balcons à garde-corps
+- [x] 170. Bandeaux d'étage, corniche et pierres d'angle
+- [x] 171. Toits d'immeubles : édicule, citerne, antennes, climatiseurs
+- [x] 172. Vitrines habitées et porte d'entrée
+- [x] 173. Rues : bordures, caniveaux, plaques d'égout, reprises d'enrobé
+- [x] 174. Mobilier : feux, bornes d'incendie, corbeilles, arrêts de bus
+- [x] 175. Voitures : pare-brise encadré, volant, calandre, plaques, rétroviseurs
+- [x] 176. Arbres de rue dessinés comme dans le jeu, en vrais arbres
+- [x] 177. Haies et terrasses dans les jardins
+
+## Les montagnes
+- [x] 178. Arêtes érodées au lieu de cônes
+- [x] 179. Vires et gradins dans les falaises
+- [x] 180. Éboulis au pied des parois
+- [x] 181. Neige selon la pente et le vent, couloirs dans la roche
+- [x] 182. Trois roches mêlées, avec des veines
+- [x] 183. Forêt clairsemée vers le haut, puis pelouse, puis roche
+- [x] 184. Volcan : barrancos creusés par la pluie
+- [x] 185. Canyon : corniches, talus et vernis du désert
+- [x] 186. Jungle : pitons à vires boisées
+- [x] 187. Gros blocs tombés dans les vallées
+
+## L'eau et les rives
+- [x] 188. Plages de galets et berges humides
+- [x] 189. Rochers dans l'eau près des rives
+- [x] 190. Roseaux au bord des eaux calmes
+- [x] 191. Embruns au pied des cascades
+
+## Les sentiers et la lumière
+- [x] 192. Sentiers : bords mangés par l'herbe, ornières, cailloux
+- [x] 193. Lumière du matin ou du soir pour chaque paysage
+- [x] 194. Profondeur de l'air : brume plus fine au loin, vallées qui respirent
+- [x] 195. Fenêtres qui s'allument une à une le soir
+- [x] 196. Poussières et pollen dans les rayons de soleil
+
+## Les images et les contrôles
+- [x] 197. Aperçu : tuiles, briques et enduit visibles, comme dans Roblox
+- [x] 198. Une photo de près pour chaque monde, à côté des vues d'ensemble
+- [x] 199. Budget tenu : tous les mondes restent sous les plafonds fixés avant cette liste
+- [x] 200. Contrôle automatique du relief : ni aiguille, ni paroi en escalier, ni bloc sur un sentier
+
+Trouvé en regardant de près : toute barre parfaitement verticale recevait une orientation vide et
+disparaissait (poteaux des étals, des puits, des ponts et des clôtures, dans les dix mondes). Corrigé
+et testé.

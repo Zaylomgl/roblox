@@ -31,6 +31,10 @@ return {
 
 	SAUVEGARDE_AUTO_SECONDES = 120,
 
+	-- Vrai : compteur et boutons sur une seule ligne, en haut à gauche, pour laisser la place à
+	-- l'interface du jeu (les dix mondes).
+	INTERFACE_COMPACTE = false,
+
 	-- Game Passes (achat unique, définitif).
 	PASSES = {
 		{

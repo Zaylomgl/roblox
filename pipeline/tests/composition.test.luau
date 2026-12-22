@@ -39,7 +39,7 @@ M["une graine rend toujours le même monde, entier dans son fichier"] = function
 	for cle, valeur in
 		string.gmatch(string.match(a.source, "lune run mondes/fabriquer ([^\n]+)"), '%-%-(%l+)="?([^"%s]+)')
 	do
-		options[cle] = valeur
+		options[cle] = tonumber(valeur) or valeur
 	end
 	t.egal(options.relief, a.def.fabrique.relief)
 	local refait = composer.composer({
@@ -47,7 +47,7 @@ M["une graine rend toujours le même monde, entier dans son fichier"] = function
 		mode = options.mode,
 		paysage = options.paysage,
 		relief = options.relief,
-		graine = tonumber(options.graine),
+		graine = options.graine,
 		titre = a.def.titre,
 		numero = 1,
 	})

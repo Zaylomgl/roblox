@@ -57,6 +57,42 @@ function M.pas(ctx)
 	end
 end
 
+-- Première panne d'un système sur ce serveur : visible dans le tableau de bord, sans rien d'autre.
+function M.panne(ctx, ou)
+	for _, s in ctx.sessions do
+		s.change = s.change or M.proprietaire(s.joueur) -- son carnet le montre aussitôt
+	end
+	for _, s in ctx.sessions do
+		ctx.mesurer("valeur", s, "SystemError_" .. string.sub(string.gsub(ou, "[^%w]", "_"), 1, 30), 1)
+		return
+	end
+end
+
+-- Propriétaire du jeu, ou n'importe qui dans Studio. Un jeu de groupe n'en a pas d'unique.
+function M.proprietaire(joueur)
+	if game:GetService("RunService"):IsStudio() then
+		return true
+	end
+	local ok, oui = pcall(function()
+		return game.CreatorType == Enum.CreatorType.User and game.CreatorId == joueur.UserId
+	end)
+	return ok and oui
+end
+
+-- Les pannes de ce serveur, montrées au seul propriétaire dans « Mes chiffres ».
+function M.etat(ctx, s, message)
+	if next(ctx.pannes) and M.proprietaire(s.joueur) then
+		local liste = {}
+		for ou, n in ctx.pannes do
+			table.insert(liste, { ou = ou, n = n })
+		end
+		table.sort(liste, function(a, b)
+			return a.n > b.n
+		end)
+		message.pannes = liste
+	end
+end
+
 -- Images par seconde, envoyées une seule fois par l'appareil du joueur.
 function M.action(ctx, s, action, valeur)
 	if action ~= "fluidite" then

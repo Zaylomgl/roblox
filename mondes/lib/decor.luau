@@ -70,6 +70,26 @@ local function ville(s, monde, def)
 					{ solide = false }
 				)
 			end
+			for n, u in { { -5, -48, 7, 20 }, { 6, 34, 5, 13 }, { -6, 12, 4, 9 } } do -- enrobé repris, regards
+				for sens = 0, 1 do
+					local q = (if sens == 0 then pos(t, m) else pos(m, t, math.pi / 2)) * CFrame.new(u[1], 0, u[2])
+					if (n + i + k + sens) % 2 == 0 then
+						local ton = 50 + (n * 7 + i * 3) % 9
+						B.piece({ u[3], 0.06, u[4] }, q * CFrame.new(0, 0.3, 0), { ton, ton + 1, ton + 4 }, "Asphalt", {
+							solide = false,
+						})
+					else
+						B.colonne(
+							1.3,
+							0.05,
+							q * CFrame.new(0, 0.3, 0),
+							{ 84, 82, 80 },
+							"DiamondPlate",
+							{ solide = false }
+						)
+					end
+				end
+			end
 			for _, cote in { -1, 1 } do -- passages piétons
 				for n = -3, 3 do
 					B.piece(
@@ -94,6 +114,16 @@ local function ville(s, monde, def)
 					{ 186, 184, 178 },
 					"Pavement"
 				)
+				-- bordure de granit et caniveau
+				local bord = pos(x, z, c * math.pi / 2) * CFrame.new(0, 0, -t / 2)
+				B.piece({ t + 0.5, 0.95, 0.9 }, bord * CFrame.new(0, 0.2, 0.2), { 150, 150, 152 }, "Granite")
+				B.piece(
+					{ t, 0.12, 1 },
+					bord * CFrame.new(0, 0.28, -0.75),
+					{ 48, 49, 52 },
+					"Concrete",
+					{ solide = false }
+				)
 			end
 			for c = 0, 3 do
 				B.lampadaire(pos(x, z, c * math.pi / 2) * CFrame.new(-t * 0.28, 0.6, -t / 2 + 2), s)
@@ -101,6 +131,24 @@ local function ville(s, monde, def)
 					pos(x, z, c * math.pi / 2) * CFrame.new(t * 0.3, 0.4, -t / 2 + 5),
 					({ { 96, 142, 66 }, { 120, 156, 74 }, { 214, 140, 160 } })[(i + j + c) % 3 + 1]
 				)
+				-- mobilier : jamais deux trottoirs pareils
+				local q = pos(x, z, c * math.pi / 2) * CFrame.new(0, 0.65, -t / 2 + 3)
+				local genre = (i * 3 + j * 5 + c) % 5
+				if genre == 0 then
+					B.Rue.borneIncendie(q * CFrame.new(-8, 0, -0.8))
+					B.banc(q * CFrame.new(10, 0, 3.4), s)
+				elseif genre == 1 then
+					B.Rue.boiteLettres(q * CFrame.new(-10, 0, 0) * CFrame.Angles(0, math.pi, 0))
+					B.Rue.arceaux(q * CFrame.new(6, 0, 0.6))
+				elseif genre == 2 then
+					B.banc(q * CFrame.new(-6, 0, 3.4), s)
+					B.Rue.poubelle(q * CFrame.new(-11, 0, 2.6))
+				elseif genre == 3 and (i + j) % 2 == 0 then
+					B.Rue.abribus(q * CFrame.new(4, 0, 1.6), s)
+				end
+				if i % 2 == 1 or j % 2 == 1 then
+					B.Rue.feu(q * CFrame.new(-t / 2 + 2.4, 0, -0.9))
+				end
 			end
 		end
 	end
@@ -156,6 +204,9 @@ local function ville(s, monde, def)
 			else 0
 		local q = pos(x, z, cap)
 		local porte = B.immeuble(q * CFrame.new(0, 0, -20), 64, 44, b[5], b[4], b[3], b[6])
+		if b[7] == "boulanger" or b[7] == "marche" then
+			B.Rue.cafe(q * CFrame.new(20, 0.8, -52), b[6])
+		end
 		B.immeuble(q * CFrame.new(-34, 0, 30), 34, 30, b[5] + 2, B.nuance(b[4], 0.9))
 		B.immeuble(q * CFrame.new(28, 0, 32), 40, 28, b[5] + 1, B.nuance(b[4], 1.05))
 		local borne = B.colonne(
@@ -213,7 +264,13 @@ local function ville(s, monde, def)
 					local style = table.clone(s)
 					style.mur = s.murs[n % #s.murs + 1]
 					style.toit = ({ s.toit, { 92, 98, 108 }, { 130, 86, 62 } })[n % 3 + 1]
-					local porte = B.maison(q, 34, 26, style, { fumee = n % 4 == 0, variante = n % 2 })
+					local porte = B.maison(
+						q,
+						34,
+						26,
+						style,
+						{ fumee = n % 4 == 0, variante = n % 2, aile = false, jardin = false }
+					)
 					for _, p in m:GetDescendants() do -- murs repeints par leur propriétaire (Modes/ville)
 						if p:IsA("BasePart") and p.Material.Name == s.murM then
 							p.Name = "Mur"
@@ -230,6 +287,9 @@ local function ville(s, monde, def)
 					)
 					B.piece({ 18, 0.3, 14 }, q * CFrame.new(-14, 0, 27), { 226, 220, 206 }, "Limestone")
 					B.arbreVille(q * CFrame.new(20, 0, 28), { 104, 150, 70 })
+					if cote > 0 then -- haie entre deux voisins
+						B.haie(q * CFrame.new(-29.5, 0, -8), q * CFrame.new(-29.5, 0, 36), 4.4, B.suite(q), 6)
+					end
 					local boite = B.piece(
 						{ 1.2, 1.4, 2 },
 						porte * CFrame.new(5, 3, -4),

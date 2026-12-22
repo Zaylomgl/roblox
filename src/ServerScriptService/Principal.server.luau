@@ -133,6 +133,7 @@ local function etatPourClient(joueur: Player)
 	local gains = recompenses(joueur)
 	return {
 		monnaie = p.monnaie,
+		premiereFois = p.stats.visites <= 1,
 		recompense = RecompenseQuotidienne.etat(p.recompense, os.time(), gains),
 		recompenses = gains,
 		passes = session.passes,
