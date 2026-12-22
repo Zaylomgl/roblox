@@ -182,10 +182,35 @@ local function promener(a, dt, p, lieu)
 end
 
 local pas = 0
+-- Poissons de l'aquarium du port : chacun tourne à sa hauteur, sans traverser la vitre.
+local bassin = workspace.Monde:WaitForChild("Jeu"):FindFirstChild("Aquarium")
+local function nager(p)
+	local eau = bassin.PrimaryPart
+	if not eau or (eau.CFrame.Position - p).Magnitude > 150 then -- pas encore arrivé, ou trop loin
+		return
+	end
+	local t = os.clock()
+	for k, m in bassin.Poissons:GetChildren() do
+		if m.PrimaryPart then
+			local a = t * (0.35 + (k % 4) * 0.09) * (if k % 2 == 0 then 1 else -1) + k * 1.7
+			local sens = if k % 2 == 0 then 1 else -1
+			local y = -2.6 + (k * 1.37 % 5.2) + math.sin(t * 0.8 + k) * 0.35
+			local ou = Vector3.new(math.cos(a) * 7.6, y, math.sin(a) * 2.4)
+			local vers = Vector3.new(-math.sin(a) * 7.6, 0, math.cos(a) * 2.4) * sens
+			m.PrimaryPart.CFrame = eau.CFrame
+				* CFrame.lookAt(ou, ou + vers)
+				* CFrame.Angles(0, math.sin(t * 7 + k) * 0.12, 0)
+		end
+	end
+end
+
 RunService.RenderStepped:Connect(function(dt)
 	local p = ici()
 	if not p then
 		return
+	end
+	if bassin then
+		nager(p)
 	end
 	pas += 1
 	local moitie = O.reglages.finesse == 1

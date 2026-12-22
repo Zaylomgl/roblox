@@ -1988,6 +1988,11 @@ function B.voiture(o, couleur)
 		end
 		piece({ 6.3, 0.5, 0.5 }, o * CFrame.new(0, 1.5, -6.6), { 190, 192, 198 }, "Metal")
 		piece({ 6.3, 0.5, 0.5 }, o * CFrame.new(0, 1.5, 6.6), { 190, 192, 198 }, "Metal")
+		for _, p in caisse.Parent:GetChildren() do -- repeinte par son propriétaire (Modes/ville)
+			if p.Color == caisse.Color then
+				p.Name = "Caisse"
+			end
+		end
 		return caisse
 	end)
 end

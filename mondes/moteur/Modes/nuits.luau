@@ -129,7 +129,51 @@ function M.genre(nuit)
 		else "calme"
 end
 
-local E = { nuit = 1, phase = "jour", reste = 0, feu = 70, secourus = 0, campeurs = {}, coffres = {} }
+-- Rôles du camp : chacun aide les autres à sa façon. Choix libre, une fois par jour ou nuit.
+M.ROLES = {
+	{
+		cle = "bucheron",
+		icone = "🪓",
+		fr = "Bûcheron",
+		en = "Lumberjack",
+		effetFr = "Ramasse une bûche de plus à chaque fois",
+		effetEn = "Picks up one more log each time",
+	},
+	{
+		cle = "soigneur",
+		icone = "💚",
+		fr = "Soigneur",
+		en = "Healer",
+		effetFr = "Soigne peu à peu ceux qui restent près de toi",
+		effetEn = "Slowly heals everyone close to you",
+	},
+	{
+		cle = "eclaireur",
+		icone = "🧭",
+		fr = "Éclaireur",
+		en = "Scout",
+		effetFr = "Court plus vite et repère le campeur ou le coffre le plus proche",
+		effetEn = "Runs faster and spots the nearest camper or chest",
+	},
+	{
+		cle = "gardien",
+		icone = "🔥",
+		fr = "Gardien du feu",
+		en = "Fire keeper",
+		effetFr = "La lumière porte plus loin quand tu es près du feu",
+		effetEn = "The light reaches farther while you're near the fire",
+	},
+}
+local ROLE = {}
+for _, r in M.ROLES do
+	ROLE[r.cle] = r
+end
+local SOIN, PORTEE_SOIN, GARDE = 4, 26, 8 -- points par seconde, distance, rayon gagné
+
+-- Torches : trois bûches contre un petit cercle de lumière, n'importe où.
+M.TORCHE = { bois = 3, rayon = 15, duree = 110, parJoueur = 2 }
+
+local E = { torches = {}, nuit = 1, phase = "jour", reste = 0, feu = 70, secourus = 0, campeurs = {}, coffres = {} }
 M.etat = E
 
 function M.sansEvenement()
@@ -141,7 +185,9 @@ function M.capacite(ctx, s)
 end
 
 function M.rayon() -- lumière du feu, donc zone sûre
-	return if E.feu <= 0 then 0 else 20 + E.feu * 0.5 + (if M.bati("Palissade") then 12 else 0)
+	return if E.feu <= 0
+		then 0
+		else 20 + E.feu * 0.5 + (if M.bati("Palissade") then 12 else 0) + (if E.gardien then GARDE else 0)
 end
 
 E.bois = {} -- [chantier] = bûches données
@@ -239,7 +285,7 @@ local function semer(ctx)
 							"mal"
 						)
 					end
-					local pris = math.min(place, 1 + ctx.niveau(s, "hache"))
+					local pris = math.min(place, 1 + ctx.niveau(s, "hache") + (if s.role == "bucheron" then 1 else 0))
 					s.bois += pris
 					ctx.signaler(s, "buche", pris)
 					s.change = true
@@ -382,6 +428,130 @@ function M.entrer(_, s)
 	s.bois = 0
 	s.donnees.record = s.donnees.record or 0
 	s.present = E.phase == "jour"
+	s.donnees.roles = s.donnees.roles or {}
+	s.role = if ROLE[s.donnees.roles.choisi] then s.donnees.roles.choisi else nil
+end
+
+function M.apparu(ctx, s)
+	s.allures.role = if s.role == "eclaireur" then 1.12 else nil
+	ctx.ajusterVitesse(s)
+end
+
+local function eteindre(torche)
+	torche.modele:Destroy()
+	table.remove(E.torches, table.find(E.torches, torche))
+end
+
+function M.sortir(_, s)
+	for k = #E.torches, 1, -1 do
+		if E.torches[k].s == s then
+			eteindre(E.torches[k])
+		end
+	end
+end
+
+local function planter(ctx, s)
+	local racine = ctx.racine(s)
+	if not racine or not ctx.vivant(s) then
+		return
+	end
+	local p = racine.CFrame.Position
+	local miennes = 0
+	for _, t in E.torches do
+		miennes += if t.s == s then 1 else 0
+	end
+	if s.bois < M.TORCHE.bois then
+		return ctx.noter(s, `Il te faut {M.TORCHE.bois} bûches 🪵`, `You need {M.TORCHE.bois} logs 🪵`, "mal")
+	elseif miennes >= M.TORCHE.parJoueur then
+		return ctx.noter(s, "Tes deux torches brûlent déjà", "Your two torches are already burning", "mal")
+	elseif (p - E.centre).Magnitude < M.rayon() then
+		return ctx.noter(s, "Ici, le feu t'éclaire déjà", "The campfire already lights this spot", "mal")
+	end
+	s.bois -= M.TORCHE.bois
+	local sol = Vector3.new(p.X, ctx.R.hauteur(p.X, p.Z), p.Z)
+	local modele = ctx.montures.torche:Clone()
+	modele.PrimaryPart.Anchored = true
+	modele.PrimaryPart.CFrame = CFrame.new(sol) * modele.PrimaryPart.CFrame
+	modele.Name = "Torche"
+	modele.Parent = ctx.jeu
+	table.insert(E.torches, { s = s, modele = modele, point = sol, reste = M.TORCHE.duree })
+	ctx.signaler(s, "torche", 1)
+	ctx.noter(
+		s,
+		"🔥 Torche plantée : la Bête n'entre pas dans sa lumière",
+		"🔥 Torch planted: the Beast won't enter its light",
+		"bien"
+	)
+	s.change = true
+end
+
+-- À l'abri d'une torche ?
+local function eclaire(p)
+	for _, t in E.torches do
+		if Vector3.new(p.X - t.point.X, 0, p.Z - t.point.Z).Magnitude < M.TORCHE.rayon then
+			return t
+		end
+	end
+	return nil
+end
+M.eclaire = eclaire
+
+function M.action(ctx, s, action, argument)
+	if action == "torche" then
+		planter(ctx, s)
+	elseif action == "role" and type(argument) == "string" and ROLE[argument] and s.role ~= argument then
+		local moment = E.nuit * 2 + (if E.phase == "nuit" then 1 else 0)
+		if s.roleQuand == moment then
+			return ctx.noter(
+				s,
+				"Tu pourras changer au prochain lever ou coucher du soleil",
+				"You can switch again at next sunrise or sunset",
+				"mal"
+			)
+		end
+		s.roleQuand = moment
+		s.role, s.donnees.roles.choisi = argument, argument
+		M.apparu(ctx, s)
+		ctx.repere(s, "flair", nil)
+		local r = ROLE[argument]
+		ctx.noter(s, `{r.icone} Tu es {r.fr} !`, `{r.icone} You're the {r.en}!`, "bien")
+		s.change = true
+	end
+end
+
+-- Une fois par seconde : soins, lumière du gardien, flair de l'éclaireur.
+local function tenirRoles(ctx)
+	E.gardien = false
+	for _, s in ctx.sessions do
+		if s.pret and ctx.vivant(s) then
+			local p = ctx.racine(s).CFrame.Position
+			if s.role == "gardien" and (p - E.centre).Magnitude < 30 then
+				E.gardien = true
+			elseif s.role == "soigneur" then
+				for _, t in ctx.sessions do
+					if t.pret and ctx.vivant(t) and ctx.distance(t, p) < PORTEE_SOIN then
+						local h = t.joueur.Character:FindFirstChildOfClass("Humanoid")
+						h.Health = math.min(h.MaxHealth, h.Health + SOIN)
+					end
+				end
+			elseif s.role == "eclaireur" then
+				local mieux, but, fr, en = math.huge, nil, nil, nil
+				for _, c in E.campeurs do
+					local q = c.modele.PrimaryPart.CFrame.Position
+					if not c.secouru and (q - p).Magnitude < mieux then
+						mieux, but, fr, en = (q - p).Magnitude, q, "Campeur perdu", "Lost camper"
+					end
+				end
+				for _, k in E.coffres do
+					local q = k.piece.CFrame.Position
+					if not k.vide and (q - p).Magnitude < mieux * 0.7 then -- un campeur compte plus qu'un coffre
+						mieux, but, fr, en = (q - p).Magnitude, q, "Coffre", "Chest"
+					end
+				end
+				ctx.repere(s, "flair", but and but + Vector3.new(0, 9, 0), fr, en)
+			end
+		end
+	end
 end
 
 function M.mort(ctx, s)
@@ -427,7 +597,31 @@ function M.fiche(_, s)
 			basFr = `Ton record : {s.donnees.record} nuit(s)`,
 			basEn = `Your best: {s.donnees.record} night(s)`,
 		},
+		{
+			cle = "Torche",
+			fr = `🔥 Planter une torche ici  ·  {M.TORCHE.bois} 🪵`,
+			en = `🔥 Plant a torch here  ·  {M.TORCHE.bois} 🪵`,
+			basFr = "Un cercle de lumière où la Bête n'entre pas, près de deux minutes",
+			basEn = "A circle of light the Beast won't enter, for almost two minutes",
+			boutonFr = if s.bois >= M.TORCHE.bois then "Planter" else nil,
+			boutonEn = if s.bois >= M.TORCHE.bois then "Plant" else nil,
+			action = if s.bois >= M.TORCHE.bois then "torche" else nil,
+		},
 	}
+	for _, r in M.ROLES do
+		local mien = s.role == r.cle
+		table.insert(lignes, {
+			cle = "Role_" .. r.cle,
+			fr = `{r.icone} {r.fr}{if mien then "  ·  ton rôle" else ""}`,
+			en = `{r.icone} {r.en}{if mien then "  ·  your role" else ""}`,
+			basFr = r.effetFr,
+			basEn = r.effetEn,
+			boutonFr = if mien then "✓" else "Choisir",
+			boutonEn = if mien then "✓" else "Choose",
+			action = if mien then nil else "role",
+			argument = r.cle,
+		})
+	end
 	for _, c in M.CHANTIERS do
 		local n = E.bois[c.cle] or 0
 		table.insert(lignes, {
@@ -532,7 +726,8 @@ local function chasser(ctx, dt)
 	for _, s in ctx.sessions do
 		if s.pret and ctx.vivant(s) then
 			local racine = ctx.racine(s)
-			if racine and (racine.CFrame.Position - E.centre).Magnitude > surete then
+			local expose = racine and (racine.CFrame.Position - E.centre).Magnitude > surete
+			if expose and not eclaire(racine.CFrame.Position) then
 				local d = (racine.CFrame.Position - ici).Magnitude
 				if d < mieux then
 					cible, mieux = s, d
@@ -564,6 +759,11 @@ local function chasser(ctx, dt)
 		local d = Vector3.new(q.X - E.centre.X, 0, q.Z - E.centre.Z)
 		if d.Magnitude < surete + 4 then -- repoussée par la lumière
 			q = E.centre + (if d.Magnitude > 0.1 then d.Unit else Vector3.new(1, 0, 0)) * (surete + 4)
+		end
+		local torche = eclaire(q)
+		if torche then -- repoussée aussi par les torches
+			local loin = Vector3.new(q.X - torche.point.X, 0, q.Z - torche.point.Z)
+			q = torche.point + (if loin.Magnitude > 0.1 then loin.Unit else Vector3.new(1, 0, 0)) * (M.TORCHE.rayon + 1)
 		end
 		local y = ctx.R.hauteur(q.X, q.Z) + E.hauteurBete
 		p.CFrame = CFrame.lookAt(Vector3.new(q.X, y, q.Z), Vector3.new(but.X, y, but.Z))
@@ -600,6 +800,13 @@ function M.pas(ctx, dt)
 			e.Enabled = E.feu > 0
 		end
 	end
+	for k = #E.torches, 1, -1 do
+		local t = E.torches[k]
+		t.reste -= dt
+		if t.reste <= 0 then
+			eteindre(t)
+		end
+	end
 	if E.phase == "nuit" then
 		chasser(ctx, dt)
 	end
@@ -613,6 +820,7 @@ function M.pas(ctx, dt)
 	M.temps = (M.temps or 0) + dt
 	if M.temps >= 1 then
 		M.temps = 0
+		tenirRoles(ctx)
 		local vue = E.phase == "nuit" and M.bati("Tour") and E.bete.PrimaryPart.CFrame.Position
 		for _, s in ctx.sessions do -- du haut de la tour, on voit venir la Bête
 			if s.pret then

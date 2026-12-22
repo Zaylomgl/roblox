@@ -87,6 +87,27 @@ local function herbeRoblox(i, j)
 		end
 	end
 end
+-- Comme dans le jeu, rien ne pousse sous une construction : pièces écrites par construire --pieces.
+local couvert = {}
+if fs.isFile(`build/mondes/{nom}-pieces.json`) then
+	for _, p in serde.decode("json", fs.readFile(`build/mondes/{nom}-pieces.json`)) do
+		local s, c = p.s, p.c
+		if s[1] > 2.5 and s[3] > 2.5 and c[8] > 0.9 then -- posée à plat
+			for a = -s[1] / 2, s[1] / 2, 0.8 do
+				for b = -s[3] / 2, s[3] / 2, 0.8 do
+					local x, z = c[1] + c[4] * a + c[6] * b, c[3] + c[10] * a + c[12] * b
+					couvert[math.floor(x) * 8192 + math.floor(z)] = true
+				end
+			end
+		end
+	end
+end
+local function surface(x, z)
+	if couvert[math.floor(x) * 8192 + math.floor(z)] then
+		return nil
+	end
+	return R.surface(x, z)
+end
 local rayon = 5 -- carreaux de 32 studs autour de chaque point
 for _, paire in string.split(process.args[2] or "", ";") do
 	local xz = string.split(paire, ",")
@@ -101,7 +122,7 @@ for _, paire in string.split(process.args[2] or "", ";") do
 					if math.abs(i - ci) < 4 and math.abs(j - cj) < 4 then
 						herbeRoblox(i, j)
 					end
-					for _, s in Nature.semis(def, cat, i, j, R.surface) do
+					for _, s in Nature.semis(def, cat, i, j, surface) do
 						table.insert(
 							instances,
 							{ s.modele, s.x, s.y, s.z, s.tour, s.echelle, s.echelle, s.nx, s.ny, s.nz }

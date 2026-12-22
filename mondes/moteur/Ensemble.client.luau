@@ -152,11 +152,26 @@ O.onglet(5, "ensemble", "👥", "Ensemble", "Together", function(l)
 		nom = "Fusee",
 		haut = dire("Feu d'artifice", "Firework"),
 		bas = dire("Tout le monde le voit", "Everyone can see it"),
-		action = "🎆 " .. tostring(e and e.fusee or 0),
+		action = if e
+				and e.fusees
+				and e.fusees > 0
+			then dire(`🎆 Reste {e.fusees}`, `🎆 {e.fusees} left`)
+			else "🎆 " .. tostring(e and e.fusee or 0),
 		f = function()
 			versServeur:FireServer("fusee")
 		end,
 	})
+	local b = etat and etat.objectif
+	if b then
+		l(0, {
+			nom = "Objectif",
+			haut = `🎯 {dire(b.fr, b.en)}`,
+			bas = if b.fini
+				then dire("Réussi ! Le prochain arrive bientôt", "Done! The next one is coming soon")
+				else dire(`{b.fait}/{b.n} tous ensemble`, `{b.fait}/{b.n} all together`),
+			part = b.fait / b.n,
+		})
+	end
 	for k, j in e and e.joueurs or {} do
 		l(10 + k, {
 			nom = "Joueur" .. k,
@@ -240,6 +255,40 @@ local function fusee(m)
 	end)
 end
 
+-- Météorite : une boule de feu traverse le ciel et tombe là où le serveur pose le rocher.
+local function meteore(m)
+	local depart = m.point + Vector3.new(190, 330, -150)
+	local tete = creer("Part", {
+		Name = "Meteore",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(9, 9, 9),
+		CFrame = CFrame.new(depart),
+		Color = Color3.fromRGB(255, 150, 70),
+		Material = Enum.Material.Neon,
+		Anchored = true,
+		CanCollide = false,
+		CanTouch = false,
+		CanQuery = false,
+		Parent = workspace,
+	})
+	creer("PointLight", { Color = Color3.fromRGB(255, 170, 90), Range = 60, Brightness = 4, Parent = tete })
+	creer("Fire", { Size = 24, Heat = 0, Parent = tete })
+	creer("Trail", {
+		Attachment0 = creer("Attachment", { Position = Vector3.new(0, 4, 0), Parent = tete }),
+		Attachment1 = creer("Attachment", { Position = Vector3.new(0, -4, 0), Parent = tete }),
+		Color = ColorSequence.new(Color3.fromRGB(255, 190, 110), Color3.fromRGB(110, 90, 90)),
+		Transparency = NumberSequence.new(0.1, 1),
+		Lifetime = 1.4,
+		LightEmission = 0.7,
+		Parent = tete,
+	})
+	O.glisser(tete, m.duree, { CFrame = CFrame.new(m.point) })
+	task.delay(m.duree, function()
+		O.son("tonnerre")
+		tete:Destroy()
+	end)
+end
+
 --------------------------------------------------------------------------------
 -- Finesse automatique : si le jeu reste saccadé, on allège une fois, puis on observe
 --------------------------------------------------------------------------------
@@ -283,5 +332,7 @@ messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 		debut = debut or os.clock()
 	elseif m.type == "fusee" then
 		fusee(m)
+	elseif m.type == "meteore" then
+		meteore(m)
 	end
 end)

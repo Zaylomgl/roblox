@@ -40,7 +40,10 @@ local function fusee(ctx, s)
 		return
 	end
 	local prix = prixFusee(ctx, s)
-	if not ctx.API.depenserMonnaie(s.joueur, prix, "fusee") then
+	if (s.fusees or 0) > 0 then -- achetées au marchand ambulant
+		s.fusees -= 1
+		s.change = true
+	elseif not ctx.API.depenserMonnaie(s.joueur, prix, "fusee") then
 		return ctx.noter(s, `Il te faut {prix} pour ça`, `You need {prix} for that`, "mal")
 	end
 	s.fusee = os.clock()
@@ -93,7 +96,7 @@ function M.etat(ctx, s, message)
 		end
 		return a.nom < b.nom
 	end)
-	message.ensemble = { joueurs = joueurs, fusee = prixFusee(ctx, s) }
+	message.ensemble = { joueurs = joueurs, fusee = prixFusee(ctx, s), fusees = s.fusees }
 end
 
 -- La liste des joueurs change pour tout le monde.

@@ -5,6 +5,7 @@ return {
 	titre = "Steal A Dino Egg",
 	emoji = "🦖",
 	mode = "oeufs",
+	monture = "dino",
 	graine = 23,
 	taille = 2048,
 	mer = 0,

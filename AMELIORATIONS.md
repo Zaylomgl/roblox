@@ -107,10 +107,10 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 76. Sentier lumineux vers l'objectif
 
 ## Événements
-- [ ] 77. Météorite à casser ensemble
-- [ ] 78. Marchand ambulant
-- [ ] 79. Grande course de tout le serveur
-- [ ] 80. Objectif commun du serveur, puis fête
+- [x] 77. Météorite à casser ensemble
+- [x] 78. Marchand ambulant
+- [x] 79. Grande course de tout le serveur
+- [x] 80. Objectif commun du serveur, puis fête
 
 ## Entre joueurs
 - [x] 81. Rejoindre un ami dans le monde
@@ -122,16 +122,16 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 87. Page de statistiques
 
 ## Les cinq jeux
-- [ ] 88. Dinosaures : monter son dinosaure
-- [ ] 89. Dinosaures : en réunir trois pour en obtenir un doré
-- [ ] 90. Mine : apprentis qui travaillent seuls
-- [ ] 91. Mine : filon géant à plusieurs
-- [ ] 92. Pêche : aquarium de ses plus belles prises
-- [ ] 93. Pêche : monstre marin à remonter ensemble
-- [ ] 94. Nuits : rôles du camp
-- [ ] 95. Nuits : torches à planter
-- [ ] 96. Ville : trois métiers de plus
-- [ ] 97. Ville : peindre sa maison et sa voiture
+- [x] 88. Dinosaures : monter son dinosaure
+- [x] 89. Dinosaures : en réunir trois pour en obtenir un doré
+- [x] 90. Mine : apprentis qui travaillent seuls
+- [x] 91. Mine : filon géant à plusieurs
+- [x] 92. Pêche : aquarium de ses plus belles prises
+- [x] 93. Pêche : monstre marin à remonter ensemble
+- [x] 94. Nuits : rôles du camp
+- [x] 95. Nuits : torches à planter
+- [x] 96. Ville : trois métiers de plus
+- [x] 97. Ville : peindre sa maison et sa voiture
 
 ## Lancement
 - [ ] 98. Icône et miniatures des dix mondes

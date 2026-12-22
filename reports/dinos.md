@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5285 (dont 861 non ancrées) |
-| Lumières (dont avec ombres) | 28 (2) |
+| Pièces | 5615 (dont 1190 non ancrées) |
+| Lumières (dont avec ombres) | 29 (2) |
 | Particules / s | 78 |
-| Scripts | 52 |
+| Scripts | 55 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5285 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5615 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 37 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)`

@@ -1,5 +1,32 @@
 --[[ « La vie en ville » : une ville balnéaire où l'on choisit sa maison, son métier et sa voiture. ]]
 
+-- Sol caché sous une rue, un trottoir ou un bâtiment (plan : D.ville dans lib/decor.luau). Il est
+-- pavé : l'herbe que Roblox fait pousser sur le Terrain passerait à travers des pièces aussi fines.
+local function pave(x, z)
+	if math.max(math.abs(x), math.abs(z)) > 405 then
+		return false
+	end
+	local i, j = math.floor((x + 390) / 156), math.floor((z + 390) / 156)
+	local u, v = (x + 390) % 156 - 78, (z + 390) % 156 - 78 -- depuis le centre de l'îlot
+	if math.max(math.abs(u), math.abs(v)) > 54 or math.max(math.abs(i - 2), math.abs(j - 2)) < 2 then
+		return true -- rues, trottoirs, centre-ville
+	end
+	if (i + j) % 2 == 1 then
+		u, v = -u, -v -- maisons tournées dans l'autre sens
+	end
+	for _, m in { -31, 31 } do
+		local a, b = u - m, v + 14 -- depuis le centre de la maison
+		if
+			(math.abs(a) < 20 and math.abs(b) < 16) -- murs
+			or (math.abs(a) < 5 and b < 0) -- allée
+			or (math.abs(a + 14) < 11 and math.abs(b - 27) < 9) -- piscine
+		then
+			return true
+		end
+	end
+	return false
+end
+
 return {
 	nom = "ville",
 	titre = "Sunny Bay City Life",
@@ -30,6 +57,9 @@ return {
 	end,
 
 	matiere = function(x, z, h, pente, N)
+		if pave(x, z) then
+			return "Pavement"
+		end
 		local v = N.bruit(x, z, 28, 7) + 0.5 * N.bruit(x, z, 10, 8)
 		if (z > 420 + v * 4 and h < 12.5) or h < 5 then
 			return "Sand"
@@ -199,6 +229,30 @@ return {
 				icone = "🥐",
 				salaire = 20,
 				couleur = { 232, 206, 160 },
+			},
+			{
+				cle = "taxi",
+				nom = "Taxi",
+				nomEn = "Taxi Driver",
+				icone = "🚕",
+				salaire = 22,
+				couleur = { 240, 196, 60 },
+			},
+			{
+				cle = "facteur",
+				nom = "Facteur",
+				nomEn = "Mail Carrier",
+				icone = "✉️",
+				salaire = 22,
+				couleur = { 90, 130, 206 },
+			},
+			{
+				cle = "jardinier",
+				nom = "Jardinier",
+				nomEn = "Gardener",
+				icone = "🌻",
+				salaire = 20,
+				couleur = { 96, 164, 88 },
 			},
 		},
 	},

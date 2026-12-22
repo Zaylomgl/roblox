@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 7811 (dont 502 non ancrées) |
-| Lumières (dont avec ombres) | 93 (3) |
+| Pièces | 7906 (dont 596 non ancrées) |
+| Lumières (dont avec ombres) | 94 (3) |
 | Particules / s | 225 |
-| Scripts | 52 |
+| Scripts | 55 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
   - `Workspace.Monde.Habitants.Habitant_tour.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 7811 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 7906 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 291 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.cite.Part (≈3058 studs², Y=50.8)`
   - `Workspace.Monde.Lieux.cite.Part (≈2209 studs², Y=52.1)`

@@ -401,6 +401,88 @@ end
 -- Silhouettes au loin, animées chez chaque joueur
 --------------------------------------------------------------------------------
 
+-- Marchand ambulant : charrette bâchée, trois caisses d'offres devant, et lui à côté. Avant = -Z.
+function V.marchand(o, s)
+	return B.modele("marchand", function()
+		local bois = B.nuance(s.bois, 0.95)
+		local plateau = B.piece({ 11, 0.6, 5 }, o * CFrame.new(0, 2.6, 1.6), bois, "WoodPlanks")
+		for _, z in { -0.8, 4 } do
+			B.piece({ 11, 1.2, 0.3 }, o * CFrame.new(0, 3.3, z), B.nuance(s.bois, 1.15), "WoodPlanks")
+		end
+		for _, x in { -5.9, 5.9 } do -- roues : jante, moyeu, rayons
+			local c = o * CFrame.new(x, 1.9, 1.6)
+			for n = 0, 11 do
+				B.piece(
+					{ 0.4, 1.06, 0.36 },
+					c * CFrame.Angles(n * math.pi / 6, 0, 0) * CFrame.new(0, 0, 1.75),
+					B.nuance(s.bois, 0.7),
+					"Wood"
+				)
+			end
+			for n = 0, 3 do
+				B.piece({ 0.24, 3.4, 0.24 }, c * CFrame.Angles(n * math.pi / 4, 0, 0), bois, "Wood")
+			end
+			B.boule(0.42, c, B.nuance(s.bois, 0.6), "Wood")
+		end
+		for _, x in { -5, 5 } do
+			for _, z in { -0.8, 4 } do
+				B.barre((o * CFrame.new(x, 2.8, z)).Position, (o * CFrame.new(x, 8.6, z)).Position, 0.3, bois, "Wood")
+			end
+		end
+		for n = 0, 5 do -- bâche rayée, légèrement bombée
+			local x = -5 + n * 2
+			local c = if n % 2 == 0 then s.accent else { 246, 238, 220 }
+			B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 0) * CFrame.Angles(0.28, 0, 0), c, "Fabric")
+			B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 3.2) * CFrame.Angles(-0.28, 0, 0), c, "Fabric")
+			B.piece({ 2.02, 1, 0.16 }, o * CFrame.new(x, 7.9, -1.66), c, "Fabric")
+		end
+		for k, t in { { -3.6, { 226, 92, 150 } }, { 0, { 96, 190, 104 } }, { 3.6, { 250, 190, 80 } } } do
+			local c = o * CFrame.new(t[1], 0, -2.6)
+			B.piece(
+				{ 2.8, 2, 2.2 },
+				c * CFrame.new(0, 1, 0),
+				B.nuance(s.bois, 1.1),
+				"WoodPlanks",
+				{ nom = "Offre" .. k }
+			)
+			for n = 0, 2 do -- fioles colorées
+				local f = c * CFrame.new(-0.8 + n * 0.8, 2.1, (n % 2) * 0.4 - 0.2)
+				B.colonne(0.3, 0.7, f, t[2], "Glass")
+				B.colonne(0.13, 0.35, f * CFrame.new(0, 0.7, 0), { 120, 86, 56 }, "Wood")
+			end
+		end
+		for n = 0, 3 do -- ballots
+			local t = B.nuance({ 196, 150, 104 }, 0.85 + n * 0.1)
+			B.piece(
+				{ 1.9, 1.5, 2 },
+				o * CFrame.new(-3.6 + n * 2.4, 3.7, 2.2) * CFrame.Angles(0, n * 0.4, 0),
+				t,
+				"Fabric"
+			)
+		end
+		local lampe = B.boule(0.42, o * CFrame.new(0, 7.3, -1), s.lumiere, "Neon")
+		B.lumiere(lampe, s.lumiere, 22, 1.4)
+		-- le marchand : manteau long, chapeau à large bord
+		local p = o * CFrame.new(6.6, 0, -3) * CFrame.Angles(0, 0.35, 0)
+		B.piece({ 2, 2, 1 }, p * CFrame.new(0, 3, 0), { 96, 62, 108 }, "Fabric")
+		B.piece({ 2.3, 1.9, 1.3 }, p * CFrame.new(0, 1.3, 0), { 82, 52, 94 }, "Fabric")
+		B.piece({ 1.2, 1.2, 1.2 }, p * CFrame.new(0, 4.6, 0), { 198, 150, 116 }, "SmoothPlastic")
+		B.piece({ 0.9, 0.8, 0.4 }, p * CFrame.new(0, 4.1, -0.6), { 226, 222, 214 }, "Fabric")
+		B.colonne(1.35, 0.18, p * CFrame.new(0, 5.2, 0), { 70, 46, 40 }, "Fabric")
+		B.colonne(0.72, 0.9, p * CFrame.new(0, 5.3, 0), { 78, 52, 44 }, "Fabric")
+		for _, x in { -1, 1 } do
+			B.boule(0.12, p * CFrame.new(x * 0.28, 4.7, -0.6), { 24, 22, 22 }, "SmoothPlastic")
+			B.piece(
+				{ 0.8, 2, 0.9 },
+				p * CFrame.new(x * 1.45, 3.1, -0.2) * CFrame.Angles(-0.4, 0, 0),
+				{ 96, 62, 108 },
+				"Fabric"
+			)
+		end
+		return plateau
+	end)
+end
+
 function V.lointain(game, def)
 	local d = dossier("Lointain", game:GetService("ReplicatedStorage"))
 	local o = CFrame.new(0, 0, 0)
@@ -445,6 +527,8 @@ function V.lointain(game, def)
 		end),
 		false
 	)
+	B.dans(montures)
+	B.souder(V.marchand(o, s))
 	B.dans(d)
 	B.souder(B.modele("voilier", function()
 		local coque = B.piece({ 6, 2.6, 18 }, o * CFrame.new(0, 0.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")

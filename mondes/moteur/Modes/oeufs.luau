@@ -145,6 +145,58 @@ function M.aPied(s)
 	return s.porte ~= nil
 end
 
+-- Le plus précieux de ses dinosaures éclos sert de monture.
+local function favori(ctx, s)
+	local mieux = nil
+	for _, d in s.donnees.dinos do
+		if d.e and not s.absents[d] and (not mieux or M.valeur(ctx, d) > M.valeur(ctx, mieux)) then
+			mieux = d
+		end
+	end
+	return mieux
+end
+
+function M.selle(ctx, s)
+	local d = favori(ctx, s)
+	if not d then
+		ctx.noter(s, "Fais d'abord éclore un œuf 🥚", "Hatch an egg first 🥚", "mal")
+		return nil
+	end
+	s.selle = d
+	return "selle" .. d.r
+end
+
+-- La monture porte les couleurs de son dinosaure (doré, arc-en-ciel, cosmique).
+function M.enSelle(_, s)
+	local d, rang = s.selle, 0
+	for _, p in s.monture:GetDescendants() do
+		if p:IsA("BasePart") and p.Name ~= "Selle" then
+			rang += 1
+			if d.m == "arc" then
+				p.Color = Color3.fromHSV((rang * 0.13) % 1, 0.65, 1)
+			elseif d.m == "cosmique" then
+				p.Color = if rang % 3 == 0 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(58, 30, 110)
+			elseif d.d then
+				p.Color, p.Reflectance = Color3.fromRGB(255, 205, 70), 0.25
+			end
+		end
+	end
+end
+
+-- Dinosaures ordinaires éclos d'un rang, du moins au plus précieux.
+local function reunissables(ctx, s, r)
+	local liste = {}
+	for _, d in s.donnees.dinos do
+		if d.r == r and d.e and not d.d and not s.absents[d] then
+			table.insert(liste, d)
+		end
+	end
+	table.sort(liste, function(a, b)
+		return M.valeur(ctx, a) < M.valeur(ctx, b)
+	end)
+	return liste
+end
+
 -- Affiche les œufs et les dinosaures d'un joueur sur ses socles.
 local function dessiner(ctx, s)
 	for _, m in s.modeles do
@@ -357,6 +409,9 @@ function M.chiper(ctx, s, enclos, place)
 	end
 	s.larcins[v.joueur.UserId] = os.clock()
 	ctx.descendre(s)
+	if v.selle == d then -- on ne garde pas une monture qui vient d'être chipée
+		ctx.descendre(v)
+	end
 	v.absents[d] = true
 	dessiner(ctx, v)
 	s.porte = { victime = v, dino = d, modele = ctx.accrocher(s, "petit" .. d.r, CFrame.new(0, 2.6, 0)) }
@@ -523,8 +578,36 @@ local function eclore(ctx, s, d)
 	s.change = true
 end
 
-function M.action(ctx, s, action)
-	if action == "bouclier" then
+-- Trois dinosaures semblables en donnent un doré, qui garde la plus belle de leurs mutations.
+local function reunir(ctx, s, r)
+	local liste = reunissables(ctx, s, r)
+	if #liste < 3 then
+		return ctx.noter(s, "Il en faut trois du même rang, éclos", "You need three hatched ones of that kind", "mal")
+	end
+	ctx.descendre(s)
+	local dinos = s.donnees.dinos
+	for k = 1, 3 do
+		table.remove(dinos, table.find(dinos, liste[k]))
+	end
+	local d = { r = r, f = os.time(), d = true, m = liste[3].m, e = true }
+	table.insert(dinos, d)
+	dessiner(ctx, s)
+	local fr, en = nommer(ctx, d)
+	ctx.signaler(s, "fusion", 1)
+	ctx.noter(s, `✨ Trois ne font plus qu'un : {fr} !`, `✨ Three become one: {en}!`, "rare")
+	local cle = `{r}-{d.m or "dore"}`
+	if not s.donnees.index[cle] then
+		s.donnees.index[cle] = true
+		local gain = ctx.gagner(s, M.valeur(ctx, d) * 15, "collection")
+		ctx.noter(s, `📖 Collection : {fr} +{gain}`, `📖 Collection: {en} +{gain}`, "bien")
+	end
+	s.change = true
+end
+
+function M.action(ctx, s, action, argument)
+	if action == "reunir" and type(argument) == "number" and rangs(ctx)[argument] then
+		reunir(ctx, s, argument)
+	elseif action == "bouclier" then
 		if s.recharge > 0 then
 			return ctx.noter(
 				s,
@@ -573,12 +656,19 @@ function M.fiche(ctx, s)
 		for k, f in FORMES do
 			vus[k] = if s.donnees.index[`{r}-{f}`] then NOMS[f] else "▫️"
 		end
+		local semblables = #reunissables(ctx, s, r)
+		local pretA = semblables >= 3
 		table.insert(lignes, {
 			cle = "Rang" .. r,
-			fr = rang.nom,
-			en = rang.nomEn,
+			fr = `{rang.nom}  ·  {math.min(3, semblables)}/3 pour un doré`,
+			en = `{rang.nomEn}  ·  {math.min(3, semblables)}/3 for a golden one`,
 			basFr = table.concat(vus, "  "),
 			basEn = table.concat(vus, "  "),
+			boutonFr = if pretA then "Réunir" else nil,
+			boutonEn = if pretA then "Merge" else nil,
+			action = if pretA then "reunir" else nil,
+			argument = r,
+			confirmer = true,
 			couleur = rang.couleur,
 		})
 	end

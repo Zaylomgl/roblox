@@ -174,6 +174,30 @@ local function ville(s, monde, def)
 			end
 		end
 	end
+	-- trois petits métiers en plein air, aux coins de la place
+	for _, k in
+		{
+			{ -1, 1, "TAXI", { 240, 196, 60 }, "taxi" },
+			{ 1, 1, "POSTE · MAIL", { 90, 130, 206 }, "facteur" },
+			{ 1, -1, "JARDINS · GARDENS", { 96, 164, 88 }, "jardinier" },
+		}
+	do
+		local q = CFrame.lookAt(
+			(place * CFrame.new(k[1] * 45, 0.5, k[2] * 45)).Position,
+			(place * CFrame.new(0, 0.5, 0)).Position
+		)
+		B.etal(q, s, k[4])
+		B.ecriteau(q * CFrame.new(-7.6, 0, -1), k[3], s)
+		local borne = B.colonne(
+			2.2,
+			0.4,
+			q * CFrame.new(0, 0.1, -5),
+			k[4],
+			"Neon",
+			{ nom = "Borne", solide = false, transparence = 0.3 }
+		)
+		borne:SetAttribute("Service", k[5])
+	end
 	local n = 0
 	for i = 0, 4 do
 		for j = 0, 4 do
@@ -188,6 +212,11 @@ local function ville(s, monde, def)
 					style.mur = s.murs[n % #s.murs + 1]
 					style.toit = ({ s.toit, { 92, 98, 108 }, { 130, 86, 62 } })[n % 3 + 1]
 					local porte = B.maison(q, 34, 26, style, { fumee = n % 4 == 0, variante = n % 2 })
+					for _, p in m:GetDescendants() do -- murs repeints par leur propriétaire (Modes/ville)
+						if p:IsA("BasePart") and p.Material.Name == s.murM then
+							p.Name = "Mur"
+						end
+					end
 					B.cloture((q * CFrame.new(-27, 0, 38)).Position, (q * CFrame.new(27, 0, 38)).Position, s)
 					B.piece({ 6, 0.3, 14 }, q * CFrame.new(0, 0, -23), { 196, 188, 172 }, "Pavement")
 					B.piece(
@@ -368,6 +397,51 @@ end
 function GENRES.port(o, s, l, monde, _, R)
 	B.village(o, l.r, s, 5)
 	GENRES.ponton(o, s, l, monde, nil, R)
+	-- aquarium du port : les plus belles prises des joueurs présents y nagent (voir Modes/peche)
+	B.dans(monde.Jeu)
+	local a = B.modele("Aquarium", function()
+		local q = o * CFrame.Angles(0, 0.96, 0) * CFrame.new(0, 0, -44)
+		B.piece({ 23, 2.6, 11 }, q * CFrame.new(0, 0.5, 0), s.pierre, s.pierreM)
+		local eau = B.piece(
+			{ 20.4, 9, 8.4 },
+			q * CFrame.new(0, 6.3, 0),
+			{ 92, 178, 206 },
+			"Glass",
+			{ transparence = 0.72 }
+		)
+		B.piece({ 20.2, 0.7, 8.2 }, q * CFrame.new(0, 2.2, 0), { 226, 206, 160 }, "Sand")
+		for _, x in { -10.6, 10.6 } do
+			for _, z in { -4.6, 4.6 } do
+				B.piece({ 0.8, 10, 0.8 }, q * CFrame.new(x, 6.6, z), B.nuance(s.bois, 0.8), "Wood")
+			end
+		end
+		B.piece({ 23, 0.9, 10.6 }, q * CFrame.new(0, 11.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")
+		B.piece({ 20, 0.2, 0.5 }, q * CFrame.new(0, 11, -4), { 200, 240, 250 }, "Neon")
+		for n = 0, 8 do -- algues et coraux
+			local x, z = -8.6 + n * 2.1, (n % 3 - 1) * 2.4
+			if n % 2 == 0 then
+				for k = 0, 2 do
+					B.piece(
+						{ 0.3, 1.7, 0.14 },
+						q * CFrame.new(x + math.sin(k) * 0.3, 3.2 + k * 1.5, z),
+						{ 76, 150 + k * 12, 88 },
+						"Fabric"
+					)
+				end
+			else
+				B.boule(
+					0.9,
+					q * CFrame.new(x, 2.9, z),
+					({ { 238, 120, 110 }, { 246, 176, 90 } })[n % 4 // 2 + 1],
+					"Fabric"
+				)
+				B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Fabric")
+			end
+		end
+		return eau
+	end)
+	dossier("Poissons", a)
+	B.dans(monde.Lieux[l.cle])
 end
 
 -- Étal du marchand et ponton orienté vers l'eau la plus proche.
@@ -1523,6 +1597,22 @@ function D.modeles(game, def)
 			v.Name = "voiture" .. k
 			B.souder(v, false)
 		end
+	elseif def.monture == "dino" then
+		for k, r in def.jeu.rangs do -- un par espèce, sellé
+			local e = 0.62 + k * 0.03
+			local m = B.dinosaure(o, e, r.couleur, r.tache, prets)
+			m.Name = "selle" .. k
+			B.dans(m)
+			local cuir = { 118, 74, 46 }
+			local opt = { nom = "Selle", solide = false }
+			B.piece({ 3.3 * e, 0.5, 2.6 * e }, o * CFrame.new(0, 7.75 * e, 0.2), cuir, "Leather", opt)
+			B.piece({ 2.4 * e, 0.9, 0.5 }, o * CFrame.new(0, 8.2 * e, 1.5 * e), cuir, "Leather", opt)
+			for _, x in { -1, 1 } do
+				B.piece({ 0.2, 2.6 * e, 0.5 }, o * CFrame.new(x * 1.62 * e, 6.6 * e, 0.1), cuir, "Leather", opt)
+			end
+			B.dans(prets)
+			B.souder(m, false)
+		end
 	elseif def.monture then
 		local c = def.robe
 		local m = B.quadrupede(
@@ -1663,6 +1753,21 @@ function D.modeles(game, def)
 	end
 	if def.mode == "nuits" then -- la Bête, et les campeurs à retrouver
 		B.dans(prets)
+		B.souder(B.modele("torche", function()
+			local manche = B.colonne(0.28, 5.4, o * CFrame.new(0, -0.4, 0), { 96, 68, 48 }, "Wood")
+			B.colonne(0.55, 1, o * CFrame.new(0, 4.6, 0), { 60, 50, 46 }, "Fabric")
+			for k = 0, 4 do
+				local a = k * math.pi * 2 / 5
+				B.rocher(o * CFrame.new(math.cos(a) * 0.9, 0, math.sin(a) * 0.9), 0.55, def.style.pierre, "Slate")
+			end
+			local flamme = B.boule(0.55, o * CFrame.new(0, 5.9, 0), { 255, 170, 70 }, "Neon")
+			B.lumiere(flamme, { 255, 176, 96 }, 34, 2)
+			local feu = Instance.new("Fire")
+			feu.Size, feu.Heat = 4, 6
+			feu.Parent = flamme
+			return manche
+		end))
+		B.dans(prets)
 		local m = B.quadrupede(o, {
 			long = 7.4,
 			haut = 8.4,
@@ -1695,9 +1800,92 @@ function D.modeles(game, def)
 			B.piece({ 4, 2.4, 4 }, o * CFrame.new(0, -3, 0), { 130, 96, 62 }, "WoodPlanks", { transparence = 0.25 })
 			return flotteur
 		end))
+		for k, c in { { 150, 170, 180 }, { 92, 190, 120 }, { 70, 140, 236 }, { 178, 96, 226 }, { 250, 184, 60 } } do
+			B.dans(prets)
+			B.souder(B.modele("poisson" .. k, function()
+				local corps = B.piece({ 0.62, 1.15, 1.7 }, o, c, "SmoothPlastic", { reflet = 0.15 })
+				local clair, rare = B.nuance(c, 1.25), k >= 4
+				B.piece({ 0.5, 0.8, 0.7 }, o * CFrame.new(0, 0, -1.05), clair, "SmoothPlastic")
+				B.piece({ 0.42, 0.6, 0.7 }, o * CFrame.new(0, 0, 1.05), c, "SmoothPlastic")
+				B.piece(
+					{ 0.12, 0.9, 0.7 },
+					o * CFrame.new(0, 0.34, 1.6) * CFrame.Angles(0.6, 0, 0),
+					clair,
+					"SmoothPlastic"
+				)
+				B.piece(
+					{ 0.12, 0.9, 0.7 },
+					o * CFrame.new(0, -0.34, 1.6) * CFrame.Angles(-0.6, 0, 0),
+					clair,
+					"SmoothPlastic"
+				)
+				B.piece(
+					{ 0.12, 0.6, 1.1 },
+					o * CFrame.new(0, 0.75, 0.1),
+					clair,
+					if rare then "Neon" else "SmoothPlastic"
+				)
+				B.piece({ 0.66, 1.17, 0.2 }, o * CFrame.new(0, 0, -0.4), { 250, 246, 236 }, "SmoothPlastic")
+				for _, x in { -1, 1 } do
+					B.boule(0.13, o * CFrame.new(x * 0.26, 0.14, -1.15), { 20, 20, 24 }, "SmoothPlastic")
+				end
+				return corps
+			end))
+		end
+		B.dans(prets)
+		B.souder(B.modele("monstre", function() -- à moitié sorti de l'eau, regard vers -Z
+			local c, v = { 122, 58, 116 }, { 226, 150, 172 }
+			local tete = B.boule(6.4, o * CFrame.new(0, 3.4, 0), c, "Leather")
+			B.boule(5.6, o * CFrame.new(0, 8.4, 1.4), B.nuance(c, 1.08), "Leather")
+			B.boule(4.2, o * CFrame.new(0, 12, 2.6), B.nuance(c, 1.14), "Leather")
+			for _, x in { -1, 1 } do
+				B.boule(1.35, o * CFrame.new(x * 2.7, 5.4, -5), { 255, 214, 90 }, "Neon")
+				B.boule(0.6, o * CFrame.new(x * 2.75, 5.4, -6.1), { 20, 16, 24 }, "SmoothPlastic")
+				B.piece(
+					{ 3.2, 0.8, 1.4 },
+					o * CFrame.new(x * 2.7, 7, -4.9) * CFrame.Angles(0, 0, x * 0.35),
+					B.nuance(c, 0.8),
+					"Leather"
+				)
+			end
+			for n = 0, 6 do -- tentacules : ils sortent, se courbent et montrent leurs ventouses
+				local a = -1.9 + n * 0.63
+				local base = o * CFrame.Angles(0, -a, 0)
+				local avant = (base * CFrame.new(0, -1.5, -6)).Position
+				local haut = 7 + (n % 3) * 3.4
+				for k = 1, 6 do
+					local t = k / 6
+					local x = math.sin(t * 3 + n) * 1.6
+					local suite = (base * CFrame.new(x, -1.5 + haut * math.sin(t * 2.3), -6 - t * (8 + n % 2 * 3))).Position
+					B.tuyau(avant, suite, 1.35 - t * 0.95, c, "Leather")
+					B.boule(
+						0.42 - t * 0.2,
+						CFrame.new((avant + suite) / 2 + Vector3.new(0, -0.9 * (1.2 - t), 0)),
+						v,
+						"SmoothPlastic"
+					)
+					avant = suite
+				end
+			end
+			return tete
+		end))
 	elseif def.mode == "mine" then
 		B.dans(prets)
 		local acier, manche = { 190, 194, 204 }, { 104, 74, 50 }
+		local apprenti = B.personnage("apprenti", o, {
+			peau = PEAUX[2],
+			haut = { 196, 142, 62 },
+			bas = { 74, 66, 62 },
+			cheveux = CHEVEUX[1],
+		})
+		B.dans(apprenti)
+		B.colonne(0.86, 0.5, o * CFrame.new(0, 5.2, 0), { 236, 196, 70 }, "Metal") -- casque et lampe
+		B.boule(0.24, o * CFrame.new(0, 5.35, -0.86), { 255, 244, 200 }, "Neon")
+		local outilA = o * CFrame.new(1.5, 3.9, -1.9) * CFrame.Angles(-0.7, 0, 0)
+		B.piece({ 0.26, 3.4, 0.26 }, outilA, manche, "Wood")
+		B.piece({ 0.3, 0.4, 2.8 }, outilA * CFrame.new(0, 1.6, 0), acier, "Metal")
+		B.dans(prets)
+		B.souder(apprenti)
 		local function outil(k, long, f)
 			B.souder(
 				B.modele("piece_" .. k, function()

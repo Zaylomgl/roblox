@@ -106,7 +106,77 @@ M.MISSIONS = {
 		gain = 28,
 		duree = 1,
 	},
+	taxi = { -- un client sur le trottoir, puis sa maison
+		fr = "Un client t'attend au bord de la rue 🚕",
+		en = "A passenger is waiting by the street 🚕",
+		suite = {
+			chez = true,
+			fr = "Dépose ton client chez lui 🏠",
+			en = "Drop your passenger home 🏠",
+			duree = 0.3,
+		},
+		finFr = "Client déposé",
+		finEn = "Passenger dropped off",
+		gain = 30,
+		duree = 0.6,
+	},
+	facteur = { -- trois boîtes aux lettres d'affilée
+		chez = true,
+		fr = "Distribue le courrier : trois maisons ✉️",
+		en = "Deliver the mail: three houses ✉️",
+		suite = {
+			chez = true,
+			fois = 2,
+			fr = "Boîte aux lettres suivante ✉️",
+			en = "Next mailbox ✉️",
+			duree = 0.3,
+		},
+		finFr = "Tournée finie",
+		finEn = "Mail round done",
+		gain = 34,
+		duree = 0.3,
+	},
+	jardinier = {
+		chez = true,
+		fr = "Arrose le jardin 🌻",
+		en = "Water the garden 🌻",
+		finFr = "Jardin fleuri",
+		finEn = "Garden in bloom",
+		gain = 30,
+		duree = 3,
+	},
 }
+
+-- Peintures gratuites pour sa maison et sa voiture ; la première garde la couleur d'origine.
+M.PEINTURES = {
+	{ "D'origine", "Original" },
+	{ "Blanc nacré", "Pearl white", { 244, 242, 236 } },
+	{ "Rouge cerise", "Cherry red", { 196, 58, 54 } },
+	{ "Bleu lagon", "Lagoon blue", { 74, 150, 196 } },
+	{ "Vert sauge", "Sage green", { 142, 170, 128 } },
+	{ "Jaune soleil", "Sunny yellow", { 240, 200, 92 } },
+	{ "Rose poudré", "Dusty pink", { 230, 164, 172 } },
+	{ "Violet prune", "Plum purple", { 118, 84, 140 } },
+	{ "Noir minuit", "Midnight black", { 44, 46, 54 } },
+}
+
+local function peindre(modele, nom, k)
+	local c = M.PEINTURES[k] and M.PEINTURES[k][3]
+	for _, p in modele:GetDescendants() do
+		if p:IsA("BasePart") and p.Name == nom then
+			local origine = p:GetAttribute("Origine")
+			if not origine then
+				origine = p.Color
+				p:SetAttribute("Origine", origine)
+			end
+			p.Color = if c then Color3.fromRGB(c[1], c[2], c[3]) else origine
+		end
+	end
+end
+
+function M.enSelle(_, s)
+	peindre(s.monture, "Caisse", s.donnees.couleurs.voiture)
+end
 
 local maisons = {}
 
@@ -168,6 +238,7 @@ local function amenager(ctx, m, s)
 		o:Destroy()
 	end
 	m.decors, m.trampoline = {}, nil
+	peindre(m.dossier, "Mur", if s then s.donnees.couleurs.maison else 1)
 	if not s then
 		return
 	end
@@ -191,8 +262,25 @@ local function confort(ctx, s)
 	s.bonus.maison = if s.maison and n > 0 then 1 + M.CONFORT * n else nil
 end
 
+local function changerCouleur(ctx, s, quoi)
+	if quoi == "maison" and not s.maison then
+		return ctx.noter(s, "Choisis d'abord une maison 🏠", "Pick a house first 🏠", "mal")
+	end
+	local k = s.donnees.couleurs[quoi] % #M.PEINTURES + 1
+	s.donnees.couleurs[quoi] = k
+	if quoi == "maison" then
+		peindre(s.maison.dossier, "Mur", k)
+	elseif s.monture then
+		M.enSelle(ctx, s)
+	end
+	ctx.noter(s, `🎨 {M.PEINTURES[k][1]}`, `🎨 {M.PEINTURES[k][2]}`, "bien")
+	s.change = true
+end
+
 function M.action(ctx, s, action, argument)
-	if action ~= "decorer" or type(argument) ~= "string" then
+	if action == "peindre" and (argument == "maison" or argument == "voiture") then
+		return changerCouleur(ctx, s, argument)
+	elseif action ~= "decorer" or type(argument) ~= "string" then
 		return
 	end
 	for _, d in M.DECORS do
@@ -229,6 +317,25 @@ function M.fiche(ctx, s)
 			part = n / #M.DECORS,
 		},
 	}
+	for _, x in
+		{
+			{ "maison", "🎨 Murs de ma maison", "🎨 My house walls" },
+			{ "voiture", "🎨 Ma voiture", "🎨 My car" },
+		}
+	do
+		local p = M.PEINTURES[s.donnees.couleurs[x[1]]]
+		table.insert(lignes, {
+			cle = "Peinture_" .. x[1],
+			fr = x[2],
+			en = x[3],
+			basFr = `{p[1]}. Gratuit, autant de fois que tu veux`,
+			basEn = `{p[2]}. Free, as often as you like`,
+			boutonFr = "Changer",
+			boutonEn = "Change",
+			action = "peindre",
+			argument = x[1],
+		})
+	end
 	for _, d in M.DECORS do
 		local eu = s.donnees.decors[d.cle]
 		table.insert(lignes, {
@@ -372,6 +479,11 @@ end
 function M.entrer(_, s)
 	s.metier = M.metiers[s.donnees.metier]
 	s.donnees.decors = s.donnees.decors or {}
+	local c = s.donnees.couleurs or {}
+	s.donnees.couleurs = {
+		maison = if M.PEINTURES[c.maison] then c.maison else 1,
+		voiture = if M.PEINTURES[c.voiture] then c.voiture else 1,
+	}
 	s.pause, s.salaire = PAUSE, SALAIRE
 end
 
@@ -394,8 +506,7 @@ end
 
 function M.objectif(_, s)
 	if s.mission then
-		local t = M.MISSIONS[s.metier.cle]
-		return t.fr, t.en
+		return s.mission.fr, s.mission.en
 	elseif not s.maison then
 		return "Choisis une maison libre (boîte aux lettres rouge) 🏠", "Pick a free house (red mailbox) 🏠"
 	elseif not s.metier then
@@ -404,9 +515,15 @@ function M.objectif(_, s)
 	return "Une mission arrive… ou profite de la ville 🌴", "A job is coming… or just enjoy the city 🌴"
 end
 
-local function nouvelleMission(ctx, s)
-	local t = M.MISSIONS[s.metier.cle]
-	local mission = { reste = t.duree }
+-- `etape` : suite d'une mission en plusieurs arrêts (taxi, facteur).
+local function nouvelleMission(ctx, s, etape)
+	local t = etape or M.MISSIONS[s.metier.cle]
+	local mission = { reste = t.duree, fr = t.fr, en = t.en }
+	if etape then
+		mission.suites = s.mission.suites - 1
+	else
+		mission.suites = if t.suite then t.suite.fois or 1 else 0
+	end
 	if t.chez then
 		local m
 		for _ = 1, 20 do
@@ -433,6 +550,9 @@ local function nouvelleMission(ctx, s)
 	end
 	local racine = ctx.racine(s)
 	mission.trajet = if racine then (racine.CFrame.Position - mission.point).Magnitude else 100
+	if etape then
+		mission.trajet += s.mission.trajet
+	end
 	s.mission = mission
 	ctx.repere(s, "mission", mission.point + Vector3.new(0, 14, 0), t.fr, t.en)
 	ctx.noter(s, t.fr, t.en, "rare")
@@ -471,8 +591,13 @@ function M.pas(ctx, dt)
 				if s.mission then
 					if ctx.distance(s, s.mission.point) < 14 then
 						s.mission.reste -= dt
-						if s.mission.reste <= 0 then
-							local t = M.MISSIONS[s.metier.cle]
+						local t = M.MISSIONS[s.metier.cle]
+						if s.mission.reste <= 0 and s.mission.suites > 0 then
+							if s.mission.objet then
+								s.mission.objet:Destroy()
+							end
+							nouvelleMission(ctx, s, t.suite)
+						elseif s.mission.reste <= 0 then
 							-- payé selon le trajet, plafonné : un long détour n'est pas un trésor
 							local gain = ctx.gagner(
 								s,

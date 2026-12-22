@@ -255,6 +255,38 @@ local function partie(nom: string, donnees, reglages)
 	function p.ecran(joueur)
 		return joueur.PlayerGui.Monde
 	end
+	-- Lance tout de suite un événement précis, sans attendre son tour.
+	function p.evenement(genre, joueur)
+		local E = m:requerir(game:GetService("ServerScriptService").Monde.Systemes.Evenements)
+		assert(table.find(E.liste, genre), `événement inconnu ici : {genre}`)
+		while E.actuel do
+			E.actuel.duree = 0
+			m:avancer(0.5)
+		end
+		local mode = m:requerir(game:GetService("ServerScriptService").Monde.Mode)
+		if mode.concours then
+			mode.concours.attente = 1e6
+		end
+		if mode.etat then -- nuits : seulement le jour
+			mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 900, 100
+		end
+		local liste = table.clone(E.liste)
+		table.clear(E.liste)
+		E.liste[1] = genre
+		for _ = 1, 20 do
+			E.attente = 0
+			m:avancer(0.5)
+			if E.actuel then
+				break
+			end
+		end
+		table.clear(E.liste)
+		for k, g in liste do
+			E.liste[k] = g
+		end
+		assert(E.actuel, `l'événement {genre} ne démarre pas près de {joueur.Name}`)
+		return E.actuel
+	end
 	-- Tout ce que porte un personnage doit être libre et sans collision, sinon il est figé.
 	function p.libre(joueur)
 		for _, d in joueur.Character:GetDescendants() do
@@ -544,6 +576,31 @@ function JEUX.ville(t)
 	p.sansErreur()
 	local ville = p.monde.Ville
 	t.egal(#ville.Maisons:GetChildren(), 32)
+	-- l'herbe du Terrain ne pousse ni sous les rues ni sous les maisons : elle les traverserait
+	local function herbe(x, z)
+		local _, _, _, _, matiere = p.R.surface(x, z)
+		return matiere == "Grass" or matiere == "LeafyGrass"
+	end
+	for _, o in ville.Rues:GetChildren() do
+		if o:IsA("BasePart") and o.Size.X > 5 and o.Size.Z > 5 and o.Size.Y < 1 then
+			for k = -4, 4 do
+				local q = o.CFrame * Vector3.new(o.Size.X * k / 9, 0, o.Size.Z * ((k * 5) % 9 - 4) / 9)
+				t.faux(herbe(q.X, q.Z))
+			end
+		end
+	end
+	local jardins = false
+	for _, maison in ville.Maisons:GetChildren() do
+		for _, o in maison:GetChildren() do
+			if o:IsA("BasePart") and o.Size.X >= 6 and o.Size.Z >= 10 and o.CFrame.Position.Y < 15.5 then
+				t.faux(herbe(o.CFrame.Position.X, o.CFrame.Position.Z))
+			end
+		end
+		local q = CFrame.new(maison:GetAttribute("Base")) * CFrame.Angles(0, maison:GetAttribute("Cap"), 0)
+		local jardin = q * Vector3.new(16, 0, 22)
+		jardins = jardins or herbe(jardin.X, jardin.Z)
+	end
+	t.vrai(jardins) -- mais les jardins restent verts
 	p.m:actionner(ville.Maisons.Maison3.Boite, a)
 	p.m:actionner(ville.Maisons.Maison3.Boite, b)
 	t.vrai(p.note("C'est la maison de Lina"))
@@ -567,6 +624,14 @@ function JEUX.ville(t)
 		t.vrai(but ~= nil)
 		p.aller(a, but.X, but.Y - 14, but.Z)
 		p.m:avancer(mission.duree + 0.6)
+		for _ = 1, if mission.suite then mission.suite.fois or 1 else 0 do -- arrêts suivants
+			t.faux(p.note(mission.finFr))
+			t.vrai(p.note(mission.suite.fr))
+			reperes = p.messages("repere")
+			but = reperes[#reperes].point
+			p.aller(a, but.X, but.Y - 14, but.Z)
+			p.m:avancer(mission.suite.duree + 0.6)
+		end
 		if not p.note(mission.finFr) then
 			error(`mission jamais finie : {cle}`)
 		end
@@ -803,6 +868,47 @@ function PROFONDEUR.dinos(t)
 	p.demander(b, "bouclier")
 	t.vrai(p.note("Prêt dans") or enclos.Tom:FindFirstChild("Dome") ~= nil)
 	p.m:avancer(1)
+	-- monture : le plus précieux des dinosaures éclos, jamais avec un œuf dans les bras
+	db.dinos = {}
+	p.demander(b, "monter")
+	t.vrai(p.note("Fais d'abord éclore"))
+	local passe = p.m:maintenant() - 5
+	db.dinos = { { r = 1, f = passe, e = true }, { r = 2, f = passe, e = true, m = "arc" } }
+	local pied = vitesse(b)
+	p.demander(b, "monter")
+	t.vrai(b.Character:FindFirstChild("Accroche_selle2") ~= nil)
+	t.vrai(vitesse(b) >= math.max(40, pied * 1.19))
+	p.libre(b)
+	p.m:actionner(p.jeu.Nid1.Oeuf2.Coquille, b)
+	t.egal(b.Character:FindFirstChild("Accroche_selle2"), nil)
+	p.demander(b, "monter")
+	t.egal(b.Character:FindFirstChild("Accroche_selle2"), nil)
+	p.vers(b, "depart")
+	p.m:avancer(8)
+	-- réunir : trois semblables en font un doré, qui garde la meilleure mutation et ne vaut jamais moins
+	db.dinos = {
+		{ r = 1, f = passe, e = true },
+		{ r = 1, f = passe, e = true, m = "geant" },
+		{ r = 2, f = passe, e = true },
+	}
+	p.demander(b, "reunir", 1)
+	t.egal(#db.dinos, 3)
+	table.insert(db.dinos, { r = 1, f = passe, e = true })
+	table.insert(db.dinos, { r = 1, f = passe + 9999 }) -- pas encore éclos : ne compte pas
+	local avant = 0
+	for _, d in db.dinos do
+		avant += if d.e then mode.valeur({ def = p.R.def }, d) else 0
+	end
+	p.demander(b, "reunir", 1)
+	p.demander(b, "reunir", 1)
+	p.demander(b, "reunir", 99)
+	p.demander(b, "reunir", "x")
+	t.egal(#db.dinos, 3)
+	local neuf = db.dinos[3]
+	t.vrai(neuf.d and neuf.m == "geant" and neuf.e)
+	t.egal(db.compte.fusion, 1)
+	local apres = mode.valeur({ def = p.R.def }, db.dinos[1]) + mode.valeur({ def = p.R.def }, neuf)
+	t.vrai(apres >= avant)
 	da.dinos = {} -- plus de revenus : le prix de la renaissance se lit mieux
 	renaitre(t, p, a, 150000)
 end
@@ -851,6 +957,44 @@ function PROFONDEUR.mine(t)
 	t.egal(d.commande, nil)
 	t.vrai(a.leaderstats:GetChildren()[1].Value - solde > mode.valeur(ctx, { r = 2, q = 5 }) * 2)
 	t.egal(d.compte.commande, 1)
+	-- apprentis : ils produisent avec le temps, même absent, sans dépasser leur réserve ni le sac
+	d.sac, d.fond = {}, 3
+	p.demander(a, "recolter")
+	p.donner(a, 30000)
+	p.demander(a, "apprenti")
+	t.egal(d.apprentis.n, 1)
+	t.vrai(p.jeu:FindFirstChild("apprenti") ~= nil)
+	p.demander(a, "recolter")
+	t.vrai(p.note("reviens plus tard"))
+	d.apprentis.t -= 40 * 5
+	p.demander(a, "apprenti") -- embaucher ne fait pas perdre ce qui attend
+	t.egal(mode.recolte(s), 5)
+	p.demander(a, "recolter")
+	t.egal(d.sac["2"], 5)
+	d.apprentis.t -= 1e7
+	t.egal(mode.recolte(s), 40)
+	d.sac = {}
+	p.demander(a, "recolter")
+	local pris = d.sac["2"]
+	t.vrai(pris >= 12 and pris < 40)
+	t.vrai(math.abs(mode.recolte(s) - (40 - pris)) <= 1)
+	p.demander(a, "apprenti")
+	p.demander(a, "apprenti") -- trois au plus
+	t.egal(d.apprentis.n, 3)
+	-- filon géant : les minerais offerts sont plus rares que les siens
+	d.sac = {}
+	local filon = p.evenement("filon", a)
+	for _ = 1, 60 do
+		if filon.fini then
+			break
+		end
+		p.m:actionner(filon.piece, a)
+		p.m:avancer(0.35)
+	end
+	t.vrai(filon.fini)
+	p.m:avancer(1)
+	t.vrai((d.sac["4"] or 0) >= 3)
+	d.sac = {}
 	-- la pièce portée survit à la mort et à la renaissance
 	p.m:reapparaitre(a)
 	p.m:avancer(1)
@@ -911,6 +1055,49 @@ function PROFONDEUR.peche(t)
 	t.vrai(p.note("gagne le concours"))
 	t.egal(d.compte.concours, 1)
 	t.egal(p.profil(b).compte.concours, nil)
+	-- aquarium : cinq espèces au plus, la plus belle prise de chacune, visible au port
+	local function garde(liste)
+		for k, o in liste do
+			t.vrai(k == 1 or liste[k - 1].v >= o.v)
+		end
+		return #liste
+	end
+	t.vrai(p.jeu:FindFirstChild("Aquarium") ~= nil)
+	d.aquarium, d.compte.vitrine = {}, 0
+	d.niveaux.canne = 10
+	for _ = 1, 40 do
+		if #d.aquarium >= 2 then
+			break
+		end
+		d.panier = {}
+		p.poser(a, bord)
+		p.demander(a, "lancer")
+		p.m:avancer(6)
+		p.demander(a, "ferrer", true)
+	end
+	t.vrai(garde(d.aquarium) >= 2)
+	t.egal(#p.jeu.Aquarium.Poissons:GetChildren(), 2)
+	t.egal(d.compte.vitrine, #d.aquarium)
+	-- monstre marin : dans l'eau, il se défend, mais il cède
+	p.vers(a, "depart")
+	local monstre = p.evenement("monstre", a)
+	local m = monstre.piece.CFrame.Position
+	t.vrai(p.R.hauteur(m.X, m.Z) < -4)
+	local force = monstre.pv
+	p.m:actionner(monstre.piece, a)
+	t.vrai(monstre.pv < force)
+	p.m:avancer(6)
+	t.egal(monstre.pv, force) -- seul et lent : il reprend tout
+	for _ = 1, 90 do
+		if monstre.fini then
+			break
+		end
+		p.m:actionner(monstre.piece, a)
+		p.m:avancer(0.35)
+	end
+	t.vrai(monstre.fini)
+	p.m:avancer(1)
+	t.egal(d.compte.monstre, 1)
 	p.demander(a, "enlever_casier", 1)
 	p.demander(a, "enlever_casier", 7)
 	p.demander(a, "enlever_casier", {})
@@ -958,6 +1145,70 @@ function PROFONDEUR.nuits(t)
 	E.reste = 0.2
 	p.m:avancer(1)
 	t.egal(p.monde:GetAttribute("NuitSpeciale"), nil)
+	-- rôles : un changement par jour ou par nuit, et un effet réel
+	local b = p.arrive("Tom", 2)
+	p.vers(a, "depart")
+	p.vers(b, "depart")
+	local pied = vitesse(a)
+	p.demander(a, "role", "eclaireur")
+	t.vrai(vitesse(a) > pied * 1.1)
+	p.m:avancer(1.5)
+	local flair
+	for _, r in p.messages("repere") do
+		flair = if r.cle == "flair" then r.point else flair
+	end
+	t.vrai(flair ~= nil)
+	p.demander(a, "role", "gardien")
+	t.vrai(p.note("prochain lever"))
+	t.egal(p.profil(a).roles.choisi, "eclaireur")
+	p.demander(a, "role", "roi")
+	p.demander(a, "role", {})
+	local h = b.Character.Humanoid
+	h.Health = 40
+	p.demander(b, "role", "soigneur")
+	p.m:avancer(4)
+	t.vrai(h.Health > 48 and h.Health <= 100)
+	E.reste = 0.2
+	p.m:avancer(1)
+	local clair = mode.rayon()
+	p.demander(b, "role", "gardien")
+	p.vers(b, "depart")
+	t.vrai(mode.rayon() > clair + 5)
+	E.reste = 0.2
+	p.m:avancer(1)
+	-- torche : trois bûches, loin du feu ; la Bête n'entre pas dans sa lumière
+	E.phase, E.reste, E.feu = "jour", 900, 100
+	E.nuit = 2
+	for _ = 1, 3 do
+		p.m:actionner(p.jeu:FindFirstChild("Buche"), a)
+	end
+	p.vers(a, "depart")
+	p.demander(a, "torche")
+	t.vrai(p.note("t'éclaire déjà"))
+	local x, z = E.centre.X + 150, E.centre.Z
+	local loin = CFrame.new(x, p.R.hauteur(x, z) + 3, z)
+	p.poser(a, loin)
+	p.demander(a, "torche")
+	t.egal(#E.torches, 1)
+	t.vrai(p.jeu:FindFirstChild("Torche") ~= nil)
+	p.demander(a, "torche")
+	t.vrai(p.note("Il te faut 3 bûches"))
+	E.reste = 0.2
+	p.m:avancer(1)
+	t.egal(E.phase, "nuit")
+	for _ = 1, 40 do
+		p.m:avancer(1)
+		local q = E.bete.PrimaryPart.CFrame.Position
+		t.vrai(Vector3.new(q.X - x, 0, q.Z - z).Magnitude > mode.TORCHE.rayon - 0.5)
+	end
+	t.egal(a.Character.Humanoid.Health, 100)
+	p.m:avancer(75)
+	t.egal(#E.torches, 0) -- éteinte
+	p.vers(a, "depart")
+	while E.phase == "nuit" do
+		E.feu, E.reste = 100, 0.2
+		p.m:avancer(1)
+	end
 	-- feu éteint : les défenses sont perdues
 	E.reste = 0.2
 	p.m:avancer(1)
@@ -997,11 +1248,27 @@ function PROFONDEUR.ville(t)
 	local q = (CFrame.new(m:GetAttribute("Base")) * CFrame.Angles(0, m:GetAttribute("Cap"), 0)) * mode.TRAMPOLINE
 	p.aller(a, q.X, q.Y + 2, q.Z)
 	t.vrai(#p.messages("rebond") >= 1)
+	-- peinture : gratuite, gardée, et la maison retrouve sa couleur au départ
+	local function mur(maison)
+		return maison:FindFirstChild("Mur", true).Color
+	end
+	local origine = mur(m)
+	p.demander(a, "peindre", "maison")
+	p.demander(a, "peindre", "maison")
+	t.egal(d.couleurs.maison, 3)
+	t.vrai(mur(m) ~= origine)
+	p.demander(a, "peindre", "voiture")
+	p.demander(a, "peindre", "chien")
+	p.demander(a, "monter")
+	local caisse = a.Character:FindFirstChild("Accroche_voiture1").Caisse
+	t.egal(math.floor(caisse.Color.R * 255 + 0.5), 244)
+	p.demander(a, "monter")
 	renaitre(t, p, a, 15000)
 	t.vrai(d.decors.fontaine)
 	p.m:retirerJoueur(a)
 	p.m:avancer(1)
 	t.egal(maisons.Maison4:FindFirstChild("decor_fleurs"), nil)
+	t.egal(mur(m), origine)
 	p.sansErreur()
 end
 
@@ -1320,6 +1587,157 @@ end
 -- Aventure commune : carnet, trésors, courses, habitants, événements, compagnons
 --------------------------------------------------------------------------------
 
+local function defis(nom)
+	return function(t)
+		local p = partie(nom)
+		local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
+		local da, db = p.profil(a), p.profil(b)
+		p.vers(a, "depart")
+		p.vers(b, "depart")
+
+		-- météorite : tombée au sec, brisée à deux, tous les deux payés ; un bouton martelé ne sert à rien
+		local e = p.evenement("meteorite", a)
+		p.m:avancer(2.6)
+		t.egal(#p.messages("meteore"), 2)
+		local q = e.piece.CFrame.Position
+		t.vrai(q.Y > p.R.hauteur(q.X, q.Z) - 2)
+		t.vrai(not p.R.niveauEau(q.X, q.Z) or q.Y > p.R.niveauEau(q.X, q.Z))
+		local pv = e.pv
+		p.m:actionner(e.piece, a)
+		p.m:actionner(e.piece, a)
+		t.egal(e.pv, pv - 1)
+		for _ = 1, 60 do
+			if e.fini then
+				break
+			end
+			p.m:avancer(0.35)
+			p.m:actionner(e.piece, a)
+			if not e.fini then
+				p.m:actionner(e.piece, b)
+			end
+		end
+		t.vrai(e.fini)
+		p.m:avancer(1)
+		t.vrai(p.note("Météorite brisée"))
+		t.vrai(da.compte.evenement == 1 and db.compte.evenement == 1)
+		t.egal(p.jeu:FindFirstChild("Evenement"), nil)
+		-- laissée seule : elle disparaît, sans récompense
+		e = p.evenement("meteorite", a)
+		p.m:actionner(e.piece, a)
+		e.duree = 0.3
+		p.m:avancer(1)
+		t.vrai(p.note("Trop tard cette fois"))
+		t.egal(p.jeu:FindFirstChild("Evenement"), nil)
+
+		-- marchand : trois offres payées, effets réels, qui survivent à une chute puis s'arrêtent
+		e = p.evenement("marchand", a)
+		local modele = p.jeu:FindFirstChild("Evenement")
+		local API = p.m:requerir(p.game:GetService("ServerScriptService").Noyau.API)
+		local solde = a.leaderstats:GetChildren()[1].Value
+		t.vrai(solde == 0 or API.depenserMonnaie(a, solde, "test"))
+		p.m:actionner(modele.Offre1, a)
+		t.vrai(p.note("Il te faut"))
+		p.donner(a, 100000)
+		local pied = a.Character.Humanoid.WalkSpeed
+		p.m:actionner(modele.Offre1, a)
+		p.m:actionner(modele.Offre2, a)
+		p.m:actionner(modele.Offre3, a)
+		p.m:avancer(0.5)
+		t.vrai(math.abs(a.Character.Humanoid.WalkSpeed / pied - 1.25) < 0.01)
+		p.m:reapparaitre(a)
+		p.m:avancer(1)
+		t.vrai(math.abs(a.Character.Humanoid.WalkSpeed / pied - 1.25) < 0.01)
+		if (p.R.def.reliques or 0) > 0 then
+			local marque
+			for _, r in p.messages("repere") do
+				marque = if r.cle == "carte" then r.point else marque
+			end
+			p.aller(a, marque.X, marque.Y - 6, marque.Z)
+			t.vrai(next(da.eclats) ~= nil)
+		else
+			p.demander(a, "fusee")
+			t.egal(da.compte.fusee, 1)
+			t.egal(p.messages("etat")[#p.messages("etat")].ensemble ~= nil, true)
+		end
+		p.m:avancer(242)
+		t.vrai(math.abs(a.Character.Humanoid.WalkSpeed - pied) < 0.01)
+		t.egal(p.jeu:FindFirstChild("Evenement"), nil)
+
+		-- grande course : départ commun, classement à l'arrivée ; qui n'est pas là ne court pas
+		local evenements = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Evenements)
+		if table.find(evenements.liste, "course") then
+			e = p.evenement("course", a)
+			local c = e.course
+			local depart = p.monde.Courses["Course" .. c.k].PrimaryPart.CFrame.Position
+			p.poser(a, CFrame.new(depart + Vector3.new(4, 3, 0)))
+			p.poser(b, CFrame.new(depart + Vector3.new(-4, 3, 0)))
+			local avant = da.compte.course or 0
+			e.duree = 0.3
+			p.m:avancer(3.6)
+			for k, porte in c.portes do
+				p.poser(a, CFrame.new(porte.x, porte.y + 3, porte.z))
+				p.m:avancer(0.4)
+				if k < #c.portes then
+					p.poser(b, CFrame.new(porte.x, porte.y + 3, porte.z))
+				end
+				p.m:avancer(0.4)
+			end
+			t.vrai(p.note("🥇 Lina : place 1"))
+			t.vrai(evenements.actuel ~= nil) -- Tom court encore
+			local fin = c.portes[#c.portes]
+			p.poser(b, CFrame.new(fin.x, fin.y + 3, fin.z))
+			p.m:avancer(1.2)
+			t.vrai(p.note("🥈 Tom : place 2"))
+			t.egal(da.compte.course, avant + 1)
+			t.egal(evenements.actuel, nil)
+			-- personne au rendez-vous : elle s'arrête sans bruit
+			e = p.evenement("course", a)
+			p.aller(a, depart.X + 120, p.R.hauteur(depart.X + 120, depart.Z) + 3, depart.Z)
+			p.aller(b, depart.X + 120, p.R.hauteur(depart.X + 120, depart.Z) + 3, depart.Z)
+			e.duree = 0.3
+			p.m:avancer(1.5)
+			t.egal(evenements.actuel, nil)
+		end
+
+		-- objectif commun : chaque but est faisable, compté, puis fêté par ceux qui ont aidé
+		local objectif = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Objectif)
+		if objectif.actuel then
+			objectif.actuel.reste, objectif.actuel.fini = 0, true
+			p.m:avancer(0.5)
+		end
+		objectif.attente = 0
+		p.m:avancer(0.5)
+		local o = objectif.actuel
+		t.vrai(o ~= nil and o.n > 0 and #o.fr > 0 and #o.en > 0)
+		local faux = {
+			bonus = {},
+			sessions = {},
+			gagner = function()
+				return 1
+			end,
+			echelle = function()
+				return 1
+			end,
+			noter = function() end,
+			signaler = function() end,
+		}
+		objectif.evenement(faux, {}, "inconnu", 5)
+		t.egal(o.fait, 0)
+		local moi = { joueur = a }
+		objectif.evenement(faux, moi, o.cle, math.ceil(o.n / 2))
+		t.vrai(o.fait >= o.n / 2 and not o.fini)
+		objectif.evenement(faux, moi, o.cle, 1e6)
+		t.vrai(o.fini and o.fait == o.n and o.aides[moi])
+		t.egal(faux.bonus.fete, 1.5)
+		local fusees = #p.messages("fusee")
+		p.m:avancer(6)
+		t.vrai(#p.messages("fusee") > fusees)
+		p.m:avancer(90)
+		t.egal(objectif.actuel, nil)
+		p.sansErreur()
+	end
+end
+
 local function systeme(p, nom)
 	return p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes[nom])
 end
@@ -1468,7 +1886,7 @@ local function aventure(nom)
 
 		-- événements : les trois genres se jouent et se nettoient
 		local evenements = systeme(p, "Evenements")
-		for _, genre in evenements.liste do
+		for _, genre in { "etoiles", "doree", "esprit" } do -- les autres : voir « défis à plusieurs »
 			evenements.actuel = nil
 			evenements.attente = 0
 			if nom == "peche" then -- le concours de pêche a priorité : ici, il est loin
@@ -1602,6 +2020,7 @@ for nom, jeu in JEUX do
 	if retenu(nom) then
 		M[`{nom} : aventure commune`] = aventure(nom)
 		M[`{nom} : merveilles et histoire`] = merveilles(nom)
+		M[`{nom} : défis à plusieurs`] = defis(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = jeu
 	end

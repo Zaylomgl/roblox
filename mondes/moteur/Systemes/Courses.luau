@@ -18,11 +18,15 @@ local function arreter(ctx, s, fr, en)
 	end
 end
 
-local function partir(ctx, s, course)
+-- `grande` : course de tout le serveur (voir Defis) ; elle reçoit l'arrivée à la place du record.
+local function partir(ctx, s, course, grande)
 	if s.course then
-		return arreter(ctx, s, "Course abandonnée", "Race abandoned")
+		arreter(ctx, s, "Course abandonnée", "Race abandoned")
+		if not grande then
+			return
+		end
 	end
-	s.course = { course = course, porte = 1, debut = os.clock() + 3 }
+	s.course = { course = course, porte = 1, debut = os.clock() + 3, grande = grande }
 	local record = s.donnees.records[tostring(course.k)]
 	ctx.envoyer(s, {
 		type = "course",
@@ -36,6 +40,8 @@ local function partir(ctx, s, course)
 		tempsBronze = course.tempsBronze,
 	})
 end
+
+M.partir = partir
 
 function M.demarrer(ctx)
 	local arches = ctx.monde:FindFirstChild("Courses")
@@ -61,8 +67,11 @@ function M.entrer(_, s)
 end
 
 function M.finir(ctx, s, temps)
-	local course = s.course.course
+	local course, grande = s.course.course, s.course.grande
 	arreter(ctx, s)
+	if grande then
+		return grande(s, temps)
+	end
 	local cle = tostring(course.k)
 	local avant = s.donnees.records[cle]
 	local medaille = nil

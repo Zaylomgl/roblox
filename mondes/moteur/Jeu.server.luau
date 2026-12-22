@@ -222,7 +222,8 @@ function ctx.ajusterVitesse(s)
 	if h then
 		local v = VITESSE + ctx.niveau(s, "vitesse") * (Mode.pasVitesse or 1.5)
 		if s.monture then
-			v = (if Definition.monture == "voiture" then 62 else 40) + ctx.niveau(s, "monture") * 7
+			-- jamais plus lent en selle qu'à pied, même avec une vitesse très améliorée
+			v = math.max(v * 1.2, (if Definition.monture == "voiture" then 62 else 40) + ctx.niveau(s, "monture") * 7)
 		end
 		for _, fois in s.allures do
 			v *= fois
@@ -256,12 +257,21 @@ local function monter(s)
 	end
 	local voiture = Definition.monture == "voiture"
 	local nom = if voiture then "voiture" .. math.min(4, ctx.niveau(s, "monture") + 1) else Definition.monture
+	if Mode.selle then -- le mode choisit la monture, ou explique pourquoi il n'y en a pas encore
+		nom = Mode.selle(ctx, s)
+		if not nom then
+			return
+		end
+	end
 	s.elevation = if voiture then 0.9 else 3.1
 	s.monture =
 		ctx.accrocher(s, nom, CFrame.new(if voiture then -1.4 else 0, -3 - s.elevation, if voiture then -0.4 else 0))
 	if s.monture then
 		s.joueur.Character:FindFirstChildOfClass("Humanoid").HipHeight += s.elevation
 		s.joueur.Character:SetAttribute("Monture", Definition.monture)
+		if Mode.enSelle then
+			Mode.enSelle(ctx, s)
+		end
 		ctx.ajusterVitesse(s)
 	end
 end

@@ -299,8 +299,112 @@ local function meilleure(s, sorte)
 	return rang
 end
 
+-- Apprentis : ils piochent seuls, même en l'absence du joueur, jusqu'à remplir leur réserve.
+M.APPRENTIS = { 250, 2500, 20000 } -- prix du premier, du deuxième, du troisième
+local RYTHME, RESERVE = 40, 40 -- secondes par minerai et par apprenti, minerais gardés au plus
+
+function M.recolte(s)
+	local a = s.donnees.apprentis
+	return if a.n > 0 then math.clamp(math.floor((os.time() - a.t) * a.n / RYTHME), 0, RESERVE) else 0
+end
+
+local function montrerApprenti(ctx, s)
+	if s.apprenti then
+		s.apprenti:Destroy()
+		s.apprenti = nil
+	end
+	local n = s.donnees.apprentis.n
+	local modele = n > 0 and ctx.montures:FindFirstChild("apprenti")
+	if not modele then
+		return
+	end
+	local pris = {}
+	for _, t in ctx.sessions do
+		pris[t.placeApprenti or 0] = true
+	end
+	local k = s.placeApprenti
+	if not k then
+		k = 1
+		while pris[k] do
+			k += 1
+		end
+		s.placeApprenti = k
+	end
+	local centre = ctx.jeu.Enclume.CFrame.Position
+	local angle = k * 0.7
+	local x, z = centre.X + math.cos(angle) * 13, centre.Z + math.sin(angle) * 13
+	local copie = modele:Clone()
+	copie.PrimaryPart.Anchored = true
+	copie.PrimaryPart.CFrame = CFrame.lookAt(
+		Vector3.new(x, ctx.R.hauteur(x, z), z),
+		Vector3.new(centre.X, ctx.R.hauteur(x, z), centre.Z)
+	) * copie.PrimaryPart.CFrame
+	local g = Instance.new("BillboardGui")
+	g.Size, g.StudsOffset, g.MaxDistance = UDim2.fromScale(6, 1), Vector3.new(0, 4, 0), 60
+	local t = Instance.new("TextLabel")
+	t.Size, t.BackgroundTransparency, t.TextScaled = UDim2.fromScale(1, 1), 1, true
+	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, Color3.new(1, 1, 1), 0.4
+	t.Text = `⛏️ {s.joueur.DisplayName} ×{n}`
+	t.Parent = g
+	g.Parent = copie.PrimaryPart
+	copie.Parent = ctx.jeu
+	s.apprenti = copie
+end
+
+local function embaucher(ctx, s)
+	local a = s.donnees.apprentis
+	local prix = M.APPRENTIS[a.n + 1]
+	if not prix then
+		return
+	elseif not ctx.API.depenserMonnaie(s.joueur, prix, "apprenti") then
+		return ctx.noter(s, `Il te faut {prix} pour ça`, `You need {prix} for that`, "mal")
+	end
+	local gardes = M.recolte(s) -- ce qui est déjà extrait reste acquis
+	a.n += 1
+	a.t = os.time() - math.ceil(gardes * RYTHME / a.n)
+	montrerApprenti(ctx, s)
+	ctx.noter(
+		s,
+		"⛏️ Un apprenti travaille pour toi, même en ton absence",
+		"⛏️ An apprentice now works for you, even while you're away",
+		"rare"
+	)
+	s.change = true
+end
+
+local function recolter(ctx, s)
+	local n = M.recolte(s)
+	local pris = math.min(n, M.capacite(ctx, s) - charge(s))
+	if pris <= 0 then
+		local plein = n > 0
+		return ctx.noter(
+			s,
+			if plein then "🎒 Sac plein ! Va à la forge" else "Rien pour l'instant : reviens plus tard",
+			if plein then "🎒 Backpack full! Go to the forge" else "Nothing yet: come back later",
+			"mal"
+		)
+	end
+	local a = s.donnees.apprentis
+	a.t = os.time() - math.ceil((n - pris) * RYTHME / a.n)
+	local rang = math.max(1, s.donnees.fond - 1)
+	local cle, minerai = tostring(rang), ctx.def.jeu.minerais[rang]
+	s.donnees.sac[cle] = (s.donnees.sac[cle] or 0) + pris
+	ctx.signaler(s, "apprenti", pris)
+	ctx.noter(
+		s,
+		`⛏️ Tes apprentis : {minerai.icone} +{pris}`,
+		`⛏️ Your apprentices: {minerai.icone} +{pris}`,
+		"bien"
+	)
+	s.change = true
+end
+
 function M.action(ctx, s, action, argument)
-	if action == "porter" and M.EFFETS[argument] then
+	if action == "apprenti" then
+		embaucher(ctx, s)
+	elseif action == "recolter" then
+		recolter(ctx, s)
+	elseif action == "porter" and M.EFFETS[argument] then
 		local k = meilleure(s, argument)
 		if k then
 			local cle = tostring(argument)
@@ -325,7 +429,80 @@ end
 function M.apparu(ctx, s)
 	appliquer(ctx, s)
 	habiller(ctx, s)
+	montrerApprenti(ctx, s)
 end
+
+function M.sortir(_, s)
+	if s.apprenti then
+		s.apprenti:Destroy()
+	end
+end
+
+-- Filon géant : tout le monde pioche, chacun repart avec un minerai plus rare que les siens.
+M.evenements = {
+	filon = function(ctx, s)
+		local evenements, defis = ctx.systemes.Evenements, ctx.systemes.Defis
+		local point, lieu = evenements.place(ctx, s, 0.5, 1.05)
+		if not point then
+			return nil
+		end
+		local force, haut = 0, 1
+		for _, j in evenements.presents(ctx) do
+			force += M.force(ctx, j)
+			haut = math.max(haut, j.donnees.fond)
+		end
+		local minerais = ctx.def.jeu.minerais
+		local c = minerais[math.min(#minerais, haut + 1)].couleur
+		local modele, coeur = defis.rocher(ctx, point, 15, Color3.fromRGB(96, 90, 88), Color3.fromRGB(c[1], c[2], c[3]))
+		local e = defis.briser(ctx, {
+			modele = modele,
+			piece = coeur,
+			pv = 26 * force,
+			duree = 110,
+			fr = "Piocher",
+			en = "Mine",
+			objetFr = "Filon géant",
+			objetEn = "Giant vein",
+			distance = 20,
+			force = function(j)
+				return M.force(ctx, j)
+			end,
+			payer = function(j, part)
+				local r = math.min(#minerais, j.donnees.fond + 1)
+				local n = 3 + math.floor(part * 3)
+				local place = math.min(n, math.max(0, M.capacite(ctx, j) - charge(j)))
+				local cle, m = tostring(r), minerais[r]
+				if place > 0 then
+					j.donnees.sac[cle] = (j.donnees.sac[cle] or 0) + place
+				end
+				ctx.noter(
+					j,
+					`💎 Filon géant : {m.icone} {m.nom} +{place}`,
+					`💎 Giant vein: {m.icone} {m.nomEn} +{place}`,
+					"rare"
+				)
+				if place < n then -- sac plein : le reste est vendu sur place
+					local gain = ctx.gagner(j, m.valeur * (n - place), "filon")
+					ctx.noter(
+						j,
+						`🎒 Sac plein : le reste est vendu +{gain}`,
+						`🎒 Backpack full: the rest is sold +{gain}`,
+						"bien"
+					)
+				end
+				j.change = true
+			end,
+		})
+		evenements.annoncer(
+			ctx,
+			`💎 Filon géant : {lieu.nom} ! Piochez ensemble`,
+			`💎 Giant vein: {lieu.nomEn}! Mine it together`,
+			e.duree,
+			point + Vector3.new(0, 18, 0)
+		)
+		return e
+	end,
+}
 
 function M.renaitre(ctx, s) -- les pièces portées restent : ce sont des trophées
 	s.donnees.sac, s.donnees.objets, s.donnees.fond, s.donnees.commande = {}, {}, 1, nil
@@ -353,6 +530,33 @@ function M.fiche(ctx, s)
 			cle = "Commande",
 			fr = "📋 Une commande arrive bientôt…",
 			en = "📋 A new order is on its way…",
+		})
+	end
+	local a = s.donnees.apprentis
+	if a.n > 0 then
+		local n = M.recolte(s)
+		table.insert(lignes, {
+			cle = "Recolte",
+			fr = `⛏️ {a.n} apprenti(s)  ·  {n}/{RESERVE} minerais`,
+			en = `⛏️ {a.n} apprentice(s)  ·  {n}/{RESERVE} ores`,
+			basFr = "Ils travaillent aussi quand tu n'es pas là",
+			basEn = "They keep working while you're away",
+			part = n / RESERVE,
+			boutonFr = if n > 0 then "Prendre" else nil,
+			boutonEn = if n > 0 then "Collect" else nil,
+			action = if n > 0 then "recolter" else nil,
+		})
+	end
+	if M.APPRENTIS[a.n + 1] then
+		table.insert(lignes, {
+			cle = "Embaucher",
+			fr = "⛏️ Embaucher un apprenti",
+			en = "⛏️ Hire an apprentice",
+			basFr = "Il pioche tout seul, même en ton absence",
+			basEn = "Mines on their own, even while you're away",
+			boutonFr = tostring(M.APPRENTIS[a.n + 1]),
+			boutonEn = tostring(M.APPRENTIS[a.n + 1]),
+			action = "apprenti",
 		})
 	end
 	for k, e in M.EFFETS do
@@ -448,6 +652,11 @@ function M.entrer(_, s)
 	s.donnees.objets = s.donnees.objets or {}
 	s.donnees.equipe = s.donnees.equipe or {}
 	s.donnees.fond = s.donnees.fond or 1
+	local a = s.donnees.apprentis or {}
+	s.donnees.apprentis = {
+		n = math.clamp(math.floor(tonumber(a.n) or 0), 0, #M.APPRENTIS),
+		t = math.min(tonumber(a.t) or os.time(), os.time()),
+	}
 	s.attente = 20
 end
 

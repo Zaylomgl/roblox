@@ -134,6 +134,72 @@ function M.mort(ctx, s)
 	annuler(ctx, s)
 end
 
+-- Aquarium : les cinq plus belles espèces de chacun ; les deux premières nagent au port.
+M.VITRINE, M.PRIME = 5, 0.02 -- places, et gains en plus pour chaque place occupée
+
+local function garnir(ctx)
+	local bassin = ctx.jeu:FindFirstChild("Aquarium")
+	if not bassin then
+		return
+	end
+	bassin.Poissons:ClearAllChildren()
+	for _, s in ctx.sessions do
+		for k = 1, if s.pret and s.donnees.aquarium then math.min(2, #s.donnees.aquarium) else 0 do
+			local o = s.donnees.aquarium[k]
+			local modele = ctx.montures:FindFirstChild("poisson" .. o.k)
+			local eau = ctx.def.jeu.eaux[o.r]
+			if modele and eau then
+				local copie = modele:Clone()
+				copie.PrimaryPart.Anchored = true
+				copie.PrimaryPart.CFrame = CFrame.new(bassin.PrimaryPart.CFrame.Position)
+				local g = Instance.new("BillboardGui")
+				g.Size, g.StudsOffset, g.MaxDistance = UDim2.fromScale(5, 0.9), Vector3.new(0, 1.3, 0), 34
+				local t = Instance.new("TextLabel")
+				t.Size, t.BackgroundTransparency, t.TextScaled = UDim2.fromScale(1, 1), 1, true
+				t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, Color3.new(1, 1, 1), 0.4
+				t.Text = `{eau.poissons[o.k][2]} · {s.joueur.DisplayName}`
+				t.Parent = g
+				g.Parent = copie.PrimaryPart
+				copie.Parent = bassin.Poissons
+			end
+		end
+	end
+end
+
+local function exposer(ctx, s, r, k, valeur)
+	local liste = s.donnees.aquarium
+	local place = nil
+	for i, o in liste do
+		if o.r == r and o.k == k then
+			place = i
+		end
+	end
+	if place then -- même espèce : seulement si elle est plus belle
+		if liste[place].v >= valeur then
+			return
+		end
+		table.remove(liste, place)
+	elseif #liste >= M.VITRINE and liste[#liste].v >= valeur then
+		return
+	end
+	table.insert(liste, { r = r, k = k, v = valeur })
+	table.sort(liste, function(a, b)
+		return a.v > b.v
+	end)
+	liste[M.VITRINE + 1] = nil
+	s.bonus.aquarium = 1 + M.PRIME * #liste
+	garnir(ctx)
+	if not place then
+		ctx.signaler(s, "vitrine", 1)
+		ctx.noter(
+			s,
+			`🐠 Dans ton aquarium : gains +{math.floor(#liste * M.PRIME * 100 + 0.5)} %`,
+			`🐠 Now in your aquarium: earnings +{math.floor(#liste * M.PRIME * 100 + 0.5)}%`,
+			"bien"
+		)
+	end
+end
+
 local function lancer(ctx, s)
 	if s.ligne then
 		if not s.ligne.touche then
@@ -208,6 +274,9 @@ local function ferrer(ctx, s, reussi)
 			`🐟 {nom[2]} ({rarete.nomEn}): worth {valeur}`,
 			if k >= 4 then "rare" else "bien"
 		)
+	end
+	if k >= 2 then
+		exposer(ctx, s, ligne.rang, k, valeur)
 	end
 	if k == 5 then
 		ctx.noter(nil, `🌟 {s.joueur.Name} a pêché : {nom[1]} !`, `🌟 {s.joueur.Name} caught a {nom[2]}!`, "rare")
@@ -340,6 +409,19 @@ function M.fiche(ctx, s)
 			action = "casier",
 		})
 	end
+	local prises, catches = {}, {}
+	for k, o in s.donnees.aquarium do
+		local eau = ctx.def.jeu.eaux[o.r]
+		prises[k], catches[k] = `{eau.poissons[o.k][1]} ({o.v})`, `{eau.poissons[o.k][2]} ({o.v})`
+	end
+	table.insert(lignes, {
+		cle = "Aquarium",
+		fr = `🐠 Mon aquarium {#prises}/{M.VITRINE}  ·  gains +{math.floor(#prises * M.PRIME * 100 + 0.5)} %`,
+		en = `🐠 My aquarium {#prises}/{M.VITRINE}  ·  earnings +{math.floor(#prises * M.PRIME * 100 + 0.5)}%`,
+		basFr = if prises[1] then table.concat(prises, ", ") else "Pêche une espèce peu commune pour le remplir",
+		basEn = if catches[1] then table.concat(catches, ", ") else "Catch an uncommon species to fill it",
+		part = #prises / M.VITRINE,
+	})
 	for rang, eau in ctx.def.jeu.eaux do
 		local vus, n = {}, 0
 		for k = 1, 5 do
@@ -481,19 +563,97 @@ function M.entrer(ctx, s)
 	s.donnees.index = s.donnees.index or {}
 	s.donnees.casiers = s.donnees.casiers or {}
 	s.flotteurs = {}
+	local propres = {} -- une prise abîmée dans la sauvegarde est retirée
+	for _, o in s.donnees.aquarium or {} do
+		if
+			type(o) == "table"
+			and ctx.def.jeu.eaux[o.r]
+			and ctx.def.jeu.raretes[o.k]
+			and type(o.v) == "number"
+			and #propres < M.VITRINE
+		then
+			table.insert(propres, o)
+		end
+	end
+	s.donnees.aquarium = propres
+	s.bonus.aquarium = if #propres > 0 then 1 + M.PRIME * #propres else nil
+	task.defer(garnir, ctx) -- une fois le joueur vraiment entré
 	for _, c in s.donnees.casiers do
 		montrerCasier(ctx, s, c)
 	end
 end
 
-function M.sortir(_, s)
+function M.sortir(ctx, s)
 	for _, m in s.flotteurs do
 		m:Destroy()
 	end
 	if concours.points then
 		concours.points[s] = nil
 	end
+	s.pret = false
+	garnir(ctx)
 end
+
+-- Monstre marin : il tire dans l'autre sens, il faut être plusieurs ou très rapide.
+M.evenements = {
+	monstre = function(ctx, s)
+		local evenements, defis = ctx.systemes.Evenements, ctx.systemes.Defis
+		local modele = ctx.montures:FindFirstChild("monstre")
+		local _, lieu = evenements.place(ctx, s, 0.5, 1)
+		local mer, mieux, point = ctx.def.mer, math.huge, nil
+		for k = 0, 35 do -- eau franche la plus proche du lieu
+			local a = k * math.pi / 18
+			for d = lieu.r * 0.5, lieu.r + 200, 6 do
+				if ctx.R.hauteur(lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d) < mer - 5 then
+					if d < mieux then
+						mieux = d
+						point = Vector3.new(lieu.x + math.cos(a) * (d + 14), mer, lieu.z + math.sin(a) * (d + 14))
+					end
+					break
+				end
+			end
+		end
+		if not modele or not point then
+			return nil
+		end
+		local copie = modele:Clone()
+		copie.Name = "Evenement"
+		copie.PrimaryPart.Anchored = true
+		copie.PrimaryPart.CFrame = CFrame.lookAt(point, Vector3.new(lieu.x, mer, lieu.z)) * copie.PrimaryPart.CFrame
+		copie.Parent = ctx.jeu
+		local n = #evenements.presents(ctx)
+		local e = defis.briser(ctx, {
+			modele = copie,
+			piece = copie.PrimaryPart,
+			pv = 20 + 14 * n,
+			regain = 0.5 * n,
+			duree = 110,
+			fr = "Tirer la ligne",
+			en = "Pull the line",
+			objetFr = "Monstre marin",
+			objetEn = "Sea monster",
+			distance = 48,
+			payer = function(j, part)
+				local gain = ctx.gagner(j, ctx.echelle(j) * (1.1 + 0.6 * part), "monstre")
+				ctx.signaler(j, "monstre", 1)
+				ctx.noter(
+					j,
+					`🐙 Le monstre abandonne son trésor +{gain}`,
+					`🐙 The monster drops its treasure +{gain}`,
+					"rare"
+				)
+			end,
+		})
+		evenements.annoncer(
+			ctx,
+			`🐙 Monstre marin : {lieu.nom} ! Tirez ensemble`,
+			`🐙 Sea monster: {lieu.nomEn}! Pull together`,
+			e.duree,
+			point + Vector3.new(0, 20, 0)
+		)
+		return e
+	end,
+}
 
 function M.objectif(ctx, s)
 	if #s.donnees.panier >= M.capacite(ctx, s) then

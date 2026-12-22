@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 9822 (dont 494 non ancrées) |
-| Lumières (dont avec ombres) | 93 (5) |
+| Pièces | 9917 (dont 588 non ancrées) |
+| Lumières (dont avec ombres) | 94 (5) |
 | Particules / s | 468 |
-| Scripts | 52 |
+| Scripts | 55 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_jardin.Part`
   - `Workspace.Monde.Habitants.Habitant_jardin.Part`
   - `Workspace.Monde.Habitants.Habitant_jardin.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 9822 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 9917 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 214 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.temple.Part (≈7490 studs², Y=75.1)`
   - `Workspace.Monde.Lieux.temple.Part (≈7199 studs², Y=74)`

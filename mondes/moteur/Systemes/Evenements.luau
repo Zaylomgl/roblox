@@ -1,6 +1,7 @@
 --[[
 	Événements partagés, toutes les sept minutes environ : pluie d'étoiles à ramasser, heure
 	dorée (gains doublés), esprit lumineux à suivre. Tout le serveur joue ensemble.
+	D'autres systèmes en ajoutent avec M.ajouter (voir Defis et Marchand).
 ]]
 
 local M = { attente = 200, liste = { "etoiles", "doree", "esprit" } }
@@ -179,12 +180,48 @@ function GENRES.esprit(ctx, s)
 	return e
 end
 
+M.boule, M.presents, M.annoncer, M.participer = boule, presents, annoncer, participer
+
+-- `f(ctx, s)` prépare l'événement autour du joueur `s` : { duree, pas(dt), finir() }, ou nil.
+function M.ajouter(genre, f)
+	if not GENRES[genre] then
+		table.insert(M.liste, genre)
+	end
+	GENRES[genre] = f
+end
+
+-- Endroit libre, sec et presque plat au bord du lieu le plus proche de `s` ; nil s'il n'y en a pas.
+function M.place(ctx, s, pres, loin)
+	local racine = ctx.racine(s).CFrame.Position
+	local lieu, mieux = nil, math.huge
+	for _, l in ctx.def.lieux do
+		local d = (l.x - racine.X) ^ 2 + (l.z - racine.Z) ^ 2
+		if d < mieux and l.genre ~= "nid" then
+			lieu, mieux = l, d
+		end
+	end
+	for _ = 1, 60 do
+		local a, d = ctx.hasard:NextNumber(0, math.pi * 2), lieu.r * ctx.hasard:NextNumber(pres, loin)
+		local x, z = lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d
+		local eau = ctx.R.niveauEau(x, z)
+		local h = ctx.R.hauteur(x, z)
+		if (not eau or h > eau + 1.5) and ctx.R.pente(x, z) < 0.35 and math.abs(h - lieu.y) < 24 then
+			return Vector3.new(x, h, z), lieu
+		end
+	end
+	return nil, lieu
+end
+
 function M.lancer(ctx, genre)
 	local la = presents(ctx)
 	if actuel or #la == 0 then
 		return false
 	end
 	local e = GENRES[genre](ctx, la[ctx.hasard:NextInteger(1, #la)])
+	if not e then
+		return false
+	end
+	e.genre = genre
 	e.venus = {} -- joueurs déjà comptés comme participants
 	actuel, M.actuel = e, e
 	return true
@@ -214,7 +251,7 @@ function M.pas(ctx, dt)
 		end
 		tour += 1
 		if not M.lancer(ctx, M.liste[(tour - 1) % #M.liste + 1]) then
-			M.attente = 20
+			M.attente = 5
 		end
 	end
 end
