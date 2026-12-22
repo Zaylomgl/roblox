@@ -9,24 +9,27 @@ l'expérience sont dans pipeline/experience.json.
 Usage :
     python3 pipeline/opencloud.py cle
         Vérifie la clé (active, non expirée) et ses droits.
-    python3 pipeline/opencloud.py relier evolution-volcan https://www.roblox.com/games/123456/Nom
-        Associe un jeu à SON expérience Roblox (le lien de sa page, ou son placeId).
-        À faire une fois par jeu : les autres commandes visent ensuite la bonne page.
-    python3 pipeline/opencloud.py boutique [--jeu evolution-volcan]
+    python3 pipeline/opencloud.py relier dinos https://www.roblox.com/games/123456/Nom
+        Associe un jeu (de la Fabrique ou monde ouvert) à SON expérience Roblox : le lien
+        de sa page, ou son placeId. À faire une fois par jeu : les autres commandes visent
+        ensuite la bonne page.
+    python3 pipeline/opencloud.py boutique [--jeu dinos]
         Crée sur Roblox les passes et produits de Configuration.luau dont l'id
         vaut 0 (nom, description, prix, mis en vente), puis écrit leur id dans
         Configuration.luau. Ne crée jamais de doublon : un objet du même nom
         déjà présent sur Roblox est réutilisé. Avec --jeu : dans l'expérience de
-        ce jeu, identifiants écrits dans pipeline/experience.json.
+        ce jeu, avec les articles de son mode pour un monde (mondes/moteur/Boutique.luau),
+        noms en anglais, identifiants écrits dans pipeline/experience.json.
     python3 pipeline/opencloud.py publier build/iles-celestes.rbxl [--brouillon]
         Publie la place (version « Published », visible des joueurs). Avec
         --brouillon : version « Saved », enregistrée mais PAS publiée, pour la
-        tester dans le vrai moteur avant de la rendre visible. Un jeu de la Fabrique
-        sans expérience à lui ne peut pas être publié : il remplacerait un autre jeu.
+        tester dans le vrai moteur avant de la rendre visible. Un jeu sans expérience
+        à lui ne peut pas être publié : il remplacerait Les Îles Célestes.
     python3 pipeline/opencloud.py tester [--version N] [--map iles-celestes]
         Lance pipeline/reel/tests.luau dans le vrai moteur Roblox (API « Luau
         Execution ») sur la version publiée, affiche les journaux et écrit
-        reports/<map>-moteur-reel.md et .json.
+        reports/<map>-moteur-reel.md et .json. Un parcours de la Fabrique a ses tests
+        (tests-parcours.luau), un monde ouvert les siens (tests-monde.luau).
 
 Documentation officielle utilisée (lue le 31/10/2026) :
     https://create.roblox.com/docs/cloud/reference/features/game-passes.md
@@ -58,8 +61,11 @@ EXPERIENCE = RACINE / "pipeline" / "experience.json"
 CONFIGURATION = RACINE / "src" / "ReplicatedStorage" / "Partage" / "Configuration.luau"
 TESTS_REELS = RACINE / "pipeline" / "reel" / "tests.luau"
 TESTS_REELS_PARCOURS = RACINE / "pipeline" / "reel" / "tests-parcours.luau"
+TESTS_REELS_MONDE = RACINE / "pipeline" / "reel" / "tests-monde.luau"
 SCRIPT_JEU_PARCOURS = RACINE / "fabrique" / "gabarits" / "jeu.server.lua"
 CATALOGUE_FABRIQUE = RACINE / "jeux" / "catalogue.json"
+MONDES = RACINE / "mondes" / "definitions"
+JEU_PAR_DEFAUT = "iles-celestes"  # le seul fichier qui va sur la page par défaut d'experience.json
 TESTS_NOYAU = RACINE / "pipeline" / "tests" / "noyau.test.luau"
 DERNIERE_PUBLICATION = RACINE / "build" / "derniere-publication.json"
 RAPPORTS = RACINE / "reports"
@@ -164,8 +170,10 @@ def lister(url: str, champ: str) -> list[dict]:
 
 
 def lire_configuration(jeu: str | None = None) -> dict:
+    """Configuration de la boutique ; un monde ouvert a ses propres articles."""
     sortie = subprocess.run(
-        ["lune", "run", "pipeline/configuration"], cwd=RACINE, capture_output=True, text=True, check=True
+        ["lune", "run", "pipeline/configuration"] + ([jeu] if jeu and est_monde(jeu) else []),
+        cwd=RACINE, capture_output=True, text=True, check=True,
     )
     config = json.loads(sortie.stdout)
     if jeu:
@@ -212,8 +220,8 @@ def commande_cle(_args) -> int:
 
 def commande_relier(args) -> int:
     """Associe un jeu à son expérience, à partir du lien de sa page ou de son placeId."""
-    if not est_jeu_fabrique(args.jeu):
-        sys.exit(f"✖ « {args.jeu} » n'est pas dans jeux/catalogue.json.")
+    if not est_jeu_fabrique(args.jeu) and not est_monde(args.jeu):
+        sys.exit(f"✖ « {args.jeu} » n'est ni dans jeux/catalogue.json ni dans mondes/definitions/.")
     trouve = re.search(r"/games/(\d+)", args.lien) or re.fullmatch(r"(\d+)", args.lien.strip())
     if not trouve:
         sys.exit("✖ Lien non reconnu : attendu https://www.roblox.com/games/<numéro>/… ou le numéro seul.")
@@ -252,10 +260,16 @@ def commande_boutique(args) -> int:
     for genre, (section, url_liste, champ_liste, champ_id, url_creation) in sorte.items():
         existants = lister(url_liste, champ_liste)
         for objet in config.get(section) or []:
-            nom, ident = objet["nom"], int(objet.get("id") or 0)
+            # La fenêtre d'achat de Roblox montre ce nom à tout le monde : en anglais pour les
+            # jeux à titre anglais. La page des Îles Célestes garde ses noms français.
+            en = "En" if args.jeu else ""
+            nom, ident = objet.get("nom" + en) or objet["nom"], int(objet.get("id") or 0)
             if ident != 0:
                 trouve = next((e for e in existants if int(e[champ_id]) == ident), None)
                 etat = "présent sur Roblox" if trouve else "INTROUVABLE sur Roblox (supprimé ? autre univers ?)"
+                ancien = trouve.get("name") if trouve else None
+                if args.jeu and ancien and ancien != nom:
+                    etat += f", mais il s'y appelle « {ancien} » : corriger le nom sur le Creator Hub"
                 print(f"  {'✔' if trouve else '✖'} {genre} « {nom} » (id {ident}) : {etat}")
                 continue
             meme_nom = next((e for e in existants if e.get("name") == nom), None)
@@ -268,7 +282,7 @@ def commande_boutique(args) -> int:
                 corps, type_contenu = multipart(
                     {
                         "name": nom,
-                        "description": objet.get("description", ""),
+                        "description": objet.get("description" + en) or objet.get("description", ""),
                         "price": str(int(objet["prix"])),
                         "isForSale": "true",
                     }
@@ -300,7 +314,8 @@ def commande_publier(args) -> int:
     fichier = pathlib.Path(args.fichier)
     if fichier.suffix not in (".rbxl", ".rbxlx"):
         sys.exit("✖ Fichier .rbxl ou .rbxlx attendu.")
-    if not args.brouillon and est_jeu_fabrique(fichier.stem) and not a_son_experience(fichier.stem):
+    sur_la_page_par_defaut = fichier.stem != JEU_PAR_DEFAUT and not a_son_experience(fichier.stem)
+    if not args.brouillon and sur_la_page_par_defaut:
         sys.exit(
             f"✖ « {fichier.stem} » n'a pas son expérience Roblox : le publier remplacerait Les Îles Célestes.\n"
             f"  Créer une expérience, puis : python3 pipeline/opencloud.py relier {fichier.stem} <lien de sa page>"
@@ -331,6 +346,11 @@ def commande_publier(args) -> int:
     )
     if args.brouillon:
         print(f"✔ Brouillon enregistré : version {version} (invisible des joueurs) — à tester avec `tester`")
+        if sur_la_page_par_defaut:
+            print(
+                "  Ce brouillon est sur la page des Îles Célestes. Une fois l'essai fini, y remettre le bon jeu :\n"
+                f"  python3 pipeline/opencloud.py publier build/{JEU_PAR_DEFAUT}.rbxl --brouillon"
+            )
     else:
         print(f"✔ Publiée : version {version} — https://www.roblox.com/games/{exp['placeId']}")
     return 0
@@ -340,10 +360,11 @@ def assembler_script(map_nom: str, version: int | None = None) -> str:
     """Script de tests + chiffres attendus (rapport du validateur, version publiée) + tests du noyau.
 
     Un jeu de la Fabrique (présent dans jeux/catalogue.json) est testé avec
-    pipeline/reel/tests-parcours.luau, les autres maps avec pipeline/reel/tests.luau.
+    pipeline/reel/tests-parcours.luau, un monde ouvert avec tests-monde.luau, les autres
+    maps avec tests.luau.
     """
-    fabrique = est_jeu_fabrique(map_nom)
-    script = (TESTS_REELS_PARCOURS if fabrique else TESTS_REELS).read_text()
+    fabrique, ouvert = est_jeu_fabrique(map_nom), est_monde(map_nom)
+    script = (TESTS_REELS_PARCOURS if fabrique else TESTS_REELS_MONDE if ouvert else TESTS_REELS).read_text()
     rapport = RAPPORTS / f"{map_nom}.json"
     if rapport.exists():
         donnees = json.loads(rapport.read_text())
@@ -357,7 +378,7 @@ def assembler_script(map_nom: str, version: int | None = None) -> str:
         champs = {}
     if version:
         champs["placeVersion"] = int(version)
-    if fabrique:
+    if fabrique or ouvert:
         champs["placeId"] = int(experience(map_nom)["placeId"])
         champs["nom"] = map_nom
     attendu = "{ " + ", ".join(f"{k} = {json.dumps(v)}" for k, v in champs.items()) + " }" if champs else "nil"
@@ -383,6 +404,10 @@ def assembler_script(map_nom: str, version: int | None = None) -> str:
         else:
             lignes.append(ligne)
     return "\n".join(lignes) + "\n"
+
+
+def est_monde(nom: str) -> bool:
+    return re.fullmatch(r"[a-z0-9-]+", nom) is not None and (MONDES / f"{nom}.luau").exists()
 
 
 def est_jeu_fabrique(map_nom: str) -> bool:
@@ -510,7 +535,7 @@ def main() -> int:
     lien.add_argument("lien", help="lien de la page Roblox du jeu, ou son placeId")
     lien.set_defaults(fonction=commande_relier)
     b = sous.add_parser("boutique")
-    b.add_argument("--jeu", help="jeu de la Fabrique relié à sa propre expérience")
+    b.add_argument("--jeu", help="jeu de la Fabrique ou monde relié à sa propre expérience")
     b.set_defaults(fonction=commande_boutique)
     p = sous.add_parser("publier")
     p.add_argument("fichier")

@@ -96,6 +96,58 @@ class UneExperienceParJeu(unittest.TestCase):
                 self.lancer(opencloud.commande_tester, map=nom, version=1)
         self.assertEqual(self.appels, [])
 
+    def publier(self, nom, brouillon=False):
+        place = self.dossier / f"{nom}.rbxl"
+        place.write_bytes(b"x")
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie):
+            opencloud.commande_publier(argparse.Namespace(fichier=str(place), brouillon=brouillon))
+        return sortie.getvalue()
+
+    def test_un_monde_ou_un_fichier_inconnu_ne_remplace_jamais_les_iles_celestes(self):
+        for nom in ("dinos", "copie-de-travail"):
+            with self.assertRaisesRegex(SystemExit, "remplacerait Les Îles Célestes"):
+                self.publier(nom)
+        self.assertEqual(self.appels, [])
+        self.publier("iles-celestes")
+        self.assertIn(f"/places/{self.defaut}/", self.appels[-1][1])
+        self.relier(jeu="dinos")
+        self.publier("dinos")
+        self.assertIn("/universes/v1/555/places/42/", self.appels[-1][1])
+
+    def test_un_brouillon_sur_la_page_par_defaut_rappelle_de_remettre_le_bon_jeu(self):
+        self.assertIn("build/iles-celestes.rbxl --brouillon", self.publier("dinos", brouillon=True))
+        self.assertNotIn("build/iles-celestes.rbxl", self.publier("iles-celestes", brouillon=True))
+
+    def test_boutique_d_un_monde_cree_ses_propres_articles_en_anglais(self):
+        corps = []
+        vrai = opencloud.multipart
+        opencloud.multipart = lambda champs: corps.append(champs) or vrai(champs)
+        self.addCleanup(setattr, opencloud, "multipart", vrai)
+        self.relier(jeu="mine")
+        self.assertEqual(self.lancer(opencloud.commande_boutique, jeu="mine"), 0)
+        noms = [c["name"] for c in corps]
+        attendus = opencloud.lire_configuration("mine")
+        self.assertEqual(noms, [a["nomEn"] for a in attendus["PASSES"] + attendus["PRODUITS"]])
+        self.assertIn("Giant backpack", noms)
+        self.assertEqual(len(opencloud.experience("mine")["boutique"]), len(noms))
+        # Un article renommé dans le code est signalé : le montant est écrit dans son nom.
+        ids = opencloud.experience("mine")["boutique"]
+        opencloud.lister = lambda _url, _champ: [{"gamePassId": i, "productId": i, "name": "Ancien"} for i in ids.values()]
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie):
+            opencloud.commande_boutique(argparse.Namespace(jeu="mine"))
+        self.assertIn("il s'y appelle « Ancien »", sortie.getvalue())
+
+    def test_un_monde_est_teste_avec_ses_propres_controles(self):
+        self.relier(jeu="dinos")
+        script = opencloud.assembler_script("dinos", 12)
+        self.assertNotIn("--@@ATTENDU@@\n", script)
+        self.assertIn('nom = "dinos"', script)
+        self.assertIn("placeVersion = 12", script)
+        self.assertIn("placeId = 42", script)
+        self.assertIn("SetMaterialColor", script)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,9 +11,16 @@ for outil in lune selene stylua; do
 	command -v "$outil" >/dev/null || { echo "✖ $outil introuvable (voir pipeline/README.md, section Installation)"; exit 2; }
 done
 
-echo "═══ 1/5 Tests du validateur"
+echo "═══ 1/5 Tests du validateur, du noyau, de la Fabrique et des boutiques (4 parts à la fois)"
 mkdir -p build
-lune run pipeline/test -mondes
+une_part() { # la sortie n'est affichée qu'à la fin, pour ne pas mélanger les parts
+	local sortie code=0
+	sortie=$(PART="$1/4" lune run pipeline/test -mondes 2>&1) || code=1
+	echo "$sortie"
+	return "$code"
+}
+export -f une_part
+seq 4 | xargs -P 4 -I{} bash -c 'une_part "$1"' _ {}
 python3 pipeline/tests/opencloud_test.py
 
 echo "═══ 2/5 Lint et formatage (pipeline + scripts du jeu)"
