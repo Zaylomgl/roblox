@@ -637,8 +637,191 @@ for nom in JEUX do
 	end
 end
 
+--------------------------------------------------------------------------------
+-- Aventure commune : carnet, trésors, courses, habitants, événements, compagnons
+--------------------------------------------------------------------------------
+
+local function systeme(p, nom)
+	return p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes[nom])
+end
+
+local function monnaie(joueur)
+	return joueur.leaderstats:GetChildren()[1].Value
+end
+
+local function aventure(nom)
+	return function(t)
+		local p = partie(nom)
+		p.m.amis["1-2"] = true
+		local a = p.arrive("Lina", 1)
+		p.sansErreur()
+		local d = p.profil(a)
+		local av = d.aventure
+
+		-- premiers pas affichés, puis réussis en marchant
+		local carnets = p.messages("carnet")
+		t.vrai(#carnets > 0)
+		t.vrai(carnets[#carnets].guide ~= nil)
+		t.egal(#carnets[#carnets].missions, 3)
+		t.vrai(#carnets[#carnets].succes * 3 >= 30)
+		t.vrai(a.PlayerGui.Carnet.Guide.Visible)
+		local o = a.Character.HumanoidRootPart.CFrame.Position
+		for k = 1, 8 do
+			p.aller(a, o.X + (k % 2) * 40, o.Y, o.Z)
+		end
+		t.vrai((d.compte.marche or 0) >= 200)
+		t.vrai(av.xp >= 0)
+		-- un voyage instantané ne compte pas comme de la marche
+		local marche = d.compte.marche
+		p.aller(a, o.X + 900, o.Y, o.Z)
+		p.aller(a, o.X, o.Y, o.Z)
+		t.vrai(d.compte.marche - marche < 200)
+
+		-- mission : réclamée une fois, jamais avant la fin
+		local avant = monnaie(a)
+		p.demander(a, "mission", 1)
+		t.vrai(av.pris["1"] == nil)
+		av.fait["1"] = 1e9
+		p.demander(a, "mission", 1)
+		t.vrai(av.pris["1"] == true and monnaie(a) > avant)
+		avant = monnaie(a)
+		p.demander(a, "mission", 1)
+		p.demander(a, "mission", "x")
+		p.demander(a, "mission", 0 / 0)
+		p.demander(a, "mission")
+		t.egal(p.note("Mission récompensée"), true)
+		-- cadeau de présence
+		p.demander(a, "cadeau")
+		t.egal(av.cadeau, 0)
+		av.temps = 301
+		p.demander(a, "cadeau")
+		p.demander(a, "cadeau")
+		t.egal(av.cadeau, 1)
+
+		-- réglages : types vérifiés
+		p.demander(a, "reglage", { cle = "sons", valeur = false })
+		p.demander(a, "reglage", { cle = "sons", valeur = 12 })
+		p.demander(a, "reglage", { cle = "pirate", valeur = true })
+		p.demander(a, "reglage", { cle = "finesse", valeur = 99 })
+		t.egal(d.reglages.sons, false)
+		t.egal(d.reglages.finesse, 3)
+		t.egal(d.reglages.pirate, nil)
+
+		-- trésor : l'indice change une fois le coffre déterré
+		local tresors = systeme(p, "Tresors")
+		t.vrai(#tresors.liste >= 8)
+		local s = { joueur = a, donnees = d }
+		local cible = tresors.actuel(s)
+		p.aller(a, cible.x + 40, cible.y + 3, cible.z)
+		t.egal(d.tresors, 0)
+		p.aller(a, cible.x, cible.y + 3, cible.z)
+		p.m:avancer(2)
+		t.egal(d.tresors, 1)
+		t.vrai(tresors.actuel(s) ~= cible)
+		t.egal(d.compte.tresor, 1)
+
+		-- course : toutes les portes dans l'ordre, record gardé
+		local courses = systeme(p, "Courses")
+		t.vrai(#courses.liste >= 1)
+		local c = courses.liste[1]
+		if c then
+			local arche = p.monde.Courses.Course1.PrimaryPart
+			p.m:actionner(arche, a)
+			p.m:avancer(3.1)
+			for _, q in c.portes do
+				p.m:avancer(0.4)
+				a.Character:PivotTo(CFrame.new(q.x, q.y + 3, q.z))
+				p.m:avancer(0.3)
+			end
+			t.vrai(d.records["1"] ~= nil and d.records["1"] < c.tempsBronze)
+			t.egal(d.compte.course, 1)
+			p.m:actionner(arche, a) -- abandon : relancer puis retoucher la borne
+			p.m:actionner(arche, a)
+			t.vrai(p.note("Course abandonnée"))
+		end
+
+		-- habitants : parole, puis service accepté et rendu
+		local habitants = systeme(p, "Habitants")
+		local nombre = 0
+		for _, l in p.R.def.lieux do
+			nombre += if habitants.liste[l.cle] then 1 else 0
+		end
+		t.vrai(nombre >= (if nom == "nuits" or nom == "dinos" then 1 else #p.R.def.lieux - 1))
+		p.m:actionner(habitants.liste.depart.piece, a)
+		local dit = p.messages("dialogue")
+		t.vrai(#dit == 1 and #dit[1].fr > 0 and #dit[1].en > 0 and dit[1].offreFr ~= nil)
+		t.vrai(a.PlayerGui.Aventure.Dialogue.Visible)
+		p.demander(a, "accepter")
+		t.vrai(d.service ~= nil)
+		if d.service.vers then
+			p.m:actionner(habitants.liste[d.service.vers].piece, a)
+		else
+			systeme(p, "Habitants").evenement({
+				gagner = function()
+					return 1
+				end,
+				echelle = function()
+					return 1
+				end,
+				noter = function() end,
+				repere = function() end,
+				signaler = function() end,
+			}, { donnees = d }, d.service.fait, 1e6)
+		end
+		t.egal(d.service, nil)
+
+		-- compagnon : refusé sans argent ou sans niveau, puis acheté et montré
+		p.demander(a, "compagnon", "dragonnet")
+		t.egal(d.compagnons.dragonnet, nil)
+		p.donner(a, 100000)
+		p.demander(a, "compagnon", "dragonnet")
+		t.egal(d.compagnons.dragonnet, nil) -- niveau trop bas
+		p.demander(a, "compagnon", "lapin")
+		t.egal(a:GetAttribute("Compagnon"), "lapin")
+		p.demander(a, "compagnon", "licorne")
+		p.demander(a, "trainee", {})
+		p.demander(a, "compagnon", "lapin")
+		t.egal(a:GetAttribute("Compagnon"), nil)
+
+		-- ami : +10 % pour les deux
+		p.arrive("Tom", 2)
+		t.vrai(p.note("Avec ton ami"))
+
+		-- événements : les trois genres se jouent et se nettoient
+		local evenements = systeme(p, "Evenements")
+		for _, genre in evenements.liste do
+			evenements.actuel = nil
+			evenements.attente = 0
+			local vus = #p.messages("bandeau")
+			p.m:avancer(1)
+			if nom == "nuits" and #p.messages("bandeau") == vus then
+				break
+			end
+			t.vrai(evenements.actuel ~= nil)
+			p.m:avancer(evenements.actuel.duree * 1.3 + 2)
+			t.egal(evenements.actuel, nil)
+			t.vrai(genre ~= nil)
+		end
+		for _, e in p.jeu:GetChildren() do
+			t.vrai(e.Name ~= "Evenement")
+		end
+		t.vrai((d.compte.evenement or 0) >= 1)
+
+		-- secours et classement
+		p.demander(a, "secours")
+		p.m:avancer(130)
+		t.vrai(#p.messages("classement") > 0)
+		local l1 = p.monde.Classement:FindFirstChild("Ligne1", true)
+		t.vrai(l1 ~= nil and #l1.Text > 3)
+		p.m:retirerJoueur(a)
+		p.m:avancer(1)
+		p.sansErreur()
+	end
+end
+
 for nom, jeu in JEUX do
 	if retenu(nom) then
+		M[`{nom} : aventure commune`] = aventure(nom)
 		M[`{nom} : partie jouée`] = jeu
 	end
 end

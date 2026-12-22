@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1696
+    "surfacesMarchables": 1762
   },
   "ambiance": {
     "Atmosphere": true,
@@ -30,9 +30,27 @@
     },
     {
       "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "120 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part",
+        "Workspace.Monde.Habitants.Habitant_moulin.Part"
+      ]
+    },
+    {
+      "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "5542 pièces (seuil interne mobile : 4000)."
+      "message": "5921 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -60,22 +78,22 @@
     }
   ],
   "resume": {
-    "avertissement": 2,
+    "avertissement": 3,
     "erreur": 0,
     "info": 2
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 13,
-    "lumieres": 58,
-    "lumieresAvecOmbres": 1,
+    "emetteursParticules": 15,
+    "lumieres": 59,
+    "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 6003,
+    "objets": 6659,
     "padsDeSaut": 0,
-    "particulesParSeconde": 74,
-    "pieces": 5542,
-    "piecesNonAncrees": 47,
-    "scripts": 17,
+    "particulesParSeconde": 113,
+    "pieces": 5921,
+    "piecesNonAncrees": 265,
+    "scripts": 33,
     "sons": 0,
     "spawns": 1
   },

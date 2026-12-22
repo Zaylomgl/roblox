@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 976
+    "surfacesMarchables": 1000
   },
   "ambiance": {
     "Atmosphere": true,
@@ -32,25 +32,25 @@
       "categorie": "Performance",
       "code": "PIECES_NON_ANCREES",
       "gravite": "avertissement",
-      "message": "330 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "message": "342 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
       "objets": [
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part",
-        "Workspace.Monde.Jeu.Nid5.Gardienne.Part"
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part"
       ]
     },
     {
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "4574 pièces (seuil interne mobile : 4000)."
+      "message": "4767 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -88,12 +88,12 @@
     "lumieres": 13,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 5454,
+    "objets": 5802,
     "padsDeSaut": 0,
     "particulesParSeconde": 78,
-    "pieces": 4574,
-    "piecesNonAncrees": 592,
-    "scripts": 17,
+    "pieces": 4767,
+    "piecesNonAncrees": 702,
+    "scripts": 33,
     "sons": 0,
     "spawns": 1
   },

@@ -1,25 +1,36 @@
 # Rapport de validation — volcan
 
-**Statut : ✅ OK** — 0 erreur(s), 1 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 2 avertissement(s), 2 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 1743 (dont 47 non ancrées) |
-| Lumières (dont avec ombres) | 38 (1) |
-| Particules / s | 74 |
-| Scripts | 17 |
+| Pièces | 2122 (dont 265 non ancrées) |
+| Lumières (dont avec ombres) | 39 (2) |
+| Particules / s | 113 |
+| Scripts | 33 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 1178 |
+| Surfaces atteintes depuis le spawn | 0 / 1244 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
 ## Problèmes
 
 - ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
+- ⚠️ **[Performance] PIECES_NON_ANCREES** — 120 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
+  - `Workspace.Monde.Habitants.Habitant_phare.Part`
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 132 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)`

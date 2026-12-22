@@ -4,7 +4,7 @@
 	Les nids lointains valent plus, mais il faut courir plus vite : c'est la progression.
 ]]
 
-local M = { pasVitesse = 2.4, gainLieu = 15 }
+local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true }
 
 local TERRITOIRE = 150 -- la gardienne abandonne au-delà de cette distance de son nid
 local REVEIL = 1.3 -- secondes avant qu'elle ne parte

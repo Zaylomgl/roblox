@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 3340
+    "surfacesMarchables": 3406
   },
   "ambiance": {
     "Atmosphere": true,
@@ -30,9 +30,27 @@
     },
     {
       "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "120 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part",
+        "Workspace.Monde.Habitants.Habitant_tour.Part"
+      ]
+    },
+    {
+      "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "5812 pièces (seuil interne mobile : 4000)."
+      "message": "6191 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -60,22 +78,22 @@
     }
   ],
   "resume": {
-    "avertissement": 2,
+    "avertissement": 3,
     "erreur": 0,
     "info": 2
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 11,
-    "lumieres": 45,
-    "lumieresAvecOmbres": 2,
+    "emetteursParticules": 13,
+    "lumieres": 46,
+    "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 6271,
+    "objets": 6927,
     "padsDeSaut": 0,
-    "particulesParSeconde": 99,
-    "pieces": 5812,
-    "piecesNonAncrees": 55,
-    "scripts": 17,
+    "particulesParSeconde": 138,
+    "pieces": 6191,
+    "piecesNonAncrees": 273,
+    "scripts": 33,
     "sons": 0,
     "spawns": 1
   },

@@ -182,6 +182,21 @@ return {
 			},
 		},
 	},
+	-- circuits dans les rues (entraxes à -390, -234, -78, 78, 234 et 390)
+	tours = {
+		{
+			nom = "Tour du centre",
+			nomEn = "Downtown Loop",
+			y = 14.4,
+			points = { { -78, -78 }, { 78, -78 }, { 78, 78 }, { 234, 78 }, { 234, 234 }, { -78, 234 }, { -78, -40 } },
+		},
+		{
+			nom = "Grand Prix de la baie",
+			nomEn = "Bay Grand Prix",
+			y = 14.4,
+			points = { { -234, -234 }, { 390, -234 }, { 390, 390 }, { -390, 390 }, { -390, -234 }, { -260, -234 } },
+		},
+	},
 	monture = "voiture",
 	monnaie = { nom = "Billets", nomEn = "Cash", icone = "💵" },
 	style = {

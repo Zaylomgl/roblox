@@ -1,26 +1,37 @@
 # Rapport de validation — automne
 
-**Statut : ✅ OK** — 0 erreur(s), 2 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 2 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5542 (dont 47 non ancrées) |
-| Lumières (dont avec ombres) | 58 (1) |
-| Particules / s | 74 |
-| Scripts | 17 |
+| Pièces | 5921 (dont 265 non ancrées) |
+| Lumières (dont avec ombres) | 59 (2) |
+| Particules / s | 113 |
+| Scripts | 33 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 1696 |
+| Surfaces atteintes depuis le spawn | 0 / 1762 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
 ## Problèmes
 
 - ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5542 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] PIECES_NON_ANCREES** — 120 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+  - `Workspace.Monde.Habitants.Habitant_moulin.Part`
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5921 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 205 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.pagode.Part (≈1124 studs², Y=19.5)`
   - `Workspace.Monde.Lieux.pagode.Part (≈1039 studs², Y=27.2)`

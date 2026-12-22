@@ -1,0 +1,415 @@
+--[[
+	Carnet d'aventure (client) : fiche des premiers pas, barre de niveau, et un panneau à onglets
+	(missions, succès, titres, réglages, et ceux que d'autres scripts ajoutent avec O.onglet).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local joueur = Players.LocalPlayer
+local messages = ReplicatedStorage:WaitForChild("MondeMessages")
+local versServeur = messages:WaitForChild("VersServeur")
+local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(joueur)
+local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
+
+local MEDAILLES = { "🥉", "🥈", "🥇" }
+local ecran = O.ecran("Carnet", 2)
+local etat = nil
+local onglet = "missions"
+local onglets = {} -- { cle, icone, fr, en, dessiner }
+
+--------------------------------------------------------------------------------
+-- Niveau et premiers pas (en haut à gauche, sous la barre de Roblox)
+--------------------------------------------------------------------------------
+
+local barre = creer("TextButton", {
+	Name = "Niveau",
+	Position = UDim2.new(0, 10, 0, 62),
+	Size = UDim2.fromOffset(150, 24),
+	BackgroundColor3 = O.FOND,
+	BackgroundTransparency = 0.3,
+	Text = "",
+	Visible = false,
+	Parent = ecran,
+}, { arrondi(9) })
+local plein = creer("Frame", {
+	Name = "Plein",
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = O.BLEU,
+	BackgroundTransparency = 0.35,
+	Parent = barre,
+}, { arrondi(9) })
+local niveau = texte({ Name = "Texte", Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 3, Parent = barre }, 15)
+
+local guide = creer("Frame", {
+	Name = "Guide",
+	Position = UDim2.new(0, 10, 0, 92),
+	Size = UDim2.fromOffset(230, 58),
+	BackgroundColor3 = O.FOND,
+	BackgroundTransparency = 0.2,
+	Visible = false,
+	Parent = ecran,
+}, { arrondi(12), creer("UIStroke", { Color = O.OR, Thickness = 1.5, Transparency = 0.3 }) })
+local guideTitre = texte({
+	Name = "Titre",
+	Position = UDim2.fromOffset(10, 5),
+	Size = UDim2.new(1, -20, 0, 17),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextColor3 = O.OR,
+	Text = "",
+	Parent = guide,
+}, 14)
+local guideTexte = texte({
+	Name = "Texte",
+	Position = UDim2.fromOffset(10, 23),
+	Size = UDim2.new(1, -20, 0, 30),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextWrapped = true,
+	Text = "",
+	Parent = guide,
+}, 15)
+
+--------------------------------------------------------------------------------
+-- Panneau
+--------------------------------------------------------------------------------
+
+local panneau = creer("Frame", {
+	Name = "Panneau",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.52),
+	Size = UDim2.fromScale(0.9, 0.78),
+	BackgroundColor3 = O.FOND,
+	BackgroundTransparency = 0.05,
+	Visible = false,
+	ZIndex = 10,
+	Parent = ecran,
+}, { arrondi(18), creer("UISizeConstraint", { MaxSize = Vector2.new(580, 480) }) })
+local barreOnglets = creer("ScrollingFrame", {
+	Name = "Onglets",
+	Position = UDim2.fromOffset(12, 10),
+	Size = UDim2.new(1, -72, 0, 42),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 0,
+	ScrollingDirection = Enum.ScrollingDirection.X,
+	CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.X,
+	ZIndex = 11,
+	Parent = panneau,
+}, {
+	creer("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local titre = texte({
+	Name = "Titre",
+	Position = UDim2.fromOffset(18, 56),
+	Size = UDim2.new(1, -36, 0, 24),
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Text = "",
+	ZIndex = 11,
+	Parent = panneau,
+}, 20)
+local contenu = creer("ScrollingFrame", {
+	Name = "Contenu",
+	Position = UDim2.fromOffset(12, 86),
+	Size = UDim2.new(1, -24, 1, -98),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 6,
+	CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ZIndex = 11,
+	Parent = panneau,
+}, { creer("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+-- Ligne d'un onglet : titre, détail, barre de progression et bouton, tous facultatifs.
+local function ligne(ordre, o)
+	local cadre = creer("Frame", {
+		Name = o.nom or "Ligne",
+		Size = UDim2.new(1, -8, 0, 58),
+		BackgroundColor3 = O.FOND_CLAIR,
+		LayoutOrder = ordre,
+		ZIndex = 12,
+		Parent = contenu,
+	}, { arrondi(12) })
+	local large = if o.action then -136 else -24
+	texte({
+		Name = "Haut",
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, large, 0, 22),
+		Text = o.haut,
+		TextColor3 = o.couleur or O.BLANC,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 13,
+		Parent = cadre,
+	}, 17)
+	texte({
+		Name = "Bas",
+		Position = UDim2.fromOffset(12, 29),
+		Size = UDim2.new(1, large, 0, 16),
+		Text = o.bas or "",
+		TextColor3 = O.GRIS,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 13,
+		Parent = cadre,
+	}, 14)
+	if o.part then
+		creer("Frame", {
+			Name = "Rail",
+			Position = UDim2.new(0, 12, 1, -9),
+			Size = UDim2.new(1, large, 0, 4),
+			BackgroundColor3 = O.FOND,
+			ZIndex = 13,
+			Parent = cadre,
+		}, {
+			arrondi(2),
+			creer("Frame", {
+				Name = "Part",
+				Size = UDim2.fromScale(math.clamp(o.part, 0, 1), 1),
+				BackgroundColor3 = if o.part >= 1 then O.VERT else O.BLEU,
+				ZIndex = 14,
+			}, { arrondi(2) }),
+		})
+	end
+	if o.action then
+		O.bouton({
+			Name = "Action",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.fromOffset(108, 42),
+			BackgroundColor3 = o.fond or (if o.f then O.VERT else O.FOND),
+			TextColor3 = if o.f then O.FOND else O.GRIS,
+			Text = o.action,
+			ZIndex = 13,
+			Parent = cadre,
+		}, o.f)
+	end
+	return cadre
+end
+O.ligneCarnet = ligne
+O.contenuCarnet = contenu
+
+local function dessiner()
+	panneau.Visible = O.carnetOuvert == true and etat ~= nil
+	if not panneau.Visible then
+		return
+	end
+	for _, zone in { barreOnglets, contenu } do
+		for _, e in zone:GetChildren() do
+			if e:IsA("GuiObject") then
+				e:Destroy()
+			end
+		end
+	end
+	table.sort(onglets, function(a, b)
+		return a.ordre < b.ordre
+	end)
+	for k, o in onglets do
+		creer("TextButton", {
+			Name = o.cle,
+			Size = UDim2.fromOffset(if o.cle == onglet then 60 else 46, 40),
+			BackgroundColor3 = if o.cle == onglet then O.BLEU else O.FOND_CLAIR,
+			Text = o.icone,
+			TextSize = 20,
+			Font = O.POLICE,
+			TextColor3 = O.BLANC,
+			LayoutOrder = k,
+			ZIndex = 12,
+			Parent = barreOnglets,
+		}, { arrondi(12) }).Activated:Connect(function()
+			O.son("clic")
+			onglet = o.cle
+			dessiner()
+		end)
+		if o.cle == onglet then
+			titre.Text = `{o.icone} {dire(o.fr, o.en)}`
+			o.dessiner(ligne, etat)
+		end
+	end
+end
+
+-- Ajoute un onglet ; d'autres scripts s'en servent aussi (carte, compagnons, classement…).
+function O.onglet(ordre, cle, icone, fr, en, f)
+	table.insert(onglets, { ordre = ordre, cle = cle, icone = icone, fr = fr, en = en, dessiner = f })
+	dessiner()
+end
+O.dessinerCarnet = dessiner
+
+function O.ouvrirCarnet(cle)
+	O.fermerAutres("carnet")
+	O.carnetOuvert = true
+	onglet = cle or onglet
+	dessiner()
+end
+
+local function fermer()
+	O.carnetOuvert = false
+	dessiner()
+end
+O.declarerPanneau("carnet", fermer)
+O.bouton({
+	Name = "Fermer",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -10, 0, 10),
+	Size = UDim2.fromOffset(42, 40),
+	BackgroundColor3 = O.ROUGE,
+	TextColor3 = O.BLANC,
+	Text = "X",
+	ZIndex = 11,
+	Parent = panneau,
+}, fermer)
+
+--------------------------------------------------------------------------------
+-- Onglets de base
+--------------------------------------------------------------------------------
+
+O.onglet(1, "missions", "📜", "Missions du jour", "Daily missions", function(l, e)
+	for k, m in e.missions do
+		local fini = m.fait >= m.n
+		l(k, {
+			nom = "Mission" .. k,
+			haut = dire(m.fr, m.en),
+			bas = `{m.fait}/{m.n}`,
+			part = m.fait / m.n,
+			action = if m.pris then "✓" elseif fini then dire("Réclamer", "Claim") else "🎁",
+			f = if fini and not m.pris
+				then function()
+					versServeur:FireServer("mission", k)
+				end
+				else nil,
+		})
+	end
+	local minutes = e.cadeaux[e.cadeau + 1]
+	local pret = minutes ~= nil and e.temps >= minutes * 60
+	l(10, {
+		nom = "Presence",
+		haut = dire("Cadeau de présence", "Playtime gift"),
+		bas = if minutes
+			then dire(`Après {minutes} minutes de jeu aujourd'hui`, `After {minutes} minutes of play today`)
+			else dire("Tous reçus : reviens demain !", "All collected: come back tomorrow!"),
+		part = if minutes then e.temps / (minutes * 60) else 1,
+		action = if pret then dire("Ouvrir", "Open") else "🎁",
+		f = if pret
+			then function()
+				versServeur:FireServer("cadeau")
+			end
+			else nil,
+	})
+end)
+
+O.onglet(2, "succes", "🏆", "Succès", "Achievements", function(l, e)
+	for k, s in e.succes do
+		l(if s.palier >= s.max then 100 + k else k, {
+			nom = "Succes" .. k,
+			haut = `{MEDAILLES[s.palier] or "▫️"} {dire(s.fr, s.en)}`,
+			bas = `{dire(s.detailFr, s.detailEn)}  ·  {s.fait}/{s.n}`,
+			part = s.fait / s.n,
+		})
+	end
+end)
+
+O.onglet(7, "titres", "🎖️", "Titre au-dessus de ta tête", "Title above your head", function(l, e)
+	for k, t in e.titres do
+		local ouvert = e.niveau >= t.niveau
+		l(k, {
+			nom = "Titre" .. k,
+			haut = if ouvert then dire(t.fr, t.en) else "🔒 ???",
+			bas = dire(`Niveau {t.niveau}`, `Level {t.niveau}`),
+			action = if t.porte then dire("Porté", "Worn") elseif ouvert then dire("Porter", "Wear") else "🔒",
+			f = if ouvert and not t.porte
+				then function()
+					versServeur:FireServer("titre", k)
+				end
+				else nil,
+		})
+	end
+end)
+
+local FINESSES = { { "Rapide", "Fast" }, { "Équilibrée", "Balanced" }, { "Belle", "Beautiful" } }
+O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
+	local function choix(ordre, cle, fr, en, basFr, basEn)
+		local oui = O.reglages[cle]
+		l(ordre, {
+			nom = cle,
+			haut = dire(fr, en),
+			bas = dire(basFr, basEn),
+			action = if oui then dire("Oui", "On") else dire("Non", "Off"),
+			fond = if oui then O.VERT else O.GRIS,
+			f = function()
+				O.appliquer({ [cle] = not oui })
+				versServeur:FireServer("reglage", { cle = cle, valeur = not oui })
+				dessiner()
+			end,
+		})
+	end
+	choix(1, "sons", "Sons", "Sounds", "Vent, pluie, réussites", "Wind, rain, successes")
+	choix(
+		2,
+		"meteo",
+		"Effets de météo",
+		"Weather effects",
+		"Couper si le jeu ralentit",
+		"Turn off if the game is slow"
+	)
+	l(3, {
+		nom = "finesse",
+		haut = dire("Finesse du décor", "Scenery detail"),
+		bas = dire("Rapide : pour les téléphones", "Fast: for phones"),
+		action = dire(FINESSES[O.reglages.finesse][1], FINESSES[O.reglages.finesse][2]),
+		f = function()
+			local v = O.reglages.finesse % 3 + 1
+			O.appliquer({ finesse = v })
+			versServeur:FireServer("reglage", { cle = "finesse", valeur = v })
+			dessiner()
+		end,
+	})
+	choix(4, "grand", "Textes plus grands", "Larger text", "Plus facile à lire", "Easier to read")
+	choix(
+		5,
+		"mouvement",
+		"Animations d'écran",
+		"Screen motion",
+		"Couper si ça donne le tournis",
+		"Turn off if it makes you dizzy"
+	)
+end)
+
+O.boutonColonne("Carnet", "📖", 3, function()
+	if O.carnetOuvert then
+		fermer()
+	else
+		O.ouvrirCarnet()
+	end
+end)
+barre.Activated:Connect(function()
+	O.ouvrirCarnet("succes")
+end)
+
+--------------------------------------------------------------------------------
+-- Messages
+--------------------------------------------------------------------------------
+
+local premier = true
+messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
+	if m.type ~= "carnet" then
+		return
+	end
+	etat = m
+	if premier then
+		premier = false
+		O.appliquer(m.reglages)
+	end
+	barre.Visible = true
+	plein.Size = UDim2.fromScale(math.clamp(m.xp / math.max(1, m.xpMax), 0, 1), 1)
+	niveau.Text = dire(`⭐ Niveau {m.niveau}`, `⭐ Level {m.niveau}`)
+	guide.Visible = m.guide ~= nil
+	if m.guide then
+		local g = m.guide
+		guideTitre.Text = dire(`Premiers pas {g.k}/{g.n}`, `First steps {g.k}/{g.n}`)
+		guideTexte.Text = dire(g.fr, g.en) .. (if g.but > 1 then ` ({g.fait}/{g.but})` else "")
+	end
+	dessiner()
+end)

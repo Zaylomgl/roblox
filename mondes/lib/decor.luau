@@ -2,10 +2,12 @@
 
 local roblox = require("@lune/roblox")
 local B = require("./batir")
+local Mondes = require("./monde")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
 local D = {}
+local vie
 
 local function dossier(nom, parent)
 	local f = Instance.new("Folder")
@@ -627,6 +629,148 @@ local function balise(R, l, cap, s)
 	end)
 end
 
+-- Place libre autour d'un lieu : aucune construction à moins de `marge`, près de l'arrivée.
+local function placeLibre(R, l, cap, dossierLieu, marge, evites)
+	local boites = {}
+	for _, o in dossierLieu:GetDescendants() do
+		if o:IsA("BasePart") and o.Transparency < 1 then
+			local p, t = o.CFrame.Position, o.Size
+			local h = R.hauteur(p.X, p.Z)
+			local q = o.CFrame
+			local ex = math.abs(q.RightVector.X) * t.X + math.abs(q.UpVector.X) * t.Y + math.abs(q.LookVector.X) * t.Z
+			local ey = math.abs(q.RightVector.Y) * t.X + math.abs(q.UpVector.Y) * t.Y + math.abs(q.LookVector.Y) * t.Z
+			local ez = math.abs(q.RightVector.Z) * t.X + math.abs(q.UpVector.Z) * t.Y + math.abs(q.LookVector.Z) * t.Z
+			if p.Y + ey / 2 > h + 0.8 and p.Y - ey / 2 < h + 8 then
+				table.insert(boites, { p.X, p.Z, ex / 2 + marge, ez / 2 + marge })
+			end
+		end
+	end
+	for _, e in evites do
+		table.insert(boites, { e.X, e.Z, marge + 3, marge + 3 })
+	end
+	for _, part in { 0.7, 0.8, 0.6, 0.9, 0.5, 1, 1.1, 1.2 } do
+		for k = 0, 23 do
+			local a = cap + (if k % 2 == 0 then 1 else -1) * (0.18 + k * 0.13)
+			local x, z = l.x - math.sin(a) * l.r * part, l.z - math.cos(a) * l.r * part
+			local h, eau = R.hauteur(x, z), R.niveauEau(x, z)
+			local libre = math.abs(h - l.y) < 7 and (not eau or h > eau + 1)
+			for _, b in boites do
+				libre = libre and not (math.abs(x - b[1]) < b[3] and math.abs(z - b[2]) < b[4])
+			end
+			if libre then
+				table.insert(evites, Vector3.new(x, h, z))
+				return CFrame.new(x, h, z) * CFrame.Angles(0, a, 0)
+			end
+		end
+	end
+	return nil
+end
+
+-- En ville, à côté de la balise de la place : `x` vers la droite de l'arrivant.
+local function enVille(balise, x)
+	local p, a = balise.PrimaryPart.CFrame.Position, balise:GetAttribute("Arrivee")
+	return CFrame.lookAt(Vector3.new(p.X, 14.4, p.Z), Vector3.new(a.X, 14.4, a.Z)) * CFrame.new(x, 0, 1)
+end
+
+local PEAUX = { { 232, 190, 158 }, { 150, 104, 76 }, { 204, 154, 118 }, { 98, 66, 50 }, { 240, 206, 178 } }
+local CHEVEUX = { { 58, 42, 34 }, { 176, 118, 58 }, { 214, 196, 150 }, { 34, 30, 32 }, { 150, 150, 154 } }
+
+-- Ce qui fait vivre le monde : habitants, feu de repos, classement, départs de course.
+function vie(R, s, monde)
+	local def = R.def
+	local habitants, courses = dossier("Habitants", monde), dossier("Courses", monde)
+	local couleurs = { s.accent, { 70, 112, 156 }, { 104, 132, 84 }, { 196, 152, 74 }, { 132, 92, 132 } }
+	local evites = {}
+	for k, l in def.lieux do
+		local balise = monde.Balises["Balise_" .. l.cle]
+		table.insert(evites, balise.PrimaryPart.CFrame.Position)
+		local cap = capArrivee(R, l)
+		if Mondes.Paroles.GENRES[l.genre] and (def.mode ~= "nuits" or l.cle == "depart") then
+			local zone = if l.genre == "ville" then nil else monde.Lieux[l.cle]
+			local o = if zone then placeLibre(R, l, cap, zone, 2.4, evites) else enVille(balise, 7)
+			if o then
+				B.dans(habitants)
+				local c = couleurs[(k - 1) % #couleurs + 1]
+				local m = B.personnage("Habitant_" .. l.cle, o, {
+					peau = PEAUX[k % #PEAUX + 1],
+					haut = c,
+					bas = B.nuance(c, 0.5),
+					cheveux = CHEVEUX[(k * 3) % #CHEVEUX + 1],
+				})
+				B.dans(m)
+				-- point d'exclamation au-dessus de la tête : on repère de loin qui peut parler
+				B.piece({ 0.34, 1.1, 0.34 }, o * CFrame.new(0, 7.6, 0), { 255, 206, 96 }, "Neon", { solide = false })
+				B.boule(0.22, o * CFrame.new(0, 6.7, 0), { 255, 206, 96 }, "Neon", { solide = false })
+				B.souder(m)
+			end
+		end
+	end
+	-- feu où se reposer et tableau du classement, près du départ
+	local d = R.lieux.depart
+	local cap = capArrivee(R, d)
+	if d.genre ~= "ville" then
+		local zone = monde.Lieux.depart
+		if not zone:FindFirstChild("Flamme", true) and not monde.Jeu:FindFirstChild("Feu") then
+			local o = placeLibre(R, d, cap, zone, 7, evites)
+			if o then
+				B.dans(zone)
+				B.feu(o, 0.9)
+				for k = 0, 2 do
+					B.banc(o * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, 0, -6.4), s)
+				end
+			end
+		end
+	end
+	local o = if d.genre == "ville"
+		then enVille(monde.Balises.Balise_depart, -11)
+		else placeLibre(R, d, cap, monde.Lieux.depart, 6, evites)
+	if o then
+		B.dans(monde)
+		B.modele("Classement", function()
+			local face = B.piece({ 9, 9, 0.5 }, o * CFrame.new(0, 6.4, 0), { 34, 36, 46 }, "SmoothPlastic")
+			B.tableau(face, "🏆 TOP 10", 10)
+			for _, x in { -4.8, 4.8 } do
+				B.piece({ 0.7, 11.6, 0.8 }, o * CFrame.new(x, 5.8, 0), s.bois, "Wood")
+			end
+			B.piece({ 11, 0.7, 1.6 }, o * CFrame.new(0, 11.6, 0), s.toit, s.toitM or "Slate")
+			return face
+		end)
+	end
+	-- arches de départ des courses
+	B.dans(courses)
+	for _, c in Mondes.Parcours.courses(R) do
+		local p = c.portes[1]
+		local q = CFrame.new(p.x, p.y, p.z) * CFrame.Angles(0, p.cap, 0)
+		B.modele("Course" .. c.k, function()
+			local large = (def.largeurChemin or 7) + 5
+			for _, x in { -large, large } do
+				B.piece({ 1.2, 14, 1.2 }, q * CFrame.new(x, 6, 0), s.bois, "Wood")
+				B.piece({ 2, 1, 2 }, q * CFrame.new(x, 0.4, 0), s.pierre, s.pierreM)
+			end
+			local toile = B.piece(
+				{ large * 2, 2.6, 0.3 },
+				q * CFrame.new(0, 11.6, 0),
+				s.accent,
+				"Fabric",
+				{ solide = false }
+			)
+			for k = 0, 11 do -- damier d'arrivée
+				B.piece(
+					{ large / 6, 0.7, 0.34 },
+					q * CFrame.new(-large + (k + 0.5) * large / 6, 9.9 + 0.7 * (k % 2), 0),
+					if k % 2 == 0 then { 240, 240, 240 } else { 30, 30, 34 },
+					"Fabric",
+					{ solide = false }
+				)
+			end
+			-- borne basse : c'est elle que le joueur touche
+			local borne = B.piece({ 1.6, 3.4, 1.6 }, q * CFrame.new(large - 2.4, 1.7, 2), s.accent, "SmoothPlastic")
+			toile.Name = "Toile"
+			return borne
+		end)
+	end
+end
+
 -- Bâtit tout ce qui n'est pas du Terrain. Renvoie le dossier Workspace.Monde.
 function D.batir(game, R)
 	local def = R.def
@@ -647,6 +791,7 @@ function D.batir(game, R)
 		balise(R, l, cap, s)
 	end
 	ponts(R, s, monde)
+	vie(R, s, monde)
 
 	-- arbres vus de près (les autres sont du Terrain)
 	local arbres = dossier("Arbres", monde)
@@ -711,6 +856,58 @@ function D.modeles(game, def)
 		B.dans(m)
 		B.piece({ 2.4, 0.5, 2.6 }, o * CFrame.new(0, 5.8, 0), def.style.accent, "Leather", { solide = false })
 		B.souder(m, false)
+	end
+	-- compagnons, animés chez chaque joueur (voir Systemes/Compagnons)
+	local petits = dossier("Compagnons", game:GetService("ReplicatedStorage"))
+	for nom, c in
+		{
+			lapin = { haut = 1.1, couleur = { 226, 214, 200 }, queue = 0.3, oreilles = 1 },
+			chat = { haut = 1.2, couleur = { 74, 70, 76 }, queue = 1.3, oreilles = 0.4 },
+			renard = { haut = 1.4, couleur = { 214, 112, 46 }, queue = 1.5, oreilles = 0.5 },
+			loup = { haut = 2.1, couleur = { 132, 138, 150 }, queue = 1.3, oreilles = 0.5 },
+		}
+	do
+		local m = B.quadrupede(o, {
+			long = c.haut * 1.25,
+			haut = c.haut,
+			large = c.haut * 0.5,
+			cou = c.haut * 0.3,
+			tete = c.haut * 0.5,
+			queue = c.queue,
+			couleur = c.couleur,
+		}, petits)
+		m.Name = nom
+		B.dans(m)
+		for _, x in { -1, 1 } do -- oreilles
+			local tete = CFrame.new(x * c.haut * 0.14, c.haut * 1.42 + c.oreilles * 0.3, -c.haut * 0.8)
+			B.piece({ 0.16, c.oreilles, 0.22 }, o * tete, B.nuance(c.couleur, 0.85), "Fabric", { solide = false })
+		end
+		B.souder(m)
+	end
+	B.dans(petits)
+	for nom, c in
+		{
+			hibou = { corps = { 142, 104, 72 }, aile = { 110, 78, 54 }, bec = { 240, 180, 70 }, taille = 0.9 },
+			dragonnet = { corps = { 86, 168, 122 }, aile = { 236, 128, 72 }, bec = { 250, 226, 150 }, taille = 1.15 },
+		}
+	do
+		B.souder(B.modele(nom, function()
+			local t = c.taille
+			local corps = B.boule(t * 0.75, o * CFrame.new(0, 1, 0), c.corps, "Fabric")
+			B.boule(t * 0.55, o * CFrame.new(0, 1 + t * 0.95, -t * 0.25), c.corps, "Fabric")
+			B.piece({ 0.22, 0.2, 0.36 }, o * CFrame.new(0, 1 + t * 0.85, -t * 0.85), c.bec, "SmoothPlastic")
+			for _, x in { -1, 1 } do
+				B.boule(0.13, o * CFrame.new(x * t * 0.24, 1 + t * 1.08, -t * 0.72), { 24, 22, 26 }, "SmoothPlastic")
+				B.piece(
+					{ t * 1.5, 0.12, t * 0.9 },
+					o * CFrame.new(x * t * 1.25, 1.2, 0) * CFrame.Angles(0, x * 0.25, x * 0.35),
+					c.aile,
+					"Fabric"
+				)
+			end
+			B.piece({ 0.24, 0.2, t * 1.1 }, o * CFrame.new(0, 0.8, t * 1), c.aile, "Fabric")
+			return corps
+		end))
 	end
 	B.dans(prets)
 	local aile = B.modele("planeur", function()

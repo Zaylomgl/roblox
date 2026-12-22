@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1686
+    "surfacesMarchables": 1720
   },
   "ambiance": {
     "Atmosphere": true,
@@ -30,9 +30,27 @@
     },
     {
       "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "12 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part",
+        "Workspace.Monde.Habitants.Habitant_depart.Part"
+      ]
+    },
+    {
+      "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "18799 pièces (seuil interne mobile : 4000)."
+      "message": "19028 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -60,7 +78,7 @@
     }
   ],
   "resume": {
-    "avertissement": 2,
+    "avertissement": 3,
     "erreur": 0,
     "info": 2
   },
@@ -70,12 +88,12 @@
     "lumieres": 41,
     "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 19579,
+    "objets": 19965,
     "padsDeSaut": 0,
     "particulesParSeconde": 138,
-    "pieces": 18799,
-    "piecesNonAncrees": 73,
-    "scripts": 17,
+    "pieces": 19028,
+    "piecesNonAncrees": 183,
+    "scripts": 33,
     "sons": 0,
     "spawns": 1
   },

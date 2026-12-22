@@ -19,49 +19,11 @@ local versJoueur = messages:WaitForChild("VersJoueur")
 local versServeur = messages:WaitForChild("VersServeur")
 local monde = workspace:WaitForChild("Monde")
 
-local fr = string.sub(string.lower(joueur.LocaleId or "en"), 1, 2) == "fr"
-local function dire(f, e)
-	return if fr then f else e
-end
-
-local FOND = Color3.fromRGB(20, 22, 30)
-local FOND_CLAIR = Color3.fromRGB(44, 48, 62)
-local BLANC = Color3.fromRGB(255, 255, 255)
-local GRIS = Color3.fromRGB(172, 178, 192)
-local OR = Color3.fromRGB(255, 206, 96)
-local VERT = Color3.fromRGB(104, 208, 136)
-local ROUGE = Color3.fromRGB(238, 98, 98)
-local POLICE = Enum.Font.GothamBold
-
---------------------------------------------------------------------------------
--- Construction de l'interface
---------------------------------------------------------------------------------
-
-local function creer(classe, props, enfants)
-	local o = Instance.new(classe)
-	for cle, valeur in props do
-		if cle ~= "Parent" then
-			o[cle] = valeur
-		end
-	end
-	for _, e in enfants or {} do
-		e.Parent = o
-	end
-	o.Parent = props.Parent
-	return o
-end
-
-local function arrondi(r)
-	return creer("UICorner", { CornerRadius = UDim.new(0, r) })
-end
-
-local function texte(props, taille)
-	props.BackgroundTransparency = props.BackgroundTransparency or 1
-	props.Font = POLICE
-	props.TextScaled = true
-	props.TextColor3 = props.TextColor3 or BLANC
-	return creer("TextLabel", props, { creer("UITextSizeConstraint", { MaxTextSize = taille or 20 }) })
-end
+-- Boîte à outils partagée par tous les écrans du monde (voir Outils.luau)
+local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(joueur)
+local fr, dire, creer, arrondi, texte = O.fr, O.dire, O.creer, O.arrondi, O.texte
+local FOND, FOND_CLAIR, BLANC, GRIS, OR, VERT, ROUGE, POLICE =
+	O.FOND, O.FOND_CLAIR, O.BLANC, O.GRIS, O.OR, O.VERT, O.ROUGE, O.POLICE
 
 local ecran = creer("ScreenGui", {
 	Name = "Monde",
@@ -140,46 +102,27 @@ local jauges = creer("Frame", {
 	}),
 })
 
-local colonne = creer("Frame", {
+-- Trois boutons par colonne, la suivante à gauche : le pouce garde le saut et l'action libres
+creer("Frame", {
 	Name = "Boutons",
 	AnchorPoint = Vector2.new(1, 0.5),
 	Position = UDim2.new(1, -10, 0.36, 0),
-	Size = UDim2.fromOffset(58, 200),
+	Size = UDim2.fromOffset(176, 176),
 	BackgroundTransparency = 1,
 	Parent = ecran,
 }, {
-	creer("UIListLayout", {
-		Padding = UDim.new(0, 8),
+	creer("UIGridLayout", {
+		CellSize = UDim2.fromOffset(52, 52),
+		CellPadding = UDim2.fromOffset(8, 8),
+		FillDirection = Enum.FillDirection.Vertical,
+		FillDirectionMaxCells = 3,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		StartCorner = Enum.StartCorner.TopRight,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
 })
 
-local function bouton(nom, symbole, ordre, f)
-	local b = creer("TextButton", {
-		Name = nom,
-		Size = UDim2.fromOffset(56, 56),
-		BackgroundColor3 = FOND_CLAIR,
-		BackgroundTransparency = 0.15,
-		Text = symbole,
-		TextScaled = true,
-		Font = POLICE,
-		TextColor3 = BLANC,
-		LayoutOrder = ordre,
-		AutoButtonColor = true,
-		Parent = colonne,
-	}, {
-		arrondi(14),
-		creer("UIPadding", {
-			PaddingTop = UDim.new(0, 10),
-			PaddingBottom = UDim.new(0, 10),
-			PaddingLeft = UDim.new(0, 8),
-			PaddingRight = UDim.new(0, 8),
-		}),
-	})
-	b.Activated:Connect(f)
-	return b
-end
+local bouton = O.boutonColonne
 
 --------------------------------------------------------------------------------
 -- Panneaux « Améliorer » et « Carte »

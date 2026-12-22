@@ -6,6 +6,7 @@
 	Le client ne décide de rien : il envoie des demandes, vérifiées ici.
 ]]
 
+local AnalyticsService = game:GetService("AnalyticsService")
 local AssetService = game:GetService("AssetService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -16,6 +17,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local API = require(ServerScriptService:WaitForChild("Noyau"):WaitForChild("API"))
 local Definition = require(script.Parent:WaitForChild("Definition"))
 local Mode = require(script.Parent:WaitForChild("Mode"))
+local Contenu = require(script.Parent:WaitForChild("Contenu"))
+local Paroles = require(script.Parent:WaitForChild("Paroles"))
+local Parcours = require(script.Parent:WaitForChild("Parcours"))
 local Relief = require(script.Parent:WaitForChild("Relief"))
 
 local messages = ReplicatedStorage:WaitForChild("MondeMessages")
@@ -52,7 +56,57 @@ local ctx = {
 	montures = montures,
 	sessions = sessions,
 	hasard = Random.new(),
+	Contenu = Contenu,
+	Paroles = Paroles,
+	Parcours = Parcours,
+	Mode = Mode,
+	systemes = {}, -- [nom] = module de Systemes/
 }
+
+-- Systèmes communs aux dix mondes, dans l'ordre d'appel. Chacun peut fournir : preparer(ctx),
+-- demarrer(ctx), entrer(ctx, s), sortir(ctx, s), apparu(ctx, s, perso), pas(ctx, dt),
+-- action(ctx, s, action, argument) → true si traitée, evenement(ctx, s, fait, n), etat(ctx, s, m).
+local SYSTEMES = {}
+do
+	local liste = {}
+	for _, module in script.Parent:WaitForChild("Systemes"):GetChildren() do
+		if module:IsA("ModuleScript") then
+			table.insert(liste, module)
+		end
+	end
+	table.sort(liste, function(a, b)
+		return a.Name < b.Name
+	end)
+	for _, module in liste do
+		local systeme = require(module)
+		ctx.systemes[module.Name] = systeme
+		table.insert(SYSTEMES, systeme)
+	end
+end
+
+local function diffuser(fonction, ...)
+	for _, systeme in SYSTEMES do
+		if systeme[fonction] then
+			systeme[fonction](ctx, ...)
+		end
+	end
+end
+
+-- Un joueur a fait quelque chose de notable : missions, succès et expérience en découlent.
+function ctx.signaler(s, fait, n)
+	diffuser("evenement", s, fait, n or 1)
+end
+
+-- Statistiques anonymes du tableau de bord Roblox (Creator Hub) ; jamais bloquant.
+function ctx.mesurer(genre, s, a, b)
+	pcall(function()
+		if genre == "etape" then
+			AnalyticsService:LogOnboardingFunnelStepEvent(s.joueur, a, b)
+		else
+			AnalyticsService:LogCustomEvent(s.joueur, a, b)
+		end
+	end)
+end
 
 function ctx.envoyer(s, message)
 	versJoueur:FireClient(s.joueur, message)
@@ -72,9 +126,17 @@ function ctx.niveau(s, cle)
 	return s.donnees.niveaux[cle] or 0
 end
 
+-- Tous les gains passent ici : amis, repos, compagnon, heure dorée… s'y multiplient.
 function ctx.gagner(s, montant, raison)
+	for _, fois in s.bonus do
+		montant *= fois
+	end
+	for _, fois in ctx.bonus do
+		montant *= fois
+	end
 	return API.ajouterMonnaie(s.joueur, math.max(1, math.floor(montant)), raison) or 0
 end
+ctx.bonus = {} -- multiplicateurs valables pour tout le monde
 
 function ctx.racine(s)
 	local perso = s.joueur.Character
@@ -158,6 +220,9 @@ function ctx.ajusterVitesse(s)
 		if s.monture then
 			v = (if Definition.monture == "voiture" then 62 else 40) + ctx.niveau(s, "monture") * 7
 		end
+		for _, fois in s.allures do
+			v *= fois
+		end
 		h.WalkSpeed = v * (s.facteur or 1)
 	end
 end
@@ -208,6 +273,21 @@ local function prix(a, niveau)
 end
 ctx.prix = prix
 
+-- Ordre de grandeur de ce que vaut une récompense pour ce joueur : le prix de sa prochaine
+-- amélioration la moins chère. Un débutant et un ancien reçoivent ainsi un cadeau utile.
+function ctx.echelle(s)
+	local bas, haut = math.huge, (Mode.gainLieu or 40) * 2
+	for _, a in Mode.ameliorations do
+		local n = ctx.niveau(s, a.cle)
+		if n < a.max then
+			bas = math.min(bas, prix(a, n))
+		else
+			haut = math.max(haut, prix(a, a.max - 1) * 0.2)
+		end
+	end
+	return math.max((Mode.gainLieu or 40), if bas == math.huge then haut else bas)
+end
+
 local function ameliorer(s, cle)
 	local a = type(cle) == "string" and AMELIORATIONS[cle]
 	if not a then
@@ -231,6 +311,7 @@ local function ameliorer(s, cle)
 	if Mode.ameliore then
 		Mode.ameliore(ctx, s, cle)
 	end
+	ctx.signaler(s, "amelioration", 1)
 	s.change = true
 end
 
@@ -284,6 +365,7 @@ local function explorer(s)
 		then
 			s.donnees.lieux[l.cle] = true
 			local n = compter(s.donnees.lieux)
+			ctx.signaler(s, "lieu", 1)
 			local gain = if n == 1 then 0 else ctx.gagner(s, (Mode.gainLieu or 40) * n / 2, "decouverte")
 			local suffixe = if gain > 0 then ` +{gain}` else ""
 			ctx.noter(
@@ -310,6 +392,7 @@ local function explorer(s)
 			s.donnees.eclats[tostring(k)] = true
 			local n = compter(s.donnees.eclats)
 			local gain = ctx.gagner(s, 15 + n * 3, "eclat")
+			ctx.signaler(s, "eclat", 1)
 			ctx.envoyer(s, { type = "eclat", k = k })
 			ctx.noter(s, `💠 Éclat {n}/{#eclats} +{gain}`, `💠 Shard {n}/{#eclats} +{gain}`, "bien")
 			if n == #eclats then
@@ -370,7 +453,7 @@ local function envoyerEtat(s)
 		table.insert(lieux, { cle = l.cle, fr = l.nom, en = l.nomEn, trouve = s.donnees.lieux[l.cle] == true })
 	end
 	local fr, en = Mode.objectif(ctx, s)
-	ctx.envoyer(s, {
+	local message = {
 		type = "etat",
 		fr = fr,
 		en = en,
@@ -380,7 +463,10 @@ local function envoyerEtat(s)
 		monture = Definition.monture,
 		planeur = Mode.planeur == true,
 		action = Mode.bouton,
-	})
+		course = not Mode.sansCourse,
+	}
+	diffuser("etat", s, message)
+	ctx.envoyer(s, message)
 end
 
 --------------------------------------------------------------------------------
@@ -395,6 +481,7 @@ end
 
 local function personnage(s, perso)
 	s.monture, s.facteur, s.aile = nil, nil, nil
+	table.clear(s.allures)
 	local humanoide = perso:WaitForChild("Humanoid")
 	local racine = perso:WaitForChild("HumanoidRootPart")
 	humanoide.Died:Once(function()
@@ -412,6 +499,7 @@ local function personnage(s, perso)
 	if Mode.apparu then
 		Mode.apparu(ctx, s, perso)
 	end
+	diffuser("apparu", s, perso)
 	s.change = true
 end
 
@@ -430,7 +518,16 @@ local function accueillir(joueur)
 	if sessions[joueur] then
 		return
 	end
-	local s = { joueur = joueur, reperes = {}, signaux = {}, change = true, messages = 0, pret = false }
+	local s = {
+		joueur = joueur,
+		reperes = {},
+		signaux = {},
+		bonus = {}, -- multiplicateurs de gains, par cause
+		allures = {}, -- multiplicateurs de vitesse, par cause
+		change = true,
+		messages = 0,
+		pret = false,
+	}
 	sessions[joueur] = s
 	local debut = os.clock()
 	while not pret do
@@ -448,6 +545,7 @@ local function accueillir(joueur)
 	donnees.lieux = donnees.lieux or {}
 	donnees.eclats = donnees.eclats or {}
 	s.donnees = donnees
+	diffuser("entrer", s)
 	if Mode.entrer(ctx, s) == false then
 		return
 	end
@@ -464,9 +562,13 @@ local function partir(joueur)
 	if s and s.pret and Mode.sortir then
 		Mode.sortir(ctx, s)
 	end
+	if s and s.donnees then
+		diffuser("sortir", s)
+	end
 	sessions[joueur] = nil
 end
 
+diffuser("preparer")
 Players.PlayerAdded:Connect(accueillir)
 Players.PlayerRemoving:Connect(partir)
 for _, joueur in Players:GetPlayers() do
@@ -499,8 +601,15 @@ versServeur.OnServerEvent:Connect(function(joueur, action, argument)
 		if argument == true and not s.monture then
 			s.aile = ctx.accrocher(s, "planeur", CFrame.new(0, -3, 0))
 		end
-	elseif Mode.action then
-		Mode.action(ctx, s, action, argument)
+	else
+		for _, systeme in SYSTEMES do
+			if systeme.action and systeme.action(ctx, s, action, argument) then
+				return
+			end
+		end
+		if Mode.action then
+			Mode.action(ctx, s, action, argument)
+		end
 	end
 end)
 
@@ -676,6 +785,7 @@ end)
 --------------------------------------------------------------------------------
 
 Mode.demarrer(ctx)
+diffuser("demarrer")
 
 task.spawn(function()
 	local PAS = 0.25
@@ -684,6 +794,7 @@ task.spawn(function()
 		task.wait(PAS)
 		tour += 1
 		Mode.pas(ctx, PAS)
+		diffuser("pas", PAS)
 		if Definition.lumiere.cycle ~= false and not Mode.gereLeCiel then
 			local h = Lighting.ClockTime
 			local belle = Definition.lumiere.belle -- le temps ralentit à la plus belle heure du monde

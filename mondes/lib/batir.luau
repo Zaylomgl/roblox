@@ -158,6 +158,27 @@ function B.ecriteau(o, texte: string, s)
 	return p
 end
 
+-- Tableau d'affichage : un titre et `lignes` lignes nommées Ligne1, Ligne2… remplies par le jeu.
+function B.tableau(p, titre: string, lignes: number)
+	local g = Instance.new("SurfaceGui")
+	g.Face = Enum.NormalId.Front
+	g.CanvasSize = roblox.Vector2.new(640, math.floor(640 * p.Size.Y / p.Size.X))
+	for k = 0, lignes do
+		local t = Instance.new("TextLabel")
+		t.Name = if k == 0 then "Titre" else "Ligne" .. k
+		t.Size = roblox.UDim2.fromScale(0.92, 0.86 / (lignes + 1))
+		t.Position = roblox.UDim2.fromScale(0.04, 0.05 + k * 0.9 / (lignes + 1))
+		t.BackgroundTransparency, t.TextScaled = 1, true
+		t.Font = Enum.Font.GothamBold
+		t.TextXAlignment = if k == 0 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		t.TextColor3 = if k == 0 then Color3.fromRGB(255, 206, 96) else Color3.fromRGB(240, 240, 246)
+		t.Text = if k == 0 then titre else ""
+		t.Parent = g
+	end
+	g.Parent = p
+	return g
+end
+
 --------------------------------------------------------------------------------
 -- Végétation en pièces
 --------------------------------------------------------------------------------

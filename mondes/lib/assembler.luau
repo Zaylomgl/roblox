@@ -13,6 +13,14 @@ local Instance, Color3, Enum = roblox.Instance, roblox.Color3, roblox.Enum
 
 local A = {}
 
+-- Scripts du joueur : { nom dans la place, fichier de mondes/moteur }
+local CLIENTS = {
+	{ "EcranMonde", "Ecran" },
+	{ "Foret", "Foret" },
+	{ "Carnet", "Carnet" },
+	{ "Aventure", "Aventure" },
+}
+
 local function rvb(c)
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
@@ -111,19 +119,30 @@ function A.place(nom: string)
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), serveur)
 	script("ModuleScript", "Mode", fs.readFile(`mondes/moteur/Modes/{def.mode}.luau`), serveur)
+	for _, n in { "Contenu", "Paroles", "Parcours" } do
+		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), serveur)
+	end
+	local systemes = dossier("Systemes", serveur)
+	for _, fichier in fs.readDir("mondes/moteur/Systemes") do
+		script(
+			"ModuleScript",
+			string.gsub(fichier, "%.luau$", ""),
+			fs.readFile(`mondes/moteur/Systemes/{fichier}`),
+			systemes
+		)
+	end
 	script("Script", "Jeu", fs.readFile("mondes/moteur/Jeu.server.luau"), serveur)
-	script(
-		"LocalScript",
-		"EcranMonde",
-		fs.readFile("mondes/moteur/Ecran.client.luau"),
-		game:GetService("StarterPlayer").StarterPlayerScripts
-	)
-	script(
-		"LocalScript",
-		"Foret",
-		fs.readFile("mondes/moteur/Foret.client.luau"),
-		game:GetService("StarterPlayer").StarterPlayerScripts
-	)
+	local ecrans = dossier("MondeEcran", game:GetService("ReplicatedStorage"))
+	script("ModuleScript", "Outils", fs.readFile("mondes/moteur/Outils.luau"), ecrans)
+	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), ecrans)
+	for _, l in CLIENTS do
+		script(
+			"LocalScript",
+			l[1],
+			fs.readFile(`mondes/moteur/{l[2]}.client.luau`),
+			game:GetService("StarterPlayer").StarterPlayerScripts
+		)
+	end
 	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
 	script("ModuleScript", "Nature", fs.readFile("mondes/moteur/Nature.luau"), nature)
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), nature)

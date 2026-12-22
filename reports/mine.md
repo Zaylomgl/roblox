@@ -1,25 +1,36 @@
 # Rapport de validation — mine
 
-**Statut : ✅ OK** — 0 erreur(s), 1 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 2 avertissement(s), 2 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 2910 (dont 7 non ancrées) |
-| Lumières (dont avec ombres) | 38 (0) |
-| Particules / s | 39 |
-| Scripts | 17 |
+| Pièces | 3219 (dont 177 non ancrées) |
+| Lumières (dont avec ombres) | 39 (1) |
+| Particules / s | 78 |
+| Scripts | 33 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
-| Surfaces atteintes depuis le spawn | 0 / 975 |
+| Surfaces atteintes depuis le spawn | 0 / 1036 |
 | Saut théorique (hauteur / portée à plat) | 6.37 / 9.17 studs |
 | Sauvegarde (DataStore) / Monétisation (Marketplace) / Badges | oui / oui / non |
 
 ## Problèmes
 
 - ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
+- ⚠️ **[Performance] PIECES_NON_ANCREES** — 72 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
+  - `Workspace.Monde.Habitants.Habitant_magma.Part`
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 94 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)`
   - `Workspace.Monde.Lieux.depart.Part (≈770 studs², Y=155)`

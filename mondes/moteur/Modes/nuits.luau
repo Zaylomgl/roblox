@@ -3,7 +3,7 @@
 	sauve les campeurs perdus. La nuit, la Bête chasse tout ce qui sort de la lumière du feu.
 ]]
 
-local M = { gereLeCiel = true, gainLieu = 15 }
+local M = { gereLeCiel = true, gainLieu = 15, sansCourse = true }
 
 local BOIS = 34 -- bûches posées dans la forêt
 local BUCHE = 9 -- ce que rend une bûche au feu (sur 100)
@@ -64,6 +64,10 @@ M.pasVitesse = 1.2
 
 local E = { nuit = 1, phase = "jour", reste = 0, feu = 70, secourus = 0, campeurs = {}, coffres = {} }
 M.etat = E
+
+function M.sansEvenement()
+	return E.phase == "nuit"
+end
 
 function M.capacite(ctx, s)
 	return 4 + 2 * ctx.niveau(s, "sac")

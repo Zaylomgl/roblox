@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 975
+    "surfacesMarchables": 1036
   },
   "ambiance": {
     "Atmosphere": true,
@@ -27,6 +27,24 @@
       "code": "PEU_DE_COLLECTIBLES",
       "gravite": "avertissement",
       "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
+    },
+    {
+      "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "72 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part"
+      ]
     },
     {
       "categorie": "Accessibilité",
@@ -54,22 +72,22 @@
     }
   ],
   "resume": {
-    "avertissement": 1,
+    "avertissement": 2,
     "erreur": 0,
     "info": 2
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 8,
-    "lumieres": 38,
-    "lumieresAvecOmbres": 0,
+    "emetteursParticules": 10,
+    "lumieres": 39,
+    "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 3108,
+    "objets": 3641,
     "padsDeSaut": 0,
-    "particulesParSeconde": 39,
-    "pieces": 2910,
-    "piecesNonAncrees": 7,
-    "scripts": 17,
+    "particulesParSeconde": 78,
+    "pieces": 3219,
+    "piecesNonAncrees": 177,
+    "scripts": 33,
     "sons": 0,
     "spawns": 1
   },

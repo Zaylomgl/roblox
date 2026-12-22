@@ -102,6 +102,7 @@ function Moteur.nouveau(game, options: Options?)
 		passesPossedes = {}, -- [userId] = { [passId] = true }
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
+		amis = {}, -- ["1-2"] = true : amis Roblox
 		fermeture = nil, -- fonction BindToClose
 		_maillages = {}, -- [EditableMesh ou EditableImage] = contenu simulé
 		evenementsClient = {}, -- FireClient : { joueur, args }
@@ -309,7 +310,7 @@ local EVENEMENTS = {
 	BindableEvent = { "Event" },
 	ProximityPrompt = { "Triggered" },
 	ProximityPromptService = { "PromptShown" },
-	UserInputService = { "JumpRequest", "InputBegan" },
+	UserInputService = { "JumpRequest", "InputBegan", "InputEnded", "InputChanged" },
 	Humanoid = { "Died" },
 	Instance = { "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
 }
@@ -367,6 +368,30 @@ local function implementer()
 	end)
 	M("DataStoreService", "GetDataStore", function(_, nom)
 		return courant:_datastore(nom)
+	end)
+	M("DataStoreService", "GetOrderedDataStore", function(_, nom)
+		local store = courant:_datastore("trie:" .. nom)
+		function store.GetSortedAsync(magasin, croissant, taille)
+			local liste = {}
+			for cle, valeur in magasin.donnees do
+				table.insert(liste, { key = cle, value = valeur })
+			end
+			table.sort(liste, function(a, b)
+				return if croissant then a.value < b.value else a.value > b.value
+			end)
+			return {
+				GetCurrentPage = function()
+					return table.move(liste, 1, math.min(taille, #liste), 1, {})
+				end,
+			}
+		end
+		return store
+	end)
+	M("Players", "GetNameFromUserIdAsync", function(_, id)
+		return `Joueur{id}`
+	end)
+	M("Player", "IsFriendsWithAsync", function(joueur, id)
+		return courant.amis[`{math.min(joueur.UserId, id)}-{math.max(joueur.UserId, id)}`] == true
 	end)
 	M("RunService", "IsStudio", function()
 		return courant.studio
@@ -730,6 +755,7 @@ function Moteur:_creerPersonnage(nom: string)
 	perso.Name = nom
 	local racine = roblox.Instance.new("Part")
 	racine.Name = "HumanoidRootPart"
+	racine.AssemblyLinearVelocity = roblox.Vector3.new() -- pas de valeur par défaut dans Lune
 	racine.Parent = perso
 	local humanoide = roblox.Instance.new("Humanoid")
 	humanoide.MaxHealth = 100

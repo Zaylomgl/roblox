@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2790
+    "surfacesMarchables": 2851
   },
   "ambiance": {
     "Atmosphere": true,
@@ -30,9 +30,27 @@
     },
     {
       "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "60 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part"
+      ]
+    },
+    {
+      "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "4720 pièces (seuil interne mobile : 4000)."
+      "message": "5016 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -60,22 +78,22 @@
     }
   ],
   "resume": {
-    "avertissement": 2,
+    "avertissement": 3,
     "erreur": 0,
     "info": 2
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 9,
-    "lumieres": 59,
-    "lumieresAvecOmbres": 0,
+    "emetteursParticules": 11,
+    "lumieres": 60,
+    "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 4940,
+    "objets": 5447,
     "padsDeSaut": 0,
-    "particulesParSeconde": 27,
-    "pieces": 4720,
-    "piecesNonAncrees": 7,
-    "scripts": 17,
+    "particulesParSeconde": 66,
+    "pieces": 5016,
+    "piecesNonAncrees": 165,
+    "scripts": 33,
     "sons": 0,
     "spawns": 1
   },
