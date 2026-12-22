@@ -495,7 +495,9 @@ function V.marchand(o, s)
 			chemise = { 226, 206, 150 },
 			chapeau = { 78, 52, 44 },
 			coiffure = 4,
-			carrure = 1.12,
+			age = 1,
+			sac = 1,
+			carrure = 1.08,
 		})
 		return plateau
 	end)

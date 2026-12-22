@@ -19,19 +19,27 @@ function M.liste(racine, place)
 		local ech, rep = m:GetAttribute("Echelle") or 1, m:GetAttribute("Repere")
 		local cf = m.PrimaryPart.CFrame * roblox.CFrame.new(rep.Position * ech) * rep.Rotation
 		cf = if place then place * cf else cf
-		local x, y, z, a, b, c, d, e, f, g, h, i = cf:GetComponents()
+		-- instant figé : chacun à un moment différent de sa respiration, membres à leur place
+		local instant = (cf.X * 0.37 + cf.Z * 0.53) % 3 + 0.6
+		local places = {}
 		for _, q in monde.Chair.creature(plan, 1) do
+			local rx, ry, rz, h = monde.Chair.pose(q.nom, q.phase, instant, 0, 0, 0, plan, M.gestes)
+			local pivot = roblox.Vector3.new(q.pivot[1], q.pivot[2], q.pivot[3])
+			local ou = roblox.CFrame.new(pivot * ech + roblox.Vector3.new(0, h * ech, 0))
+				* roblox.CFrame.Angles(rx, ry, rz)
+				* roblox.CFrame.new(pivot * -ech)
+			if q.parent then
+				ou = places[q.parent] * ou
+			end
+			places[q.nom] = ou
+			local x, y, z, a, b, c, d, e, f, g, hh, i = (cf * ou):GetComponents()
 			local p, n = table.create(#q.p), table.create(#q.p)
-			local rx = plan.poseBras and string.sub(q.nom, 1, 4) == "bras" and plan.poseBras or 0
-			local co, si = math.cos(rx), math.sin(rx)
 			for k = 1, #q.p, 3 do
-				local u, v, w = q.p[k] * ech, q.p[k + 1] - q.pivot[2], q.p[k + 2] - q.pivot[3]
-				v, w = (v * co - w * si + q.pivot[2]) * ech, (v * si + w * co + q.pivot[3]) * ech
+				local u, v, w = q.p[k] * ech, q.p[k + 1] * ech, q.p[k + 2] * ech
 				p[k], p[k + 1], p[k + 2] =
-					x + a * u + b * v + c * w, y + d * u + e * v + f * w, z + g * u + h * v + i * w
+					x + a * u + b * v + c * w, y + d * u + e * v + f * w, z + g * u + hh * v + i * w
 				u, v, w = q.n[k], q.n[k + 1], q.n[k + 2]
-				v, w = v * co - w * si, v * si + w * co
-				n[k], n[k + 1], n[k + 2] = a * u + b * v + c * w, d * u + e * v + f * w, g * u + h * v + i * w
+				n[k], n[k + 1], n[k + 2] = a * u + b * v + c * w, d * u + e * v + f * w, g * u + hh * v + i * w
 			end
 			table.insert(liste, {
 				f = "Peau",

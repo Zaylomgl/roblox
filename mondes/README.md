@@ -113,6 +113,7 @@ lune run mondes/fiches
 | `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
+| `moteur/Gens.luau`, `moteur/Pelages.luau` | Les personnages ; les animaux à quatre pattes. Utilisés par `Chair.luau` |
 | `moteur/Places.luau`, `lib/places.luau` | Ce qui remplit les places de village : les objets, et le choix des endroits |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |

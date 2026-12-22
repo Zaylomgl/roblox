@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-22 — Version 13 : ceux qui habitent les mondes
+- `AMELIORATIONS.md`, 351 à 400 : faits et cochés.
+- Personnages refaits (`mondes/moteur/Gens.luau`) : visage sculpté, dix coiffures, cinq tenues, mains, coudes et genoux. Une garde-robe par monde (`mondes/lib/decor.luau`), sans jumeaux.
+- Animaux refaits (`mondes/moteur/Pelages.luau`) : pattes à plusieurs segments, encolure, mâchoire, paupières, lapin et félins à part.
+- Attitudes (`Chair.pose`, `Betes.client.luau`) : saluer, parler, brouter, s'asseoir, rugir, picorer. Deux passants qui se croisent s'arrêtent discuter (`Faune.client.luau`).
+- Plafonds inchangés : personnages et bancs allégés, forêt un peu plus claire autour du village abandonné de « nuits ».
+- Deux tests de plus : articulations et attitudes (dix mondes), passants qui discutent (« ville » et « automne »).
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les attitudes n'ont été vues qu'en images fixes, dessinées hors de Roblox.
+
 ## 2026-12-22 — Version 12 : plus léger, et des villages habités
 - `AMELIORATIONS.md`, 301 à 350 : faits et cochés.
 - Deux versions de chaque créature et objet selon la distance (`Betes.client.luau`), retrait hors de portée. Vue la plus chargée, finesse « Belle » : ville de 439 000 à 172 000 triangles d'objets, malgré les ajouts ; les neuf autres mondes entre 65 000 et 163 000.

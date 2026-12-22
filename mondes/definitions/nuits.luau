@@ -58,7 +58,9 @@ return {
 		if pente > 0.95 or h < 5 then
 			return 0
 		end
-		return 0.5 + 0.42 * N.lisse(-0.3, 0.2, N.collines(x, z, 160, 3, 13)),
+		-- un peu plus clairsemée autour du village abandonné, l'endroit le plus chargé de la carte
+		local clair = if (x - 160) ^ 2 + (z + 640) ^ 2 < 150 ^ 2 then 0.88 else 1
+		return clair * (0.5 + 0.42 * N.lisse(-0.3, 0.2, N.collines(x, z, 160, 3, 13))),
 			if N.collines(x, z, 120, 2, 14) > 0.3 then "chene" else "sapin"
 	end,
 

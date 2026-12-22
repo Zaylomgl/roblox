@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Sept séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Huit séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -471,3 +471,69 @@ Le jeu, lui, les affichait à la bonne taille. Corrigé et testé.
 
 ### Images
 - [x] 350. Pavés dessinés dans les aperçus, et images des dix mondes refaites
+
+# Huitième série
+
+Thème : ceux qui habitent les mondes.
+
+## Des visages et des silhouettes
+- [x] 351. Visage sculpté : pommettes, nez, orbites, menton
+- [x] 352. Yeux avec iris, pupille et reflet, sous de vraies paupières
+- [x] 353. Lèvres et sourcils en relief, joues et bout du nez teintés
+- [x] 354. Oreilles dessinées, qui dépassent des cheveux
+- [x] 355. Cheveux d'un seul tenant, avec une vraie ligne d'implantation
+- [x] 356. Six coiffures de plus : frange, tresses, queue de cheval, crâne dégarni…
+- [x] 357. Barbe courte ou longue qui laisse la bouche libre
+- [x] 358. Anciens : rides, cheveux gris
+- [x] 359. Lunettes rondes avec leurs branches
+- [x] 360. Deux silhouettes différentes
+- [x] 361. Enfants, avec leurs proportions à eux
+- [x] 362. Mains à cinq doigts
+
+## Des tenues accordées au monde
+- [x] 363. Chemise : col, boutons, manchettes
+- [x] 364. Veste ouverte sur une chemise
+- [x] 365. Robe à godets
+- [x] 366. Salopette, bretelles et poche
+- [x] 367. Manches courtes, short et chaussettes dans les pays chauds
+- [x] 368. Bottes, ou souliers à semelle et lacets
+- [x] 369. Sacoche en bandoulière
+- [x] 370. Écharpe nouée, tablier qui épouse le ventre
+- [x] 371. Garde-robe propre à chacun des dix mondes
+- [x] 372. Jamais deux jumeaux dans un même monde : contrôlé
+
+## Des gestes
+- [x] 373. Coudes qui plient
+- [x] 374. Genoux qui plient
+- [x] 375. Clignement des yeux, bref et irrégulier
+- [x] 376. Signe de la main quand on arrive
+- [x] 377. Les habitants parlent avec les mains
+- [x] 378. La tête se lève ou se baisse vers le joueur
+- [x] 379. Deux passants qui se croisent s'arrêtent face à face pour discuter
+- [x] 380. Huit passants différents, dont deux enfants, au lieu de quatre en double
+- [x] 381. La foulée s'allonge avec la vitesse : les pieds glissent moins
+
+## Des animaux mieux bâtis
+- [x] 382. Encolure d'une pièce avec le corps, sans trou
+- [x] 383. Pattes à deux ou trois segments : cuisse, jarret, canon
+- [x] 384. Le lapin a son propre corps et se déplace par bonds
+- [x] 385. Chat et jaguar : face ronde, museau court, babines
+- [x] 386. Renard et loup : plastron et bout de queue en touffes
+- [x] 387. Cheval : ganache, crinière et queue en mèches
+- [x] 388. Cerf et biche : sabots fendus, chanfrein plus juste
+- [x] 389. Tapir et tanuki redessinés
+- [x] 390. Oreilles rondes ou pointues, qui tressaillent
+- [x] 391. Gueule qui s'ouvre, avec langue et crocs
+- [x] 392. Chevaux et cerfs broutent, et relèvent la tête quand on approche
+- [x] 393. Renards, loups et chats s'asseyent quand ils se reposent
+- [x] 394. Échine qui ondule au galop
+
+## Dinosaures et oiseaux
+- [x] 395. Dinosaures : mâchoire qui s'ouvre en rugissant, langue, paupières
+- [x] 396. Dinosaures : cuisse, tibia et pied articulés, pas lourd et balancé
+- [x] 397. Oiseaux : aigrette en plumes, paupières, contours plus ronds
+- [x] 398. Oiseaux qui picorent et s'ébrouent
+
+## Légèreté et contrôles
+- [x] 399. Personnages et bancs allégés pour rester sous le plafond de chaque vue
+- [x] 400. Nouveaux tests dans les dix mondes : articulations attachées, attitudes sans torsion, clignement, pas de jumeaux, conversations

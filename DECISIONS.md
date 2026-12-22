@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-22 — Huitième liste : les habitants et les animaux
+Après les décors et les objets, les personnages étaient ce qui faisait le plus « jouet » de près. Choix de Claude : visages, tenues et gestes, sans nouvelle règle de jeu. Les détails fins ne s'affichent que de près (55 % de la distance des objets), car un personnage demande jusqu'à 16 000 triangles.
+
 ## 2026-12-22 — Septième liste : alléger avant d'ajouter
 Les objets redessinés à la sixième liste demandaient jusqu'à 439 000 triangles dans une seule vue de la ville. Choix de Claude : deux versions selon la distance et un plafond testé, puis seulement ensuite remplir les places de village, trop vides sur les images. Aucune nouvelle règle de jeu.
 

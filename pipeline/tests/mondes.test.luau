@@ -2852,6 +2852,151 @@ local function creatures(nom)
 	end
 end
 
+-- Articulations : chaque membre tient au précédent, dans toutes les attitudes ; et pas de jumeaux
+local GESTES = { "salut", "parle", "broute", "assis", "cri", "picore", "leve" }
+local function articulations(nom)
+	return function(t)
+		local game = assembler.place(nom)
+		local Chair, vus, genres = monde.Chair, {}, {}
+		for _, m in game:GetDescendants() do
+			local texte = m:IsA("Model") and m:GetAttribute("Chair")
+			if not texte or vus[texte] then
+				continue
+			end
+			vus[texte] = true
+			local plan = Chair.lire(texte)
+			if Chair.CHOSES[plan.g] then
+				continue
+			end
+			local connus, bouge = {}, {}
+			for _, q in Chair.creature(plan, 1) do
+				if q.parent then -- posé après son parent, l'articulation dans la chair ou tout contre
+					local tronc = connus[q.parent]
+					assert(tronc, `{m.Name} : {q.nom} avant {q.parent}`)
+					local d = math.huge
+					for k = 1, #tronc.p, 3 do
+						d = math.min(
+							d,
+							(tronc.p[k] - q.pivot[1]) ^ 2
+								+ (tronc.p[k + 1] - q.pivot[2]) ^ 2
+								+ (tronc.p[k + 2] - q.pivot[3]) ^ 2
+						)
+					end
+					local haut = 0
+					for k = 2, #tronc.p, 3 do
+						haut = math.max(haut, tronc.p[k])
+					end
+					assert(math.sqrt(d) < haut * 0.22, `{m.Name} : {q.nom} décroché de {q.parent} ({math.sqrt(d)})`)
+				end
+				connus[q.nom] = q
+				for _, geste in GESTES do
+					if (geste == "broute" or geste == "assis") and plan.g ~= "quadrupede" and plan.g ~= "lapin" then
+						continue -- réservé aux bêtes à quatre pattes (Betes.client)
+					end
+					if geste == "broute" and plan.g == "lapin" then
+						continue
+					end
+					for instant = 0, 8 do
+						local x, y, z, h = Chair.pose(q.nom, q.phase, instant * 1.3, 0, 0, 0.4, plan, { [geste] = 1 })
+						assert(
+							math.abs(x) < 2.6 and math.abs(y) < 1.6 and math.abs(z) < 2.6,
+							`{m.Name} : {q.nom} se tord ({geste})`
+						)
+						t.vrai(h == h and math.abs(h or 0) < 6)
+					end
+				end
+				for pas = 0, 6 do
+					bouge[q.nom] =
+						math.max(bouge[q.nom] or 0, math.abs((Chair.pose(q.nom, q.phase, 1, pas, 0.6, 0, plan))))
+				end
+			end
+			genres[plan.g] = true
+			if plan.g == "humain" then -- coudes et genoux plient, les yeux se ferment
+				t.vrai(bouge.molletG > 0.3 and bouge.molletD > 0.3)
+				t.vrai(plan.poseBras ~= nil or bouge.avantG > 0.3)
+				t.vrai(connus.paupieres ~= nil)
+			elseif plan.g == "quadrupede" then
+				t.vrai(connus.cou and connus.machoire and bouge.jarretPG > 0.2 and bouge.canonAD > 0.2)
+			elseif plan.g == "dino" then
+				t.vrai(connus.machoire ~= nil and bouge.jarretPG > 0.2)
+			end
+		end
+		t.vrai(genres.humain and genres.quadrupede and genres.oiseau)
+		local ferme = 0
+		for k = 0, 400 do -- un clignement est bref : fermés moins d'un dixième du temps
+			ferme += if Chair.pose("paupieres", 0, k * 0.05, 0, 0, 0, { g = "humain" }) < -0.4 then 1 else 0
+		end
+		t.vrai(ferme > 3 and ferme < 40)
+
+		local gens = {}
+		for _, d in
+			{
+				game:GetService("Workspace").Monde:FindFirstChild("Habitants"),
+				game:GetService("ReplicatedStorage"):FindFirstChild("Passants"),
+			}
+		do
+			for _, m in d:GetChildren() do
+				local texte = m:GetAttribute("Chair")
+				if texte then
+					local q = Chair.lire(texte)
+					local allure = table.concat({
+						tostring(q.coiffure),
+						tostring(q.tenue),
+						table.concat(q.haut, "-"),
+						table.concat(q.peau, "-"),
+						tostring(q.enfant),
+					}, "/")
+					assert(not gens[allure], `{m.Name} et {gens[allure]} sont jumeaux`)
+					gens[allure] = m.Name
+				end
+			end
+		end
+	end
+end
+
+-- Passants : tous différents, ils marchent, s'arrêtent face à face pour discuter, puis repartent
+local function passants(nom)
+	return function()
+		local p = partie(nom)
+		p.vers(p.arrive("Lina", 1), "depart")
+		local ws = p.game:GetService("Workspace")
+		local places, causent, repartent, face = {}, {}, 0, 0
+		for _ = 1, 150 do
+			p.m:avancer(1)
+			local gens = {}
+			for _, m in ws:GetChildren() do
+				if m:IsA("Model") and string.match(m.Name, "^passant%d") then
+					assert(not gens[m.Name], `{m.Name} en double`)
+					gens[m.Name] = m
+				end
+			end
+			for cle, m in gens do
+				local ici = m.PrimaryPart.CFrame
+				places[cle] = places[cle] or ici.Position
+				if m:GetAttribute("Parle") then
+					causent[cle] = true
+					for autre, n in gens do
+						local vers = n.PrimaryPart.CFrame.Position - ici.Position
+						if autre ~= cle and n:GetAttribute("Parle") and vers.Magnitude < 10 then
+							face += if vers.Unit:Dot(ici.LookVector) > 0.8 then 1 else 0
+						end
+					end
+				elseif causent[cle] then
+					causent[cle] = nil
+					repartent += 1
+				end
+			end
+		end
+		p.sansErreur()
+		local nombre = 0
+		for _ in places do
+			nombre += 1
+		end
+		assert(nombre >= 5, `{nombre} passants seulement`)
+		assert(repartent >= 2 and face >= 2, `{repartent} conversations finies, {face} face à face`)
+	end
+end
+
 local function peaux(nom)
 	return function(t)
 		local p = partie(nom, nil, { modeles3d = true })
@@ -3120,7 +3265,7 @@ local function coins(nom)
 		-- vue la plus chargée, finesse « Belle » (voir Betes.client : 90 et 330 studs)
 		local Chair, poids, liste = monde.Chair, {}, {}
 		local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 }
-		local GRANDS = { ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
+		local GRANDS = { humain = 0.55, ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
 		for _, o in m:GetDescendants() do
 			local c = o:IsA("Model") and o:GetAttribute("Chair")
 			if c and o.PrimaryPart then
@@ -3289,6 +3434,10 @@ end
 for nom, jeu in JEUX do
 	if retenu(nom) then
 		M[`{nom} : créatures bien formées`] = creatures(nom)
+		if nom == "ville" or nom == "automne" then
+			M[`{nom} : passants qui discutent`] = passants(nom)
+		end
+		M[`{nom} : articulations et attitudes`] = articulations(nom)
 		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
 		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
 		M[`{nom} : versions proche et lointaine`] = eloignement(nom)

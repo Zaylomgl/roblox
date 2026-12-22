@@ -10,6 +10,8 @@ local roblox = require("@lune/roblox")
 local CFrame, Vector3, Color3, Enum, Instance =
 	roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.Instance
 local Chair = require("../moteur/Chair")
+require("../moteur/Gens")(Chair)
+require("../moteur/Pelages")(Chair)
 require("../moteur/Objets")(Chair)
 require("../moteur/Places")(Chair)
 
@@ -1697,6 +1699,9 @@ local CHAMPS = {
 	"iris",
 	"laine",
 	"face",
+	"felin",
+	"rondes",
+	"masqueClair",
 }
 
 -- Une créature : ses pièces simples (secours) et le plan de sa vraie peau, posée chez chaque joueur
@@ -1827,7 +1832,7 @@ function B.quadrupede(o, t, parentModele)
 		)
 	end
 	m.PrimaryPart = corps
-	local plan = { g = "quadrupede" }
+	local plan = { g = t.genre or "quadrupede" }
 	for _, cle in CHAMPS do
 		plan[cle] = if t[cle] == true then 1 else t[cle]
 	end
