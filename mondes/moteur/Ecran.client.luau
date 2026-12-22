@@ -739,8 +739,12 @@ RunService.RenderStepped:Connect(function(dt)
 			if cap.Magnitude > 0.05 then
 				local pousse = cap.Unit * 52
 				local k = math.min(1, dt * 2.4)
-				r.AssemblyLinearVelocity =
-					Vector3.new(v.X + (pousse.X - v.X) * k, math.max(v.Y, -11), v.Z + (pousse.Z - v.Z) * k)
+				local monte = O.portance and O.portance(r.CFrame.Position) -- air chaud, voir Voyage.client
+				r.AssemblyLinearVelocity = Vector3.new(
+					v.X + (pousse.X - v.X) * k,
+					if monte then v.Y + (monte - v.Y) * math.min(1, dt * 3) else math.max(v.Y, -11),
+					v.Z + (pousse.Z - v.Z) * k
+				)
 			end
 		end
 	end

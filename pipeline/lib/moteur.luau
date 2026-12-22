@@ -764,6 +764,7 @@ function Moteur:_creerPersonnage(nom: string)
 	local humanoide = roblox.Instance.new("Humanoid")
 	humanoide.MaxHealth = 100
 	humanoide.Health = 100
+	humanoide.FloorMaterial = roblox.Enum.Material.Grass -- pas de physique : toujours de l'herbe
 	humanoide.Parent = perso
 	perso.Parent = self.game:GetService("Workspace")
 	return perso

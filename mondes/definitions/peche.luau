@@ -17,6 +17,10 @@ return {
 	graine = 91,
 	taille = 2560,
 	mer = 0,
+	tyroliennes = 0,
+	moulin = true,
+	grottes = 1,
+	arches = 0,
 	sousSol = "Limestone",
 	solChemin = "Sand",
 

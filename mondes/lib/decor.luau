@@ -3,6 +3,7 @@
 local roblox = require("@lune/roblox")
 local B = require("./batir")
 local Mondes = require("./monde")
+local V = require("./voyage")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
@@ -638,10 +639,70 @@ end
 --------------------------------------------------------------------------------
 
 -- Pont de bois sur les points d'un sentier marqués « pont ».
+-- Longue travée : deux portiques, deux câbles porteurs et leurs suspentes, sans pilier dans l'eau.
+local function suspendre(R, s, points, i1, i2, w)
+	local a, b = points[i1], points[i2]
+	local pa, pb = Vector3.new(a.x, a.y, a.z), Vector3.new(b.x, b.y, b.z)
+	for _, bout in { { pa, points[i1 + 1], a }, { pb, points[i2 - 1], b } } do
+		local p, vers = bout[1], bout[2]
+		local o = CFrame.lookAt(p, Vector3.new(vers.x, p.Y, vers.z))
+		local fond = R.hauteur(p.X, p.Z) - 3
+		for _, x in { -w / 2 - 0.9, w / 2 + 0.9 } do
+			local q = (o * CFrame.new(x, 0, 0)).Position
+			B.colonne(1.1, p.Y + 17 - fond, CFrame.new(q.X, fond, q.Z), B.nuance(s.bois, 0.8), "Wood")
+		end
+		B.piece({ w + 4.6, 1.2, 1.2 }, o * CFrame.new(0, 15.6, 0), s.bois, "Wood")
+		B.piece({ w + 7, 0.6, 2.6 }, o * CFrame.new(0, 17.2, 0), s.toit, s.toitM or "Slate")
+	end
+	local long = 0
+	local cumul = { [i1] = 0 }
+	for i = i1 + 1, i2 do
+		long += math.sqrt((points[i].x - points[i - 1].x) ^ 2 + (points[i].z - points[i - 1].z) ^ 2)
+		cumul[i] = long
+	end
+	for _, x in { -w / 2 - 0.9, w / 2 + 0.9 } do
+		local avant
+		for i = i1, i2 do
+			local p, q = points[i], points[math.min(i2, i + 1)]
+			local r = points[math.max(i1, i - 1)]
+			local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(p.x + q.x - r.x, 0, p.z + q.z - r.z))
+			local t = cumul[i] / long
+			local haut = 15.4 - 11.2 * 4 * t * (1 - t) -- le câble plonge jusqu'à la main courante
+			local c = (o * CFrame.new(x, 0, 0)).Position + Vector3.new(0, p.y + haut, 0)
+			if avant then
+				B.barre(avant, c, 0.4, { 92, 80, 66 }, "Fabric", { solide = false })
+			end
+			if i > i1 and i < i2 then
+				B.piece({ 0.16, haut, 0.16 }, CFrame.new(c - Vector3.new(0, haut / 2, 0)), { 92, 80, 66 }, "Fabric", {
+					solide = false,
+				})
+			end
+			avant = c
+		end
+	end
+end
+
 local function ponts(R, s, parent)
 	B.dans(dossier("Ponts", parent))
 	for _, points in R.chemins do
 		local w = points.largeur + 3
+		-- travées de plus de 60 studs : ponts suspendus
+		local suspendu = {}
+		local i1 = nil
+		for i = 1, #points do
+			if points[i].pont and not i1 then
+				i1 = math.max(1, i - 1)
+			elseif i1 and (not points[i].pont or i == #points) then
+				local p, q = points[i1], points[i]
+				if (p.x - q.x) ^ 2 + (p.z - q.z) ^ 2 > 60 ^ 2 then
+					suspendre(R, s, points, i1, i, w)
+					for k = i1, i - 1 do
+						suspendu[k] = true
+					end
+				end
+				i1 = nil
+			end
+		end
 		for i = 1, #points - 1 do
 			local a, b = points[i], points[i + 1]
 			if a.pont or b.pont then
@@ -661,7 +722,7 @@ local function ponts(R, s, parent)
 					B.piece({ 0.4, 0.4, long }, q * CFrame.new(x, 3.3, 0), B.nuance(s.bois, 1.1), "Wood")
 					B.piece({ 0.8, 1, long }, q * CFrame.new(x * 0.8, -0.6, 0), B.nuance(s.bois, 0.75), "Wood")
 					local p = (CFrame.lookAt(pa, pb) * CFrame.new(x, 0, 0)).Position
-					if i % 2 == 0 then
+					if i % 2 == 0 and not suspendu[i] then
 						local fond = R.hauteur(p.X, p.Z) - 3
 						B.colonne(0.7, a.y + 4 - fond, CFrame.new(p.X, fond, p.Z), B.nuance(s.bois, 0.7), "Wood")
 					else
@@ -748,7 +809,7 @@ local PEAUX = { { 232, 190, 158 }, { 150, 104, 76 }, { 204, 154, 118 }, { 98, 66
 local CHEVEUX = { { 58, 42, 34 }, { 176, 118, 58 }, { 214, 196, 150 }, { 34, 30, 32 }, { 150, 150, 154 } }
 
 -- Ce qui fait vivre le monde : habitants, feu de repos, classement, départs de course.
-function vie(R, s, monde)
+function vie(R, s, monde, game)
 	local def = R.def
 	local habitants, courses = dossier("Habitants", monde), dossier("Courses", monde)
 	local couleurs = { s.accent, { 70, 112, 156 }, { 104, 132, 84 }, { 196, 152, 74 }, { 132, 92, 132 } }
@@ -807,6 +868,21 @@ function vie(R, s, monde)
 			B.piece({ 11, 0.7, 1.6 }, o * CFrame.new(0, 11.6, 0), s.toit, s.toitM or "Slate")
 			return face
 		end)
+	end
+	-- décor de saison (sorti par le serveur selon la date), et moulin près du village
+	local fete = if d.genre == "ville"
+		then enVille(monde.Balises.Balise_depart, 22)
+		else placeLibre(R, d, cap, monde.Lieux.depart, 8, evites)
+	if fete then
+		V.saisons(game, fete, s)
+	end
+	if def.moulin then
+		local m = placeLibre(R, d, cap, monde.Lieux.depart, 9, evites)
+		if m then
+			local dehors = dossier("Moulin", monde)
+			B.dans(dehors)
+			V.moulin(m, s, B.tournants)
+		end
 	end
 	-- arches de départ des courses
 	B.dans(courses)
@@ -967,6 +1043,7 @@ function D.batir(game, R)
 	local monde = dossier("Monde", game:GetService("Workspace"))
 	local lieux, balises = dossier("Lieux", monde), dossier("Balises", monde)
 	dossier("Jeu", monde)
+	B.tournants = dossier("Tournants", monde) -- modèles que chaque écran fait tourner
 	for _, l in def.lieux do
 		local d = dossier(l.cle, lieux)
 		local cap = capArrivee(R, l)
@@ -978,7 +1055,10 @@ function D.batir(game, R)
 		poserBalise(R, l, cap, s)
 	end
 	ponts(R, s, monde)
-	vie(R, s, monde)
+	V.grottes(R, s, monde)
+	V.tyroliennes(R, s, monde)
+	V.reperes(R, monde)
+	vie(R, s, monde, game)
 	panneaux(R, s, monde)
 	if def.mode == "exploration" and def.cascades ~= 0 then
 		B.dans(dossier("Cascades", monde))
@@ -1425,6 +1505,7 @@ function D.tenues(o)
 end
 
 function D.modeles(game, def)
+	V.lointain(game, def)
 	local reserve = dossier("Modeles", game:GetService("ServerStorage"))
 	local prets = dossier("Montures", game:GetService("ServerStorage"))
 	local animaux = dossier("Animaux", game:GetService("ReplicatedStorage"))

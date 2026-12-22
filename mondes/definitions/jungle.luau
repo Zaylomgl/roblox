@@ -8,6 +8,10 @@ return {
 	graine = 118,
 	taille = 4096,
 	mer = 0,
+	tyroliennes = 3,
+	thermiques = 8,
+	grottes = 4,
+	arches = 1,
 	sousSol = "Limestone",
 	solChemin = "Ground",
 

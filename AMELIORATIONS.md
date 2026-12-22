@@ -81,18 +81,18 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 54. Allègement automatique des effets quand l'appareil peine
 
 ## Le monde
-- [ ] 55. Grottes cachées, avec leur trésor
-- [ ] 56. Arches rocheuses
-- [ ] 57. Ponts suspendus
-- [ ] 58. Tyroliennes
-- [ ] 59. Courants d'air chaud pour le planeur
-- [ ] 60. Montgolfières et voiliers au loin
-- [ ] 61. Moulins et phares qui tournent
-- [ ] 62. Décors de saison (Noël, Halloween, printemps, été), selon la date
-- [ ] 63. Vrais arbres 3D dans la ville
-- [ ] 64. Circulation de voitures dans la ville
-- [ ] 65. Arc-en-ciel après la pluie
-- [ ] 66. Bruits de pas et poussière selon le sol
+- [x] 55. Grottes cachées, avec leur trésor
+- [x] 56. Arches rocheuses
+- [x] 57. Ponts suspendus
+- [x] 58. Tyroliennes
+- [x] 59. Courants d'air chaud pour le planeur
+- [x] 60. Montgolfières et voiliers au loin
+- [x] 61. Moulins et phares qui tournent
+- [x] 62. Décors de saison (Noël, Halloween, printemps, été), selon la date
+- [x] 63. Vrais arbres 3D dans la ville
+- [x] 64. Circulation de voitures dans la ville
+- [x] 65. Arc-en-ciel après la pluie
+- [x] 66. Bruits de pas et poussière selon le sol
 
 ## L'aventure
 - [ ] 67. Une histoire en chapitres pour chaque monde

@@ -925,16 +925,26 @@ function B.phare(o, s)
 	for k = 0, 2 do
 		B.colonne(3.6 - k * 1.1, 1.1, o * CFrame.new(0, h + 5.8 + k * 1.1, 0), s.accent, "Metal")
 	end
-	-- faisceaux
-	for _, cap in { 0, math.pi } do
-		piece(
-			{ 5, 5, 90 },
-			o * CFrame.new(0, h + 3.4, 0) * CFrame.Angles(0, cap + 0.6, 0) * CFrame.new(0, 0, -47),
-			{ 255, 240, 200 },
-			"Neon",
-			{ transparence = 0.94, solide = false, ombre = false }
-		)
-	end
+	-- faisceaux : ils tournent chez chaque joueur
+	local ancien = parent
+	parent = B.tournants or parent
+	local axe = o * CFrame.new(0, h + 3.4, 0)
+	local m = B.modele("Faisceau", function()
+		local centre = B.boule(0.4, axe, { 255, 240, 200 }, "Neon", { solide = false })
+		for _, cap in { 0, math.pi } do
+			piece(
+				{ 5, 5, 90 },
+				axe * CFrame.Angles(0, cap + 0.6, 0) * CFrame.new(0, 0, -47),
+				{ 255, 240, 200 },
+				"Neon",
+				{ transparence = 0.94, solide = false, ombre = false }
+			)
+		end
+		return centre
+	end)
+	m:SetAttribute("Base", axe)
+	m:SetAttribute("Axe", Vector3.new(0, 0.45, 0))
+	parent = ancien
 end
 
 function B.tente(o, couleur, s)
@@ -2199,22 +2209,29 @@ function B.immeuble(o, l, p, etages, couleur, enseigne: string?, accent)
 	return o * CFrame.new(0, 0, -p / 2 - 5)
 end
 
+-- Arbre de rue. Le tronc et le feuillage forment un modèle : le serveur les remplace par un
+-- arbre 3D (espèce « Espece ») quand Roblox permet d'en fabriquer.
 function B.arbreVille(o, couleur)
 	piece({ 6, 0.4, 6 }, o * CFrame.new(0, 0.2, 0), { 92, 72, 54 }, "Ground")
-	B.colonne(0.7, 10, o, { 96, 76, 60 }, "Wood")
-	for k = 0, 3 do
-		local r = if k == 0 then 5.4 else 3.8
-		B.boule(
-			r,
-			o
-				* CFrame.new(0, 13 + (k % 2) * 1.5, 0)
-				* CFrame.Angles(0, k * 2.1, 0)
-				* CFrame.new(0, 0, if k == 0 then 0 else -3),
-			B.nuance(couleur, hasard(0.88, 1.12)),
-			"Grass",
-			{ solide = false }
-		)
-	end
+	local m = B.modele("ArbreVille", function()
+		local tronc = B.colonne(0.7, 10, o, { 96, 76, 60 }, "Wood")
+		for k = 0, 3 do
+			local r = if k == 0 then 5.4 else 3.8
+			B.boule(
+				r,
+				o
+					* CFrame.new(0, 13 + (k % 2) * 1.5, 0)
+					* CFrame.Angles(0, k * 2.1, 0)
+					* CFrame.new(0, 0, if k == 0 then 0 else -3),
+				B.nuance(couleur, hasard(0.88, 1.12)),
+				"Grass",
+				{ solide = false }
+			)
+		end
+		return tronc
+	end)
+	m:SetAttribute("Espece", if couleur[1] > 200 then "cerisier" else "tilleul")
+	m:SetAttribute("Pied", o.Position)
 end
 
 return B

@@ -8,6 +8,9 @@ return {
 	graine = 13,
 	taille = 2048,
 	mer = 0,
+	tyroliennes = 0,
+	grottes = 2,
+	arches = 1,
 	sousSol = "Rock",
 	solChemin = "Ground",
 

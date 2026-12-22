@@ -502,6 +502,90 @@ function Relief.nouveau(def)
 		return mer
 	end
 
+	-- Grottes : un couloir dans une pente raide, puis une salle ronde. Cherchées toujours aux
+	-- mêmes endroits : { x, y, z } entrée, { cx, cz } centre de la salle, y sol des deux.
+	R.grottes, R.arches = {}, {}
+	do
+		local voulu = def.grottes or 0
+		local essai = 0
+		while #R.grottes < voulu and essai < 14000 do
+			essai += 1
+			local x = (N.hasard(essai, 11, 91) - 0.5) * def.taille * 0.84
+			local z = (N.hasard(essai, 12, 92) - 0.5) * def.taille * 0.84
+			local loin = R.degagement(x, z)
+			if loin > 26 and loin < 190 then
+				local h = R.hauteur(x, z)
+				local gx = (R.hauteur(x + 6, z) - R.hauteur(x - 6, z)) / 12
+				local gz = (R.hauteur(x, z + 6) - R.hauteur(x, z - 6)) / 12
+				local g = sqrt(gx * gx + gz * gz)
+				local eau = R.niveauEau(x, z)
+				local libre = g > 0.62 and g < 2.4 and (not eau or h > eau + 8)
+				for _, c in libre and R.grottes or {} do
+					libre = libre and (c.x - x) ^ 2 + (c.z - z) ^ 2 > 420 ^ 2
+				end
+				if libre then
+					gx, gz = gx / g, gz / g
+					local cx, cz = x + gx * 50, z + gz * 50
+					local toit = R.hauteur(cx, cz) - h
+					for k = 0, 11 do -- assez de roche au-dessus de toute la salle
+						local a = k * math.pi / 6
+						local t = R.hauteur(cx + math.cos(a) * 25, cz + math.sin(a) * 25) - h
+						toit = min(toit, t + (if math.cos(a) * gx + math.sin(a) * gz < -0.4 then 14 else 0))
+						libre = libre and R.degagement(cx + math.cos(a) * 30, cz + math.sin(a) * 30) > 12
+					end
+					if libre and toit > 31 then
+						table.insert(R.grottes, { x = x, y = h, z = z, cx = cx, cz = cz, gx = gx, gz = gz })
+					end
+				end
+			end
+		end
+		-- Arches naturelles : une voûte de roche au-dessus d'un sentier, là où le sol est égal.
+		for _, points in R.chemins do
+			for i = 6, #points - 6, 3 do
+				local p, q, o = points[i], points[i + 2], points[i - 2]
+				local vx, vz = q.x - o.x, q.z - o.z
+				local l = sqrt(vx * vx + vz * vz)
+				local libre = #R.arches < (def.arches or 0) and l > 1 and not p.pont
+				if libre then
+					local nx, nz = -vz / l, vx / l
+					for _, e in { -38, -30, -20, 20, 30, 38 } do
+						local h, eau = R.hauteur(p.x + nx * e, p.z + nz * e), R.niveauEau(p.x, p.z)
+						libre = libre and abs(h - p.y) < 13 and (not eau or h > eau + 2)
+					end
+					for _, lieu in lieux do
+						libre = libre and (p.x - lieu.x) ^ 2 + (p.z - lieu.z) ^ 2 > (lieu.r + 75) ^ 2
+					end
+					for _, a in R.arches do
+						libre = libre and (p.x - a.x) ^ 2 + (p.z - a.z) ^ 2 > 700 ^ 2
+					end
+					for _, c in R.grottes do
+						libre = libre and (p.x - c.x) ^ 2 + (p.z - c.z) ^ 2 > 120 ^ 2
+					end
+					if libre then
+						local haut = 26 + 12 * N.hasard(i, #R.arches, 93)
+						table.insert(R.arches, { x = p.x, y = p.y, z = p.z, haut = haut, cap = math.atan2(nz, nx) })
+					end
+				end
+			end
+		end
+	end
+
+	-- Aucun arbre dans l'entrée d'une grotte ni dans le pied d'une arche.
+	local function degage(x, z)
+		for _, c in R.grottes do
+			local k = clamp((x - c.x) * c.gx + (z - c.z) * c.gz, -22, 16)
+			if (x - c.x - c.gx * k) ^ 2 + (z - c.z - c.gz * k) ^ 2 < 15 ^ 2 then
+				return false
+			end
+		end
+		for _, a in R.arches do
+			if (x - a.x) ^ 2 + (z - a.z) ^ 2 < 52 ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+
 	-- 3. Arbres : une grille irrégulière, toujours la même pour un monde donné --------------
 
 	local especes = def.especes or {}
@@ -523,7 +607,7 @@ function Relief.nouveau(def)
 						local eau = R.niveauEau(x, z)
 						local densite, nom = foret(x, z, h, R.pente(x, z), N)
 						local e = nom and especes[nom]
-						if e and N.hasard(i, j, 3) < densite and (not eau or h > eau + 2) then
+						if e and N.hasard(i, j, 3) < densite and (not eau or h > eau + 2) and degage(x, z) then
 							local k = N.hasard(i, j, 4)
 							local grand = e.hauteur[1] + (e.hauteur[2] - e.hauteur[1]) * k
 							local large = e.rayon[1] + (e.rayon[2] - e.rayon[1]) * (0.7 * k + 0.3 * N.hasard(i, j, 5))
@@ -660,6 +744,51 @@ function Relief.nouveau(def)
 	for _, f in (if type(def.volumes) == "function" then def.volumes(R, N) else def.volumes) or {} do
 		assert(DISTANCES[f.genre], `volume inconnu : {f.genre}`)
 		rangerVolume(f)
+	end
+
+	for _, c in R.grottes do
+		local couloir = {
+			genre = "tube",
+			x = c.x - c.gx * 12,
+			y = c.y + 6,
+			z = c.z - c.gz * 12,
+			x2 = c.cx,
+			y2 = c.y + 7,
+			z2 = c.cz,
+			rx = 8.5,
+			r2 = 8,
+			rugueux = 1.6,
+			grain = 9,
+			creuse = true,
+		}
+		local salle = {
+			genre = "ellipsoide",
+			x = c.cx,
+			y = c.y + 9,
+			z = c.cz,
+			rx = 24,
+			ry = 13,
+			rugueux = 2.6,
+			grain = 11,
+			creuse = true,
+		}
+		rangerVolume(couloir)
+		rangerVolume(salle)
+	end
+	for _, a in R.arches do
+		rangerVolume({
+			genre = "arche",
+			x = a.x,
+			y = a.y - 5,
+			z = a.z,
+			rx = 30,
+			ry = a.haut + 5,
+			r2 = 9,
+			cap = a.cap,
+			rugueux = 5,
+			grain = 17,
+			matiere = def.rocheArche or def.sousSol or "Rock",
+		})
 	end
 
 	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.

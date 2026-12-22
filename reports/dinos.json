@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1030
+    "surfacesMarchables": 1163
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,24 +50,24 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "4868 pièces (seuil interne mobile : 4000)."
+      "message": "5240 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "22 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "36 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
-        "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos3.Dalle (≈1840 studs², Y=18.6)",
-        "Workspace.Monde.Jeu.Enclos.Enclos5.Dalle (≈1840 studs², Y=18.6)"
+        "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)",
+        "Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)"
       ]
     },
     {
@@ -85,15 +85,15 @@
   "statistiques": {
     "collectibles": 0,
     "emetteursParticules": 4,
-    "lumieres": 13,
+    "lumieres": 28,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 6015,
+    "objets": 6497,
     "padsDeSaut": 0,
     "particulesParSeconde": 78,
-    "pieces": 4868,
-    "piecesNonAncrees": 773,
-    "scripts": 43,
+    "pieces": 5240,
+    "piecesNonAncrees": 849,
+    "scripts": 45,
     "sons": 0,
     "spawns": 1
   },

@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 3537
+    "surfacesMarchables": 3843
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,13 +50,13 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "6874 pièces (seuil interne mobile : 4000)."
+      "message": "7677 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "274 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "290 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.cite.Part (≈3058 studs², Y=50.8)",
         "Workspace.Monde.Lieux.cite.Part (≈2209 studs², Y=52.1)",
@@ -64,8 +64,8 @@
         "Workspace.Monde.Lieux.depart.Part (≈836 studs², Y=71)",
         "Workspace.Monde.Lieux.depart.Part (≈820 studs², Y=88)",
         "Workspace.Monde.Lieux.depart.Part (≈672 studs², Y=71.2)",
-        "Workspace.Monde.Lieux.depart.Part (≈639 studs², Y=81.1)",
         "Workspace.Monde.Lieux.depart.Part (≈639 studs², Y=71.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈639 studs², Y=81.1)",
         "Workspace.Monde.Lieux.depart.Part (≈623 studs², Y=71)",
         "Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=71)"
       ]
@@ -85,15 +85,15 @@
   "statistiques": {
     "collectibles": 0,
     "emetteursParticules": 22,
-    "lumieres": 60,
+    "lumieres": 90,
     "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 7853,
+    "objets": 8786,
     "padsDeSaut": 0,
     "particulesParSeconde": 225,
-    "pieces": 6874,
-    "piecesNonAncrees": 414,
-    "scripts": 43,
+    "pieces": 7677,
+    "piecesNonAncrees": 490,
+    "scripts": 45,
     "sons": 0,
     "spawns": 1
   },

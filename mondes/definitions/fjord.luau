@@ -12,6 +12,11 @@ return {
 	graine = 41,
 	taille = 4096,
 	mer = 0,
+	tyroliennes = 3,
+	thermiques = 8,
+	moulin = true,
+	grottes = 4,
+	arches = 2,
 	sousSol = "Slate",
 	solChemin = "Ground",
 

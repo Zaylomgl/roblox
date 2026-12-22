@@ -119,6 +119,51 @@ for _, nom in monde.noms() do
 			t.vrai(true)
 		end
 
+		M[`{nom} : grottes creusées sous la roche, arches au-dessus des sentiers`] = function(t)
+			local R = monde.relief(nom)
+			t.egal(#R.grottes, R.def.grottes or 0)
+			t.egal(#R.arches, R.def.arches or 0)
+			local blocs = {}
+			local function plein(x, y, z) -- part de roche en un point (l'eau compte pour du vide)
+				local i, j = math.floor(x / 128), math.floor(z / 128)
+				local cle = `{i},{j}`
+				local b = blocs[cle] or R.bloc(i, j, monde.PALETTE)
+				blocs[cle] = b
+				local a, k, c =
+					math.floor((x - b.x) / 4) + 1, math.floor((y - b.y) / 4) + 1, math.floor((z - b.z) / 4) + 1
+				if k < 1 then
+					return 1
+				elseif k > b.ny or b.matieres[a][k][c] == monde.PALETTE.Water then
+					return 0
+				end
+				return b.occupations[a][k][c]
+			end
+			for _, g in R.grottes do
+				t.vrai(plein(g.cx, g.y + 6, g.cz) < 0.2) -- la salle est vide
+				t.vrai(plein(g.cx, g.y - 10, g.cz) > 0.9) -- elle a un sol
+				t.vrai(plein(g.cx, g.y + 28, g.cz) > 0.9) -- et un toit
+				for k = -8, 46, 3 do -- le couloir se traverse debout, de l'entrée à la salle
+					t.vrai(plein(g.x + g.gx * k, g.y + 6, g.z + g.gz * k) < 0.5)
+				end
+				t.vrai(R.degagement(g.x, g.z) > 20)
+			end
+			for _, a in R.arches do
+				for y = 4, 16, 4 do -- on passe dessous
+					t.vrai(plein(a.x, a.y + y, a.z) < 0.5)
+				end
+				local roche = 0
+				for y = 18, 60, 4 do
+					roche += plein(a.x, a.y + y, a.z)
+				end
+				t.vrai(roche > 1.5) -- et il y a bien une voûte
+			end
+			for _, a in R.arbres(-R.demi, -R.demi, R.demi, R.demi) do
+				for _, g in R.grottes do
+					t.vrai((a.x - g.x) ^ 2 + (a.z - g.z) ^ 2 > 13 ^ 2)
+				end
+			end
+		end
+
 		M[`{nom} : le terrain écrit suit la hauteur annoncée`] = function(_)
 			local R = monde.relief(nom)
 			for _, l in R.def.lieux do
@@ -1274,6 +1319,49 @@ local function aventure(nom)
 		end
 		t.vrai((d.compte.evenement or 0) >= 1)
 
+		-- grottes : le coffre ne se vide qu'une fois
+		for _, g in p.monde.Grottes:GetChildren() do
+			p.m:actionner(g.PrimaryPart, a)
+			t.vrai(d.grottes[g.Name] == true)
+		end
+		t.egal(d.compte.grotte or 0, #p.monde.Grottes:GetChildren())
+		if d.compte.grotte then
+			p.m:actionner(p.monde.Grottes.Grotte1.PrimaryPart, a)
+			t.vrai(p.note("déjà vidé"))
+			t.egal(d.compte.grotte, #p.monde.Grottes:GetChildren())
+		end
+		-- tyroliennes : le câble reste au-dessus du sol, et on arrive au bout
+		for k, tyro in p.monde.Tyroliennes:GetChildren() do
+			local fin = tyro:GetAttribute("P1")
+			for i = 2, 15 do -- les pieds pendent à près de huit studs sous le câble
+				local avant = fin
+				fin = tyro:GetAttribute("P" .. i)
+				for n = 0, 5 do
+					local q = avant:Lerp(fin, n / 5)
+					t.vrai(q.Y > p.R.hauteur(q.X, q.Z) + 8)
+				end
+			end
+			p.m:actionner(tyro.PrimaryPart, a)
+			p.m:avancer(p.messages("tyrolienne")[k].duree + 0.6)
+			t.vrai((a.Character.HumanoidRootPart.CFrame.Position - fin).Magnitude < 14)
+			t.egal(d.compte.tyrolienne, k)
+			t.faux(a.Character.Humanoid.PlatformStand)
+		end
+		-- décor de saison : aux bonnes dates seulement
+		local voyage = systeme(p, "Voyage")
+		local function le(mois, jour)
+			return voyage.saison(os.time({ year = 2026, month = mois, day = jour, hour = 12 }))
+		end
+		t.egal(le(12, 25), "noel")
+		t.egal(le(1, 3), "noel")
+		t.egal(le(10, 31), "halloween")
+		t.egal(le(4, 10), "printemps")
+		t.egal(le(7, 21), "ete")
+		t.egal(le(11, 15), nil)
+		for _, saison in { "noel", "halloween", "printemps", "ete" } do
+			t.vrai(#p.game:GetService("ServerStorage").Saisons[saison]:GetChildren() > 10)
+		end
+
 		-- météo : annoncée, visible par les écrans, et les fenêtres s'allument le soir
 		local ciel = systeme(p, "Ciel")
 		for temps in ciel.CLIMATS[nom] do
@@ -1289,12 +1377,21 @@ local function aventure(nom)
 		if p.R.def.mode == "exploration" then
 			t.egal(#especes, 3)
 			p.m:avancer(5)
+			local function observations() -- l'appareil note aussi les animaux croisés en chemin
+				local n = 0
+				for _, v in d.especes do
+					n += v
+				end
+				return n
+			end
+			local avant = observations()
 			p.demander(a, "observer", especes[1].Name)
 			p.demander(a, "observer", especes[2].Name) -- trop vite
 			p.demander(a, "observer", "dragon")
 			p.demander(a, "observer", { 1 })
-			t.egal(d.especes[especes[1].Name], 1)
-			t.egal(d.especes[especes[2].Name], nil)
+			t.vrai((d.especes[especes[1].Name] or 0) >= 1)
+			t.egal(observations(), avant + 1)
+			t.egal(d.especes.dragon, nil)
 			t.vrai(#p.monde.Cascades:GetChildren() >= 2)
 			t.vrai(#p.monde.Panneaux:GetChildren() >= 6)
 		end

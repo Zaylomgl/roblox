@@ -21,6 +21,10 @@ return {
 	graine = 77,
 	taille = 4096,
 	mer = 0,
+	tyroliennes = 3,
+	thermiques = 8,
+	grottes = 4,
+	arches = 2,
 	sousSol = "Sandstone",
 	solChemin = "Sand",
 

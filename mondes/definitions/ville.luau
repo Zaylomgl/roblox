@@ -59,6 +59,24 @@ return {
 			matiere = "LeafyGrass",
 			couleurTronc = { 98, 78, 60 },
 		},
+		-- arbres de rue (voir B.arbreVille)
+		tilleul = {
+			essence = "erable",
+			port = "boule",
+			hauteur = { 17, 21 },
+			rayon = { 6, 8 },
+			matiere = "LeafyGrass",
+			couleurTronc = { 98, 78, 60 },
+		},
+		cerisier = {
+			essence = "erable",
+			port = "boule",
+			hauteur = { 15, 19 },
+			rayon = { 6, 8 },
+			matiere = "LeafyGrass",
+			couleurTronc = { 92, 66, 60 },
+			nature = { feuillage = { couleurs = { { 238, 168, 190 }, { 226, 146, 172 }, { 246, 196, 210 } } } },
+		},
 		palmier = {
 			essence = "palmier",
 			port = "pieces",

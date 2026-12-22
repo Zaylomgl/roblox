@@ -655,6 +655,8 @@ local function especesEnModeles()
 	return r
 end
 
+local arbresDeRue = {} -- plantés à la main dans les rues, pas par le relief
+
 local function envoyerForet(especes)
 	local noms, numero = {}, {}
 	for nom in especes do
@@ -666,7 +668,7 @@ local function envoyerForet(especes)
 	end
 	listeArbres = { false }
 	if #noms > 0 then
-		local arbres = {}
+		local arbres = table.clone(arbresDeRue)
 		local pas, tranche = 256, os.clock()
 		for x = -R.demi, R.demi - 1, pas do
 			for z = -R.demi, R.demi - 1, pas do
@@ -740,6 +742,27 @@ task.spawn(function()
 			end
 		end
 		monde.Bords:ClearAllChildren()
+		for _, a in monde:GetDescendants() do -- arbres de rue, posés un par un
+			local espece = a:IsA("Model") and a:GetAttribute("Espece")
+			if espece and especes[espece] then
+				local e, pied = Definition.especes[espece], a:GetAttribute("Pied")
+				local k = R.N.hasard(math.floor(pied.X), math.floor(pied.Z), 4)
+				table.insert(arbresDeRue, {
+					x = pied.X,
+					y = pied.Y,
+					z = pied.Z,
+					espece = espece,
+					hauteur = e.hauteur[1] + (e.hauteur[2] - e.hauteur[1]) * k,
+					rayon = e.rayon[1] + (e.rayon[2] - e.rayon[1]) * k,
+					tour = k * 40 % (math.pi * 2),
+				})
+			end
+		end
+		for _, a in monde:GetDescendants() do
+			if a:IsA("Model") and especes[a:GetAttribute("Espece") or ""] then
+				a:Destroy()
+			end
+		end
 		for nom in especes do
 			remplaces[nom] = true
 		end

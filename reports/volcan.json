@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1684
+    "surfacesMarchables": 2000
   },
   "ambiance": {
     "Atmosphere": true,
@@ -56,7 +56,7 @@
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "160 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "173 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)",
@@ -85,15 +85,15 @@
   "statistiques": {
     "collectibles": 0,
     "emetteursParticules": 68,
-    "lumieres": 54,
+    "lumieres": 84,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 3908,
+    "objets": 4778,
     "padsDeSaut": 0,
     "particulesParSeconde": 602,
-    "pieces": 3166,
-    "piecesNonAncrees": 406,
-    "scripts": 43,
+    "pieces": 3905,
+    "piecesNonAncrees": 482,
+    "scripts": 45,
     "sons": 0,
     "spawns": 1
   },

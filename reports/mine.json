@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1129
+    "surfacesMarchables": 1298
   },
   "ambiance": {
     "Atmosphere": true,
@@ -47,10 +47,16 @@
       ]
     },
     {
+      "categorie": "Performance",
+      "code": "TROP_DE_PIECES",
+      "gravite": "avertissement",
+      "message": "4184 pièces (seuil interne mobile : 4000)."
+    },
+    {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "101 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "106 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)",
         "Workspace.Monde.Lieux.depart.Part (≈848 studs², Y=172)",
@@ -60,8 +66,8 @@
         "Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)",
         "Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=165.1)",
         "Workspace.Monde.Lieux.depart.Part (≈611 studs², Y=155)",
-        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=165.1)",
-        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=155.2)"
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=155.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=165.1)"
       ]
     },
     {
@@ -72,22 +78,22 @@
     }
   ],
   "resume": {
-    "avertissement": 2,
+    "avertissement": 3,
     "erreur": 0,
     "info": 2
   },
   "statistiques": {
     "collectibles": 0,
     "emetteursParticules": 10,
-    "lumieres": 53,
+    "lumieres": 73,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 4440,
+    "objets": 4906,
     "padsDeSaut": 0,
     "particulesParSeconde": 78,
-    "pieces": 3831,
-    "piecesNonAncrees": 304,
-    "scripts": 43,
+    "pieces": 4184,
+    "piecesNonAncrees": 380,
+    "scripts": 45,
     "sons": 0,
     "spawns": 1
   },

@@ -7,6 +7,9 @@ return {
 	mode = "mine",
 	graine = 64,
 	taille = 2048,
+	grottes = 2,
+	tyroliennes = 2,
+	arches = 1,
 	sousSol = "Rock",
 	solChemin = "Ground",
 
