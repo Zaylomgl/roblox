@@ -519,7 +519,7 @@ Thème : ceux qui habitent les mondes.
 - [x] 384. Le lapin a son propre corps et se déplace par bonds
 - [x] 385. Chat et jaguar : face ronde, museau court, babines
 - [x] 386. Renard et loup : plastron et bout de queue en touffes
-- [x] 387. Cheval : ganache, crinière et queue en mèches
+- [x] 387. Cheval : encolure épaisse, bouche fermée, crinière et queue en mèches
 - [x] 388. Cerf et biche : sabots fendus, chanfrein plus juste
 - [x] 389. Tapir et tanuki redessinés
 - [x] 390. Oreilles rondes ou pointues, qui tressaillent

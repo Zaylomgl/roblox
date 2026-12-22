@@ -1907,16 +1907,18 @@ function D.modeles(game, def)
 		local m = B.quadrupede(o, {
 			long = 5.6,
 			haut = 4.6,
-			large = 2.1,
-			cou = 2.6,
-			tete = 1.7,
+			large = 2.3,
+			cou = 2.2, -- encolure courte et épaisse, tête longue : un cheval, pas un cerf
+			epais = 1.22,
+			tete = 2,
 			queue = 3.4,
 			couleur = c,
 			sabots = 1,
-			fin = 0.25,
-			museau = 0.4,
+			fin = 0.27,
+			museau = 0.5,
+			grosses = 1.15,
 			criniere = B.nuance(c, if c[1] + c[2] + c[3] > 420 then 1.25 else 0.35),
-			oreilles = 0.55,
+			oreilles = 0.5,
 		}, prets)
 		m.Name = "cheval"
 		B.dans(m)

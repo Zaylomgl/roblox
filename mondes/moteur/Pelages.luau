@@ -249,12 +249,25 @@ return function(Chair)
 				8
 			)
 		else
+			local lg, mont = if plan.sabots then 0.84 else 1, if plan.sabots then T * 0.045 else 0 -- bouche petite, close
 			peau(mach, {
 				{ 0, hTete - T * 0.14, zTete - T * 0.12, T * 0.24, T * 0.13 },
-				{ 0, hTete - T * (0.16 + bas * 0.22), avance(0.62), T * (fin + 0.01), T * ep },
-				{ 0, hTete - T * (0.1 + bas * 0.6), avance(0.95), T * fin * 0.8, T * ep * 0.8 },
-				{ 0, hTete - T * (0.1 + bas * 0.74), avance(1.12) + T * 0.05 * (1 - face), T * fin * 0.66, T * 0.05 },
-				{ 0, hTete - T * (0.1 + bas * 0.75), avance(1.19) + T * 0.07 * (1 - face), T * fin * 0.3, T * 0.025 },
+				{ 0, hTete - T * (0.16 + bas * 0.22), avance(0.62), T * (fin + 0.01) * lg, T * ep },
+				{ 0, hTete - T * (0.1 + bas * 0.6) + mont, avance(0.95), T * fin * 0.8 * lg, T * ep * 0.8 },
+				{
+					0,
+					hTete - T * (0.1 + bas * 0.74) + mont,
+					avance(1.12) + T * 0.05 * (1 - face) + mont,
+					T * fin * 0.66 * lg,
+					T * 0.05,
+				},
+				{
+					0,
+					hTete - T * (0.1 + bas * 0.75) + mont,
+					avance(1.19) + T * 0.07 * (1 - face) + mont,
+					T * fin * 0.3,
+					T * 0.025,
+				},
 			}, {
 				couleur = function(s, u, x, y, z)
 					return if u > 0.8 and s < 0.8 then { 120, 58, 58 } else couleur(s, -0.5, x, y, z)
