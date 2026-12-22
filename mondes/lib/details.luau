@@ -254,35 +254,56 @@ return function(B)
 
 	-- Lierre : feuillage plaqué contre un mur, plus large en bas. `q` au pied, dehors vers -Z.
 	function M.lierre(q, large, haut, alea)
-		for n = 0, 21 do
-			local t = n / 21
-			local r = alea(0.35, 0.85) * (1.2 - 0.45 * t)
-			local x, y = alea(-1, 1) * large * (1 - 0.35 * t), 0.4 + t * haut + alea(-0.7, 0.7)
-			B.tuyau(
-				(q * CFrame.new(x, y, 0.05)).Position,
-				(q * CFrame.new(x, y, -0.06 - alea(0.02, 0.14))).Position,
-				r,
-				B.nuance({ 74, 98, 50 }, alea(0.7, 1.25)),
-				"LeafyGrass",
-				FIN
-			)
-		end
+		local plan = {
+			g = "lierre",
+			large = math.round(large * 4) / 4,
+			haut = math.round(haut * 2) / 2,
+			couleur = { 74, 98, 50 },
+			graine = math.floor(alea(1, 3.99)),
+		}
+		B.objet("Lierre", q, plan, function()
+			for n = 0, 7 do
+				local t = n / 7
+				local r = alea(0.5, 0.95) * (1.2 - 0.45 * t)
+				local x, y = alea(-1, 1) * large * (1 - 0.35 * t), 0.4 + t * haut
+				B.tuyau(
+					(q * CFrame.new(x, y, 0.05)).Position,
+					(q * CFrame.new(x, y, -0.06 - alea(0.02, 0.14))).Position,
+					r,
+					B.nuance({ 74, 98, 50 }, alea(0.7, 1.25)),
+					"LeafyGrass",
+					FIN
+				)
+			end
+		end)
 	end
 
 	-- Haie taillée entre deux points posés au sol, dessus et bords irréguliers.
 	function M.haie(a, b, haut, alea, pas: number?)
 		local v = b.Position - a.Position
-		local n = math.max(1, math.floor(v.Magnitude / (pas or 3.2)))
+		local n = math.max(1, math.ceil(v.Magnitude / 46)) -- un objet par morceau de 46 studs au plus
+		local long = v.Magnitude / n
 		local cap = CFrame.lookAt(a.Position, b.Position)
-		for k = 0, n - 1 do
-			piece(
-				{ alea(1.5, 1.9), haut * alea(0.9, 1.08) + 0.5, v.Magnitude / n + 0.35 },
-				cap
-					* CFrame.new(alea(-0.12, 0.12), haut / 2 - 0.25, -(k + 0.5) * v.Magnitude / n)
-					* CFrame.Angles(0, alea(-0.05, 0.05), 0),
-				B.nuance({ 72, 100, 52 }, alea(0.86, 1.14)),
-				"LeafyGrass"
-			)
+		for i = 0, n - 1 do
+			local o = cap * CFrame.new(0, 0, -(i + 0.5) * long)
+			local plan = {
+				g = "haie",
+				long = math.round(long * 2) / 2,
+				haut = haut,
+				couleur = { 72, 100, 52 },
+				graine = math.floor(alea(1, 3.99)),
+			}
+			B.objet("Haie", o, plan, function()
+				local k = math.max(1, math.floor(long / (pas or 3.2)))
+				for q = 0, k - 1 do
+					piece(
+						{ alea(1.5, 1.9), haut * alea(0.9, 1.08) + 0.5, long / k + 0.35 },
+						o * CFrame.new(alea(-0.12, 0.12), haut / 2 - 0.25, long / 2 - (q + 0.5) * long / k),
+						B.nuance({ 72, 100, 52 }, alea(0.86, 1.14)),
+						"LeafyGrass"
+					)
+				end
+			end)
 		end
 	end
 

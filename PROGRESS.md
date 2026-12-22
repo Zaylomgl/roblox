@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-22 — Version 14 : se promener dans les mondes sans Roblox
+- `AMELIORATIONS.md`, 401 à 450 : faits et cochés.
+- Visite en 3D des dix mondes dans un navigateur (`mondes/visite/`), pensée pour un téléphone : marcher, voler, visite guidée, carte, habitants, jour et nuit, avis à copier. Mise en ligne dans une page privée.
+- La promenade a montré des défauts invisibles sur les images d'aperçu : bornes, départs de course, haies, lierre, station du volcan, fontaine, temple, rochers accrochés aux parois, sols noirs trop sombres. Corrigés.
+- Défaut trouvé par les contrôles : fabriqué deux fois de suite, un même monde n'avait pas tout à fait les mêmes lierres ni les mêmes rochers. Corrigé (`B.graine` remet les compteurs à zéro), avec un test.
+- Les nouveaux objets dépassaient la limite de triangles dans cinq mondes : allégés, limite inchangée.
+- Un test de plus dans les dix mondes, et un essai automatique de la page (`mondes/visite/essai.mjs`), à lancer à la main : il ne tourne pas sur GitHub.
+- Non vérifié : les mondes dans le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité comprise).
+
 ## 2026-12-22 — Version 13 : ceux qui habitent les mondes
 - `AMELIORATIONS.md`, 351 à 400 : faits et cochés.
 - Personnages refaits (`mondes/moteur/Gens.luau`) : visage sculpté, dix coiffures, cinq tenues, mains, coudes et genoux. Une garde-robe par monde (`mondes/lib/decor.luau`), sans jumeaux.

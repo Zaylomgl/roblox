@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## 2026-12-22 — Neuvième liste : une visite dans le navigateur
+Le propriétaire n'a pas d'ordinateur sous la main, donc personne n'avait encore pu juger ces mondes. Choix de Claude : une page à ouvrir sur un téléphone, faite avec les mêmes calculs que le jeu, plutôt que cinquante ajouts de plus sans avis. Elle ne remplace pas l'essai dans Roblox Studio : ni la lumière, ni les règles du jeu, ni les sons n'y sont.
+
+## 2026-12-22 — Une dépendance de plus : meshoptimizer
+Sert seulement à préparer et à lire les fichiers de la visite (licence MIT, gratuit, version fixée). Sans lui, les dix mondes ne tiendraient pas dans une page raisonnable à télécharger. Rien n'en dépend dans les jeux.
+
 ## 2026-12-22 — Huitième liste : les habitants et les animaux
 Après les décors et les objets, les personnages étaient ce qui faisait le plus « jouet » de près. Choix de Claude : visages, tenues et gestes, sans nouvelle règle de jeu. Les détails fins ne s'affichent que de près (55 % de la distance des objets), car un personnage demande jusqu'à 16 000 triangles.
 

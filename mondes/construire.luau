@@ -63,6 +63,7 @@ if table.find(process.args, "--pieces") then
 				k = { math.round(p.Color.R * 255), math.round(p.Color.G * 255), math.round(p.Color.B * 255) },
 				m = p.Material.Name,
 				t = p.Transparency,
+				x = if p.CanCollide then nil else true, -- on passe au travers
 			})
 		end
 	end

@@ -6,7 +6,7 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5034 (dont 541 non ancrées) |
+| Pièces | 5006 (dont 541 non ancrées) |
 | Lumières (dont avec ombres) | 74 (1) |
 | Particules / s | 78 |
 | Scripts | 67 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
   - `Workspace.Monde.Habitants.Habitant_magma.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5034 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5006 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 74 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)`
   - `Workspace.Monde.Lieux.depart.Part (≈848 studs², Y=172)`

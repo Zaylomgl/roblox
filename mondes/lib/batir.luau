@@ -18,6 +18,7 @@ require("../moteur/Places")(Chair)
 local B = {}
 
 local parent, hasard = nil, nil
+local numero = 0 -- objets posés depuis B.graine : le même monde redonne toujours les mêmes formes
 B.nombre = 0
 
 function B.dans(objet)
@@ -26,6 +27,7 @@ end
 
 -- Suite de nombres pseudo-aléatoires, toujours la même pour une graine donnée.
 function B.graine(graine: number)
+	numero, B.maisons = 0, 0
 	local etat = graine % 2147483647
 	hasard = function(a: number?, b: number?)
 		etat = (etat * 48271 + 11) % 2147483647
@@ -1322,15 +1324,53 @@ function B.temple(o, s) -- pyramide à degrés que l'on peut gravir
 	piece({ 5, 3, 3 }, h * CFrame.new(0, 1.5, 3), B.nuance(c, 1.1), m)
 	local g = B.boule(1.3, h * CFrame.new(0, 4.6, 3), s.lumiere, "Neon", { solide = false })
 	B.lumiere(g, s.lumiere, 40, 2)
-	for k = 0, 5 do -- lianes
-		local a = k * 1.05
-		piece(
-			{ 1.6, hasard(6, 13), 0.4 },
-			o * CFrame.Angles(0, a, 0) * CFrame.new(hasard(-14, 14), 10 + (k % 3) * 5, -30.4 + (k % 3) * 4.3),
-			{ 66, 96, 48 },
-			"Grass",
-			{ solide = false }
-		)
+	-- niches (un gradin sur deux) et blocs en relief sur les trois côtés sans escalier, pierres d'angle
+	for k = 0, 4 do
+		local t = 60 - k * 8.6
+		for cote = 1, 3 do
+			local face = o * CFrame.Angles(0, cote * math.pi / 2, 0) * CFrame.new(0, 1.2 + k * 6, -t / 2)
+			if k % 2 == 0 then
+				for n = -1, 1 do
+					local q = face * CFrame.new(n * (t / 3.4), 0, 0)
+					piece({ 2.6, 3.8, 0.24 }, q * CFrame.new(0, 0, -0.03), B.nuance(c, 0.66), m, { solide = false })
+					piece({ 4, 0.7, 0.9 }, q * CFrame.new(0, 2.2, -0.2), B.nuance(c, 1.08), m, { solide = false })
+					for _, x in { -1.65, 1.65 } do
+						piece({ 0.7, 3.8, 0.7 }, q * CFrame.new(x, 0, -0.15), B.nuance(c, 1.02), m, { solide = false })
+					end
+				end
+			else
+				for n = 0, 5 do -- appareil irrégulier : quelques blocs avancent
+					piece(
+						{ hasard(2.4, 5), 1.7, hasard(0.3, 0.6) },
+						face * CFrame.new(hasard(-t / 2 + 4, t / 2 - 4), -1.7 + (n % 3) * 1.75, 0),
+						B.nuance(c, hasard(0.84, 1.06)),
+						m,
+						{ solide = false }
+					)
+				end
+			end
+		end
+		for x = -1, 1, 2 do
+			for z = -1, 1, 2 do
+				piece(
+					{ 2.6, 6.1, 2.6 },
+					o * CFrame.new(x * (t / 2 - 1), 1 + k * 6, z * (t / 2 - 1)),
+					B.nuance(c, 0.86 + 0.06 * (k % 2)),
+					m
+				)
+			end
+		end
+	end
+	for k = 0, 8 do -- lianes qui tombent d'un gradin
+		local gradin = k % 3
+		local t = 60 - gradin * 8.6
+		local q = o
+			* CFrame.Angles(0, (1 + k // 3) * math.pi / 2, 0)
+			* CFrame.new(hasard(-t / 2 + 4, t / 2 - 4), -0.4 + gradin * 6, -t / 2 - 0.75)
+		local plan = { g = "lianes", haut = 5.4, couleur = { 66, 96, 48 }, graine = 1 + k % 3 }
+		B.objet("Lianes", q, plan, function()
+			piece({ 1.6, 5, 0.3 }, q * CFrame.new(0, 2.7, 0), { 66, 96, 48 }, "Grass", { solide = false })
+		end)
 	end
 end
 
@@ -1515,11 +1555,10 @@ function B.sourceChaude(o, s, couleur)
 		})
 		for n = 0, math.floor(v[3] * 1.3) do
 			local a = n * math.pi * 2 / (math.floor(v[3] * 1.3) + 1)
-			local t = hasard(1.4, 2.8)
-			piece(
-				{ t, t * 0.8, t * 0.9 },
-				q * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.3, -v[3]) * CFrame.Angles(hasard(0, 1), hasard(0, 3), 0),
-				B.nuance(s.pierre, hasard(0.85, 1.1)),
+			B.rocher(
+				q * CFrame.Angles(0, a, 0) * CFrame.new(0, -0.35, -v[3]) * CFrame.Angles(0, hasard(0, 6), 0),
+				hasard(1, 1.75),
+				B.nuance(s.pierre, hasard(0.9, 1.08)),
 				s.pierreM
 			)
 		end
@@ -1530,34 +1569,43 @@ end
 function B.station(o, s)
 	for k = -1, 1 do
 		local q = o * CFrame.new(k * 17, 3.4, if k == 0 then 0 else 6)
-		piece({ 15, 8, 11 }, q * CFrame.new(0, 2, 0), if k == 0 then { 214, 92, 52 } else { 226, 228, 230 }, "Metal")
-		piece({ 15.6, 0.6, 11.6 }, q * CFrame.new(0, 6.2, 0), { 80, 84, 88 }, "Metal")
-		for _, x in { -6, 6 } do
-			for _, z in { -4, 4 } do
-				B.colonne(0.45, 4.5, q * CFrame.new(x, -6, z), { 80, 84, 88 }, "Metal")
+		local peinture = if k == 0 then { 214, 92, 52 } else { 226, 228, 230 }
+		B.objet("Cabine", q * CFrame.new(0, -3.4, 0), { g = "cabine", couleur = peinture }, function()
+			piece({ 15, 8, 11 }, q * CFrame.new(0, 2, 0), peinture, "Metal")
+			piece({ 15.6, 0.6, 11.6 }, q * CFrame.new(0, 6.2, 0), { 80, 84, 88 }, "Metal")
+			for _, x in { -6, 6 } do
+				for _, z in { -4, 4 } do
+					B.colonne(0.45, 4.5, q * CFrame.new(x, -6, z), { 80, 84, 88 }, "Metal")
+				end
 			end
-		end
-		for x = -1, 1 do
+			for x = -1, 1 do
+				piece(
+					{ 2.6, 2.4, 0.3 },
+					q * CFrame.new(x * 4.4, 2.8, -5.5),
+					s.verre or { 255, 220, 160 },
+					"Glass",
+					{ solide = false }
+				)
+			end
+		end)
+	end
+	local coupole = o * CFrame.new(-28, 0, -14)
+	B.objet("Coupole", coupole, { g = "coupole" }, function()
+		B.colonne(4.6, 5, coupole, { 226, 228, 230 }, "Metal")
+		B.boule(4.6, coupole * CFrame.new(0, 5, 0), { 236, 238, 240 }, "SmoothPlastic")
+	end)
+	local mat = o * CFrame.new(26, 0, -14)
+	B.objet("Mat", mat, { g = "mat", haut = 34 }, function()
+		B.colonne(0.5, 34, mat, { 170, 60, 50 }, "Metal")
+		for k = 0, 3 do
 			piece(
-				{ 2.6, 2.4, 0.3 },
-				q * CFrame.new(x * 4.4, 2.8, -5.5),
-				s.verre or { 255, 220, 160 },
-				"Glass",
-				{ solide = false }
+				{ 5 - k, 0.3, 0.3 },
+				mat * CFrame.new(0, 12 + k * 6, 0) * CFrame.Angles(0, k, 0),
+				{ 220, 220, 222 },
+				"Metal"
 			)
 		end
-	end
-	B.colonne(4.6, 5, o * CFrame.new(-28, 0, -14), { 226, 228, 230 }, "Metal")
-	B.boule(4.6, o * CFrame.new(-28, 5, -14), { 236, 238, 240 }, "SmoothPlastic")
-	B.colonne(0.5, 34, o * CFrame.new(26, 0, -14), { 170, 60, 50 }, "Metal")
-	for k = 0, 3 do
-		piece(
-			{ 5 - k, 0.3, 0.3 },
-			o * CFrame.new(26, 12 + k * 6, -14) * CFrame.Angles(0, k, 0),
-			{ 220, 220, 222 },
-			"Metal"
-		)
-	end
+	end)
 	local feu = B.boule(0.7, o * CFrame.new(26, 34.6, -14), { 255, 60, 40 }, "Neon", { solide = false })
 	B.lumiere(feu, { 255, 60, 40 }, 30, 2)
 	for k = 0, 3 do
@@ -2373,7 +2421,6 @@ end
 
 do
 	local simple = table.clone(B)
-	local numero = 0
 	local function graine(n: number) -- peu de formes différentes : elles sont fabriquées une seule fois
 		numero += 1
 		return numero % n + 1

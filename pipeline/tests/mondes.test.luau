@@ -3322,6 +3322,70 @@ local function village(nom)
 end
 
 --------------------------------------------------------------------------------
+-- Défauts vus en se promenant à pied dans la visite
+--------------------------------------------------------------------------------
+
+-- Tout ce qui est dessiné en belle version, avec sa place : deux fabrications doivent se ressembler.
+local function inventaire(game)
+	local n = {}
+	for _, o in game:GetService("Workspace").Monde:GetDescendants() do
+		local c = o:IsA("Model") and o:GetAttribute("Chair")
+		if c then
+			local p = o.PrimaryPart.CFrame.Position
+			table.insert(n, `{c} @ {math.round(p.X)},{math.round(p.Y)},{math.round(p.Z)}`)
+		end
+	end
+	table.sort(n)
+	return table.concat(n, "\n")
+end
+
+local function aPied(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local place = game:GetService("Workspace").Monde
+		-- chaque borne de lieu et chaque départ de course a sa belle version
+		local bornes, departs = 0, 0
+		for _, o in place:GetDescendants() do
+			if o:IsA("Model") and string.find(o.Name, "^Balise_") then
+				bornes += 1
+				assert(o:FindFirstChild("Stele"), `{o.Name} : borne en blocs`)
+				local c = o:FindFirstChild("Cristal")
+				assert(c and c.Size.X < 0.8, `{o.Name} : le cristal dépasse de sa monture`)
+			elseif o:IsA("Model") and string.find(o.Name, "^Course%d") then
+				departs += 1
+				assert(o:FindFirstChild("Depart"), `{o.Name} : départ en planches`)
+				assert(o.PrimaryPart and o.PrimaryPart.Parent == o, `{o.Name} : borne à toucher perdue`)
+			end
+		end
+		t.egal(bornes, #R.def.lieux)
+		t.vrai(departs >= 1)
+		-- aucun rocher accroché à une paroi, ni bord bas en l'air
+		local Nature = monde.Nature
+		local catalogue = Nature.catalogue(R.def)
+		local rochers = 0
+		local function sol(x, z)
+			return R.surface(x, z)
+		end
+		for _, l in R.def.lieux do
+			for i = -3, 3 do
+				for j = -3, 3 do
+					local ci, cj = math.floor(l.x / 32) + i, math.floor(l.z / 32) + j
+					for _, p in Nature.semis(R.def, catalogue, ci, cj, sol) do
+						if string.sub(p.modele, 1, 6) == "rocher" then
+							rochers += 1
+							assert(p.ny > 0.6, `{l.cle} : rocher sur une paroi ({p.ny})`)
+						end
+					end
+				end
+			end
+		end
+		t.vrai(rochers > 5 or nom == "ville")
+		-- le même monde, fabriqué une deuxième fois, est exactement le même
+		t.vrai(inventaire(game) == inventaire((assembler.place(nom))))
+	end
+end
+
+--------------------------------------------------------------------------------
 -- Premier lancement : quoi que Roblox refuse, le joueur entre dans le monde
 --------------------------------------------------------------------------------
 
@@ -3443,6 +3507,7 @@ for nom, jeu in JEUX do
 		M[`{nom} : versions proche et lointaine`] = eloignement(nom)
 		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
 		M[`{nom} : sol des villages`] = village(nom)
+		M[`{nom} : vu à pied, bornes, départs et rochers`] = aPied(nom)
 		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
 		M[`{nom} : bilan d'essai dans Studio`] = bilan(nom)
 		M[`{nom} : aventure commune`] = aventure(nom)

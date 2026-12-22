@@ -1,6 +1,7 @@
 --[[
 	Écrit la nature d'un monde pour l'aperçu : build/mondes/<nom>-nature.bin et .json.
 	Arguments : <nom> x1,z1,x2,z2… (points autour desquels semer le sous-bois).
+	Avec « tout », rochers et fougères du monde entier, sans l'herbe (visite sur téléphone).
 	Ce sont les mêmes textures, modèles et emplacements que dans le jeu.
 ]]
 
@@ -114,8 +115,21 @@ local function surface(x, z)
 	end
 	return R.surface(x, z)
 end
+local tout = process.args[2] == "tout"
+if tout then
+	local n = R.demi // Nature.CARREAU
+	for i = -n, n - 1 do
+		for j = -n, n - 1 do
+			for _, s in Nature.semis(def, cat, i, j, surface) do
+				if s.modele ~= "touffe" and s.modele ~= "fleurs" then
+					table.insert(instances, { s.modele, s.x, s.y, s.z, s.tour, s.echelle, s.echelle, s.nx, s.ny, s.nz })
+				end
+			end
+		end
+	end
+end
 local rayon = 5 -- carreaux de 32 studs autour de chaque point
-for _, paire in string.split(process.args[2] or "", ";") do
+for _, paire in string.split(if tout then "" else process.args[2] or "", ";") do
 	local xz = string.split(paire, ",")
 	local x, z = tonumber(xz[1]), tonumber(xz[2])
 	if x and z then
@@ -139,9 +153,10 @@ for _, paire in string.split(process.args[2] or "", ";") do
 		end
 	end
 end
-fs.writeFile(`build/mondes/{nom}-nature.bin`, table.concat(blocs))
+local sortie = if tout then `build/visite/{nom}-nature` else `build/mondes/{nom}-nature`
+fs.writeFile(`{sortie}.bin`, table.concat(blocs))
 fs.writeFile(
-	`build/mondes/{nom}-nature.json`,
+	`{sortie}.json`,
 	serde.encode(
 		"json",
 		{ textures = textures, modeles = modeles, instances = instances, distances = Nature.DISTANCES }
