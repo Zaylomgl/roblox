@@ -655,6 +655,12 @@ M.evenements = {
 	end,
 }
 
+-- La canne ouvre les eaux plus riches ; le panier suit.
+function M.conseil(ctx, s)
+	local c = ctx.niveau(s, "canne")
+	return if c < 8 and c <= ctx.niveau(s, "sac") + 1 then "canne" else nil
+end
+
 function M.objectif(ctx, s)
 	if #s.donnees.panier >= M.capacite(ctx, s) then
 		return "Panier plein : vends au marchand 🐚", "Basket full: sell to the merchant 🐚"

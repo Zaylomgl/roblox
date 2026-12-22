@@ -15,14 +15,14 @@ local versServeur = messages:WaitForChild("VersServeur")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(joueur)
 local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
 
-local ecran = O.ecran("Ensemble", 4)
+local ecran = O.ecran("Ensemble", 14)
 local etat, carnet = nil, nil
 
 --------------------------------------------------------------------------------
 -- Code cadeau : une petite fenêtre à part, que les mises à jour ne redessinent pas
 --------------------------------------------------------------------------------
 
-local fenetre = creer("Frame", {
+local fenetre = O.fenetre(creer("Frame", {
 	Name = "Code",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.4),
@@ -31,7 +31,7 @@ local fenetre = creer("Frame", {
 	Visible = false,
 	ZIndex = 30,
 	Parent = ecran,
-}, { arrondi(16), creer("UISizeConstraint", { MaxSize = Vector2.new(380, 150) }) })
+}, { arrondi(16), creer("UISizeConstraint", { MaxSize = Vector2.new(380, 150) }) }))
 texte({
 	Position = UDim2.fromOffset(16, 10),
 	Size = UDim2.new(1, -32, 0, 24),

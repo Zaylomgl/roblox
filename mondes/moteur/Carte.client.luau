@@ -18,7 +18,7 @@ local O = require(dossier:WaitForChild("Outils")).pour(joueur)
 local Donnees = require(dossier:WaitForChild("Carte"))
 local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
 
-local ecran = O.ecran("Carte", 2)
+local ecran = O.ecran("Carte", 10)
 local etat = nil
 
 local function racine()
@@ -34,20 +34,21 @@ end
 -- Carte
 --------------------------------------------------------------------------------
 
-local panneau = creer("Frame", {
+local panneau = O.fenetre(creer("Frame", {
 	Name = "Panneau",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.fromScale(0.9, 0.9),
 	BackgroundColor3 = O.FOND,
 	Visible = false,
+	ZIndex = 10,
 	Parent = ecran,
 }, {
 	arrondi(18),
 	creer("UIAspectRatioConstraint", { AspectRatio = 0.92 }),
 	creer("UISizeConstraint", { MaxSize = Vector2.new(620, 674) }),
-})
-texte({
+}))
+local titreCarte = texte({
 	Name = "Titre",
 	Position = UDim2.fromOffset(16, 8),
 	Size = UDim2.new(1, -190, 0, 32),
@@ -81,6 +82,48 @@ local epingles = creer("Frame", {
 	ZIndex = 5,
 	Parent = fond,
 })
+
+local cadreCarte = {
+	rapport = panneau.UIAspectRatioConstraint,
+	limite = panneau.UISizeConstraint,
+}
+local COTE = 550 -- côté de la carte à l'écran, en pixels (à peu près) : sert à écarter les épingles
+O.format(function(petit, v)
+	-- téléphone couché : la carte prend toute la hauteur, titre et boutons passent à droite
+	panneau.Size = if petit then UDim2.fromScale(0.98, 0.98) else UDim2.fromScale(0.9, 0.9)
+	cadreCarte.rapport.AspectRatio = if petit then 1.42 else 0.92
+	cadreCarte.limite.MaxSize = if petit then Vector2.new(900, 640) else Vector2.new(620, 674)
+	fond.AnchorPoint = if petit then Vector2.new(0, 0.5) else Vector2.new(0.5, 1)
+	fond.Position = if petit then UDim2.new(0, 8, 0.5, 0) else UDim2.new(0.5, 0, 1, -12)
+	fond.Size = if petit then UDim2.new(0.7, -10, 1, -16) else UDim2.new(1, -24, 1, -60)
+	COTE = if petit then (v.Y - 58) * 0.95 else math.min(550, v.Y * 0.75)
+end)
+
+-- Écarte les épingles trop proches pour que chacune reste visible et facile à toucher.
+local function ecarter(points, mini)
+	for _ = 1, 30 do
+		local bouge = false
+		for i, a in points do
+			for j = i + 1, #points do
+				local b = points[j]
+				local dx, dy = b.x - a.x, b.y - a.y
+				local d = math.sqrt(dx * dx + dy * dy)
+				if d < mini then
+					bouge = true
+					if d < 1e-4 then
+						dx, dy, d = 1e-4, 0, 1e-4
+					end
+					local k = (mini - d) / 2 / d
+					a.x, a.y, b.x, b.y = a.x - dx * k, a.y - dy * k, b.x + dx * k, b.y + dy * k
+				end
+			end
+			a.x, a.y = math.clamp(a.x, 0.05, 0.95), math.clamp(a.y, 0.05, 0.93)
+		end
+		if not bouge then
+			break
+		end
+	end
+end
 
 local BANDES = 4
 local dessinee = false
@@ -132,10 +175,18 @@ local function epingler()
 		return nil
 	end
 	local premier = nil
+	local points = {}
 	for _, l in etat.lieux do
 		local p = Donnees.lieux[l.cle]
 		if p then
 			local x, y = versCarte(p.x, p.z)
+			table.insert(points, { l = l, x = x, y = y })
+		end
+	end
+	ecarter(points, 40 / COTE)
+	for _, q in points do
+		local l, x, y = q.l, q.x, q.y
+		do
 			local b = creer("TextButton", {
 				Name = l.cle,
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -184,6 +235,12 @@ local function epingler()
 	return premier
 end
 
+O.format(function() -- l'écran a changé de taille : les épingles se placent autrement
+	if panneau.Visible then
+		epingler()
+	end
+end)
+
 local function basculer()
 	if panneau.Visible then
 		return fermer()
@@ -196,7 +253,7 @@ local function basculer()
 	O.viser(epingler())
 end
 
-O.bouton({
+local boutonListe = O.bouton({
 	Name = "Liste",
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -60, 0, 7),
@@ -221,6 +278,11 @@ O.bouton({
 	Text = "X",
 	Parent = panneau,
 }, fermer)
+O.format(function(petit)
+	titreCarte.Position = if petit then UDim2.new(0.7, 8, 0, 60) else UDim2.fromOffset(16, 8)
+	titreCarte.Size = if petit then UDim2.new(0.3, -18, 0, 32) else UDim2.new(1, -190, 0, 32)
+	boutonListe.Position = if petit then UDim2.new(1, -10, 0, 104) else UDim2.new(1, -60, 0, 7)
+end)
 O.boutonColonne("Carte", "🗺️", 2, basculer, "M")
 O.raccourci({ Enum.KeyCode.M, Enum.KeyCode.DPadLeft }, basculer)
 
@@ -231,14 +293,13 @@ O.raccourci({ Enum.KeyCode.M, Enum.KeyCode.DPadLeft }, basculer)
 local LARGE, CHAMP = 300, math.rad(120)
 local boussole = creer("Frame", {
 	Name = "Boussole",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 4),
 	Size = UDim2.fromOffset(LARGE, 22),
+	LayoutOrder = 1,
 	BackgroundColor3 = O.FOND,
 	BackgroundTransparency = 0.5,
 	ClipsDescendants = true,
 	Visible = false,
-	Parent = ecran,
+	Parent = O.haut(),
 }, { arrondi(8) })
 creer("Frame", {
 	Name = "Milieu",
@@ -346,7 +407,7 @@ local function quitterPhoto()
 		g.Enabled = true
 	end
 	workspace.CurrentCamera.FieldOfView = photo.champ
-	photo = nil
+	photo, O.photo = nil, false
 	ecranPhoto.Enabled, couleurPhoto.Enabled, flou.Enabled = false, false, false
 end
 
@@ -355,6 +416,7 @@ local function entrerPhoto()
 		return quitterPhoto()
 	end
 	O.fermerAutres(nil)
+	O.photo = true
 	photo = { masques = {}, champ = workspace.CurrentCamera.FieldOfView }
 	for _, g in joueur.PlayerGui:GetChildren() do
 		if g:IsA("ScreenGui") and g ~= ecranPhoto and g.Enabled then
@@ -418,21 +480,49 @@ O.raccourci({ Enum.KeyCode.P }, entrerPhoto)
 -- Aide : touches du clavier et de la manette, dans les réglages
 --------------------------------------------------------------------------------
 
+-- Une colonne par appareil : seules les commandes utiles à celui du joueur sont montrées.
+local DOIGT = {
+	{ "Bouger", "Move", "Glisse ton pouce à gauche de l'écran", "Slide your thumb on the left side" },
+	{ "Regarder", "Look around", "Glisse à droite de l'écran", "Slide on the right side" },
+	{
+		"Courir",
+		"Run",
+		"Bouton 🏃 : une fois pour courir, une fois pour marcher",
+		"🏃 button: tap to run, tap to walk",
+	},
+	{
+		"Agir sur un objet",
+		"Use something",
+		"Garde le doigt sur la bulle qui s'affiche",
+		"Hold the bubble that appears",
+	},
+	{ "Voyager", "Travel", "Bouton 🗺️, puis un lieu 📍", "🗺️ button, then a place 📍" },
+	{ "Planer", "Glide", "Saute une 2e fois en l'air, de haut", "Jump again in mid-air, high up" },
+}
+local TOUCHES = {
+	{ "Agir sur un objet", "Use something", "E", "E", "X", "X" },
+	{ "Courir", "Run", "Maj", "Shift", "clic du stick gauche", "left stick click" },
+	{ "Carte", "Map", "M", "M", "croix gauche", "D-pad left" },
+	{ "Améliorations", "Upgrades", "U", "U", "croix droite", "D-pad right" },
+	{ "Carnet", "Journal", "J", "J", "croix haut", "D-pad up" },
+	{ "Monture ou voiture", "Mount or car", "G", "G", "croix bas", "D-pad down" },
+	{ "Action (lancer la ligne…)", "Action (cast the line…)", "F", "F", "X", "X" },
+	{ "Mode photo", "Photo mode", "P", "P", "bouton 📷", "📷 button" },
+	{ "Fermer une fenêtre", "Close a window", "Retour arrière", "Backspace", "B", "B" },
+	{
+		"Planer",
+		"Glide",
+		"Sauter une 2e fois en l'air, de haut",
+		"Jump again in mid-air, high up",
+		"sauter une 2e fois en l'air",
+		"jump again in mid-air",
+	},
+}
 O.onglet(10, "aide", "❔", "Commandes", "Controls", function(l)
-	for k, c in
-		{
-			{ "Courir", "Run", "Maj · clic du stick gauche", "Shift · left stick click" },
-			{ "Carte", "Map", "M · croix gauche", "M · D-pad left" },
-			{ "Améliorations", "Upgrades", "U · croix droite", "U · D-pad right" },
-			{ "Carnet", "Journal", "J · croix haut", "J · D-pad up" },
-			{ "Monture ou voiture", "Mount or car", "G · croix bas", "G · D-pad down" },
-			{ "Action (ligne, objet…)", "Action (cast, item…)", "F · bouton X", "F · X button" },
-			{ "Mode photo", "Photo mode", "P", "P" },
-			{ "Fermer un panneau", "Close a panel", "Retour arrière · bouton B", "Backspace · B button" },
-			{ "Planer", "Glide", "Sauter une 2e fois en l'air, de haut", "Jump again in mid-air, high up" },
-		}
-	do
-		l(k, { haut = dire(c[1], c[2]), bas = dire(c[3], c[4]) })
+	local appareil = O.appareil()
+	for k, c in if appareil == "doigt" then DOIGT else TOUCHES do
+		local n = if appareil == "manette" then 5 else 3
+		l(k, { nom = "Aide" .. k, haut = dire(c[1], c[2]), bas = dire(c[n], c[n + 1]) })
 	end
 end)
 

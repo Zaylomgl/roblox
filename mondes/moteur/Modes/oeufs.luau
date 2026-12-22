@@ -4,7 +4,7 @@
 	Les nids lointains valent plus, mais il faut courir plus vite : c'est la progression.
 ]]
 
-local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 150000 }
+local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 500000 }
 
 local TERRITOIRE = 150 -- la gardienne abandonne au-delà de cette distance de son nid
 local REVEIL = 1.3 -- secondes avant qu'elle ne parte
@@ -40,7 +40,7 @@ M.ameliorations = {
 		nomEn = "Speed",
 		max = 18,
 		base = 30,
-		facteur = 2.3,
+		facteur = 2.5,
 		effet = function(n)
 			return `Vitesse {math.floor(18 + n * 2.4)}`, `Speed {math.floor(18 + n * 2.4)}`
 		end,
@@ -673,6 +673,12 @@ function M.fiche(ctx, s)
 		})
 	end
 	return { lignes = lignes }
+end
+
+-- La vitesse tant qu'elle ouvre un nid de plus ; la nourriture suit d'assez près.
+function M.conseil(ctx, s)
+	local v = ctx.niveau(s, "vitesse")
+	return if v < 11 and v <= ctx.niveau(s, "nourriture") + 2 then "vitesse" else nil
 end
 
 function M.objectif(ctx, s)

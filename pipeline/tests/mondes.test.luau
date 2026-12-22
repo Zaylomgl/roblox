@@ -7,13 +7,16 @@
 	MONDES=fjord,mine lune run pipeline/test mondes   → seulement ces mondes
 ]]
 
+local fs = require("@lune/fs")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
 local assembler = require("../../mondes/lib/assembler")
+local miseEnPage = require("../lib/miseEnPage")
 local monde = require("../../mondes/lib/monde")
+local visite = require("../lib/visite")
 
 local M = {}
 local Vector3, CFrame = roblox.Vector3, roblox.CFrame
@@ -336,7 +339,7 @@ for _, nom in { "fjord", "canyon", "jungle", "automne", "volcan" } do
 		p.sansErreur()
 		local etats = p.messages("etat")
 		t.vrai(#etats > 0)
-		t.faux(p.ecran(a).Accueil.Visible)
+		t.faux(a.PlayerGui.Accueil.Accueil.Visible)
 		-- découvrir un lieu : payé une seule fois, puis on peut y voyager
 		local cle = p.R.def.lieux[2].cle
 		p.demander(a, "voyager", cle)
@@ -459,6 +462,17 @@ function JEUX.mine(t)
 	t.vrai(filon.Parent == nil)
 	p.m:avancer(8)
 	t.vrai(filon.Parent ~= nil)
+	-- un débutant ne peut plus aller droit au minerai le plus riche ; avec la bonne pioche, si
+	local profond = p.jeu.Filons5:GetChildren()[1].PrimaryPart
+	for _ = 1, 4 do
+		p.m:actionner(profond, b)
+	end
+	t.vrai(p.note("Il faut une pioche de niveau 12"))
+	p.profil(b).niveaux.pioche = 12
+	for _ = 1, 4 do
+		p.m:actionner(profond, b)
+	end
+	t.vrai((p.profil(b).sac["5"] or 0) >= 1)
 	-- forger puis vendre
 	p.profil(a).sac = { ["1"] = 3 }
 	p.m:actionner(p.jeu.Enclume, a)
@@ -920,7 +934,7 @@ function PROFONDEUR.dinos(t)
 	local apres = mode.valeur({ def = p.R.def }, db.dinos[1]) + mode.valeur({ def = p.R.def }, neuf)
 	t.vrai(apres >= avant)
 	da.dinos = {} -- plus de revenus : le prix de la renaissance se lit mieux
-	renaitre(t, p, a, 150000)
+	renaitre(t, p, a, leMode(p).renaissance)
 end
 
 function PROFONDEUR.mine(t)
@@ -1009,7 +1023,7 @@ function PROFONDEUR.mine(t)
 	p.m:reapparaitre(a)
 	p.m:avancer(1)
 	t.vrai(a.Character:FindFirstChild("Accroche_piece_3") ~= nil)
-	renaitre(t, p, a, 120000)
+	renaitre(t, p, a, leMode(p).renaissance)
 	t.egal(d.equipe["3"].r, 2)
 end
 
@@ -1113,7 +1127,7 @@ function PROFONDEUR.peche(t)
 	p.demander(a, "enlever_casier", {})
 	t.egal(#d.casiers, 0)
 	t.egal(p.jeu:FindFirstChild("Casier"), nil)
-	renaitre(t, p, a, 100000)
+	renaitre(t, p, a, leMode(p).renaissance)
 end
 
 function PROFONDEUR.nuits(t)
@@ -1226,7 +1240,7 @@ function PROFONDEUR.nuits(t)
 	p.m:avancer(1)
 	t.faux(mode.bati("Tour"))
 	t.egal(p.jeu:FindFirstChild("Tour"), nil)
-	renaitre(t, p, a, 3000)
+	renaitre(t, p, a, leMode(p).renaissance)
 end
 
 function PROFONDEUR.ville(t)
@@ -1273,7 +1287,7 @@ function PROFONDEUR.ville(t)
 	local caisse = a.Character:FindFirstChild("Accroche_voiture1").Caisse
 	t.egal(math.floor(caisse.Color.R * 255 + 0.5), 244)
 	p.demander(a, "monter")
-	renaitre(t, p, a, 15000)
+	renaitre(t, p, a, leMode(p).renaissance)
 	t.vrai(d.decors.fontaine)
 	p.m:retirerJoueur(a)
 	p.m:avancer(1)
@@ -1896,7 +1910,7 @@ local function aventure(nom)
 		t.vrai(carnets[#carnets].guide ~= nil)
 		t.egal(#carnets[#carnets].missions, 3)
 		t.vrai(#carnets[#carnets].succes * 3 >= 30)
-		t.vrai(a.PlayerGui.Carnet.Guide.Visible)
+		t.vrai(a.PlayerGui.Bord.Gauche.Guide.Visible)
 		local o = a.Character.HumanoidRootPart.CFrame.Position
 		for k = 1, 8 do
 			p.aller(a, o.X + (k % 2) * 40, o.Y, o.Z)
@@ -2132,7 +2146,7 @@ local function aventure(nom)
 			t.vrai(carte.Panneau.Fond.Epingles:FindFirstChild(l.cle) ~= nil)
 		end
 		p.m:cliquer(a.PlayerGui.Monde.Boutons.Ameliorer)
-		t.vrai(not carte.Panneau.Visible and a.PlayerGui.Monde.Panneau.Visible)
+		t.vrai(not carte.Panneau.Visible and a.PlayerGui.Ameliorations.Panneau.Visible)
 		p.m:cliquer(a.PlayerGui.Monde.Boutons.Photo)
 		t.vrai(not a.PlayerGui.Monde.Enabled and a.PlayerGui.Photo.Enabled)
 		p.m:cliquer(a.PlayerGui.Photo.Barre.Filtre)
@@ -2151,6 +2165,155 @@ local function aventure(nom)
 	end
 end
 
+-- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
+local function ecrans(nom, langue)
+	return function(_)
+		local p = partie(nom)
+		local a = p.arrive("Lina", 1, langue)
+		p.m:avancer(8)
+		local fautes = {}
+		visite(p.m, p.game, a, function(titre)
+			for _, appareil in miseEnPage.APPAREILS do
+				p.m:ecran(appareil.l, appareil.h)
+				p.m:avancer(0.2)
+				local boites = miseEnPage.calculer(a.PlayerGui, appareil.l, appareil.h)
+				assert(#boites > 2, `{titre} : écran vide`)
+				for _, x in miseEnPage.problemes(boites, appareil.l, appareil.h, miseEnPage.zones(appareil)) do
+					table.insert(fautes, `{appareil.nom}, {titre} : {x}`)
+				end
+			end
+		end)
+		if #fautes > 0 then
+			error(`{#fautes} défaut(s) d'écran\n` .. table.concat(fautes, "\n", 1, math.min(12, #fautes)))
+		end
+		p.sansErreur()
+	end
+end
+
+-- Messages absurdes, arrivées en rafale, morts au pire moment, système en panne : le monde tient.
+local ABSURDES = {
+	0,
+	-1,
+	1,
+	2,
+	3,
+	1e9,
+	0 / 0,
+	math.huge,
+	-math.huge,
+	1.5,
+	"",
+	"a",
+	"depart",
+	"maison",
+	string.rep("x", 5000),
+	true,
+	false,
+	{},
+	{ cle = "sons", valeur = 1 },
+	{ cle = {}, valeur = {} },
+	{ cle = "finesse", valeur = 0 / 0 },
+	{ 1, 2, 3 },
+	Vector3.new(0 / 0, 0, 0),
+	Vector3.new(1e9, 0, 0),
+}
+local ACTIONS = nil
+local function actions() -- toutes les demandes que le code du jeu sait traiter
+	if not ACTIONS then
+		local vues = {}
+		for _, dossier in { "mondes/moteur/", "mondes/moteur/Modes/", "mondes/moteur/Systemes/" } do
+			for _, f in fs.readDir(dossier) do
+				if string.find(f, "%.luau$") then
+					local source = fs.readFile(dossier .. f)
+					for _, motif in { 'FireServer%("([%w_]+)"', 'action == "([%w_]+)"' } do
+						for nom in string.gmatch(source, motif) do
+							vues[nom] = true
+						end
+					end
+				end
+			end
+		end
+		ACTIONS = {}
+		for nom in vues do
+			table.insert(ACTIONS, nom)
+		end
+		table.sort(ACTIONS)
+	end
+	return ACTIONS
+end
+
+local function robuste(nom)
+	return function(t)
+		local p = partie(nom)
+		local m = p.m
+		-- rafale d'arrivées et de départs pendant que le monde se crée
+		local joueurs = {}
+		for k = 1, 8 do
+			joueurs[k] = m:ajouterJoueur("J" .. k, k, if k % 2 == 0 then "en-us" else "fr-fr")
+			if k % 3 == 0 then
+				m:retirerJoueur(joueurs[k])
+				joueurs[k] = m:ajouterJoueur("J" .. k, k)
+			end
+		end
+		m:avancer(6)
+		p.sansErreur()
+		local signal = m:signal(p.remote, "OnServerEvent")
+		local alea = 7
+		local function hasard(n)
+			alea = (alea * 1103515245 + 12345) % 2147483648
+			return alea // 65536 % n + 1
+		end
+		local function bombarder(tours)
+			for _ = 1, tours do
+				for _, action in actions() do
+					for _, v in ABSURDES do
+						signal:Fire(joueurs[hasard(8)], action, v, ABSURDES[hasard(#ABSURDES)])
+					end
+					m:avancer(0.25)
+				end
+			end
+		end
+		local function objets()
+			return #p.game:GetService("Workspace"):GetDescendants()
+		end
+		bombarder(1)
+		local avant = objets()
+		-- mourir au milieu de tout cela, plusieurs fois
+		for k = 1, 8 do
+			if joueurs[k].Character and joueurs[k].Character:FindFirstChildOfClass("Humanoid") then
+				m:reapparaitre(joueurs[k])
+			end
+		end
+		bombarder(3)
+		p.sansErreur()
+		-- la mémoire ne grossit pas : quelques objets de décor vont et viennent, pas davantage
+		local apres = objets()
+		assert(apres < avant * 1.12 + 400, `objets : {avant} → {apres}`)
+		for k = 1, 8 do
+			local v = joueurs[k].leaderstats:GetChildren()[1].Value
+			assert(v == v and v >= 0 and v < 1e9 and v == math.floor(v), `argent absurde : {v}`)
+			assert(joueurs[k].Character and joueurs[k].Character.Humanoid.WalkSpeed < 400, "vitesse absurde")
+		end
+		-- un système en panne : les autres et la boucle du monde continuent
+		local Systemes = p.game:GetService("ServerScriptService").Monde.Systemes
+		local premier, dernier = m:requerir(Systemes.Amis), m:requerir(Systemes.Voyage)
+		local ancien, suivant, tours = premier.pas, dernier.pas, 0
+		premier.pas = function()
+			error("panne volontaire")
+		end
+		dernier.pas = function(...)
+			tours += 1
+			if suivant then
+				suivant(...)
+			end
+		end
+		m:avancer(5)
+		t.vrai(tours >= 10)
+		t.vrai(#m.erreurs >= 1 and #m.erreurs <= 3)
+		premier.pas, dernier.pas = ancien, suivant
+	end
+end
+
 for nom, jeu in JEUX do
 	if retenu(nom) then
 		M[`{nom} : aventure commune`] = aventure(nom)
@@ -2159,6 +2322,9 @@ for nom, jeu in JEUX do
 		M[`{nom} : budget de performance et parcours du débutant`] = budget(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = jeu
+		M[`{nom} : écrans lisibles à toutes les tailles, en français`] = ecrans(nom, "fr-fr")
+		M[`{nom} : écrans lisibles à toutes les tailles, en anglais`] = ecrans(nom, "en-us")
+		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
 	end
 end
 

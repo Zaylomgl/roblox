@@ -57,6 +57,14 @@ function M.pas(ctx)
 	end
 end
 
+-- Première panne d'un système sur ce serveur : visible dans le tableau de bord, sans rien d'autre.
+function M.panne(ctx, ou)
+	for _, s in ctx.sessions do
+		ctx.mesurer("valeur", s, "SystemError_" .. string.sub(string.gsub(ou, "[^%w]", "_"), 1, 30), 1)
+		return
+	end
+end
+
 -- Images par seconde, envoyées une seule fois par l'appareil du joueur.
 function M.action(ctx, s, action, valeur)
 	if action ~= "fluidite" then

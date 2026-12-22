@@ -14,7 +14,7 @@ local versServeur = messages:WaitForChild("VersServeur")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(joueur)
 local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
 
-local ecran = O.ecran("Aventure", 1)
+local ecran = O.ecran("Aventure", 12)
 local etat = nil
 
 local function racine(j)
@@ -33,7 +33,7 @@ end
 -- Dialogue
 --------------------------------------------------------------------------------
 
-local bulle = creer("Frame", {
+local bulle = O.fenetre(creer("Frame", {
 	Name = "Dialogue",
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.new(0.5, 0, 1, -46),
@@ -43,7 +43,7 @@ local bulle = creer("Frame", {
 	Visible = false,
 	ZIndex = 20,
 	Parent = ecran,
-}, { arrondi(16), creer("UISizeConstraint", { MaxSize = Vector2.new(560, 142) }) })
+}, { arrondi(16), creer("UISizeConstraint", { MaxSize = Vector2.new(560, 142) }) }))
 local qui = texte({
 	Name = "Qui",
 	Position = UDim2.fromOffset(16, 8),
@@ -109,11 +109,11 @@ end
 
 local fiche = creer("Frame", {
 	Name = "EnCours",
-	Position = UDim2.new(0, 10, 0, 156),
-	Size = UDim2.fromOffset(230, 74),
+	Size = UDim2.new(1, 0, 0, 74),
+	LayoutOrder = 3,
 	BackgroundTransparency = 1,
 	Visible = false,
-	Parent = ecran,
+	Parent = O.gauche(),
 }, { creer("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
 local function ligneFiche(nom, ordre, couleur)
 	return texte({
@@ -142,14 +142,13 @@ end
 
 local bandeau = texte({
 	Name = "Bandeau",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 30),
-	Size = UDim2.new(0.6, 0, 0, 28),
+	Size = UDim2.new(1, 0, 0, 28),
+	LayoutOrder = 3,
 	BackgroundColor3 = Color3.fromRGB(92, 62, 140),
 	BackgroundTransparency = 0.15,
 	Visible = false,
 	Text = "",
-	Parent = ecran,
+	Parent = O.haut(),
 }, 17)
 arrondi(10).Parent = bandeau
 local evenement = nil
@@ -160,13 +159,12 @@ local evenement = nil
 
 local chrono = texte({
 	Name = "Chrono",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.2, 0),
-	Size = UDim2.new(0.5, 0, 0, 46),
+	Size = UDim2.new(1, 0, 0, 44),
+	LayoutOrder = 4,
 	TextStrokeTransparency = 0.3,
 	Visible = false,
 	Text = "",
-	Parent = ecran,
+	Parent = O.haut(),
 }, 38)
 local course = nil
 
@@ -294,7 +292,7 @@ local jauge = creer("Frame", {
 	BackgroundColor3 = O.FOND,
 	BackgroundTransparency = 0.4,
 	Visible = false,
-	Parent = ecran,
+	Parent = joueur:WaitForChild("PlayerGui"):WaitForChild("Monde"),
 }, {
 	arrondi(3),
 	creer("Frame", { Name = "Plein", Size = UDim2.fromScale(1, 1), BackgroundColor3 = O.VERT }, { arrondi(3) }),

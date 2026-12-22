@@ -6,6 +6,7 @@
 
 local SoundService = game:GetService("SoundService")
 local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -114,6 +115,109 @@ local function nouveau(joueur)
 		})
 	end
 
+	-- Emplacements de l'écran de jeu, pour que rien ne se chevauche, même sur un petit téléphone :
+	--   à gauche, une colonne (niveau, premiers pas, en cours), sous le compteur du noyau ;
+	--   au centre, une pile (boussole, objectif, événement, chrono, messages) ;
+	--   à droite, les boutons (Ecran.client). Les fenêtres sont dans des écrans d'ordre 10 et plus.
+	local LARGE_GAUCHE, LARGE_DROITE = 226, 128
+	local formats = {}
+	O.petit = false
+	local function mesurer()
+		local camera = workspace.CurrentCamera
+		local v = camera and camera.ViewportSize
+		-- Roblox donne 1 × 1 tant que l'écran n'est pas prêt
+		if v and v.X > 1 and v ~= O.dimensions then
+			O.dimensions = v
+			O.petit = v.Y < 500 or v.X < 1000
+			for _, f in formats do
+				f(O.petit, v)
+			end
+		end
+	end
+	function O.format(f) -- `f(petit, dimensions)` : appelée maintenant, puis à chaque changement de taille
+		table.insert(formats, f)
+		f(O.petit, O.dimensions or Vector2.new(1920, 1080))
+	end
+	function O.centrer(o, y, maximum) -- élément au centre, entre la colonne et les boutons
+		O.format(function(petit)
+			o.AnchorPoint = Vector2.new(0.5, y.ancre or 0)
+			o.Position = UDim2.new(0.5, if petit then (LARGE_GAUCHE - LARGE_DROITE) / 2 else 0, y.part or 0, y.px or 0)
+			local h = o.Size.Y
+			o.Size = if petit
+				then UDim2.new(1, -LARGE_GAUCHE - LARGE_DROITE, h.Scale, h.Offset)
+				else UDim2.new(0, maximum, h.Scale, h.Offset)
+		end)
+	end
+
+	local bord
+	local function duBord(nom)
+		if not bord then
+			bord = O.ecran("Bord", 1)
+			creer("Frame", {
+				Name = "Gauche",
+				Position = UDim2.fromOffset(10, 50),
+				Size = UDim2.new(0, 210, 1, -50),
+				BackgroundTransparency = 1,
+				Parent = bord,
+			}, { creer("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			local haut = creer("Frame", {
+				Name = "Haut",
+				Size = UDim2.new(1, 0, 0, 290),
+				BackgroundTransparency = 1,
+				Parent = bord,
+			}, {
+				creer("UIListLayout", {
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					Padding = UDim.new(0, 4),
+					SortOrder = Enum.SortOrder.LayoutOrder,
+				}),
+			})
+			O.centrer(haut, { px = 4 }, 560)
+		end
+		return bord[nom]
+	end
+	function O.gauche()
+		return duBord("Gauche")
+	end
+	function O.haut()
+		return duBord("Haut")
+	end
+
+	-- Fenêtres : sur un petit écran, le reste de l'interface s'efface tant que l'une est ouverte.
+	local fenetres = {}
+	function O.fenetre(cadre)
+		table.insert(fenetres, cadre)
+		return cadre
+	end
+	local EFFACES = { "Bord", "Monde", "InterfaceNoyau" }
+	local efface = false
+	local function effacer()
+		local oui = false
+		if O.petit then
+			for _, f in fenetres do
+				oui = oui or f.Visible
+			end
+			local noyau = joueur.PlayerGui:FindFirstChild("FenetresNoyau")
+			for _, f in if noyau then noyau:GetChildren() else {} do
+				oui = oui or (f.Name == "Fenetre" and f.Visible)
+			end
+		end
+		if oui ~= efface and not O.photo then
+			efface = oui
+			for _, nom in EFFACES do
+				local g = joueur.PlayerGui:FindFirstChild(nom)
+				if g then
+					g.Enabled = not oui
+				end
+			end
+		end
+	end
+	RunService.Heartbeat:Connect(function()
+		mesurer()
+		effacer()
+	end)
+	mesurer()
+
 	function O.marges(x, y)
 		return creer("UIPadding", {
 			PaddingTop = UDim.new(0, y),
@@ -171,6 +275,37 @@ local function nouveau(joueur)
 			f()
 		end)
 		return b
+	end
+
+	-- Pastille rouge d'un bouton : quelque chose attend le joueur.
+	function O.pastille(b, oui)
+		local p = b:FindFirstChild("Pastille")
+		if oui and not p then
+			creer("Frame", {
+				Name = "Pastille",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				-- le bouton a des marges : on revient dans son coin
+				Position = UDim2.new(1, 1, 0, -2),
+				Size = UDim2.fromOffset(14, 14),
+				BackgroundColor3 = O.ROUGE,
+				ZIndex = b.ZIndex + 2,
+				Parent = b,
+			}, { O.arrondi(7), creer("UIStroke", { Color = O.BLANC, Thickness = 1.5 }) })
+		elseif p and not oui then
+			p:Destroy()
+		end
+	end
+	O.attentes = {} -- [onglet du carnet] = true : une récompense à prendre
+	function O.appareil() -- ce que le joueur a dans les mains : "doigt", "clavier" ou "manette"
+		if string.find(tostring(UserInputService:GetLastInputType()), "Gamepad") then
+			return "manette"
+		end
+		return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "doigt" else "clavier"
+	end
+	function O.argent()
+		local stats = joueur:FindFirstChild("leaderstats")
+		local v = stats and stats:GetChildren()[1]
+		return if v then v.Value else 0
 	end
 
 	-- Un seul panneau ouvert à la fois : ouvrir l'un ferme l'autre.

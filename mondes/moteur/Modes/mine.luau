@@ -5,6 +5,10 @@
 
 local M = { gainLieu = 12, renaissance = 120000 }
 
+-- Niveau de pioche demandé par chaque minerai. Sans lui, un débutant gagnait le plus en allant
+-- droit au minerai le plus profond, et le jeu était fini en huit minutes (voir lib/rythme.luau).
+M.PIOCHE = { 0, 3, 6, 9, 12 }
+
 local REPOUSSE = 7
 local OBJETS_MAX = 40
 local COMMANDE_PAUSE = 45 -- secondes avant une nouvelle commande
@@ -114,6 +118,15 @@ end
 local function piocher(ctx, s, filon)
 	if filon.vide then
 		return
+	end
+	local voulue = M.PIOCHE[filon.rang] or 0
+	if ctx.niveau(s, "pioche") < voulue then
+		return ctx.noter(
+			s,
+			`⛏️ Trop dur ! Il faut une pioche de niveau {voulue}`,
+			`⛏️ Too hard! You need a level {voulue} pickaxe`,
+			"mal"
+		)
 	end
 	if charge(s) >= M.capacite(ctx, s) then
 		return ctx.noter(s, "🎒 Sac plein ! Va à la forge", "🎒 Backpack full! Go to the forge", "mal")
@@ -626,6 +639,8 @@ function M.demarrer(ctx)
 				objetEn = minerai.nomEn,
 				duree = 0.35,
 				distance = 11,
+				outil = if M.PIOCHE[r] > 0 then "pioche" else nil,
+				niveau = M.PIOCHE[r],
 			}, function(s)
 				piocher(ctx, s, filon)
 			end)
@@ -669,6 +684,12 @@ local function trois(s)
 	return false
 end
 
+-- La pioche tant qu'un minerai reste trop dur ; ensuite, le moins cher.
+function M.conseil(ctx, s)
+	local n = ctx.niveau(s, "pioche")
+	return if n < M.PIOCHE[#M.PIOCHE] and n <= ctx.niveau(s, "sac") * 2 + 2 then "pioche" else nil
+end
+
 function M.objectif(ctx, s)
 	if #s.donnees.objets > 0 and not trois(s) then
 		return `Vends tes {#s.donnees.objets} pièce(s) au marchand 🪙`,
@@ -678,7 +699,7 @@ function M.objectif(ctx, s)
 	end
 	local meilleur = 1
 	for r, m in ctx.def.jeu.minerais do -- filon conseillé : six coups de pioche au plus
-		if m.durete / M.force(ctx, s) <= 6 then
+		if m.durete / M.force(ctx, s) <= 6 and ctx.niveau(s, "pioche") >= M.PIOCHE[r] then
 			meilleur = r
 		end
 	end

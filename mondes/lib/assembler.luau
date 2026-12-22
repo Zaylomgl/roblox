@@ -90,6 +90,7 @@ local function monnaie(game, m)
 		assert(string.find(s, ancien, 1, true), `Configuration a changé : « {ancien} » introuvable`)
 		s = string.gsub(s, ancien, (string.gsub(nouveau, "%%", "%%%%")))
 	end
+	remplacer("INTERFACE_COMPACTE = false", "INTERFACE_COMPACTE = true")
 	remplacer('nom = "Cristaux"', `nom = "{m.nom}"`)
 	remplacer('nomEn = "Crystals"', `nomEn = "{m.nomEn}"`)
 	remplacer("🔮", m.icone)
@@ -122,6 +123,7 @@ function A.place(nom: string)
 	local propre = experience.jeux and experience.jeux[nom]
 	injection.brancherBoutique(game, propre and propre.boutique or {})
 	monnaie(game, def.monnaie)
+	game:GetService("StarterGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor -- téléphones
 	local serveur = dossier("Monde", game:GetService("ServerScriptService"))
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), serveur)

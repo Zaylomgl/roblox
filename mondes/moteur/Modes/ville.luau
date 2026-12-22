@@ -3,7 +3,7 @@
 	des missions en ville, un salaire régulier, et rien n'oblige à travailler : on joue libre.
 ]]
 
-local M = { gainLieu = 20, renaissance = 15000 }
+local M = { gainLieu = 20, renaissance = 9000 }
 
 local SALAIRE = 60 -- secondes entre deux salaires
 local PAUSE = 5 -- secondes entre deux missions
@@ -29,7 +29,7 @@ M.ameliorations = {
 		nomEn = "Promotion",
 		max = 15,
 		base = 80,
-		facteur = 1.6,
+		facteur = 1.45,
 		effet = function(n)
 			return `Salaire et missions +{n * 25} %`, `Salary and jobs +{n * 25}%`
 		end,
@@ -528,7 +528,8 @@ local function nouvelleMission(ctx, s, etape)
 		local m
 		for _ = 1, 20 do
 			m = maisons[ctx.hasard:NextInteger(1, #maisons)]
-			if m ~= s.maison and not (t.feu and m.feu) then
+			-- jamais là où le joueur se tient déjà : l'étape serait finie avant d'être lue
+			if m ~= s.maison and not (t.feu and m.feu) and ctx.distance(s, m.porte) > 40 then
 				break
 			end
 		end

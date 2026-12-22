@@ -137,3 +137,75 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 98. Icône et miniatures des dix mondes
 - [x] 99. Fiches de lancement : textes et réglages de chaque page Roblox
 - [x] 100. Budget de performance vérifié à chaque test, et mesure du parcours des débutants
+
+---
+
+# Troisième liste (101 à 150) : prêt pour de vrais joueurs
+
+Les deux premières listes ajoutaient des idées. Celle-ci part de trois contrôles qui n'avaient jamais
+été faits : dessiner l'interface à la taille d'un téléphone, faire jouer un robot pendant des heures
+pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même règle pour les cases.
+
+## L'écran
+- [x] 101. Interface refaite : plus rien ne se chevauche, du petit téléphone à l'ordinateur
+- [x] 102. Fenêtres toujours devant ; sur téléphone, le reste s'efface pendant qu'on lit
+- [x] 103. Contrôle automatique des écrans : dix mondes, quatre tailles, deux langues, toutes les fenêtres
+- [x] 104. Carnet : un menu de tuiles nommées au lieu de dix-sept icônes muettes
+- [x] 105. Grande carte sur téléphone, épingles qui ne se cachent plus
+- [x] 106. Pastilles rouges : on voit quand quelque chose nous attend
+- [x] 107. Téléphone toujours en paysage, discussion déplacée pour ne rien couvrir
+- [x] 108. Messages répétés regroupés (« ×4 ») au lieu de défiler
+- [x] 109. Première arrivée sans fenêtre devant les yeux
+- [x] 110. Commandes affichées selon l'appareil : doigt, clavier ou manette
+
+## Le rythme
+- [x] 111. Robot économe : simule des heures de jeu et date chaque achat
+- [x] 112. Mine : chaque minerai demande une pioche assez forte (le jeu se finissait en huit minutes)
+- [x] 113. Dinosaures : progression étalée
+- [x] 114. Ville : promotions moins chères, plus de trou de vingt minutes
+- [x] 115. Renaissances de plus en plus longues, mais jamais hors d'atteinte
+- [x] 116. Meilleur achat conseillé par une étoile
+- [x] 117. Compteur qui bouge : chaque gain s'envole à côté de l'argent
+- [ ] 118. Nuits : la Bête et le feu s'adaptent au nombre de joueurs
+- [x] 119. Mine : la pioche demandée est écrite sur chaque filon trop dur
+- [ ] 120. Un but à la fois : le jeu propose toujours l'étape suivante
+
+## L'envie de revenir
+- [ ] 121. « Bon retour ! » : ce qui s'est passé et ce qui t'attend
+- [ ] 122. Repos : après une absence, les gains sont doublés un moment
+- [ ] 123. Week-end doré : gains augmentés du vendredi soir au dimanche soir
+- [ ] 124. Mission de la semaine, avec une grande récompense
+- [ ] 125. Un jour manqué ne casse plus la série de cadeaux
+- [ ] 126. Paysages : cinq éclats du jour, ailleurs chaque jour
+- [ ] 127. Paysages : une balise s'éteint chaque nuit, à rallumer
+- [ ] 128. Anniversaire de la première visite
+
+## Le plaisir du geste
+- [ ] 129. Mine : coups critiques
+- [ ] 130. Pêche : série de ferrages réussis, de mieux en mieux payée
+- [ ] 131. Ville : pourboire quand on est rapide, série de missions
+- [ ] 132. Dinosaures : nid béni, un œuf d'un rang de plus
+- [ ] 133. Nuits : prime d'équipe quand tout le camp survit
+- [ ] 134. Nuits : relever un ami blessé
+- [ ] 135. Vibration de la manette et du téléphone sur les moments forts
+- [ ] 136. Confettis quand on monte de niveau
+
+## Ensemble
+- [ ] 137. Dire merci à un autre joueur : les deux y gagnent
+- [ ] 138. Équipes de quatre, visibles sur la boussole, avec gains partagés
+- [ ] 139. Rattraper son retard : aide aux nouveaux près d'un joueur avancé
+- [ ] 140. Annonce quand un ami arrive
+
+## La solidité
+- [x] 141. Cinq cent mille messages absurdes sans une panne, contrôle gardé pour toujours
+- [ ] 142. Longue partie : la mémoire ne grossit pas
+- [x] 143. Argent toujours entier, jamais négatif ni infini, quoi qu'envoie un tricheur
+- [x] 144. Arrivées et départs en rafale, même pendant la création du monde
+- [ ] 145. Mourir au pire moment (à cheval, en barque, en pêchant, en portant un œuf) ne bloque rien
+- [x] 146. Une panne dans un système n'arrête plus les autres
+- [ ] 147. Erreurs comptées et résumées pour le propriétaire
+- [ ] 148. Textes contrôlés : français et anglais partout, sans oubli ni phrase trop longue
+
+## Lancement
+- [ ] 149. Tableau de bord local : l'état des dix mondes sur une page
+- [ ] 150. Guide « les dix premières minutes dans Studio », image par image

@@ -62,6 +62,7 @@ local ctx = {
 	Parcours = Parcours,
 	Mode = Mode,
 	systemes = {}, -- [nom] = module de Systemes/
+	nomSysteme = {}, -- l'inverse
 }
 
 -- Systèmes communs aux dix mondes, dans l'ordre d'appel. Chacun peut fournir : preparer(ctx),
@@ -81,14 +82,32 @@ do
 	for _, module in liste do
 		local systeme = require(module)
 		ctx.systemes[module.Name] = systeme
+		ctx.nomSysteme[systeme] = module.Name
 		table.insert(SYSTEMES, systeme)
 	end
+end
+
+-- Une panne dans un système ne doit jamais arrêter les autres, ni la boucle du monde : elle est
+-- signalée dans la console, comptée, et le jeu continue.
+ctx.pannes = {} -- [où] = nombre
+local function proteger(ou, f, ...)
+	local ok, message = pcall(f, ...)
+	if not ok then
+		ctx.pannes[ou] = (ctx.pannes[ou] or 0) + 1
+		if ctx.pannes[ou] <= 3 then -- pas des milliers de lignes identiques
+			task.spawn(error, `[{ou}] {message}`, 0)
+		end
+		if ctx.pannes[ou] == 1 then
+			ctx.systemes.Mesures.panne(ctx, ou)
+		end
+	end
+	return ok
 end
 
 local function diffuser(fonction, ...)
 	for _, systeme in SYSTEMES do
 		if systeme[fonction] then
-			systeme[fonction](ctx, ...)
+			proteger(`{ctx.nomSysteme[systeme]}.{fonction}`, systeme[fonction], ctx, ...)
 		end
 	end
 end
@@ -168,6 +187,11 @@ function ctx.invite(piece, options, f)
 	local p = Instance.new("ProximityPrompt")
 	p.ActionText, p.ObjectText = options.en, options.objetEn or ""
 	p:SetAttribute("Fr", options.fr)
+	p:SetAttribute("En", options.en)
+	if options.outil then -- amélioration et niveau demandés, écrits à l'écran s'ils manquent
+		p:SetAttribute("Outil", options.outil)
+		p:SetAttribute("Niveau", options.niveau)
+	end
 	p:SetAttribute("ObjetFr", options.objetFr or "")
 	p.HoldDuration = options.duree or 0
 	p.MaxActivationDistance = options.distance or 12
@@ -491,6 +515,22 @@ local function envoyerDifference(s, message)
 	end
 end
 
+-- Amélioration à conseiller : celle que le mode juge utile maintenant, sinon la moins chère.
+local function conseil(s)
+	local cle = Mode.conseil and Mode.conseil(ctx, s)
+	if cle and ctx.niveau(s, cle) < MAXIMUMS[cle] then
+		return cle
+	end
+	local bas, choix = math.huge, nil
+	for _, a in Mode.ameliorations do
+		local n = ctx.niveau(s, a.cle)
+		if n < a.max and prix(a, n) < bas then
+			bas, choix = prix(a, n), a.cle
+		end
+	end
+	return choix
+end
+
 local function envoyerEtat(s)
 	local ameliorations, lieux = {}, {}
 	for _, a in Mode.ameliorations do
@@ -519,6 +559,7 @@ local function envoyerEtat(s)
 		jauges = if Mode.jauges then Mode.jauges(ctx, s) else {},
 		ameliorations = ameliorations,
 		lieux = lieux,
+		conseil = conseil(s),
 		monture = Definition.monture,
 		planeur = Mode.planeur == true,
 		action = Mode.bouton,
@@ -880,7 +921,7 @@ task.spawn(function()
 		-- temps réellement écoulé : un serveur chargé ne ralentit pas les comptes à rebours
 		local dt = math.clamp(os.clock() - avant, 0.01, 1)
 		avant = os.clock()
-		Mode.pas(ctx, dt)
+		proteger("Mode.pas", Mode.pas, ctx, dt)
 		diffuser("pas", dt)
 		if Definition.lumiere.cycle ~= false and not Mode.gereLeCiel then
 			local h = Lighting.ClockTime
@@ -891,14 +932,14 @@ task.spawn(function()
 		for _, s in sessions do
 			if s.pret then
 				if tour % 2 == 0 then
-					explorer(s)
+					proteger("explorer", explorer, s)
 				end
 				if tour % 4 == 0 then
 					s.messages = 0
 				end
 				if s.change and tour % 2 == 1 then
 					s.change = false
-					envoyerEtat(s)
+					proteger("envoyerEtat", envoyerEtat, s)
 				end
 			end
 		end

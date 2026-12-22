@@ -18,7 +18,7 @@ local dire, creer, texte, arrondi = O.dire, O.creer, O.texte, O.arrondi
 local Definition = require(ReplicatedStorage:WaitForChild("MondeNature"):WaitForChild("Definition"))
 local rgb = Color3.fromRGB
 
-local ecran = O.ecran("Merveilles", 3)
+local ecran = O.ecran("Merveilles", 13)
 local dossier = creer("Folder", { Name = "Merveilles", Parent = workspace })
 local etat = nil
 
@@ -310,7 +310,7 @@ local quitter = O.bouton({
 	BackgroundColor3 = O.OR,
 	Text = dire("🛶 Débarquer", "🛶 Get off"),
 	Visible = false,
-	Parent = ecran,
+	Parent = joueur:WaitForChild("PlayerGui"):WaitForChild("Monde"),
 }, function()
 	versServeur:FireServer("debarquer")
 end)
@@ -378,13 +378,12 @@ end
 
 local air = creer("Frame", {
 	Name = "Souffle",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0.14, 0),
 	Size = UDim2.fromOffset(190, 14),
+	LayoutOrder = 5,
 	BackgroundColor3 = O.FOND,
 	BackgroundTransparency = 0.3,
 	Visible = false,
-	Parent = ecran,
+	Parent = O.haut(),
 }, { arrondi(7) })
 local reste = creer(
 	"Frame",
@@ -457,7 +456,7 @@ end
 -- Chapitres
 --------------------------------------------------------------------------------
 
-local page = creer("Frame", {
+local page = O.fenetre(creer("Frame", {
 	Name = "Chapitre",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.42),
@@ -471,7 +470,7 @@ local page = creer("Frame", {
 	arrondi(18),
 	creer("UIStroke", { Color = O.OR, Thickness = 2 }),
 	creer("UISizeConstraint", { MaxSize = Vector2.new(520, 210) }),
-})
+}))
 local pageTitre = texte({
 	Name = "Titre",
 	Position = UDim2.fromOffset(20, 14),

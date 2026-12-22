@@ -4,7 +4,7 @@
 	Ligne : { cle, fr, en, basFr, basEn, part, boutonFr, boutonEn, action, argument, confirmer }.
 ]]
 
-local M = { BONUS = 0.5, HAUSSE = 5, MAX = 20 }
+local M = { BONUS = 0.5, HAUSSE = 3, MAX = 20 }
 
 function M.solde(s)
 	local stats = s.joueur:FindFirstChild("leaderstats")
