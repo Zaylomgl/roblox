@@ -13,7 +13,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
+const require = createRequire(new URL("../../fabrique/apercu/", import.meta.url)); // là où les outils sont installés
 const { chromium } = require("playwright");
 const noms = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const fichier = process.argv.find((a) => a.startsWith("--fichier="))?.slice(10);

@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium } = createRequire(new URL("../../fabrique/apercu/", import.meta.url))("playwright");
 const args = process.argv.slice(2);
 const NOM = args[0] === "objets" ? args.shift() : "creatures";
 const [sortie = `build/${NOM}.jpg`, COLONNES = 7, taille = "2100x1500"] = args;

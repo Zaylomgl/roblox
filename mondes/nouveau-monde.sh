@@ -33,6 +33,8 @@ done
 case "$nombre" in '' | *[!0-9]* | 0) echo "✖ --nombre attend un nombre entier" && exit 2 ;; esac
 if [ -n "$demande" ] && [ "$nombre" != 1 ]; then echo "✖ --nom et --nombre ne vont pas ensemble" && exit 2; fi
 
+if [ "$images" = 1 ]; then ./fabrique/apercu/outils.sh; fi # un outil absent n'est pas un monde raté
+
 fichiers() { # tout ce qu'un monde laisse dans le dépôt
 	printf '%s\n' "mondes/definitions/$1.luau" "mondes/lancement/$1.md" "mondes/apercus/$1.jpg" \
 		"mondes/affiches/$1-icone.png" "mondes/affiches/$1-miniature.jpg" "reports/$1.json" "reports/$1.md"

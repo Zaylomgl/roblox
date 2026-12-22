@@ -4,7 +4,7 @@
 // Écrans et schémas sont des dessins faits hors de Roblox, et la page le dit.
 import fs from "node:fs";
 import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium } = createRequire(new URL("../../fabrique/apercu/", import.meta.url))("playwright");
 
 const GENRES = {
   oeufs: ["Vole l'œuf et cours", "Une gardienne vous poursuit-elle vraiment ? Avez-vous eu envie de recommencer ?"],

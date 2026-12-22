@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 affiches=0
 if [ "${1:-}" = "--affiches" ]; then affiches=1 && shift; fi
-[ -d fabrique/apercu/node_modules/three ] || (cd fabrique/apercu && npm ci --silent)
+./fabrique/apercu/outils.sh
 for nom in "$@"; do
 	lune run mondes/construire "$nom" --pieces
 	lune run mondes/apercu/exporter "$nom"

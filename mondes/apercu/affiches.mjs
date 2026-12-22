@@ -9,7 +9,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
+const require = createRequire(new URL("../../fabrique/apercu/", import.meta.url)); // là où les outils sont installés
 const { chromium } = require("playwright");
 const nom = process.argv[2];
 const lance = (cmd, ...a) => execFileSync(cmd, a, { encoding: "utf8", maxBuffer: 1e8 }).trim();
