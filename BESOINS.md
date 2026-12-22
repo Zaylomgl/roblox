@@ -93,9 +93,21 @@ est déjà écrit dans `mondes/lancement/<nom>.md`.
 
 | Réglage | Où | Ce que ça débloque |
 |---|---|---|
-| Fusionner les pull requests dans l'ordre : la 6 (la Fabrique), la 7 (les dix mondes ouverts), puis celle de la fabrique de mondes | Les pull requests | Les deux agents, « Fabrique — nouveau jeu » (lundi) et « Mondes — nouveau monde » (jeudi), ne démarrent qu'une fois sur la branche par défaut. Ni l'un ni l'autre n'a donc encore tourné tout seul |
+| Fusionner les pull requests dans l'ordre : la 6 (la Fabrique), la 7 (les dix mondes ouverts), puis la 8 (la fabrique de mondes), en suivant les étapes ci-dessous | Les pull requests | Les deux agents, « Fabrique — nouveau jeu » (lundi) et « Mondes — nouveau monde » (jeudi), ne démarrent qu'une fois sur la branche par défaut. Ni l'un ni l'autre n'a donc encore tourné tout seul |
 | Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, les agents poussent bien leur branche, mais vous devrez ouvrir la pull request à la main |
 | Fermer la pull request 5, « Photos des classements » | La pull request | Ses relevés sont déjà inclus dans la 6 |
+
+**Fusionner sans rien perdre.** La 7 vise la branche de la 6, et la 8 celle de la 7. Fusionnées telles
+quelles, elles n'arriveraient jamais sur la branche par défaut, `claude/roblox-fable5-map-prompt-d7gma9`.
+
+1. Pull request 6 : « Ready for review », puis « Merge pull request » et « Confirm merge ».
+2. Pull request 7 : bouton « Edit » à côté du titre, choisir la branche par défaut comme branche de base,
+   « Change base » ([documentation](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/changing-the-base-branch-of-a-pull-request)),
+   puis fusionner.
+3. Pull request 8 : « Ready for review », même changement de base, puis fusionner.
+4. Onglet **Actions** : « Mondes — nouveau monde » apparaît dans la liste, avec un bouton « Run workflow ».
+
+Ou demander à Claude de le faire : un « oui, fusionne » suffit.
 
 ## 5. Des décisions
 
