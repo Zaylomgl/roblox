@@ -34,6 +34,24 @@ M["une graine rend toujours le même monde, entier dans son fichier"] = function
 	local a, graine = premier(1)
 	local b = premier(graine)
 	t.egal(b.source, a.source)
+	-- la commande écrite en tête impose le relief et le titre : elle refait pourtant ce monde-là
+	local options = {}
+	for cle, valeur in
+		string.gmatch(string.match(a.source, "lune run mondes/fabriquer ([^\n]+)"), '%-%-(%l+)="?([^"%s]+)')
+	do
+		options[cle] = valeur
+	end
+	t.egal(options.relief, a.def.fabrique.relief)
+	local refait = composer.composer({
+		nom = options.nom,
+		mode = options.mode,
+		paysage = options.paysage,
+		relief = options.relief,
+		graine = tonumber(options.graine),
+		titre = a.def.titre,
+		numero = 1,
+	})
+	t.vrai(refait ~= nil and refait.source == a.source)
 	-- lisible et jouable sans la fabrique : on peut le retoucher à la main
 	t.faux(string.find(a.source, "require", 1, true))
 	local def = luau.load(a.source)()

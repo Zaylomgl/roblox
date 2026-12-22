@@ -92,7 +92,9 @@ function C.composer(d)
 	function ctx.dehors(R, cadre, devant, cote)
 		return cadrage.dehors(R, cadre, devant, cote * ctx.cote)
 	end
-	ctx.relief = d.relief or T.choix(mode.reliefs(ctx))
+	-- tirer même si le relief est imposé : la suite des tirages reste la même, donc le même monde
+	local tire = T.choix(mode.reliefs(ctx))
+	ctx.relief = d.relief or tire
 	local relief = mode.relief(ctx)
 	local entete = if relief.entete then relief.entete .. "\n" else ""
 	ctx.brut = function() -- relief nu, avant les lieux et les sentiers
