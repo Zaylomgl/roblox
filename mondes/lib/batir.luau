@@ -2130,12 +2130,12 @@ local function nidSimple(o, paille)
 	B.colonne(9.6, 0.8, o * CFrame.new(0, -0.3, 0), B.nuance(paille, 0.9), "Grass")
 end
 
-function B.nid(o, couleur, paille)
+function B.nid(o, couleur, paille, pierre)
 	B.objet("Branchages", o, { g = "nid", couleur = paille }, function()
 		nidSimple(o, paille)
 	end)
 	for k = 0, 4 do
-		B.rocher(o * CFrame.Angles(0, k * 1.26 + 0.4, 0) * CFrame.new(0, 0, -19), 3.4, { 120, 114, 106 }, "Slate")
+		B.rocher(o * CFrame.Angles(0, k * 1.26 + 0.4, 0) * CFrame.new(0, 0, -19), 3.4, pierre, "Slate")
 	end
 	local balise = B.boule(0.6, o * CFrame.new(0, 13, 0), couleur, "Neon", { solide = false, transparence = 0.2 })
 	B.lumiere(balise, couleur, 40, 1.2)

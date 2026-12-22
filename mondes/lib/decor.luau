@@ -717,9 +717,9 @@ function GENRES.enclos(_, s, l, monde, def)
 	B.puits(CFrame.new(l.x, l.y, l.z + 122), s)
 end
 
-function GENRES.nid(o, _, l, monde, def)
+function GENRES.nid(o, s, l, monde, def)
 	local rang = def.jeu.rangs[l.rang]
-	B.nid(o, rang.couleur, { 150, 116, 70 })
+	B.nid(o, rang.couleur, { 150, 116, 70 }, s.pierre)
 	local f = dossier("Nid" .. l.rang, monde.Jeu)
 	B.dans(f)
 	for k = 0, 2 do
