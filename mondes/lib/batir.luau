@@ -19,6 +19,10 @@ function B.dans(objet)
 	parent = objet
 end
 
+function B.courant() -- le dossier où l'on construit en ce moment
+	return parent
+end
+
 -- Suite de nombres pseudo-aléatoires, toujours la même pour une graine donnée.
 function B.graine(graine: number)
 	local etat = graine % 2147483647
@@ -1861,6 +1865,75 @@ function B.oeuf(o, r, couleur, tache)
 		end
 		return bas
 	end)
+end
+
+-- Guirlande de fanions et d'ampoules entre deux points, qui pend au milieu.
+function B.guirlande(a, b, couleurs, s)
+	local n = math.max(6, math.floor((b - a).Magnitude / 4.6))
+	local avant = a
+	for k = 1, n do
+		local t = k / n
+		local p = a:Lerp(b, t) - Vector3.new(0, 4 * (b - a).Magnitude * 0.07 * t * (1 - t), 0)
+		B.tuyau(avant, p, 0.07, B.nuance(s.bois, 0.6), "Fabric", { solide = false })
+		if k < n then
+			local cf = CFrame.lookAt(p, p + (b - a):Cross(Vector3.new(0, 1, 0)))
+			if k % 3 == 0 then
+				B.boule(0.42, cf * CFrame.new(0, -0.5, 0), s.lumiere, "Neon", { solide = false })
+			else
+				piece(
+					{ 1.5, 1.5, 0.12 },
+					cf * CFrame.new(0, -0.9, 0) * CFrame.Angles(0, 0, math.pi / 4),
+					couleurs[k % #couleurs + 1],
+					"Fabric",
+					{ solide = false }
+				)
+			end
+		end
+		avant = p
+	end
+end
+
+-- Bac à fleurs : `couleurs` des fleurs, `feuille` du feuillage.
+function B.bac(o, couleurs, feuille, s)
+	piece({ 6, 1.7, 2.6 }, o * CFrame.new(0, 0.7, 0), B.nuance(s.bois, 1.05), "WoodPlanks")
+	piece({ 5.4, 0.3, 2 }, o * CFrame.new(0, 1.6, 0), { 92, 70, 52 }, "Ground", { solide = false })
+	for k = 0, 4 do
+		local q = o * CFrame.new(-2.1 + k * 1.05, 1.7, hasard(-0.4, 0.4))
+		B.boule(0.78, q, B.nuance(feuille, hasard(0.85, 1.15)), "LeafyGrass", { solide = false })
+		B.boule(
+			0.5,
+			q * CFrame.new(hasard(-0.2, 0.2), hasard(0.7, 1.1), hasard(-0.3, 0.3)),
+			couleurs[k % #couleurs + 1],
+			"Fabric",
+			{ solide = false }
+		)
+	end
+end
+
+-- Statue d'un œuf au milieu d'un bassin : le cœur du camp.
+function B.fontaineOeuf(o, couleur, tache, s)
+	B.colonne(11, 1.4, o * CFrame.new(0, -0.3, 0), s.pierre, s.pierreM)
+	B.colonne(9.8, 0.3, o * CFrame.new(0, 1, 0), { 90, 180, 206 }, "Glass", {
+		transparence = 0.3,
+		reflet = 0.25,
+		solide = false,
+	})
+	B.colonne(4.6, 3.4, o, B.nuance(s.pierre, 1.1), s.pierreM)
+	B.colonne(5.4, 0.6, o * CFrame.new(0, 3.2, 0), B.nuance(s.pierre, 0.9), s.pierreM)
+	B.oeuf(o * CFrame.new(0, 3.6, 0), 4, couleur, tache)
+	local coeur = B.boule(0.5, o * CFrame.new(0, 13.4, 0), couleur, "Neon", { solide = false })
+	B.lumiere(coeur, couleur, 34, 1)
+	B.particules(coeur, {
+		couleur = B.nuance(couleur, 1.2),
+		taille = { 0.25, 0.7 },
+		vie = { 2, 3.4 },
+		vitesse = { 2, 5 },
+		debit = 9,
+		transparence = 0.2,
+		angle = 180,
+		poussee = -2,
+		eclat = 0.8,
+	})
 end
 
 -- Enclos d'un joueur : dalle, clôture, huit socles à œufs, enseigne au nom du propriétaire.

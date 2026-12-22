@@ -420,4 +420,131 @@ end
 
 F.recettes = R
 
+--------------------------------------------------------------------------------
+-- Course aux œufs (2048 studs)
+--------------------------------------------------------------------------------
+
+local VERSANTS = {
+	collines = [[
+	h += cote * ({MUR} + {MUR2} * N.collines(tx, tz, 240, 4, 3))]],
+	marches = [[
+	h += cote * ({MUR} + 24 + {MUR2} * N.collines(tx, tz, 260, 3, 3))
+	h += (N.marches(h, {MARCHE}, 0.7) - h) * 0.85 * cote]],
+	-- des tours de roche de chaque côté, jamais sur la course
+	piliers = [[
+	h += cote * (14 + 44 * N.collines(tx, tz, 240, 4, 3))
+	local px, pz = N.tordre(x, z, 90, 24, 5)
+	local tour, ci, cj = 0, px // {CASE}, pz // {CASE}
+	for i = ci - 1, ci + 1 do
+		for j = cj - 1, cj + 1 do
+			local ax, az = (i + 0.15 + 0.7 * N.hasard(i, j, 52)) * {CASE}, (j + 0.15 + 0.7 * N.hasard(i, j, 53)) * {CASE}
+			local gros = 38 + 30 * N.hasard(i, j, 54)
+			if math.abs(ax - AXE(az)) > gros + 74 and az < 470 and N.hasard(i, j, 51) < {PLEIN} then
+				local d = math.sqrt((px - ax) ^ 2 + (pz - az) ^ 2) / gros
+				local haut = (70 + {TOUR} * N.hasard(i, j, 55)) * (1 - 0.2 * d * d)
+				tour = math.max(tour, haut * (1 - N.lisse(0.55, 1, d)) + 18 * (1 - N.lisse(0.9, 1.5, d)))
+			end
+		end
+	end]],
+}
+local BOUTS = {
+	cone = "{HAUT} * math.max(0, 1 - v / {LARGE}) ^ 1.45",
+	pic = "{HAUT} * 1.2 * math.max(0, 1 - v / {LARGE}) ^ 1.15 * (0.34 + 0.95 * N.cretes(tx, tz, 460, 4, 5))",
+	["table"] = "{HAUT} * 0.8 * (1 - N.lisse(150, 205, v + 50 * N.collines(x, z, 220, 3, 5)))",
+	aiguilles = nil, -- écrites une par une, voir plus bas
+}
+
+--[[
+	Un couloir en S, du camp au bord de l'eau jusqu'à un grand relief qu'on voit dès le départ.
+	  versants  collines, marches ou piliers
+	  bout      cone, pic, table ou aiguilles
+	  mer       vrai : la mer borde la course d'un côté ; sinon, un étang en chemin
+	Rend aussi axe(z), le milieu de la course, pour y poser les nids.
+]]
+function F.course(T, versants: string, bout: string, mer: boolean)
+	local a, p, f = T.signe() * T.entier(60, 125, 5), T.entier(200, 290, 10), T.entier(0, 62) / 10
+	local function axe(z: number): number
+		return a * math.sin(z / p + f) * math.clamp((520 - z) / 240, 0, 1)
+	end
+	local fond = math.round(axe(-900) / 10) * 10
+	local cote = T.signe()
+	local bz = T.entier(-290, -230, 10)
+	local entete = `-- Milieu de la course : droit devant le camp, puis en S\n`
+		.. `local function AXE(z: number): number\n`
+		.. `\treturn {a} * math.sin(z / {p} + {f}) * math.clamp((520 - z) / 240, 0, 1)\nend`
+	local dernier = `	h += {BOUTS[bout] or "0"}`
+	if bout == "aiguilles" then
+		local lignes = {}
+		for k = 0, 6 do
+			local b = math.pi * (1.02 + k * 0.327) + T.entre(-0.08, 0.08)
+			local d = T.entre(150, 230)
+			table.insert(
+				lignes,
+				`\t\{ {math.round(fond + math.cos(b) * d)}, {math.round(-850 + math.sin(b) * d * 0.6)}, {T.entier(
+					46,
+					74,
+					2
+				)}, {T.entier(170, 330, 10)} },`
+			)
+		end
+		entete ..= `\n-- \{ x, z, rayon, hauteur }\nlocal AIGUILLES = \{\n{table.concat(lignes, "\n")}\n}`
+		dernier = [[
+	local ax, az = N.tordre(x, z, 80, 20, 5)
+	local aiguille = 0
+	for _, p in AIGUILLES do
+		local d = math.sqrt((ax - p[1]) ^ 2 + (az - p[2]) ^ 2) / p[3]
+		aiguille = math.max(aiguille, p[4] * (1 - 0.16 * d * d) * (1 - N.lisse(0.6, 1.02, d)))
+	end
+	h += aiguille]]
+	end
+	return {
+		axe = axe,
+		entete = entete,
+		ravines = if versants == "collines"
+			then { bas = 60, haut = 170, force = T.entier(20, 32), taille = T.entier(140, 180, 10) }
+			else nil,
+		forme = remplir(
+			[[
+function(x, z, N)
+	local tx, tz = N.tordre(x, z, 360, 56)
+	local e = x - AXE(z) + 24 * N.bruit(x, z, 150, 2)
+	local cote = N.lisse(84, 330, math.abs(e)) * N.lisse(590, 330, z)
+	local h = 14 + N.lisse(420, -700, z) * {MONTE} + N.collines(x, z, 210, 3, 1) * 9
+]]
+				.. VERSANTS[versants]
+				.. "\n"
+				.. (if mer
+					then "	h += (-40 - h) * N.lisse(118, 270, e * {COTE} + 60 * N.collines(x, z, 260, 3, 6)) * N.lisse(-820, -560, z)\n"
+					else "	h += (-12 - h) * (1 - N.lisse(64, 108, math.sqrt((x - {EX}) ^ 2 + ((z - {EZ}) * 0.7) ^ 2) + 26 * N.bruit(x, z, 90, 6)))\n")
+				-- une butte à gravir près du quatrième nid : le sommet du monde, avec vue sur toute la course
+				.. "	h = math.max(h, {BH} - 0.56 * math.sqrt((x - {BX}) ^ 2 + (z - {BZ}) ^ 2 + 500))\n"
+				.. "	local bord = math.max(math.abs(tx) * {ETROIT}, math.abs(tz)) + 60 * N.collines(x, z, 330, 3, 7)\n"
+				.. "	h += (-38 - h) * N.lisse(720, 940, bord)\n"
+				.. (if versants == "piliers" then "	h += tour * (1 - N.lisse(880, 960, bord))\n" else "")
+				.. (if BOUTS[bout] then "	local v = math.sqrt((x - {FX}) ^ 2 * 0.8 + (z + 905) ^ 2)\n" else "")
+				.. dernier
+				.. "\n	return h\nend",
+			{
+				MONTE = T.entier(26, 54, 2),
+				MUR = T.entier(44, 74, 2),
+				MUR2 = T.entier(76, 112, 2),
+				MARCHE = T.entier(20, 30, 2),
+				CASE = T.entier(150, 180, 10),
+				PLEIN = T.entier(66, 86, 2) / 100,
+				TOUR = T.entier(110, 170, 10),
+				COTE = cote,
+				EX = math.round(axe(-10) / 10) * 10 + cote * 170,
+				EZ = T.entier(-40, 20, 10),
+				ETROIT = T.entier(108, 126, 2) / 100,
+				BX = math.round(axe(bz) / 10) * 10 - cote * T.entier(150, 180, 10),
+				BZ = bz,
+				BH = T.entier(116, 134, 2),
+				FX = fond,
+				HAUT = T.entier(270, 340, 10),
+				LARGE = T.entier(430, 500, 10),
+			}
+		),
+	}
+end
+
 return F

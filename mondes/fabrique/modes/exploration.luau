@@ -10,8 +10,12 @@ local RAYONS = { village = 74, belvedere = 30 }
 
 local E = { taille = 4096 }
 
-function E.titres(B)
-	return B.titres
+function E.titres(ctx)
+	return ctx.B.titres
+end
+
+function E.reliefs(ctx)
+	return ctx.B.reliefs
 end
 
 function E.relief(ctx)

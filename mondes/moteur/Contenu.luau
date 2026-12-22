@@ -170,8 +170,8 @@ local PAR_MODE = {
 	oeufs = {
 		missions = {
 			{ "oeuf", 4, "Rapporte %d œufs", "Bring back %d eggs" },
-			{ "mutation", 1, "Obtiens %d dinosaure mutant", "Get %d mutant dinosaur" },
-			{ "larcin", 1, "Prends %d dinosaure dans un autre enclos", "Take %d dinosaur from another pen" },
+			{ "mutation", 1, "Obtiens %d mutation à l'éclosion", "Hatch %d mutation" },
+			{ "larcin", 1, "Chipe %d fois dans un autre enclos", "Swipe %d from another pen" },
 			{ "dore", 1, "Rapporte %d œuf doré", "Bring back %d golden egg" },
 		},
 		guide = {
@@ -354,7 +354,7 @@ C.STATS = {
 	{ "forge", "🔨", "Pièces forgées", "Items forged" },
 	{ "oeuf", "🥚", "Œufs rapportés", "Eggs brought home" },
 	{ "mutation", "🧬", "Mutations trouvées", "Mutations found" },
-	{ "fusion", "✨", "Dinosaures dorés réunis", "Golden merges" },
+	{ "fusion", "✨", "Fusions dorées", "Golden merges" },
 	{ "apprenti", "👷", "Minerais des apprentis", "Ores from apprentices" },
 	{ "monstre", "🐙", "Monstres marins remontés", "Sea monsters pulled" },
 	{ "torche", "🔥", "Torches plantées", "Torches planted" },

@@ -21,7 +21,7 @@ local tirage = require("./tirage")
 
 local C = {}
 
-C.MODES = { "exploration", "oeufs", "mine", "peche", "nuits" }
+C.MODES = { "exploration", "oeufs" }
 C.NOTE = 2.3 -- note minimale de la meilleure photo (voir cadrage.luau)
 
 local function lister(dossier: string): { string }
@@ -42,26 +42,50 @@ function C.mode(nom: string)
 	return require("./modes/" .. nom)
 end
 
+function C.titres(mode: string, paysage: string): { string }
+	local m = C.mode(mode)
+	return m.titres({ B = C.paysage(paysage), contenu = m.contenus and m.contenus[paysage] })
+end
+
+-- Ce que l'on sait composer : un mode de jeu ne va qu'aux paysages qui ont leur contenu (contenus/).
+function C.possibles(): { { mode: string, paysage: string } }
+	local r = {}
+	for _, m in C.MODES do
+		local contenus = C.mode(m).contenus
+		for _, p in C.PAYSAGES do
+			if not contenus or contenus[p] then
+				table.insert(r, { mode = m, paysage = p })
+			end
+		end
+	end
+	return r
+end
+
 local function executer(source: string)
 	return luau.load(source, { codegenEnabled = true, injectGlobals = true })()
 end
 
 --[[
-	`d` : { nom, paysage, mode, graine, relief?, titre? }
+	`d` : { nom, paysage, mode, graine, relief?, titre?, numero? }
 	Rend { source, def, R, mesures } ou nil et la raison du refus.
 ]]
 function C.composer(d)
 	local B, mode = C.paysage(d.paysage), C.mode(d.mode)
+	local contenu = mode.contenus and mode.contenus[d.paysage]
+	if mode.contenus and not contenu then
+		return nil, `le mode {d.mode} n'a pas de contenu pour {d.paysage} (mondes/fabrique/contenus/{d.mode}.luau)`
+	end
 	local T = tirage(d.graine)
 	local ctx = {
 		B = B,
+		contenu = contenu,
 		T = T,
 		graine = d.graine,
 		carte = carte,
 		reliefs = reliefs,
 		sol = sol,
-		relief = d.relief or T.choix(if mode.reliefs then mode.reliefs(B) else B.reliefs),
 	}
+	ctx.relief = d.relief or T.choix(mode.reliefs(ctx))
 	local relief = mode.relief(ctx)
 	local entete = if relief.entete then relief.entete .. "\n" else ""
 	ctx.brut = function() -- relief nu, avant les lieux et les sentiers
@@ -82,10 +106,11 @@ function C.composer(d)
 		return nil, mesures
 	end
 	def.nom, def.mode, def.graine, def.taille = d.nom, d.mode, d.graine, mode.taille
-	def.titre = d.titre or T.choix(mode.titres(B))
+	local titre = T.choix(mode.titres(ctx)) -- toujours tiré : un titre imposé ne change pas le reste du monde
+	def.titre = d.titre or titre
 	def.titres = { B.couleursTitre[1], B.couleursTitre[2] }
 	def.emoji = def.emoji or B.emoji
-	def.fabrique = { paysage = d.paysage, relief = ctx.relief, version = 1 }
+	def.fabrique = { paysage = d.paysage, relief = ctx.relief, version = 1, numero = d.numero }
 	def.forme, def.matiere, def.foret = ecrire.code(relief.forme), ecrire.code(def.matiere), ecrire.code(def.foret)
 	def.ravines = relief.ravines
 	for _, cle in { "sousSol", "solChemin", "mailleArbres", "nature", "style", "eau", "climat", "prenoms", "plume" } do
@@ -96,7 +121,7 @@ function C.composer(d)
 	def.lumiere = def.lumiere or T.choix(B.lumieres)
 
 	local commentaire = `--[[ {def.titre} : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.\n`
-		.. `	Le refaire : lune run mondes/fabriquer --paysage={d.paysage} --mode={d.mode} --relief={ctx.relief} --graine={d.graine} --nom={d.nom} ]]`
+		.. `	Le refaire : lune run mondes/fabriquer --paysage={d.paysage} --mode={d.mode} --relief={ctx.relief} --graine={d.graine} --nom={d.nom} --titre="{def.titre}" ]]`
 	local function source()
 		return ecrire.definition(def, commentaire, relief.entete)
 	end
@@ -111,7 +136,7 @@ function C.composer(d)
 	for _, course in monde.Parcours.courses(R) do
 		table.insert(portes, course.portes[1])
 	end
-	local cadres, vue = cadrage.choisir(R, carte.nouvelle(R), cadrage.soleil(def.lumiere), portes)
+	local cadres, vue = cadrage.choisir(R, carte.nouvelle(R), cadrage.soleil(def.lumiere), portes, mode.vedettes)
 	mesures.arbres = vue.nbArbres
 	if #cadres < 4 or cadres[1].genre ~= "sol" then
 		return nil, "pas assez de points de vue"
@@ -122,6 +147,8 @@ function C.composer(d)
 		table.insert(def.photos, { photo = k.cadre })
 		table.insert(mesures.photos, `{k.lieu} {string.format("%.2f", k.note)}`)
 	end
+	-- note de beauté : l'affiche compte pour moitié, les trois autres vues pour le reste
+	mesures.beaute = cadres[1].note / 2 + (cadres[2].note + cadres[3].note + cadres[4].note) / 6
 	local a = table.clone(cadres[1].cadre)
 	a[2] = 6
 	local icone = table.clone(a)
@@ -131,7 +158,7 @@ function C.composer(d)
 		miniature = { camera = a, sujets = sujets.miniature },
 		icone = { camera = icone, sujets = sujets.icone },
 	}
-	if mesures.photo < C.NOTE then
+	if mesures.photo < (mode.note or C.NOTE) then
 		return nil, `aucune belle vue ({string.format("%.2f", mesures.photo)})`
 	end
 
@@ -166,11 +193,15 @@ function C.controler(R, m, mesures, mode: string): string?
 		return `pont de {math.round(long)} studs`
 	elseif not m.cercle and mode ~= "nuits" then
 		return "pas de place pour les pierres chantantes"
-	elseif #m.sommets < 1 and mode == "exploration" then
+	elseif #m.sommets < 1 and (mode == "exploration" or mode == "oeufs") then
 		return "aucun sommet accessible"
 	elseif mode == "exploration" and mesures.grottes < 2 then
 		return "moins de deux grottes"
-	elseif mesures.arbres < (if mode == "exploration" then 500 else 250) then
+	elseif
+		mesures.arbres
+		< (if mode == "exploration" then 500 else 250)
+			* (if R.def.fabrique.paysage == "savane" or R.def.fabrique.paysage == "oasis" then 0.6 else 1)
+	then
 		return `{mesures.arbres} arbres seulement`
 	end
 	local plantes = {}

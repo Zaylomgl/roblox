@@ -2,6 +2,7 @@
 
 local roblox = require("@lune/roblox")
 local B = require("./batir")
+local K = require("./creatures")
 local Mondes = require("./monde")
 local V = require("./voyage")
 
@@ -18,7 +19,7 @@ local function dossier(nom, parent)
 end
 
 -- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
-local function capArrivee(R, lieu)
+function D.capArrivee(R, lieu)
 	local mieux, dx, dz = math.huge, 0, -1
 	for _, points in R.chemins do
 		for _, p in ipairs(points) do
@@ -546,7 +547,7 @@ function GENRES.filons(o, s, l, monde, def)
 	B.lampadaire(o * CFrame.new(-9, 0, -20) * CFrame.Angles(0, 2, 0), s)
 end
 
-function GENRES.enclos(_, s, l, monde)
+function GENRES.enclos(_, s, l, monde, def)
 	local bases = dossier("Enclos", monde.Jeu)
 	local couleurs = {
 		{ 226, 84, 74 },
@@ -566,6 +567,33 @@ function GENRES.enclos(_, s, l, monde)
 		B.enclos(q, s, couleurs[k + 1]).Name = "Enclos" .. (k + 1)
 	end
 	B.dans(monde.Lieux[l.cle])
+	-- allée en fête : guirlandes d'un enclos à l'autre, bacs à fleurs, statue au milieu
+	local fetes, feuille = {}, (def.nature and def.nature.herbe and def.nature.herbe.couleurs[1]) or { 96, 132, 70 }
+	for k, r in def.jeu.rangs do
+		fetes[k] = r.couleur
+	end
+	for rang = 0, 4 do
+		local z = l.z + 110 - rang * 56
+		local g, d = CFrame.new(l.x - 31, l.y, z), CFrame.new(l.x + 31, l.y, z)
+		for _, c in { g, d } do
+			B.colonne(0.5, 15, c * CFrame.new(0, -0.5, 0), s.bois, "Wood")
+			B.boule(0.9, c * CFrame.new(0, 14.9, 0), fetes[rang + 1], "SmoothPlastic", { solide = false })
+		end
+		B.guirlande((g * CFrame.new(0, 14, 0)).Position, (d * CFrame.new(0, 14, 0)).Position, fetes, s)
+	end
+	for k = 0, 7 do
+		local cote = if k % 2 == 0 then -1 else 1
+		for _, dz in { -14, 14 } do
+			B.bac(
+				CFrame.new(l.x + cote * 38, l.y, l.z + 82 - math.floor(k / 2) * 56 + dz)
+					* CFrame.Angles(0, math.pi / 2, 0),
+				fetes,
+				feuille,
+				s
+			)
+		end
+	end
+	B.fontaineOeuf(CFrame.new(l.x, l.y, l.z + 54), def.jeu.rangs[4].couleur, def.jeu.rangs[4].tache, s)
 	-- arche d'entrée de la vallée
 	local q = CFrame.new(l.x, l.y, l.z - 128)
 	for _, x in { -17, 17 } do
@@ -574,11 +602,16 @@ function GENRES.enclos(_, s, l, monde)
 	end
 	B.barre((q * CFrame.new(-21, 24, 0)).Position, (q * CFrame.new(21, 24, 0)).Position, 2.6, s.bois, "Wood")
 	B.ecriteau(q * CFrame.new(24, 0, 6) * CFrame.Angles(0, math.pi, 0), "→ 🥚", s)
-	local crane = q * CFrame.new(0, 27.5, 1) * CFrame.Angles(0, math.pi, 0)
-	B.piece({ 6, 5, 7 }, crane, { 232, 222, 200 }, "Limestone")
-	B.piece({ 4.6, 3, 7 }, crane * CFrame.new(0, -0.8, -6), { 232, 222, 200 }, "Limestone")
-	for _, x in { -1.7, 1.7 } do
-		B.boule(0.9, crane * CFrame.new(x, 0.9, -3.2), { 255, 150, 60 }, "Neon")
+	if def.jeu.creature then -- l'œuf le plus rare du monde, posé sur l'arche
+		local r = def.jeu.rangs[5]
+		B.oeuf(q * CFrame.new(0, 25, 0), 4.2, r.couleur, r.tache)
+	else
+		local crane = q * CFrame.new(0, 27.5, 1) * CFrame.Angles(0, math.pi, 0)
+		B.piece({ 6, 5, 7 }, crane, { 232, 222, 200 }, "Limestone")
+		B.piece({ 4.6, 3, 7 }, crane * CFrame.new(0, -0.8, -6), { 232, 222, 200 }, "Limestone")
+		for _, x in { -1.7, 1.7 } do
+			B.boule(0.9, crane * CFrame.new(x, 0.9, -3.2), { 255, 150, 60 }, "Neon")
+		end
 	end
 	B.puits(CFrame.new(l.x, l.y, l.z + 122), s)
 end
@@ -598,7 +631,8 @@ function GENRES.nid(o, _, l, monde, def)
 		oeuf.Name = "Oeuf" .. (k + 1)
 		B.souder(oeuf)
 	end
-	local g = B.dinosaure(o * CFrame.new(0, 0, 15), 1.5 + l.rang * 0.28, def.jeu.dinos[l.rang], rang.couleur)
+	local g =
+		K.batir(def.jeu.creature, o * CFrame.new(0, 0, 15), 1.5 + l.rang * 0.28, def.jeu.dinos[l.rang], rang.couleur)
 	g.Name = "Gardienne"
 	B.souder(g)
 end
@@ -891,7 +925,7 @@ function vie(R, s, monde, game)
 	for k, l in def.lieux do
 		local balise = monde.Balises["Balise_" .. l.cle]
 		table.insert(evites, balise.PrimaryPart.CFrame.Position)
-		local cap = capArrivee(R, l)
+		local cap = D.capArrivee(R, l)
 		if Mondes.Paroles.GENRES[l.genre] and (def.mode ~= "nuits" or l.cle == "depart") then
 			local zone = if l.genre == "ville" then nil else monde.Lieux[l.cle]
 			local o = if zone then placeLibre(R, l, cap, zone, 2.4, evites) else enVille(balise, 7)
@@ -914,7 +948,7 @@ function vie(R, s, monde, game)
 	end
 	-- feu où se reposer et tableau du classement, près du départ
 	local d = R.lieux.depart
-	local cap = capArrivee(R, d)
+	local cap = D.capArrivee(R, d)
 	if d.genre ~= "ville" then
 		local zone = monde.Lieux.depart
 		if not zone:FindFirstChild("Flamme", true) and not monde.Jeu:FindFirstChild("Feu") then
@@ -1120,7 +1154,7 @@ function D.batir(game, R)
 	B.tournants = dossier("Tournants", monde) -- modèles que chaque écran fait tourner
 	for _, l in def.lieux do
 		local d = dossier(l.cle, lieux)
-		local cap = capArrivee(R, l)
+		local cap = D.capArrivee(R, l)
 		B.dans(d)
 		local construire = GENRES[l.genre]
 		assert(construire, `genre de lieu inconnu : {l.genre}`)
@@ -1620,7 +1654,7 @@ function D.modeles(game, def)
 	elseif def.monture == "dino" then
 		for k, r in def.jeu.rangs do -- un par espèce, sellé
 			local e = 0.62 + k * 0.03
-			local m = B.dinosaure(o, e, r.couleur, r.tache, prets)
+			local m = K.batir(def.jeu.creature, o, e, r.couleur, r.tache, prets)
 			m.Name = "selle" .. k
 			B.dans(m)
 			local cuir = { 118, 74, 46 }
@@ -1960,7 +1994,7 @@ function D.modeles(game, def)
 	elseif def.mode == "oeufs" then
 		B.dans(prets)
 		for k, r in def.jeu.rangs do
-			local m = B.dinosaure(o, 0.34 * r.taille, r.couleur, r.tache, prets)
+			local m = K.batir(def.jeu.creature, o, 0.34 * r.taille, r.couleur, r.tache, prets)
 			m.Name = "petit" .. k
 			B.souder(m)
 			local e = B.oeuf(o, 1.5, r.couleur, r.tache)

@@ -1,7 +1,9 @@
 --[[
 	Mode « Vole un œuf » : prendre un œuf dans un nid, rentrer avant la gardienne, faire
-	éclore. Chaque dinosaure rapporte de l'argent chaque seconde, même un peu hors ligne.
+	éclore. Chaque petit rapporte de l'argent chaque seconde, même un peu hors ligne.
 	Les nids lointains valent plus, mais il faut courir plus vite : c'est la progression.
+	Dinosaures par défaut ; un monde choisit sa bête avec jeu.creature (le modèle, voir
+	lib/creatures.luau) et jeu.bete (son icône et son nom).
 ]]
 
 local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 150000 }
@@ -29,6 +31,7 @@ for _, m in M.MUTATIONS do
 	MUTATION[m.cle] = m
 end
 local FORMES = { "normal", "dore", "geant", "arc", "cosmique" }
+local BETE = { icone = "🦖", fr = "dinosaure", frs = "dinosaures", en = "dinosaur", ens = "dinosaurs" }
 
 M.TERRITOIRE, M.REVEIL, M.CHARGE = TERRITOIRE, REVEIL, CHARGE
 
@@ -49,7 +52,7 @@ M.ameliorations = {
 		cle = "nourriture",
 		icone = "🍖",
 		nom = "Nourriture",
-		nomEn = "Dino Food",
+		nomEn = "Tasty Food",
 		max = 25,
 		base = 100,
 		facteur = 2.1,
@@ -76,6 +79,10 @@ local libres = {}
 
 local function rangs(ctx)
 	return ctx.def.jeu.rangs
+end
+
+local function bete(ctx)
+	return ctx.def.jeu.bete or BETE
 end
 
 -- Ce que rapporte un dinosaure par seconde, sans les améliorations.
@@ -230,6 +237,7 @@ local function dessiner(ctx, s)
 end
 
 function M.demarrer(ctx)
+	local b = bete(ctx)
 	for k = 1, 8 do
 		local e = ctx.jeu.Enclos["Enclos" .. k]
 		libres[k] = e
@@ -237,8 +245,8 @@ function M.demarrer(ctx)
 			ctx.invite(e["Socle" .. place], {
 				fr = "Chiper",
 				en = "Swipe",
-				objetFr = "Dinosaure d'un autre joueur",
-				objetEn = "Another player's dinosaur",
+				objetFr = `{string.upper(string.sub(b.fr, 1, 1))}{string.sub(b.fr, 2)} d'un autre joueur`,
+				objetEn = `Another player's {b.en}`,
 				duree = 2,
 				distance = 8,
 			}, function(s)
@@ -314,8 +322,8 @@ function M.entrer(ctx, s)
 			3,
 			ctx.noter,
 			s,
-			`💤 Tes dinos ont gagné {gain} pendant ton absence`,
-			`💤 Your dinos earned {gain} while you were away`,
+			`💤 Tes {bete(ctx).frs} ont gagné {gain} pendant ton absence`,
+			`💤 Your {bete(ctx).ens} earned {gain} while you were away`,
 			"rare"
 		)
 	end
@@ -421,8 +429,8 @@ function M.chiper(ctx, s, enclos, place)
 	ctx.noter(s, "🏃 Rentre vite avec lui !", "🏃 Hurry home with it!", "mal")
 	ctx.noter(
 		v,
-		`🚨 {s.joueur.Name} chipe un de tes dinos ! Touche ce joueur pour le récupérer`,
-		`🚨 {s.joueur.Name} is swiping a dino! Touch them to get it back`,
+		`🚨 {s.joueur.Name} chipe dans ton enclos ! Touche ce joueur pour tout récupérer`,
+		`🚨 {s.joueur.Name} is swiping one of your {bete(ctx).ens}! Touch them to get it back`,
 		"mal"
 	)
 	s.change, v.change = true, true
@@ -479,8 +487,8 @@ local function ranger(ctx, s, nouveau)
 			local gain = ctx.gagner(s, valeur(nouveau) * 25, "oeuf_vendu")
 			ctx.noter(
 				s,
-				`Enclos plein de meilleurs dinos : vendu +{gain}`,
-				`Pen full of better dinos: sold +{gain}`,
+				`Enclos plein, et tu as déjà mieux : vendu +{gain}`,
+				`Pen full of better {bete(ctx).ens}: sold +{gain}`,
 				"bien"
 			)
 			return false
@@ -510,8 +518,8 @@ local function gagnerLarcin(ctx, s)
 	M.proteger(v, BOUCLIER)
 	ctx.noter(
 		v,
-		`Dino perdu : {fr}. Assurance +{dedommage} et 🛡️`,
-		`Dino lost: {en}. Insurance +{dedommage} and 🛡️`,
+		`Perdu : {fr}. Assurance +{dedommage} et 🛡️`,
+		`Lost: {en}. Insurance +{dedommage} and 🛡️`,
 		"mal"
 	)
 	ctx.signaler(s, "larcin", 1)
@@ -650,7 +658,7 @@ function M.fiche(ctx, s)
 		basEn = "Each new form: +2% forever",
 		part = n / (#rangs(ctx) * #FORMES),
 	})
-	local NOMS = { normal = "🦖", dore = "✨", geant = "💪", arc = "🌈", cosmique = "🌌" }
+	local NOMS = { normal = bete(ctx).icone, dore = "✨", geant = "💪", arc = "🌈", cosmique = "🌌" }
 	for r, rang in rangs(ctx) do
 		local vus = {}
 		for k, f in FORMES do
@@ -704,8 +712,8 @@ function M.objectif(ctx, s)
 		`+{r} per second. Upgrade speed and try a farther nest`
 end
 
-function M.jauges(_, s)
-	return { { icone = "🦖", valeur = #s.donnees.dinos, max = PLACES } }
+function M.jauges(ctx, s)
+	return { { icone = bete(ctx).icone, valeur = #s.donnees.dinos, max = PLACES } }
 end
 
 -- La gardienne poursuit le voleur le plus proche de son nid, puis rentre.
@@ -770,11 +778,11 @@ function M.pas(ctx, dt)
 			local racine = ctx.sessions[v.joueur] == v and ctx.vivant(v) and ctx.racine(v)
 			if ctx.sessions[v.joueur] ~= v then
 				lacher(ctx, s)
-				ctx.noter(s, "Ce joueur est parti avec son dino", "They left with their dino", "mal")
+				ctx.noter(s, "Trop tard : ce joueur a quitté la partie", "Too late: they left the game", "mal")
 			elseif racine and ctx.distance(s, racine.CFrame.Position) < 8 then
 				lacher(ctx, s)
-				ctx.noter(s, "Rattrapé ! Le dino rentre chez lui", "Caught! The dino goes home", "mal")
-				ctx.noter(v, "💪 Tu as récupéré ton dino !", "💪 You got your dino back!", "rare")
+				ctx.noter(s, "Rattrapé ! Ton butin rentre chez lui", "Caught! Your loot goes home", "mal")
+				ctx.noter(v, "💪 Tu as tout récupéré !", "💪 You got it back!", "rare")
 			end
 		end
 	end

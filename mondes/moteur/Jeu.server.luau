@@ -526,6 +526,7 @@ local function envoyerEtat(s)
 		ameliorations = ameliorations,
 		lieux = lieux,
 		monture = Definition.monture,
+		iconeMonture = Definition.jeu and Definition.jeu.bete and Definition.jeu.bete.icone,
 		planeur = Mode.planeur == true,
 		action = Mode.bouton,
 		course = not Mode.sansCourse,

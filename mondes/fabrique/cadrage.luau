@@ -4,6 +4,8 @@
 	Tout se mesure sur le relief, avec les arbres, avant de dessiner quoi que ce soit.
 ]]
 
+local decor = require("../lib/decor")
+
 local K = {}
 
 local sqrt, max, min, abs = math.sqrt, math.max, math.min, math.abs
@@ -57,9 +59,10 @@ end
 --[[
 	`R` relief fini, `c` sa grille (carte.luau), `soleil` direction du soleil { x, y, z }, y = 0 à
 	l'horizon. `portes` : { x, y, z, cap } des arches de course, à ne pas avoir devant l'objectif.
+	`vedettes` : poids des lieux propres au mode, à la place de ceux de K.SUJETS.
 	Rend K.voir(cadre) → mesures et note, pour un cadre { x, h, z, x, h, z, champ }.
 ]]
-function K.nouveau(R, c, soleil, portes)
+function K.nouveau(R, c, soleil, portes, vedettes)
 	local arbres, nb = ranger(R)
 	local o = { nbArbres = nb }
 	local mer = c.mer
@@ -82,6 +85,13 @@ function K.nouveau(R, c, soleil, portes)
 			arbres[cle] = arbres[cle] or {}
 			table.insert(arbres[cle], { x = x, z = z, r = 4, haut = p.y + 14 })
 		end
+	end
+
+	-- Vers où regarde chaque lieu : de face, un bâtiment ou une gardienne vaut mieux que de dos.
+	local face = {}
+	for _, l in R.def.lieux do
+		local cap = decor.capArrivee(R, l)
+		face[l] = { -math.sin(cap), -math.cos(cap) }
 	end
 
 	local function sol(x, z)
@@ -178,11 +188,12 @@ function K.nouveau(R, c, soleil, portes)
 					vus += if libre then (if k == 2 then 0.5 else 0.25) else 0
 				end
 				local taille = min(1, l.r * 3.2 / d) -- un village au loin ne remplit pas l'image
-				v.sujet += vus * (K.SUJETS[l.genre] or 0.3) * taille * (1 - ecartCap / demiL * 0.5)
+				local avant = 0.76 - 0.24 * (lx * face[l][1] + lz * face[l][2]) / d
+				v.sujet += vus * (vedettes[l.genre] or K.SUJETS[l.genre] or 0.3) * taille * avant * (1 - ecartCap / demiL * 0.5)
 			end
 		end
 		-- soleil de côté ou dans le dos : les façades sont éclairées
-		local face = ((x - ax) * soleil[1] + (z - az) * soleil[3]) / loin / plan
+		local dos = ((x - ax) * soleil[1] + (z - az) * soleil[3]) / loin / plan
 		local devant = min(40, loin * 0.3)
 		local dx, dz = (ax - x) / loin * devant, (az - z) / loin * devant
 		v.clair = eclaire(ax, az, ay) * 0.6 + eclaire(x + dx, z + dz, max(sol(x + dx, z + dz), mer) + 4) * 0.4
@@ -195,7 +206,7 @@ function K.nouveau(R, c, soleil, portes)
 			- max(0, v.pres - 0.02) * 3.4
 			- max(0, v.foret - 0.4) * 1.6
 			- max(0, v.sol - 0.5) * 1.4
-			- abs(face - 0.3) * 0.22
+			- abs(dos - 0.3) * 0.22
 			+ v.clair * 0.6
 		return v
 	end
@@ -215,8 +226,9 @@ end
 	Quatre cadres différents, du meilleur au moins bon : le premier sert d'affiche (près du sol,
 	avec de la place pour un cavalier), un autre au moins est pris de haut.
 ]]
-function K.choisir(R, c, soleil, portes)
-	local o = K.nouveau(R, c, soleil, portes)
+function K.choisir(R, c, soleil, portes, vedettes)
+	vedettes = vedettes or {}
+	local o = K.nouveau(R, c, soleil, portes, vedettes)
 	local candidats = {}
 	local function essayer(genre, cadre, lieu)
 		for k = 1, 6 do
@@ -230,7 +242,7 @@ function K.choisir(R, c, soleil, portes)
 	end
 
 	for _, l in R.def.lieux do
-		if (K.SUJETS[l.genre] or 0) >= 0.3 then
+		if (vedettes[l.genre] or K.SUJETS[l.genre] or 0) >= 0.3 then
 			-- depuis les sentiers qui arrivent au lieu : le sol est dégagé, la vue aussi
 			for _, points in R.chemins do
 				for i = 1, #points, 2 do

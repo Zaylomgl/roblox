@@ -769,7 +769,7 @@ local function afficherEtat(m)
 	etat = m
 	objectif.Text = "  " .. dire(m.fr, m.en) .. "  "
 	boutonMonture.Visible = m.monture ~= nil
-	boutonMonture.Text = ({ voiture = "🚗", dino = "🦖" })[m.monture] or "🐎"
+	boutonMonture.Text = m.iconeMonture or ({ voiture = "🚗", dino = "🦖" })[m.monture] or "🐎"
 	action.Visible = m.action ~= nil
 	if m.action then
 		action.Text = dire(m.action.fr, m.action.en)
