@@ -1334,10 +1334,10 @@ local function aventure(nom)
 		for k, tyro in p.monde.Tyroliennes:GetChildren() do
 			local fin = tyro:GetAttribute("P1")
 			for i = 2, 15 do -- les pieds pendent à près de huit studs sous le câble
-				local avant = fin
+				local precedent = fin
 				fin = tyro:GetAttribute("P" .. i)
 				for n = 0, 5 do
-					local q = avant:Lerp(fin, n / 5)
+					local q = precedent:Lerp(fin, n / 5)
 					t.vrai(q.Y > p.R.hauteur(q.X, q.Z) + 8)
 				end
 			end
@@ -1384,13 +1384,13 @@ local function aventure(nom)
 				end
 				return n
 			end
-			local avant = observations()
+			local dejaVus = observations()
 			p.demander(a, "observer", especes[1].Name)
 			p.demander(a, "observer", especes[2].Name) -- trop vite
 			p.demander(a, "observer", "dragon")
 			p.demander(a, "observer", { 1 })
 			t.vrai((d.especes[especes[1].Name] or 0) >= 1)
-			t.egal(observations(), avant + 1)
+			t.egal(observations(), dejaVus + 1)
 			t.egal(d.especes.dragon, nil)
 			t.vrai(#p.monde.Cascades:GetChildren() >= 2)
 			t.vrai(#p.monde.Panneaux:GetChildren() >= 6)
