@@ -696,7 +696,7 @@ function GENRES.enclos(_, s, l, monde, def)
 	B.ecriteau(q * CFrame.new(24, 0, 6) * CFrame.Angles(0, math.pi, 0), "→ 🥚", s)
 	if def.jeu.creature then -- l'œuf le plus rare du monde, posé sur l'arche
 		local r = def.jeu.rangs[5]
-		B.oeuf(q * CFrame.new(0, 25, 0), 4.2, r.couleur, r.tache)
+		B.oeuf(q * CFrame.new(0, 25, 0), 4.2, r.couleur, r.tache, 2)
 	else
 		local crane = q * CFrame.new(0, 27.5, 1) * CFrame.Angles(0, math.pi, 0)
 		B.piece({ 6, 5, 7 }, crane, { 232, 222, 200 }, "Limestone")
@@ -718,7 +718,8 @@ function GENRES.nid(o, _, l, monde, def)
 			o * CFrame.Angles(0, k * 2.09, 0) * CFrame.new(0, 0.6, -3.6),
 			1.7 + l.rang * 0.12,
 			rang.couleur,
-			rang.tache
+			rang.tache,
+			(l.rang - 1) % 3 + 1
 		)
 		oeuf.Name = "Oeuf" .. (k + 1)
 		B.souder(oeuf)
@@ -2306,7 +2307,7 @@ function D.modeles(game, def)
 				K.batir(def.jeu.creature, o, 0.34 * r.taille, r.couleur, r.tache, prets, { motif = motif, petit = 1 })
 			m.Name = "petit" .. k
 			B.souder(m)
-			local e = B.oeuf(o, 1.5, r.couleur, r.tache)
+			local e = B.oeuf(o, 1.5, r.couleur, r.tache, motif)
 			e.Name = "oeuf" .. k
 			B.souder(e, false)
 		end

@@ -176,7 +176,7 @@ lune run mondes/cadrer fjord
 | `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
-| `moteur/Bestiaire.luau` | La même peau pour les quinze créatures de la fabrique : pingouins, dragons, loup de givre, baleine… |
+| `moteur/Bestiaire.luau` | La même peau pour les quinze créatures de la fabrique (pingouins, dragons, loup de givre, baleine…) et pour les œufs |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |

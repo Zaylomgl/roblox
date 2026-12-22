@@ -494,6 +494,28 @@ function JEUX.oeufs(t, nom)
 	p.m:avancer(def.jeu.rangs[1].eclosion + 6)
 	t.vrai(mien:FindFirstChild("petit1") ~= nil)
 	t.vrai(p.note("Voler") == false)
+	-- l'œuf doré : reconnaissable au nid, puis dans les mains ; il repousse ordinaire
+	mode.prochainDore = 0
+	p.m:avancer(1)
+	local dore, rangDore
+	for r = 1, #def.jeu.rangs do
+		for k = 1, 3 do
+			local oeuf = p.jeu["Nid" .. r]["Oeuf" .. k]
+			if oeuf:GetAttribute("Robe") == "dore" then
+				t.egal(dore, nil) -- un seul à la fois
+				dore, rangDore = oeuf, r
+			end
+		end
+	end
+	t.vrai(dore ~= nil and p.note("Œuf DORÉ"))
+	local ordinaire = dore.Parent["Oeuf" .. (if dore.Name == "Oeuf1" then 2 else 1)].Coquille.Color
+	t.vrai(dore.Coquille.Color ~= ordinaire)
+	p.m:actionner(dore.Coquille, a)
+	t.egal(a.Character["Accroche_oeuf" .. rangDore]:GetAttribute("Robe"), "dore")
+	p.libre(a)
+	p.m:avancer(40)
+	t.egal(dore:GetAttribute("Robe"), nil)
+	t.egal(dore.Coquille.Color, ordinaire)
 	-- la vitesse ouvre les nids un par un : fuite possible seulement après amélioration
 	local function fuite(rang, niveau)
 		local v = (18 + 2.4 * niveau) * mode.CHARGE
@@ -2892,7 +2914,12 @@ local function menagerie(t)
 	for _, genre in Monstres.GENRES do
 		table.insert(modeles, { Monstres.poser("monstre " .. genre, o, { genre = genre }), 1 })
 	end
-	t.vrai(#modeles >= 8 * 2 + 4 + 5)
+	for motif = 1, 3 do
+		local m = batir.oeuf(o, 1.5, { 90, 120, 160 }, { 240, 190, 80 }, motif)
+		m.Name = "oeuf " .. motif
+		table.insert(modeles, { m, 1.5 })
+	end
+	t.vrai(#modeles >= 8 * 2 + 4 + 5 + 3)
 	for _, q in modeles do
 		local m, k = q[1], q[2]
 		local plan, haut = peauSaine(t, m)
@@ -2963,6 +2990,17 @@ local function peaux(nom)
 			end
 		end
 		t.vrai(nombre >= 4)
+		-- changer de robe refait la peau, sans laisser l'ancienne
+		local premiere = c:FindFirstChild("Peau")
+		c:SetAttribute("Robe", "dore")
+		p.m:avancer(3)
+		p.sansErreur()
+		local restantes = 0
+		for _, d in c:GetChildren() do
+			restantes += if d.Name == "Peau" then 1 else 0
+		end
+		t.egal(restantes, #soudures)
+		t.vrai(premiere.Parent == nil)
 		-- appareil qui refuse : les pièces simples restent visibles, sans erreur
 		local q = partie(nom)
 		q.arrive("Lina", 1)

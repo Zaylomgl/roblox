@@ -8,6 +8,7 @@
 - **Une page Roblox par monde** : `opencloud.py` refuse de publier un monde sans la sienne ; `mondes/lancement/<nom>.md` contient tout ce qu'il faut recopier.
 - **Beauté mesurée** : cadres choisis sur le relief (sujet entier, pas de câble ni de panneau devant l'objectif), puis images contrôlées (clarté, contraste, couleur, aplats).
 - **Quinze créatures en peau lisse** (`mondes/moteur/Bestiaire.luau`) : pingouin, oie, autruche, phénix, dragon, licorne, griffon, quatre bêtes de la nuit, quatre monstres marins. Planche : `mondes/apercus/bestiaire.jpg`.
+- **De vrais œufs** dans le mode « Vole un œuf » : coquille lisse à pois, zigzag ou étoiles selon la rareté, qui frémit de temps en temps ; l'œuf doré se voit au nid et dans les mains.
 - Défaut trouvé dans les mondes déjà écrits : les yeux brillants du dinosaure et du cerf de nuit restaient sur place quand la tête tournait. Corrigé.
 - Les montagnes, maisons et prix des versions 8 et 9 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).

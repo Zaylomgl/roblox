@@ -1496,6 +1496,9 @@ function Chair.pose(nom: string, phase: number?, t: number, pas: number, allure:
 			return 0, 0, cote * sin(t * 2.4 + pas * 0.8) * (0.06 + 0.2 * allure) * plan.battement
 		end
 		return 0, 0, 0
+	elseif prefixe == "oeuf" then -- immobile, puis il frémit : quelque chose bouge dedans
+		local v = max(0, sin(t * 0.7) - 0.9) * 10
+		return sin(t * 17) * 0.05 * v, 0, sin(t * 23) * 0.07 * v
 	elseif prefixe == "tent" then
 		return sin(t * 0.8 + (phase or 0)) * 0.14, sin(t * 0.55 + (phase or 0) * 2) * 0.16, 0
 	end

@@ -2014,6 +2014,110 @@ return function(Chair)
 		return membres
 	end)
 
+	-- Étoile à cinq branches, posée face à la normale : dos de la baleine, coquille d'un œuf.
+	local function etoile(m, x, y, z, r, nx, ny, nz)
+		local l = sqrt(nx * nx + ny * ny + nz * nz)
+		nx, ny, nz = nx / l, ny / l, nz / l
+		local ax, ay, az = -nz, 0, nx
+		l = max(1e-6, sqrt(ax * ax + az * az))
+		ax, az = ax / l, az / l
+		local bx, by, bz = ny * az - nz * ay, nz * ax - nx * az, nx * ay - ny * ax
+		for k = 0, 4 do
+			local a = k / 5 * 2 * pi + pi / 2
+			local px, py = cos(a) * r, sin(a) * r
+			peau(m, BLANC, 6, 1, {
+				{ x, y, z, r * 0.3 },
+				{
+					x + (ax * px + bx * py) * 0.5,
+					y + (ay * px + by * py) * 0.5,
+					z + (az * px + bz * py) * 0.5,
+					r * 0.2,
+				},
+				{ x + ax * px + bx * py, y + ay * px + by * py, z + az * px + bz * py, 0.02 },
+			})
+		end
+	end
+
+	----------------------------------------------------------------------------
+	-- L'œuf : l'objet que tout le monde veut voler. Rayon 1 ; ses dessins luisent. Le motif suit la
+	-- rareté : 1 pois, 2 zigzag, 3 étoiles.
+	----------------------------------------------------------------------------
+
+	genre("oeuf", function(plan)
+		local c = plan.couleur
+		local oeuf = membre("oeuf", { 0, 0, 0 })
+		local membres = { oeuf }
+		-- `a` : 0 en bas, pi au sommet. Même hauteur que les pièces simples (B.oeuf), 2,34.
+		local function profil(a)
+			return sin(a) * (1 + 0.15 * cos(a)), 1.17 * (1 - cos(a))
+		end
+		local anneaux = {}
+		for i = 0, 9 do
+			local r, y = profil(0.02 + i / 9 * (pi - 0.04))
+			anneaux[i + 1] = { 0, y, 0, r }
+		end
+		peau(
+			oeuf,
+			robe(plan, c, function(_, _, x, y, z)
+				local ton = meler(nuance(c, 0.8), nuance(c, 1.16), lisse(0.1, 2.1, y))
+				return nuance(ton, 0.97 + 0.06 * bruit(x * 6, y * 6, z * 6))
+			end),
+			22,
+			2,
+			anneaux
+		)
+		local dessin = lueur(membres, oeuf, if plan.robe == "dore" then { 255, 246, 200 } else plan.raie)
+		-- point de la coquille à la hauteur `a`, au tour `b`, et sa normale
+		local function place(a, b)
+			local r, y = profil(a)
+			local r2, y2 = profil(a + 0.02)
+			local nr, ny = y2 - y, r - r2
+			local l = sqrt(nr * nr + ny * ny)
+			return cos(b) * r, y, sin(b) * r, cos(b) * nr / l, ny / l, sin(b) * nr / l
+		end
+		local function pois(a, b, r)
+			local x, y, z, nx, ny, nz = place(a, b)
+			local points = {}
+			for i, q in { { -0.1, 0.55 }, { -r * r * 0.36, 1 }, { 0.022, 0.72 }, { 0.034, 0.12 } } do
+				points[i] = { x + nx * q[1], y + ny * q[1], z + nz * q[1], r * q[2] }
+			end
+			peau(dessin, BLANC, 10, 1, points)
+		end
+		local motif = plan.motif or 1
+		if motif == 1 then
+			for n = 0, 13 do
+				pois(math.acos(1 - 2 * (n + 0.7) / 14.4), n * 2.4 + 0.4, 0.15 + 0.15 * bruit(n * 3.1, 2, 5))
+			end
+		elseif motif == 2 then
+			-- ruban en zigzag : bords rentrés dans la coquille, milieu en relief
+			local avant
+			for n = 0, 40 do
+				local a = 1.45 + 0.19 * (if n % 4 < 2 then n % 4 - 1 else 3 - n % 4)
+				local ici = {}
+				for q = -1, 1 do
+					local x, y, z, nx, ny, nz = place(a + q * 0.1, n / 40 * 2 * pi)
+					local e = if q == 0 then 0.04 else -0.015
+					ici[q + 2] = sommet(dessin, x + nx * e, y + ny * e, z + nz * e, BLANC)
+				end
+				for q = 1, if avant then 2 else 0 do
+					triangle(dessin, avant[q], avant[q + 1], ici[q])
+					triangle(dessin, ici[q], avant[q + 1], ici[q + 1])
+				end
+				avant = ici
+			end
+			for n = 0, 9 do
+				pois(0.92, (n + 0.5) / 10 * 2 * pi, 0.09)
+				pois(2.02, n / 10 * 2 * pi, 0.09)
+			end
+		else
+			for n = 0, 10 do
+				local x, y, z, nx, ny, nz = place(math.acos(1 - 2 * (n + 0.9) / 12), n * 2.4)
+				etoile(dessin, x, y, z, 0.36 - 0.12 * bruit(n * 2.7, 4, 1), nx, ny, nz)
+			end
+		end
+		return membres
+	end)
+
 	-- La baleine qui chante : ronde, des étoiles sur le dos, un jet d'étoiles.
 	genre("baleine", function(plan)
 		local c, v = plan.couleur, plan.ventre
@@ -2053,37 +2157,15 @@ return function(Chair)
 		local membres = { corps }
 		local or_ = { 255, 236, 150 }
 		local ciel = lueur(membres, corps, or_)
-		local function etoile(x, y, z, r, nx, ny, nz) -- cinq branches, face à la normale
-			local l = sqrt(nx * nx + ny * ny + nz * nz)
-			nx, ny, nz = nx / l, ny / l, nz / l
-			local ax, ay, az = -nz, 0, nx
-			l = max(1e-6, sqrt(ax * ax + az * az))
-			ax, az = ax / l, az / l
-			local bx, by, bz = ny * az - nz * ay, nz * ax - nx * az, nx * ay - ny * ax
-			for k = 0, 4 do
-				local a = k / 5 * 2 * pi + pi / 2
-				local px, py = cos(a) * r, sin(a) * r
-				peau(ciel, BLANC, 6, 1, {
-					{ x, y, z, r * 0.3 },
-					{
-						x + (ax * px + bx * py) * 0.5,
-						y + (ay * px + by * py) * 0.5,
-						z + (az * px + bz * py) * 0.5,
-						r * 0.2,
-					},
-					{ x + ax * px + bx * py, y + ay * px + by * py, z + az * px + bz * py, 0.02 },
-				})
-			end
-		end
 		for n = 0, 13 do
 			local a, h = n * 2.4, 0.3 + n % 5 * 0.13
 			local r = sqrt(1 - h * h)
 			local nx, nz = cos(a) * r, sin(a) * r
-			etoile(nx * 8.9, 2.8 + h * 8.3, -0.6 + nz * 8.4, 0.6 + n % 3 * 0.26, nx, h, nz)
+			etoile(ciel, nx * 8.9, 2.8 + h * 8.3, -0.6 + nz * 8.4, 0.6 + n % 3 * 0.26, nx, h, nz)
 		end
 		for n = 0, 9 do
 			local s, cote = n / 9, if n % 2 == 0 then 1 else -1
-			etoile(cote * s * s * 5, 11.8 + sin(s * 2.4) * 8.4, -2, 1 - s * 0.45, cote * 0.2, 0.25, -1)
+			etoile(ciel, cote * s * s * 5, 11.8 + sin(s * 2.4) * 8.4, -2, 1 - s * 0.45, cote * 0.2, 0.25, -1)
 		end
 		for _, s in { -1, 1 } do
 			local aile = membre(if s < 0 then "aileG" else "aileD", { s * 7.4, 1.6, -1 })

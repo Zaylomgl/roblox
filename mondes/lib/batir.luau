@@ -2081,8 +2081,8 @@ function B.nid(o, couleur, paille)
 	B.lumiere(balise, couleur, 40, 1.2)
 end
 
-function B.oeuf(o, r, couleur, tache)
-	return B.modele("Oeuf", function()
+function B.oeuf(o, r, couleur, tache, motif: number?)
+	local m = B.modele("Oeuf", function()
 		local bas = B.boule(r, o * CFrame.new(0, r, 0), couleur, "SmoothPlastic", { nom = "Coquille" })
 		B.boule(r * 0.82, o * CFrame.new(0, r * 1.52, 0), couleur, "SmoothPlastic", { solide = false })
 		for k = 0, 6 do
@@ -2091,6 +2091,7 @@ function B.oeuf(o, r, couleur, tache)
 		end
 		return bas
 	end)
+	return B.chair(m, o, { g = "oeuf", k = r, couleur = couleur, raie = tache, motif = motif }, true)
 end
 
 -- Guirlande de fanions et d'ampoules entre deux points, qui pend au milieu.

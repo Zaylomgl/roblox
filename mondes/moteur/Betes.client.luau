@@ -107,13 +107,15 @@ local betes = {} -- [Model] = { racine, membres, plan, … }
 local function habiller(modele)
 	local racine = modele.PrimaryPart
 	local repere = modele:GetAttribute("Repere")
-	local s = sorte(modele:GetAttribute("Chair"), modele:GetAttribute("Robe"))
+	local robe = modele:GetAttribute("Robe")
+	local s = sorte(modele:GetAttribute("Chair"), robe)
 	if not racine or not racine.Parent or not modele:IsDescendantOf(workspace) then
 		return -- parti pendant la fabrication
 	end
 	local e = modele:GetAttribute("Echelle") or 1
 	local b = {
 		racine = racine,
+		robe = robe,
 		plan = s.plan,
 		membres = {},
 		repere = CFrame.new(repere.Position * e) * repere.Rotation,
@@ -227,7 +229,8 @@ task.spawn(function()
 		for _, modele in CollectionService:GetTagged("Chair") do
 			local racine = modele:IsDescendantOf(workspace) and modele.PrimaryPart
 			local b = betes[modele]
-			if b and b.racine ~= racine and racine then -- le modèle est revenu avec d'autres pièces
+			-- revenu avec d'autres pièces, ou vêtu d'une autre robe (l'œuf qui devient doré)
+			if b and racine and (b.racine ~= racine or b.robe ~= modele:GetAttribute("Robe")) then
 				for _, o in b.membres do
 					o.piece:Destroy()
 				end

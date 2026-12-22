@@ -445,6 +445,13 @@ function M.chiper(ctx, s, enclos, place)
 	s.change, v.change = true, true
 end
 
+-- L'œuf doré se reconnaît au nid comme dans les mains : sa peau, et sa coquille simple en secours.
+local OR = Color3.fromRGB(255, 205, 70)
+local function dorer(modele, couleur: Color3?)
+	modele:SetAttribute("Robe", if couleur then nil else "dore")
+	modele.PrimaryPart.Color = couleur or OR
+end
+
 function M.prendre(ctx, s, nid, oeuf)
 	if s.porte or oeuf.pris then
 		return
@@ -459,7 +466,7 @@ function M.prendre(ctx, s, nid, oeuf)
 	task.delay(REPOUSSE, function()
 		oeuf.pris = false
 		if dore then
-			oeuf.piece.Color = oeuf.couleur
+			dorer(oeuf.modele, oeuf.couleur)
 		end
 		oeuf.modele.Parent = oeuf.parent
 	end)
@@ -470,6 +477,9 @@ function M.prendre(ctx, s, nid, oeuf)
 		reveil = REVEIL,
 		modele = ctx.accrocher(s, "oeuf" .. nid.rang, CFrame.new(0, 2.6, 0)),
 	}
+	if dore and s.porte.modele then
+		dorer(s.porte.modele)
+	end
 	s.facteur = CHARGE
 	ctx.ajusterVitesse(s)
 	ctx.repere(s, "maison", s.enclos:GetAttribute("Porte") + Vector3.new(0, 14, 0), "Ton enclos", "Your pen")
@@ -821,7 +831,7 @@ function M.pas(ctx, dt)
 		if not nid.dore and not oeuf.pris then
 			nid.dore = oeuf
 			oeuf.couleur = oeuf.piece.Color
-			oeuf.piece.Color = Color3.fromRGB(255, 205, 70)
+			dorer(oeuf.modele)
 			ctx.noter(
 				nil,
 				`✨ Œuf DORÉ au {nid.lieu.nom} : revenu ×3 !`,
