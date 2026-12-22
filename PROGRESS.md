@@ -1,6 +1,6 @@
 # Travail accompli
 
-## 2026-12-22 — Version 14 : des mondes en continu, avec leur boutique
+## 2026-12-22 — Version 15 : des mondes en continu, avec leur boutique
 - **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
 - **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
 - **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
@@ -16,9 +16,18 @@
 - **Relecture indépendante** (agent `relecteur`), défauts trouvés et corrigés : refaire un monde par son nom pouvait en changer l'idée ; les chances affichées à la forge ignoraient le marteau porté ; la monnaie vendue améliorait des chances à la pêche et à la mine ; le bouton de la boutique restait visible quand rien n'était en vente ; une page promettait de cuisiner ses poissons ; le travail du jeudi finissait en vert même si GitHub refusait la pull request.
 - Défaut plus ancien, dans le noyau commun : un achat dont le reçu revenait pendant la sauvegarde était accordé avant d'être enregistré. Corrigé, avec un test (`src/ServerScriptService/Noyau/Achats.luau`).
 - Un test relance la commande écrite en tête de chaque monde fabriqué et compare : le même monde, à la lettre près.
-- Les montagnes, maisons, prix, créatures et objets des versions 8 à 13 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
+- Les montagnes, maisons, prix, créatures et objets des versions 8 à 14 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
+## 2026-12-22 — Version 14 : se promener dans les mondes sans Roblox
+- `AMELIORATIONS.md`, 401 à 450 : faits et cochés.
+- Visite en 3D des dix mondes dans un navigateur (`mondes/visite/`), pensée pour un téléphone : marcher, voler, visite guidée, carte, habitants, jour et nuit, avis à copier. Mise en ligne dans une page privée.
+- La promenade a montré des défauts invisibles sur les images d'aperçu : bornes, départs de course, haies, lierre, station du volcan, fontaine, temple, rochers accrochés aux parois, sols noirs trop sombres. Corrigés.
+- Défaut trouvé par les contrôles : fabriqué deux fois de suite, un même monde n'avait pas tout à fait les mêmes lierres ni les mêmes rochers. Corrigé (`B.graine` remet les compteurs à zéro), avec un test.
+- Les nouveaux objets dépassaient la limite de triangles dans cinq mondes : allégés, limite inchangée.
+- Un test de plus dans les dix mondes, et un essai automatique de la page (`mondes/visite/essai.mjs`), à lancer à la main : il ne tourne pas sur GitHub.
+- Non vérifié : les mondes dans le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité comprise).
 
 ## 2026-12-22 — Version 13 : ceux qui habitent les mondes
 - `AMELIORATIONS.md`, 351 à 400 : faits et cochés.

@@ -1654,11 +1654,16 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 								table.sort(especes)
 								nom = especes[1 + floor(grain(ci, cj, g + 7) * #especes)]
 							end
-							if nom and cat.modeles[nom] and (ny > 0.62 or string.sub(nom, 1, 6) == "rocher") then
+							if
+								nom
+								and cat.modeles[nom]
+								and ny > (if string.sub(nom, 1, 6) == "rocher" then 0.6 else 0.62)
+							then
 								table.insert(liste, {
 									modele = nom,
 									x = x,
-									y = y,
+									-- en pente, un rocher s'enfonce : son bord bas ne reste jamais en l'air
+									y = if string.sub(nom, 1, 6) == "rocher" then y - 1.1 * (1 - ny) * echelle else y,
 									z = z,
 									tour = grain(ci, cj, g + 8) * 2 * pi,
 									echelle = echelle,

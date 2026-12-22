@@ -1,6 +1,7 @@
 --[[
 	Pièces d'un monde construit, au format de l'aperçu (apercu/page.js) :
-	  { f = forme, s = taille, c = repère (12 nombres), k = couleur, m = matière, t = transparence }
+	  { f = forme, s = taille, c = repère (12 nombres), k = couleur, m = matière, t = transparence,
+	    x = vrai si on passe au travers }
 	Les pièces cachées sous une peau lisse n'y sont pas : voir lib/peaux.luau.
 	Rend la liste, ajouter(objet, place) pour y mettre un modèle de plus, et les arbres de rue
 	{ espèce, x, y, z }, que l'aperçu dessine avec leur vrai modèle.
@@ -38,11 +39,16 @@ return function(def, M)
 	end
 
 	local liste = {}
-	local function poser(forme, taille, cf, couleur, matiere, transparence)
-		table.insert(
-			liste,
-			{ f = forme, s = taille, c = { cf:GetComponents() }, k = couleur, m = matiere, t = transparence }
-		)
+	local function poser(forme, taille, cf, couleur, matiere, transparence, solide)
+		table.insert(liste, {
+			f = forme,
+			s = taille,
+			c = { cf:GetComponents() },
+			k = couleur,
+			m = matiere,
+			t = transparence,
+			x = if solide then nil else true,
+		})
 	end
 	-- Le jeu écrit sur les tableaux ; l'aperçu y trace des traits, sinon ce sont des rectangles noirs.
 	local function ecrire(p, place)
@@ -78,7 +84,8 @@ return function(def, M)
 			place * p.CFrame,
 			{ math.round(p.Color.R * 255), math.round(p.Color.G * 255), math.round(p.Color.B * 255) },
 			p.Material.Name,
-			p.Transparency
+			p.Transparency,
+			p.CanCollide
 		)
 		if p:FindFirstChildOfClass("SurfaceGui") then
 			ecrire(p, place)

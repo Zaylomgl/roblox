@@ -6,7 +6,7 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 19506 (dont 637 non ancrées) |
+| Pièces | 19478 (dont 637 non ancrées) |
 | Lumières (dont avec ombres) | 94 (3) |
 | Particules / s | 1066 |
 | Scripts | 67 |
@@ -32,7 +32,7 @@
   - `Workspace.Monde.Habitants.Habitant_cascade.Part`
   - `Workspace.Monde.Habitants.Habitant_cascade.Part`
 - ⚠️ **[Performance] TROP_DE_PARTICULES** — 1066 particules/s au total (seuil interne : 600).
-- ⚠️ **[Performance] TROP_DE_PIECES** — 19506 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 19478 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 249 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.ruines.Part (≈2386 studs², Y=22.8)`
   - `Workspace.Monde.Lieux.ruines.Part (≈1719 studs², Y=24.1)`

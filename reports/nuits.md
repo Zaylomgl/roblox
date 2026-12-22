@@ -6,7 +6,7 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 20043 (dont 455 non ancrées) |
+| Pièces | 20015 (dont 455 non ancrées) |
 | Lumières (dont avec ombres) | 77 (3) |
 | Particules / s | 117 |
 | Scripts | 67 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 20043 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 20015 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 84 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.chapelle.Part (≈3178 studs², Y=50.8)`
   - `Workspace.Monde.Lieux.chapelle.Part (≈2296 studs², Y=52.1)`

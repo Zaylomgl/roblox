@@ -1705,6 +1705,425 @@ return function(Chair)
 	end)
 
 	----------------------------------------------------------------------------
+	-- Ce que l'on voit de près en se promenant : borne des lieux, haies, lianes, cabines
+	----------------------------------------------------------------------------
+
+	-- Borne d'un lieu : pierre dressée sur un socle à degrés, monture de bronze autour du cristal.
+	ajouter("stele", function(plan)
+		local m, metal = chose("Slate"), chose("Metal", 0.12)
+		local c, bronze = plan.couleur, { 146, 104, 54 }
+		local function pierre(_, _, x, y, z)
+			return nuance(c, 0.78 + 0.3 * bruit(x * 1.9, y * 1.5, z * 1.9) + 0.14 * bruit(x * 7, y * 7, z * 7))
+		end
+		tourner(m, 0, 0, { { -0.5, 2.5 }, { 0.22, 2.46 }, { 0.32, 2.34 }, { 0.36, 1.8 } }, pierre, 12)
+		tourner(m, 0, 0, { { 0.3, 1.86 }, { 0.62, 1.82 }, { 0.72, 1.7 }, { 0.76, 1 } }, pierre, 10)
+		local pts = {}
+		for k = 0, 6 do
+			local t = k / 6
+			local l = 1.12 - 0.3 * t + 0.05 * sin(k * 2.3)
+			table.insert(pts, { 0.04 * sin(k * 1.7), 0.7 + 4 * t, 0.03 * cos(k * 2.1), l, l * 0.6 })
+		end
+		peau(m, pts, { couleur = pierre, cotes = 16, pas = 1, bout = 0.12, carre = 2.2 })
+		-- rose des vents et cartouche de bronze, du côté où l'on arrive (+Z)
+		do
+			local z = 0.72
+			anneau(metal, 0, 3.3, z, 0.42, 0.045, bronze, "z", 10)
+			for k = 0, 3 do
+				local a = k * pi / 2
+				poutre(
+					metal,
+					{ 0, 3.3, z + 0.02 },
+					{ sin(a) * 0.6, 3.3 + cos(a) * 0.6, z + 0.02 },
+					0.13,
+					0.05,
+					nuance(bronze, 1.2),
+					{ 0, 0, 1 },
+					0.02
+				)
+			end
+			poutre(metal, { -0.62, 2.1, 0.74 }, { 0.62, 2.1, 0.74 }, 0.5, 0.06, bronze, { 0, 0, 1 }, 0.02)
+		end
+		tourner(metal, 0, 0, { { 4.6, 0.62 }, { 4.75, 0.66 }, { 4.86, 0.5 }, { 4.95, 0.3 } }, bronze, 10)
+		for k = 0, 3 do
+			local a = k * pi / 2 + pi / 4
+			local x, z = cos(a), sin(a)
+			tube(metal, {
+				{ x * 0.42, 4.8, z * 0.42 },
+				{ x * 0.72, 5.2, z * 0.72 },
+				{ x * 0.74, 5.8, z * 0.74 },
+				{ x * 0.4, 6.4, z * 0.4, 0.03 },
+			}, 0.065, nuance(bronze, 1.1), 5, 1)
+		end
+		return { m, metal }
+	end)
+
+	-- Feuille plaquée, tournée vers -Z : six petites faces, cœur en avant.
+	local function feuille(m, x, y, z, r, c)
+		local milieu = sommet(m, x, y, z - r * 0.45, nuance(c, 1.12))
+		local bord = {}
+		for k = 0, 5 do
+			local a = k * pi / 3
+			local l = r * (if k % 2 == 0 then 1.12 else 0.84)
+			bord[k] = sommet(m, x + cos(a) * l, y + sin(a) * l, z, nuance(c, 0.8))
+		end
+		for k = 0, 5 do
+			triangle(m, milieu, bord[(k + 1) % 6], bord[k])
+		end
+	end
+
+	-- Haie de `long` studs selon Z, `haut` studs : un cœur sombre et des touffes serrées.
+	ajouter("haie", function(plan)
+		local m = chose("LeafyGrass")
+		local L, H, c = plan.long, plan.haut, plan.couleur
+		local g = plan.graine or 1
+		local alea = hasard(g + L)
+		local function feuillage(_, _, x, y, z) -- creux sombres, jeunes pousses claires en haut
+			local fin = bruit(x * 6 + g, y * 6, z * 6)
+			local gros = bruit(x * 1.6, y * 1.6 + g, z * 1.6)
+			return nuance(c, 0.42 + 0.62 * fin + 0.3 * gros + 0.22 * lisse(H * 0.4, H, y))
+		end
+		-- le corps, taillé au carré, un peu plus étroit en haut
+		local pts = {}
+		local n = max(8, floor(L / (if U.loin() then 6 else 1.5))) -- sous 90 faces, un objet lointain serait refait en entier
+		for k = 0, n do
+			local r = 0.86 + 0.1 * sin(k * 1.9 + g) + 0.07 * sin(k * 4.1)
+			table.insert(
+				pts,
+				{ 0.05 * sin(k * 2.7), H * 0.47, -L / 2 + L * k / n, r, H * (0.5 + 0.03 * sin(k * 2.3 + g)) }
+			)
+		end
+		peau(m, pts, { couleur = feuillage, cotes = if U.loin() then 15 else 12, pas = 1, bout = 0.5, carre = 2.6 })
+		-- petites touffes qui dépassent : le bord n'est jamais lisse
+		for _ = 1, if U.loin() then 0 else floor(L * 0.5) do
+			local cote = floor(alea(0, 3.99))
+			local y = alea(0.2, 0.95) * H
+			local r = alea(0.28, 0.5)
+			boule(
+				m,
+				if cote > 1 then alea(-0.75, 0.75) else (cote * 2 - 1) * alea(0.66, 0.82),
+				if cote > 1 then H * alea(0.88, 0.94) else y,
+				alea(-L / 2, L / 2),
+				r * 1.2,
+				r * 0.8,
+				r * 1.3,
+				feuillage,
+				6
+			)
+		end
+		return { m }
+	end)
+
+	-- Lierre plaqué contre un mur (dehors vers -Z) : tiges qui montent, feuilles en écailles.
+	ajouter("lierre", function(plan)
+		local m = chose("LeafyGrass")
+		local alea = hasard(plan.graine or 1)
+		local c, large, haut = plan.couleur, plan.large, plan.haut
+		for k = 0, 4 do
+			local x, f = (k - 2) / 2 * large * 0.8, alea(0, 6)
+			local h = haut * alea(0.7, 1.05)
+			local function tige(t)
+				return x * (1 - 0.3 * t) + 0.35 * sin(f + t * 5), 0.1 + h * t
+			end
+			local pts = {}
+			for q = 0, 4 do
+				local a, b = tige(q / 4)
+				table.insert(pts, { a, b, -0.08, (if U.loin() then 0.05 else 0.08) * (1.1 - 0.7 * q / 4) })
+			end
+			tube(m, pts, 0.08, { 84, 66, 46 }, 5, 1)
+			local nb = floor(h * (if U.loin() then 0.9 else 4))
+			for q = 0, nb do
+				local t = q / nb
+				local a, b = tige(t)
+				feuille(
+					m,
+					a + alea(-0.6, 0.6) * (1.15 - 0.6 * t),
+					b + alea(-0.2, 0.2),
+					-0.08 - alea(0, 0.2),
+					alea(0.3, 0.55) * (1.1 - 0.4 * t),
+					nuance(c, alea(0.66, 1.24))
+				)
+			end
+		end
+		return { m }
+	end)
+
+	-- Rideau de lianes accroché à `haut` studs, qui tombe jusqu'à y = 0.
+	ajouter("lianes", function(plan)
+		local m = chose("LeafyGrass")
+		local alea = hasard(plan.graine or 1)
+		local c = plan.couleur
+		for n = 1, 7 do
+			local x, h, f = alea(-1.5, 1.5), plan.haut * (if n == 1 then 0.98 else alea(0.45, 0.95)), alea(0, 6)
+			local pts = {}
+			for k = 0, 6 do
+				local t = k / 6
+				table.insert(
+					pts,
+					{ x + 0.22 * sin(f + t * 5), plan.haut + 0.2 - h * t, 0.1 * cos(f + t * 4), 0.07 * (1 - 0.6 * t) }
+				)
+			end
+			tube(m, pts, 0.07, nuance(c, 0.6), 5, 1)
+			for k = 0, floor(h * (if U.loin() then 0.7 else 1.7)) do
+				local t = k / max(1, floor(h * (if U.loin() then 0.7 else 1.7)))
+				feuille(
+					m,
+					x + 0.22 * sin(f + t * 5) + alea(-0.22, 0.22),
+					plan.haut + 0.1 - h * t,
+					0.1 * cos(f + t * 4) - alea(0, 0.2),
+					alea(0.2, 0.4) * (1 - 0.35 * t),
+					nuance(c, alea(0.75, 1.25))
+				)
+			end
+		end
+		return { m }
+	end)
+
+	-- Départ de course : deux mâts tournés, une banderole qui pend et son damier, des fanions.
+	ajouter("banderole", function(plan)
+		local bois, toile, socle = chose("Wood"), chose("Fabric"), chose("Slate")
+		local L, b, c = plan.large, plan.bois, plan.couleur
+		local function creux(u) -- la toile pend entre les deux mâts
+			return -0.9 * (1 - (2 * u - 1) ^ 2)
+		end
+		for _, d in { -1, 1 } do
+			local x = d * L
+			tourner(bois, x, 0, { { -0.2, 0.55 }, { 1.2, 0.52 }, { 12.8, 0.38 } }, function(_, _, a, y, e)
+				return nuance(b, 0.8 + 0.4 * bruit(a * 5, y * 0.7, e * 5))
+			end, 9, 1)
+			tourner(bois, x, 0, { { 12.7, 0.3 }, { 13, 0.68 }, { 13.5, 0.66 }, { 13.9, 0.08 } }, c, 9)
+			for k = 0, 0 do -- cordage
+				anneau(bois, x, 1.5 + k * 0.2, 0, 0.55, 0.16, { 196, 172, 128 }, "y", 9)
+			end
+			for k = 0, (if U.loin() then 0 else 4) do -- pierres qui calent le mât
+				local a = k * pi / 2.5
+				boule(
+					socle,
+					x + (if U.loin() then 0 else cos(a) * 0.95),
+					0.12,
+					if U.loin() then 0 else sin(a) * 0.95,
+					if U.loin() then 1.3 else 0.5,
+					0.42,
+					if U.loin() then 1.35 else 0.46,
+					nuance(plan.pierre, 0.84 + 0.08 * (k % 4)),
+					5
+				)
+			end
+		end
+		-- la bande de couleur, puis deux rangs de damier cousus dessous
+		nappe(toile, 14, 2, 0.06, function(u, v)
+			return nuance(c, 0.86 + 0.16 * bruit(u * 9, v * 3, 1))
+		end, function(u, v)
+			return -L + 0.4 + u * (2 * L - 0.8), 12.4 + creux(u) - v * 2.4, 0.22 * sin(u * 11) * (0.3 + v)
+		end)
+		local n = if U.loin() then 6 else 12
+		for k = 0, n - 1 do
+			for r = 0, 1 do
+				local u0, u1 = k / n, (k + 1) / n
+				nappe(toile, 2, 1, 0.05, if (k + r) % 2 == 0 then { 240, 238, 232 } else { 34, 34, 38 }, function(u, v)
+					local w = u0 + (u1 - u0) * u
+					return -L + 0.4 + w * (2 * L - 0.8),
+						10 + creux(w) - (r + v) * 0.62,
+						0.22 * sin(w * 11) * (1.3 + 0.26 * (r + v))
+				end)
+			end
+		end
+		return { bois, toile, socle }
+	end)
+
+	-- Grand bassin de la place : margelle moulurée, vasques et bouton de pierre. L'eau reste une pièce.
+	ajouter("bassin", function(plan)
+		local m, fer = chose("Marble", 0.08), chose("Metal", 0.15)
+		local c = plan.couleur
+		local function marbre(_, _, x, y, z)
+			local v = abs(bruit(x * 0.5, y * 0.9, z * 0.5) - 0.5) * 2
+			return nuance(c, 0.82 + 0.2 * lisse(0.02, 0.22, v) + 0.06 * bruit(x * 3, y * 3, z * 3))
+		end
+		tourner(m, 0, 0, {
+			{ 0, 16.8 },
+			{ 0.5, 16.8 },
+			{ 0.6, 16.3 },
+			{ 1, 15.9 },
+			{ 1.9, 15.9 },
+			{ 2.05, 16.5 },
+			{ 2.4, 16.6 },
+			{ 2.5, 16.3 },
+			{ 2.5, 14.8 },
+			{ 2.2, 14.5 },
+			{ 0.9, 14.4 },
+		}, marbre, 22)
+		tourner(m, 0, 0, {
+			{ 0.8, 4 },
+			{ 1.6, 3.8 },
+			{ 2, 2.6 },
+			{ 3, 1.7 },
+			{ 4.6, 1.5 },
+			{ 5.6, 2 },
+			{ 6.4, 4.2 },
+			{ 7, 6.4 },
+			{ 7.4, 6.8 },
+			{ 7.5, 6.4 },
+			{ 7.1, 3 },
+			{ 7, 1.2 },
+			{ 8, 0.8 },
+			{ 8.4, 1 },
+		}, marbre, 16)
+		for k = 0, 7 do -- mufles de bronze sous la vasque
+			local a = k * pi / 4
+			boule(fer, cos(a) * 6.7, 6.9, sin(a) * 6.7, 0.42, 0.42, 0.42, { 146, 110, 62 }, 6)
+		end
+		return { m, fer }
+	end)
+
+	-- Mât d'antenne en treillis, trois montants et leurs croisillons, bandes rouges et blanches.
+	ajouter("mat", function(plan)
+		local m = chose("Metal", 0.08)
+		local H = plan.haut
+		local function coin(k, y)
+			local r = 1.05 * (1 - 0.62 * y / H)
+			local a = k * 2 * pi / 3
+			return { cos(a) * r, y, sin(a) * r }
+		end
+		local etages = 12
+		for e = 0, etages - 1 do
+			local y0, y1 = e * H / etages, (e + 1) * H / etages
+			local c = if floor(e / 2) % 2 == 0 then { 190, 58, 46 } else { 232, 232, 228 }
+			for k = 0, 2 do
+				tube(m, { coin(k, y0), coin(k, y1) }, 0.1, c, 6, 1)
+				tube(m, { coin(k, y0), coin(k + 1, y1) }, 0.05, nuance(c, 0.9), 5, 1)
+				tube(m, { coin(k, y1), coin(k + 1, y1) }, 0.05, nuance(c, 0.9), 5, 1)
+			end
+		end
+		for k = 0, 2 do -- anémomètre et antennes
+			local a = k * 2.1
+			local y = H * (0.6 + 0.12 * k)
+			tube(m, { { 0, y, 0 }, { cos(a) * 1.9, y, sin(a) * 1.9 } }, 0.05, { 210, 212, 212 }, 5, 1)
+			boule(m, cos(a) * 1.9, y, sin(a) * 1.9, 0.26, 0.3, 0.26, { 236, 236, 234 }, 8)
+		end
+		poutre(m, { 0, -0.6, 0 }, { 0, 0.3, 0 }, 3, 3, { 150, 150, 148 }, nil, 0.1)
+		return { m }
+	end)
+
+	-- Coupole blanche à facettes, sur son tambour : elle abrite une antenne.
+	ajouter("coupole", function()
+		local m, fer = chose("SmoothPlastic", 0.03), chose("Metal", 0.08)
+		local function blanc(_, _, x, y, z)
+			local a = math.atan2(z, x) / pi * 8
+			local joint = min(abs(a - floor(a + 0.5)) * 5, abs(y / 2.2 - floor(y / 2.2 + 0.5)) * 9)
+			return nuance({ 226, 229, 232 }, 0.8 + 0.2 * lisse(0, 0.35, joint) + 0.05 * bruit(x, y, z))
+		end
+		local pts = { { -0.6, 4.6 }, { 1, 4.62 }, { 2.4, 4.62 }, { 3.8, 4.62 }, { 5, 4.6 } }
+		for k = 1, 9 do
+			local a = k / 9.3 * pi / 2
+			table.insert(pts, { 5 + 4.6 * sin(a), 4.6 * cos(a) })
+		end
+		tourner(m, 0, 0, pts, blanc, 32, 1)
+		tourner(fer, 0, 0, { { 4.8, 4.66 }, { 4.84, 4.8 }, { 5.12, 4.8 }, { 5.16, 4.62 } }, { 86, 90, 94 }, 32)
+		poutre(fer, { 0, 0, -4.66 }, { 0, 4, -4.66 }, 2.3, 0.3, { 92, 98, 104 }, { 0, 0, 1 }, 0.05)
+		tube(fer, { { 0.8, 1.8, -4.88 }, { 0.8, 2.6, -4.88 } }, 0.06, { 210, 210, 208 }, 6, 1)
+		return { m, fer }
+	end)
+
+	-- Cabine de chantier ou de recherche : tôle nervurée, porte, fenêtres des deux côtés, perron.
+	ajouter("cabine", function(plan)
+		local tole, fer, verre = chose("Metal", 0.04), chose("Metal", 0.1), chose("Glass", 0.25, 0.1)
+		local c, sombre = plan.couleur, { 74, 78, 82 }
+		local X, Z, B0, H = 7.3, 5.3, 1.4, 9.2
+		local function peinte(_, _, x, y, z) -- coulures vers le bas, tôle un peu passée
+			return nuance(c, 0.86 + 0.16 * lisse(B0, B0 + 3, y) + 0.12 * (bruit(x * 1.4, y * 0.3, z * 1.4) - 0.5))
+		end
+		poutre(tole, { -X, (B0 + H) / 2, 0 }, { X, (B0 + H) / 2, 0 }, Z * 2, H - B0, peinte, nil, 0.05)
+		local function nervure(x, z, haut0, haut1)
+			poutre(tole, { x, haut0, z }, { x, haut1, z }, 0.3, 0.3, peinte, nil, 0.08)
+		end
+		local FEN = { { -4.4, 1.5 }, { 0, 1.5 }, { 4.4, 1.5 } } -- centre, demi-largeur
+		for _, d in { -1, 1 } do
+			for k = 0, 19 do
+				local x = -X + 0.4 + k * (2 * X - 0.8) / 19
+				local dans = nil
+				for n, f in FEN do
+					if abs(x - f[1]) < f[2] + 0.1 then
+						dans = n
+					end
+				end
+				if dans == 2 and d == -1 then
+					nervure(x, d * Z, 8.4, H - 0.2) -- au-dessus de la porte
+				elseif dans then
+					nervure(x, d * Z, B0 + 0.2, 4.6)
+					nervure(x, d * Z, 7.8, H - 0.2)
+				else
+					nervure(x, d * Z, B0 + 0.2, H - 0.2)
+				end
+			end
+			for k = 0, 13 do
+				nervure(d * X, -Z + 0.4 + k * (2 * Z - 0.8) / 13, B0 + 0.2, H - 0.2)
+			end
+			for n, f in FEN do
+				if n ~= 2 or d == 1 then
+					local z = d * (Z + 0.12)
+					for _, y in { 4.7, 7.7 } do
+						poutre(fer, { f[1] - f[2], y, z }, { f[1] + f[2], y, z }, 0.4, 0.22, sombre, nil, 0.04)
+					end
+					for _, q in { -f[2], 0, f[2] } do
+						poutre(fer, { f[1] + q, 4.7, z }, { f[1] + q, 7.7, z }, 0.18, 0.36, sombre, nil, 0.03)
+					end
+					poutre(
+						verre,
+						{ f[1] - f[2], 6.2, d * (Z + 0.06) },
+						{ f[1] + f[2], 6.2, d * (Z + 0.06) },
+						0.1,
+						3,
+						{ 120, 150, 164 },
+						nil,
+						0.01
+					)
+				end
+			end
+		end
+		-- porte, poignée, hublot et perron de caillebotis
+		local z = -Z - 0.12
+		poutre(fer, { 0, 1.5, z }, { 0, 8.2, z }, 3.3, 0.24, nuance(c, 0.62), { 0, 0, 1 }, 0.05)
+		poutre(verre, { 0, 5.6, z - 0.14 }, { 0, 7.2, z - 0.14 }, 1.5, 0.06, { 120, 150, 164 }, { 0, 0, 1 }, 0.01)
+		tube(fer, { { 1.15, 4.2, z - 0.2 }, { 1.15, 5, z - 0.2 } }, 0.07, { 206, 206, 204 }, 7, 1)
+		for k = 0, 2 do
+			poutre(
+				fer,
+				{ -1.8, 1.3 - k * 0.5, z - 1 - k * 0.9 },
+				{ 1.8, 1.3 - k * 0.5, z - 1 - k * 0.9 },
+				1,
+				0.14,
+				sombre
+			)
+		end
+		for _, x in { -1.8, 1.8 } do
+			tube(fer, { { x, 0, z - 2.9 }, { x, 3.2, z - 2.8 }, { x, 4.4, z - 0.4 } }, 0.08, { 206, 168, 60 }, 7, 3)
+		end
+		-- toit débordant, poteaux d'angle, pieds, aérateurs et câble
+		poutre(fer, { -X - 0.4, H + 0.15, 0 }, { X + 0.4, H + 0.15, 0 }, Z * 2 + 0.9, 0.4, sombre, nil, 0.1)
+		for _, a in { -1, 1 } do
+			for _, b in { -1, 1 } do
+				poutre(fer, { a * X, B0 - 0.1, b * Z }, { a * X, H, b * Z }, 0.5, 0.5, nuance(c, 0.7), nil, 0.08)
+				tourner(
+					fer,
+					a * 6,
+					b * 4,
+					{ { -0.5, 0.7 }, { 0.2, 0.7 }, { 0.3, 0.32 }, { B0 + 0.1, 0.3 } },
+					sombre,
+					10
+				)
+			end
+			tourner(
+				fer,
+				a * 3.4,
+				1.6,
+				{ { H + 0.2, 0.36 }, { H + 1.1, 0.36 }, { H + 1.15, 0.68 }, { H + 1.4, 0.6 }, { H + 1.6, 0.1 } },
+				{ 176, 180, 182 },
+				12
+			)
+		end
+		return { tole, fer, verre }
+	end)
+
+	----------------------------------------------------------------------------
 	-- La rue
 	----------------------------------------------------------------------------
 

@@ -162,7 +162,12 @@ local function ville(s, monde, def)
 	B.dans(batiments)
 	local place = pos(0, 0)
 	B.piece({ 110, 0.8, 110 }, place * CFrame.new(0, 0.1, 0), { 206, 196, 176 }, "Cobblestone")
-	B.colonne(16, 2, place * CFrame.new(0, 0.4, 0), { 200, 194, 180 }, "Marble")
+	local bassin = place * CFrame.new(0, 0.4, 0)
+	B.objet("Bassin", bassin, { g = "bassin", couleur = { 206, 200, 186 } }, function()
+		B.colonne(16, 2, bassin, { 200, 194, 180 }, "Marble")
+		B.colonne(3, 7, place * CFrame.new(0, 1, 0), { 214, 208, 196 }, "Marble")
+		B.colonne(6, 0.8, place * CFrame.new(0, 7.4, 0), { 214, 208, 196 }, "Marble")
+	end)
 	B.colonne(
 		14.6,
 		0.5,
@@ -171,8 +176,6 @@ local function ville(s, monde, def)
 		"Glass",
 		{ transparence = 0.3, reflet = 0.25, solide = false }
 	)
-	B.colonne(3, 7, place * CFrame.new(0, 1, 0), { 214, 208, 196 }, "Marble")
-	B.colonne(6, 0.8, place * CFrame.new(0, 7.4, 0), { 214, 208, 196 }, "Marble")
 	local jet = B.boule(1, place * CFrame.new(0, 9.4, 0), { 255, 210, 110 }, "Neon", { solide = false })
 	B.lumiere(jet, { 255, 224, 160 }, 40, 1.4)
 	B.particules(jet, {
@@ -975,11 +978,13 @@ local function poserBalise(R, l, cap, s)
 	local x, z, a = D.placeBalise(l, cap)
 	local o = CFrame.new(x, if l.genre == "ville" then 14.4 else R.hauteur(x, z), z) * CFrame.Angles(0, a, 0)
 	return B.modele("Balise_" .. l.cle, function(m)
-		B.colonne(2.6, 0.8, o, s.pierre, s.pierreM)
-		B.piece({ 2.4, 4.4, 1.2 }, o * CFrame.new(0, 2.6, 0), s.pierre, s.pierreM)
+		B.objet("Stele", o, { g = "stele", couleur = B.nuance(s.pierre, 0.94) }, function()
+			B.colonne(2.5, 0.8, o * CFrame.new(0, -0.4, 0), s.pierre, s.pierreM)
+			B.piece({ 2.1, 4.4, 1.2 }, o * CFrame.new(0, 2.6, 0), s.pierre, s.pierreM)
+		end)
 		local c = B.piece(
-			{ 1.1, 2, 1.1 },
-			o * CFrame.new(0, 6.1, 0) * CFrame.Angles(0.6, 0.78, 0.6),
+			{ 0.62, 1.3, 0.62 },
+			o * CFrame.new(0, 5.6, 0) * CFrame.Angles(0, 0.78, 0),
 			s.lumiere,
 			"Neon",
 			{ nom = "Cristal", solide = false }
@@ -1220,29 +1225,33 @@ function vie(R, s, monde, game)
 		local q = CFrame.new(p.x, p.y, p.z) * CFrame.Angles(0, p.cap, 0)
 		B.modele("Course" .. c.k, function()
 			local large = (def.largeurChemin or 7) + 5
-			for _, x in { -large, large } do
-				B.piece({ 1.2, 14, 1.2 }, q * CFrame.new(x, 6, 0), s.bois, "Wood")
-				B.piece({ 2, 1, 2 }, q * CFrame.new(x, 0.4, 0), s.pierre, s.pierreM)
-			end
-			local toile = B.piece(
-				{ large * 2, 2.6, 0.3 },
-				q * CFrame.new(0, 11.6, 0),
-				s.accent,
-				"Fabric",
-				{ solide = false }
-			)
-			for k = 0, 11 do -- damier d'arrivée
-				B.piece(
-					{ large / 6, 0.7, 0.34 },
-					q * CFrame.new(-large + (k + 0.5) * large / 6, 9.9 + 0.7 * (k % 2), 0),
-					if k % 2 == 0 then { 240, 240, 240 } else { 30, 30, 34 },
+			local plan = { g = "banderole", large = large, bois = s.bois, couleur = s.accent, pierre = s.pierre }
+			local banderole = B.objet("Depart", q, plan, function()
+				for _, x in { -large, large } do
+					B.piece({ 1.2, 14, 1.2 }, q * CFrame.new(x, 6, 0), s.bois, "Wood")
+					B.piece({ 2, 1, 2 }, q * CFrame.new(x, 0.4, 0), s.pierre, s.pierreM)
+				end
+				local toile = B.piece(
+					{ large * 2, 2.6, 0.3 },
+					q * CFrame.new(0, 11.6, 0),
+					s.accent,
 					"Fabric",
 					{ solide = false }
 				)
-			end
+				for k = 0, 11 do -- damier d'arrivée
+					B.piece(
+						{ large / 6, 0.7, 0.34 },
+						q * CFrame.new(-large + (k + 0.5) * large / 6, 9.9 + 0.7 * (k % 2), 0),
+						if k % 2 == 0 then { 240, 240, 240 } else { 30, 30, 34 },
+						"Fabric",
+						{ solide = false }
+					)
+				end
+				return toile
+			end)
 			-- borne basse : c'est elle que le joueur touche
 			local borne = B.piece({ 1.6, 3.4, 1.6 }, q * CFrame.new(large - 2.4, 1.7, 2), s.accent, "SmoothPlastic")
-			toile.Name = "Toile"
+			banderole.Name = "Toile"
 			return borne
 		end)
 	end

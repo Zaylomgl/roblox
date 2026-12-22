@@ -1,0 +1,148 @@
+--[[
+	Visite sur téléphone (voir README.md) : lune run mondes/visite/exporter <monde>
+	→ build/visite/<monde>-vie.json : habitants, animaux, objets, lieux et départ.
+
+	Les modèles et les emplacements sont ceux du jeu. Une même sorte n'est écrite qu'une fois.
+]]
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
+
+local assembler = require("../lib/assembler")
+local monde = require("../lib/monde")
+
+local nom = process.args[1]
+local game, R = assembler.place(nom)
+local def = R.def
+local Chair = monde.Chair
+local FINESSE = 0.6 -- celle du jeu sur téléphone
+
+local sortes, connues, plans = {}, {}, {}
+local function sorte(m): number
+	local texte, robe = m:GetAttribute("Chair"), m:GetAttribute("Robe")
+	local cle = `{texte}|{robe}`
+	if connues[cle] then
+		return connues[cle]
+	end
+	local plan = Chair.lire(texte)
+	plan.robe = robe
+	local parties = {}
+	for _, q in Chair.creature(plan, FINESSE) do
+		table.insert(parties, {
+			nom = q.nom,
+			parent = q.parent,
+			phase = q.phase,
+			pivot = q.pivot,
+			p = q.p,
+			n = q.n,
+			c = q.c,
+			t = q.t,
+			matiere = q.matiere,
+			transparence = q.transparence,
+		})
+	end
+	-- seuls les nombres et les réglages dont les gestes ont besoin (Chair.pose)
+	local utile = { g = plan.g, chose = Chair.CHOSES[plan.g] ~= nil }
+	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes" } do
+		utile[k] = plan[k]
+	end
+	for _, k in { "touffue", "griffes", "sabots", "grosses", "yeux", "enfant" } do
+		utile[k] = plan[k] ~= nil and plan[k] ~= false
+	end
+	table.insert(sortes, { plan = utile, parties = parties })
+	table.insert(plans, plan)
+	connues[cle] = #sortes
+	return #sortes
+end
+
+local function placer(m)
+	local ech, rep = m:GetAttribute("Echelle") or 1, m:GetAttribute("Repere") or roblox.CFrame.new()
+	local cf = m.PrimaryPart.CFrame * roblox.CFrame.new(rep.Position * ech) * rep.Rotation
+	return cf, ech
+end
+
+-- 1. Ce qui est posé dans le monde
+local poses, murs = {}, {}
+for _, m in game:GetService("Workspace"):GetDescendants() do
+	if m:IsA("Model") and m:GetAttribute("Chair") then
+		local cf, ech = placer(m)
+		table.insert(poses, { s = sorte(m), c = { cf:GetComponents() }, e = ech })
+		for _, p in m:GetDescendants() do -- la peau ne se touche pas : ses pièces simples, oui
+			if p:IsA("BasePart") and p.CanCollide and p:GetAttribute("Chair") then
+				table.insert(murs, { c = { p.CFrame:GetComponents() }, s = { p.Size.X, p.Size.Y, p.Size.Z } })
+			end
+		end
+	end
+end
+
+-- 2. Ce que le jeu fait vivre pendant la partie : rangé en réserve, posé ensuite par la visite
+local reserve = {}
+for _, service in { "ReplicatedStorage", "ServerStorage" } do
+	for _, m in game:GetService(service):GetDescendants() do
+		if m:IsA("Model") and m:GetAttribute("Chair") and m.PrimaryPart then
+			local plan = Chair.lire(m:GetAttribute("Chair"))
+			if not Chair.CHOSES[plan.g] then
+				local cf, ech = placer(m)
+				local axe = m.PrimaryPart.CFrame
+				local ecart = axe:ToObjectSpace(cf)
+				table.insert(reserve, {
+					s = sorte(m),
+					e = ech,
+					groupe = m.Parent.Name,
+					cle = m.Name,
+					nom = m:GetAttribute("Fr"),
+					rare = m:GetAttribute("Rare"),
+					haut = axe.Position.Y, -- hauteur du corps au-dessus du sol
+					ecart = { ecart:GetComponents() },
+				})
+			end
+		end
+	end
+end
+
+-- 3. Témoins : la visite rejoue ces poses dans sa propre langue et doit trouver la même chose
+local temoins = {}
+local h = monde.Nature.suite(77)
+for k, s in sortes do
+	if s.plan.chose then
+		continue
+	end
+	for _, q in s.parties do
+		for _ = 1, 3 do
+			local gestes = {}
+			for _, g in { "salut", "parle", "broute", "assis", "cri", "picore", "leve" } do
+				local possible = g ~= "broute" and g ~= "assis" or s.plan.g == "quadrupede" or s.plan.g == "lapin"
+				gestes[g] = if possible and h() < 0.35 then h() else 0
+			end
+			local e = { h(0, 90), h(0, 40), h(), h(-0.7, 0.7) }
+			local x, y, z, m = Chair.pose(q.nom, q.phase, e[1], e[2], e[3], e[4], plans[k], gestes)
+			table.insert(temoins, { s = k, nom = q.nom, phase = q.phase, e = e, g = gestes, r = { x, y, z, m or 0 } })
+		end
+	end
+end
+
+local lieux = {}
+for _, l in def.lieux do
+	table.insert(lieux, { cle = l.cle, nom = l.nom, x = l.x, y = l.y, z = l.z, r = l.r, genre = l.genre })
+end
+local depart = game:GetService("Workspace").Monde.Depart.CFrame.Position
+
+fs.writeDir("build/visite")
+fs.writeFile(
+	`build/visite/{nom}-vie.json`,
+	serde.encode("json", {
+		titre = def.titre,
+		emoji = def.emoji,
+		mode = def.mode,
+		lieux = lieux,
+		depart = { depart.X, depart.Y, depart.Z },
+		sortes = sortes,
+		poses = poses,
+		murs = murs,
+		reserve = reserve,
+		temoins = temoins,
+	})
+)
+print(`{nom} : {#sortes} sortes, {#poses} posées, {#reserve} en réserve, {#temoins} témoins`)

@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Huit séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Neuf séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -537,3 +537,72 @@ Thème : ceux qui habitent les mondes.
 ## Légèreté et contrôles
 - [x] 399. Personnages et bancs allégés pour rester sous le plafond de chaque vue
 - [x] 400. Nouveaux tests dans les dix mondes : articulations attachées, attitudes sans torsion, clignement, pas de jumeaux, conversations
+
+# Neuvième liste (401 à 450) : visiter les mondes en 3D, sur un téléphone
+
+Personne n'avait encore pu se promener dans ces mondes : il fallait un ordinateur et Roblox Studio.
+Cette liste en fait une page à ouvrir dans un navigateur, puis corrige ce que la promenade à hauteur
+d'yeux a montré. La visite est dessinée **hors de Roblox** : formes et couleurs des mondes, mais ni
+la vraie lumière, ni les missions, ni les récompenses. Outils : `mondes/visite/`.
+
+## Une page pour se promener
+- [x] 401. Accueil avec les dix mondes en images
+- [x] 402. Chaque monde tient dans un seul fichier de 3 à 8 Mo
+- [x] 403. Chargement avec progression, et message clair en cas de panne
+- [x] 404. Marcher au pouce, regarder de l'autre main
+- [x] 405. Écarter deux doigts pour reculer l'image
+- [x] 406. Clavier et souris sur ordinateur
+- [x] 407. Sauter, nager, longer les murs, monter les marches
+- [x] 408. Personnage vu de dos, animé comme dans le jeu
+- [x] 409. La caméra ne traverse plus ni murs ni collines
+- [x] 410. Le feuillage s'efface devant le visiteur
+- [x] 411. Mode « Voler » pour voir de haut
+- [x] 412. Visite guidée : la caméra choisit l'angle le plus dégagé de chaque lieu
+- [x] 413. Carte du monde : toucher un lieu pour y aller
+- [x] 414. Lieux découverts comptés et gardés d'une visite à l'autre
+- [x] 415. Mode d'emploi en quatre lignes au premier passage
+
+## Le monde vit
+- [x] 416. Habitants à leur poste, passants et animaux qui se promènent
+- [x] 417. Mêmes gestes que dans le jeu : huit mille poses comparées, sans écart
+- [x] 418. « Qui est là ? » : faire venir chaque créature devant soi
+- [x] 419. Jour ou nuit au choix, fenêtres allumées la nuit
+- [x] 420. Ombres portées autour du visiteur
+- [x] 421. Eau, ciel et brume de chaque monde
+- [x] 422. Arbres et herbes qui bougent au vent
+- [x] 423. Herbe semée autour du visiteur
+
+## Pour juger et le dire
+- [x] 424. « Mon avis » : une impression, quelques mots, l'endroit noté tout seul
+- [x] 425. Copier tous ses avis d'un coup, avec un secours si la copie est refusée
+- [x] 426. Avis et brouillon gardés si la page se ferme
+- [x] 427. Boutons cachés pour prendre une photo
+- [x] 428. Mesure de la fluidité affichée à la demande
+
+## Légèreté
+- [x] 429. Trois finesses, choisies toutes seules selon l'appareil
+- [x] 430. Relief simplifié loin des lieux, entier autour d'eux
+- [x] 431. Arbres dessinés par groupes, en trois niveaux de détail
+- [x] 432. Mise en page vérifiée : téléphone debout, téléphone couché, ordinateur
+- [x] 433. Une commande refait toute la visite (`mondes/visite/visite.sh`)
+
+## Ce que la promenade a fait corriger dans les mondes
+- [x] 434. Bornes des lieux : pierre dressée et monture de bronze, au lieu d'un bloc gris
+- [x] 435. Départs de course : mâts et banderole qui pend, au lieu d'une planche
+- [x] 436. Haies en feuillage taillé, au lieu de boîtes vertes
+- [x] 437. Lierre en tiges et feuilles, au lieu de disques
+- [x] 438. Cabines de la station : tôle nervurée, porte, fenêtres, perron
+- [x] 439. Coupole de la station
+- [x] 440. Mât d'antenne en treillis
+- [x] 441. Fontaine de la ville : marbre mouluré et vasque
+- [x] 442. Sources chaudes bordées de vrais rochers
+- [x] 443. Temple de la jungle : niches, pierres d'angle, blocs en relief
+- [x] 444. Lianes du temple, au lieu de planches vertes
+- [x] 445. Plus de rocher accroché aux parois
+- [x] 446. Rochers enfoncés dans la pente
+- [x] 447. Sable et roche noirs du volcan éclaircis : on distingue le sol
+- [x] 448. Basalte de l'île aux dinosaures éclairci
+
+## Contrôles
+- [x] 449. Marche automatique vers les lieux des dix mondes, depuis la visite
+- [x] 450. Nouveau test dans les dix mondes : bornes, départs et rochers
