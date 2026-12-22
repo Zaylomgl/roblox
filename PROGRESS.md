@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-22 — Version 15 : des matières qui tiennent de près
+- `AMELIORATIONS.md`, 451 à 500 : faits et cochés.
+- Visite : douze matières calculées par `mondes/visite/matieres.py` (aucune photo, aucun droit), lues par `mondes/visite/matieres.js`. Brins d'herbe dressés, ombres douces, pied des murs assombri, mots des panneaux.
+- Mondes : `mondes/moteur/Monuments.luau`, huit ouvrages (colonne, pierre usée, stèle, phare, moulin, dragon, longue-vue, panneau solaire). Pagode, cabines et classement refaits.
+- Défauts trouvés en se promenant puis par les nouveaux contrôles : mots blancs sur bois blanc, poteaux devant les mots, rochers dans les maisons (volcan, fjord, pêche, automne). Corrigés, chacun avec un contrôle qui échoue sur l'ancien code.
+- La ville dépassait la limite de triangles avec le phare : étals et voitures lointaines allégés, limite inchangée.
+- Non vérifié : tout cela dans le vrai moteur Roblox ; la fluidité de la visite sur un vrai téléphone, alors que ces matières lui demandent plus de travail.
+
 ## 2026-12-22 — Version 14 : se promener dans les mondes sans Roblox
 - `AMELIORATIONS.md`, 401 à 450 : faits et cochés.
 - Visite en 3D des dix mondes dans un navigateur (`mondes/visite/`), pensée pour un téléphone : marcher, voler, visite guidée, carte, habitants, jour et nuit, avis à copier. Mise en ligne dans une page privée.

@@ -123,6 +123,43 @@ for k, s in sortes do
 	end
 end
 
+-- 4. Ce qui est écrit sur les panneaux, en français quand il y a les deux langues
+local ecrits = {}
+for _, g in game:GetService("Workspace"):GetDescendants() do
+	local p = g.Parent
+	if not (g:IsA("SurfaceGui") and p and p:IsA("BasePart")) or p.Name == "A_lire" then
+		continue
+	end
+	local lignes = {}
+	for _, t in g:GetChildren() do
+		if t:IsA("TextLabel") then
+			local mot = t:GetAttribute("Fr") or t.Text
+			local rang = string.match(t.Name, "^Ligne(%d+)$")
+			if mot == "" and rang then
+				mot = `{rang}.  —` -- rempli par le jeu quand il y a des joueurs
+			end
+			table.insert(lignes, {
+				t = if mot == "…" then "À louer" else mot,
+				x = t.Position.X.Scale,
+				y = t.Position.Y.Scale,
+				l = t.Size.X.Scale,
+				h = t.Size.Y.Scale,
+				c = { t.TextColor3.R, t.TextColor3.G, t.TextColor3.B },
+				f = t.Font.Name,
+				g = if t.TextXAlignment.Name == "Left" then true else nil,
+			})
+		end
+	end
+	if #lignes > 0 then
+		table.insert(ecrits, {
+			c = { p.CFrame:GetComponents() },
+			s = { p.Size.X, p.Size.Y, p.Size.Z },
+			dos = if g.Face.Name == "Back" then true else nil,
+			lignes = lignes,
+		})
+	end
+end
+
 local lieux = {}
 for _, l in def.lieux do
 	table.insert(lieux, { cle = l.cle, nom = l.nom, x = l.x, y = l.y, z = l.z, r = l.r, genre = l.genre })
@@ -141,6 +178,7 @@ fs.writeFile(
 		sortes = sortes,
 		poses = poses,
 		murs = murs,
+		ecrits = ecrits,
 		reserve = reserve,
 		temoins = temoins,
 	})

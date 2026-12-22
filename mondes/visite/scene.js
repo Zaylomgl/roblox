@@ -6,7 +6,7 @@ import { Terrain } from "./terrain.js";
 const souffle = () => new Promise((r) => setTimeout(r));
 const GENRE_PETIT = /^(touffe|fleurs|fougere|rocher|buisson|souche|champignons|chicot|roseau)/;
 // Roblox : quel motif pour quelle matière (voir le dessin des pièces dans rendu.js)
-const MOTIF = { Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
+const MOTIF = { Pavement: 14, Asphalt: 15, Pebble: 15, Ground: 16, Mud: 16, Grass: 17, LeafyGrass: 18, DiamondPlate: 9, Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
 
 function formes() {
 	const lire = (F) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(F.flat(2), 3)); g.computeVertexNormals(); return g; };
@@ -110,6 +110,41 @@ export async function construire(paquet, avance) {
 		}
 	}
 	avance(0.55); await souffle();
+
+	// ---------------------------------------------------------------- ce qui est écrit sur les panneaux
+	if (E.ecrits?.length) {
+		await Promise.race([document.fonts?.load('40px "Lilita One"'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+		const L = 2048, t = document.createElement("canvas"), rang = []; t.width = t.height = L; const c = t.getContext("2d");
+		let x = 0, y = 0, haut = 0;
+		for (const e of E.ecrits) {
+			const l = Math.min(500, Math.max(200, Math.round(e.s[0] * 36))), h = Math.min(500, Math.round((l * e.s[1]) / e.s[0])); // un pixel de marge entre deux panneaux
+			if (x + l + 2 > L) { x = 0; y += haut + 2; haut = 0; }
+			if (y + h + 2 > L) break;
+			c.save(); c.beginPath(); c.rect(x, y, l, h); c.clip(); c.textBaseline = "middle";
+			for (const m of e.lignes) {
+				const police = /Fredoka/.test(m.f) ? '"Lilita One", sans-serif' : /Garamond/.test(m.f) ? "Georgia, serif" : "Nunito, sans-serif";
+				let taille = m.h * h * 0.84; c.font = `800 ${taille}px ${police}`;
+				const large = c.measureText(m.t).width; if (large > m.l * l * 0.94) { taille *= (m.l * l * 0.94) / large; c.font = `800 ${taille}px ${police}`; }
+				c.fillStyle = `rgb(${m.c.map((v) => Math.round(v * 255))})`; c.textAlign = m.g ? "left" : "center";
+				c.fillText(m.t, x + (m.x + (m.g ? 0 : m.l / 2)) * l, y + (m.y + m.h / 2) * h);
+			}
+			c.restore(); rang.push([e, x / L, y / L, l / L, h / L]); x += l + 2; haut = Math.max(haut, h);
+		}
+		const p = [], uv = [], n = [], tri = [];
+		for (const [{ c: m, s, dos }, u, v, l, h] of rang) {
+			const k = p.length / 3, z = dos ? 1 : -1; // Roblox : la face avant regarde vers -Z
+			for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+				const q = [(a - 0.5) * s[0] * z, (0.5 - b) * s[1], (s[2] / 2 + 0.03) * z];
+				for (let e = 0; e < 3; e++) p.push(m[e] + m[3 + e * 3] * q[0] + m[4 + e * 3] * q[1] + m[5 + e * 3] * q[2]);
+				n.push(m[5] * z, m[8] * z, m[11] * z); uv.push(u + a * l, v + b * h);
+			}
+			tri.push(k, k + 1, k + 2, k, k + 2, k + 3);
+		}
+		const g = new THREE.BufferGeometry(), image = new THREE.CanvasTexture(t);
+		for (const [nom, d, taille] of [["position", p, 3], ["normal", n, 3], ["uv", uv, 2]]) g.setAttribute(nom, new THREE.Float32BufferAttribute(d, taille));
+		g.setIndex(tri); image.flipY = false; image.anisotropy = 8; image.minFilter = THREE.LinearMipmapLinearFilter;
+		poser(scene, g, M.ecrit(U, image)).renderOrder = 3;
+	}
 
 	// ---------------------------------------------------------------- habitants, animaux, objets
 	const peaux = E.sortes.map((s) => s.mailles.map((m) => {

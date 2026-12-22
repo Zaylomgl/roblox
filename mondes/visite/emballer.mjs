@@ -248,7 +248,7 @@ const phrase = fiche.split("**Description en français**")[1].split("```text\n")
 const entete = {
 	version: 1, nom, titre: vie.titre, emoji: vie.emoji, mode: vie.mode, taille: T, mer: infos.mer, y0: Y0, fin: FIN, lumiere: infos.lumiere, eauCouleur: infos.eau, S: R.S, nuit: R.nuit,
 	phrase, lieux: vie.lieux, depart: vie.depart, sol, cartes, eau: { ...sommets(octets(new Float32Array(eau)), eau.length / 5, 20) },
-	formes: FORMES, matieres: MATIERES, pieces: sommets(octets(TP), utiles.length, 40), eclats: ECLATS, sortes, poses: vie.poses, reserve: vie.reserve,
+	formes: FORMES, matieres: MATIERES, pieces: sommets(octets(TP), utiles.length, 40), eclats: ECLATS, sortes, poses: vie.poses, reserve: vie.reserve, ecrits: vie.ecrits,
 	noms, modeles, textures, plantes: sommets(octets(TN), plantes.length, 16),
 };
 let t = Buffer.from(JSON.stringify(entete));

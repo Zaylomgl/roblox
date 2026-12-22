@@ -42,7 +42,7 @@ export const LIRE_MATIERE = `
 precision highp sampler2DArray; uniform sampler2DArray matieres;
 vec4 fine(vec2 u, float k){ vec4 t=texture(matieres,vec3(u,k)); return vec4(t.rg*2.-1.004,t.b*2.318,t.a); }
 // deux tailles mêlées : le motif ne se répète plus à l'œil
-vec4 melee(vec2 u, float k){ vec4 a=fine(u,k), b=fine(mat2(.8,-.6,.6,.8)*u*.31+.37,k); return vec4(a.rg+b.rg*.5,a.b*mix(1.,b.b,.55),mix(a.a,b.a,.3)); }
+vec4 melee(vec2 u, float k){ vec4 a=fine(u,k); if(leger>.5) return a; vec4 b=fine(mat2(.8,-.6,.6,.8)*u*.31+.37,k); return vec4(a.rg+b.rg*.5,a.b*mix(1.,b.b,.55),mix(a.a,b.a,.3)); }
 // pente du monde pour une face orientée n : le motif est posé à plat sur la face
 struct Mat { vec3 pente; float clair, haut; };
 Mat enveloppe(vec3 p, vec3 n, float e, float k){ vec3 h=abs(n); h=pow(h,vec3(6.)); h/=h.x+h.y+h.z; Mat m=Mat(vec3(0.),0.,0.); vec4 t;

@@ -81,6 +81,7 @@ class Jeu {
 		this.moi = this.vie.creer(gens.find((r) => r.groupe === "Passants") ?? gens[0]);
 		this.auto = garder("visite-finesse") ?? "auto";
 		this.finesse = this.auto === "auto" ? 1 : this.auto;
+		monde.U.leger.value = this.finesse ? 0 : 1;
 		monde.lumiere(rendu, this.nuit);
 		this.depart();
 		this.taille();
@@ -127,7 +128,7 @@ class Jeu {
 		rendu.setPixelRatio(p); rendu.setSize(l, h, false);
 		this.vue.aspect = l / h; this.vue.fov = l < h ? 74 : 62; this.vue.updateProjectionMatrix(); this.sale = true;
 	}
-	regler(k) { this.finesse = k; this.taille(); this.ombreVue = null; }
+	regler(k) { this.finesse = k; this.monde.U.leger.value = k ? 0 : 1; this.taille(); this.ombreVue = null; }
 
 	image(t) {
 		const reel = (t - this.dernier) / 1000, dt = borne(reel, 0.001, 0.05);

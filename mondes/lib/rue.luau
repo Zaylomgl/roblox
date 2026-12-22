@@ -218,7 +218,7 @@ return function(B, Details)
 			g.Face, g.CanvasSize, g.LightInfluence = Enum.NormalId.Front, roblox.Vector2.new(780, 104), 0.2
 			local t = Instance.new("TextLabel")
 			t.Size, t.BackgroundTransparency, t.TextScaled = roblox.UDim2.fromScale(1, 1), 1, true
-			t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.rvb({ 255, 255, 255 }), enseigne
+			t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.encre(a), enseigne
 			t.Parent = g
 			g.Parent = panneau
 			local n = math.floor((l - 3) / 3.2)

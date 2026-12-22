@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-22 — Dixième liste : des matières calculées, pas des photos
+En marchant dans la visite, le sol et les murs devenaient flous dès qu'on s'en approchait. Choix de Claude : calculer les matières plutôt que prendre des photos sur internet. Rien à acheter, aucun droit d'auteur à vérifier, et un seul fichier de 1,8 Mo pour les dix mondes. Dans Roblox, ces matières ne servent pas : le jeu utilise celles du moteur, qui n'ont pas été vues d'ici. Les monuments, eux, sont refaits dans le jeu lui-même.
+
 ## 2026-12-22 — Neuvième liste : une visite dans le navigateur
 Le propriétaire n'a pas d'ordinateur sous la main, donc personne n'avait encore pu juger ces mondes. Choix de Claude : une page à ouvrir sur un téléphone, faite avec les mêmes calculs que le jeu, plutôt que cinquante ajouts de plus sans avis. Elle ne remplace pas l'essai dans Roblox Studio : ni la lumière, ni les règles du jeu, ni les sons n'y sont.
 

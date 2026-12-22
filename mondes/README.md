@@ -88,6 +88,7 @@ NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 | `verifier.mjs` | Compare les gestes de la page à ceux du jeu |
 | `donnees.js`, `terrain.js`, `scene.js`, `rendu.js`, `vie.js`, `gestes.js` | Lecture, sol et murs, décor, couleurs et lumière, habitants, mouvements |
 | `index.html`, `style.css`, `visite.js` | La page, ses boutons et le visiteur |
+| `matieres.py`, `matieres.js` | Les douze matières vues de près : calcul des images, puis lecture par la carte graphique |
 | `site.mjs`, `affiches.mjs`, `essai.mjs` | Réunissent la page, font les images de l'accueil, l'essaient |
 
 ## Arbres, rochers et sous-bois
@@ -144,6 +145,7 @@ lune run mondes/fiches
 | `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
 | `moteur/Gens.luau`, `moteur/Pelages.luau` | Les personnages ; les animaux à quatre pattes. Utilisés par `Chair.luau` |
 | `moteur/Places.luau`, `lib/places.luau` | Ce qui remplit les places de village : les objets, et le choix des endroits |
+| `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, stèles, longue-vue |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |

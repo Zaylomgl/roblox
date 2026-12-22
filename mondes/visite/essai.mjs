@@ -50,6 +50,15 @@ await p.locator("#avis-copier").tap(); await p.waitForTimeout(300); const colle 
 await p.locator("#avis-texte").fill("pas fini"); await p.reload(); await p.waitForFunction(() => globalThis.visite); vrai("avis et brouillon gardés", await p.evaluate(() => document.getElementById("avis-texte").value === "pas fini" && JSON.parse(localStorage["visite-avis"]).length === 1)); vrai("mode d'emploi montré une seule fois", !(await p.locator("#aide").isVisible()));
 await p.locator("#b-reglages").tap(); await p.getByRole("button", { name: "Nuit" }).tap(); vrai("nuit", await p.evaluate(() => visite.nuit && visite.monde.U.nuit.value === 1));
 await p.locator("#r-photo").tap(); vrai("boutons cachés pour la photo", !(await p.locator("#haut").isVisible())); await p.touchscreen.tap(195, 500); vrai("un toucher les ramène", await p.locator("#haut").isVisible());
+// matières : les douze couches sont là, chacune a du relief ; brins d'herbe et mots des panneaux dessinés
+const m = await p.evaluate(() => {
+	const t = visite.monde.U.matieres.value.image, N = 512, plates = [];
+	for (let k = 0; k < t.depth; k++) { let mini = 255, maxi = 0; for (let q = 0; q < N * N; q += 37) { const v = t.data[(k * N * N + q) * 4 + 3]; mini = Math.min(mini, v); maxi = Math.max(maxi, v); } if (maxi - mini < 60) plates.push(k); }
+	visite.auto = 2; visite.regler(2); visite.visiter(visite.E.lieux[1]); visite.sale = true; visite.image(visite.dernier + 20);
+	let brins = 0; visite.monde.scene.traverse((o) => { if (o.geometry?.attributes.brin) brins = o.geometry.instanceCount; });
+	return { couches: t.depth, plates, brins, mots: visite.E.ecrits.length };
+});
+vrai("douze matières en relief", m.couches === 12 && !m.plates.length, JSON.stringify(m)); vrai("brins d'herbe autour du visiteur", m.brins > 300, m.brins); vrai("mots des panneaux", m.mots > 3);
 // mise en page : rien ne dépasse, rien ne se chevauche
 for (const [nom, l, h] of [["téléphone debout", 390, 844], ["petit téléphone", 320, 568], ["téléphone couché", 844, 390], ["ordinateur", 1440, 900]]) {
 	await p.setViewportSize({ width: l, height: h }); await p.waitForTimeout(400);

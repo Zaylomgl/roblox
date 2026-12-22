@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Neuf séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Dix séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -606,3 +606,65 @@ la vraie lumière, ni les missions, ni les récompenses. Outils : `mondes/visite
 ## Contrôles
 - [x] 449. Marche automatique vers les lieux des dix mondes, depuis la visite
 - [x] 450. Nouveau test dans les dix mondes : bornes, départs et rochers
+
+## Dixième série : des matières qui tiennent de près
+
+### Sols de la visite
+- [x] 451. Douze matières calculées (relief et clarté), sans aucune photo : `mondes/visite/matieres.py`
+- [x] 452. Herbe : brins couchés les uns sur les autres, au lieu d'un vert uni
+- [x] 453. Sable : rides du vent, grains et coquillages
+- [x] 454. Neige : bosses soufflées et cristaux
+- [x] 455. Roche : facettes, fissures et lichen
+- [x] 456. Terre et boue : craquelures, cailloux de deux tailles
+- [x] 457. Sous-bois : tapis de feuilles mortes, chacune avec sa nervure
+- [x] 458. Route : gravillons et fissures
+- [x] 459. Neuf sortes de sol reconnues au lieu de six
+- [x] 460. Au bord d'un chemin, l'herbe recouvre la terre brin par brin, sans dégradé flou
+- [x] 461. Deux échelles mêlées : le motif ne se répète plus à l'œil
+
+### Herbe, ombre et lumière de la visite
+- [x] 462. Vrais brins d'herbe dressés autour du visiteur, à la couleur du sol, traversés par le soleil
+- [x] 463. Herbe plus ou moins fournie selon les coins, fleurs éparses, vent en vagues
+- [x] 464. Ombres au bord doux, au lieu d'un bord en escalier
+- [x] 465. Le pied des murs et des objets s'assombrit : plus rien ne semble posé en l'air
+- [x] 466. Blancs moins brûlés dans la ville
+- [x] 467. Reflet du soleil bas sur la neige et le sable
+- [x] 468. Eau : petites rides près du visiteur
+- [x] 469. Qualité « Légère » : une seule lecture de matière et quatre lectures d'ombre, pour les petits téléphones
+
+### Murs, toits et objets de la visite
+- [x] 470. Bois : le fil suit la longueur de chaque poutre, avec nœuds et fentes
+- [x] 471. Murs enduits : traces de taloche et fines fissures
+- [x] 472. Grandes maçonneries en pierres de taille (temple, socles, ruines)
+- [x] 473. Places de la ville en dalles jointoyées
+- [x] 474. Toits de chaume en brins, au lieu d'un jaune uni
+- [x] 475. Tentes, stores et linge en toile tissée
+- [x] 476. Tôles rayées et un peu rouillées
+- [x] 477. Tonneaux, caisses et rochers reçoivent la même matière que les murs
+- [x] 478. Les mots des panneaux, enseignes et classements sont enfin écrits dans la visite
+
+### Monuments des mondes (dans le jeu et dans la visite)
+- [x] 479. Colonnes cannelées avec base et chapiteau, à la place de cylindres empilés
+- [x] 480. Colonnes brisées de travers, et colonnes couchées dans les ruines
+- [x] 481. Linteaux, blocs et autel de pierre usée, trois usures différentes
+- [x] 482. Phare : fût galbé, coulures de sel, porte, fenêtres, galerie, lanterne et girouette
+- [x] 483. Moulin : tour enduite, porte ferrée, galerie sur consoles, calotte de bardeaux
+- [x] 484. Pagode : fenêtres à claire-voie, garde-corps, colombage
+- [x] 485. Église en bois debout : têtes de dragon sculptées au faîtage
+- [x] 486. Cimetière : stèles arrondies et gravées
+- [x] 487. Belvédères : longue-vue de laiton sur pied de fonte
+- [x] 488. Station du volcan : panneaux solaires à cellules sur châssis
+- [x] 489. Cabines de la station : climatiseur, échelle et coffret sur les pignons nus
+- [x] 490. Classement : une ardoise dans un cadre de bois, avec un dos, au lieu d'un grand carré noir
+- [x] 491. Phare et moulin gardent leur belle version jusqu'à 1 500 studs
+
+### Défauts corrigés, contrôles et légèreté
+- [x] 492. Panneaux : encre foncée sur bois clair, claire sur bois sombre (blanc sur blanc dans la ville)
+- [x] 493. Écriteaux : les poteaux ne passent plus devant les mots
+- [x] 494. Rochers et buissons ne poussent plus à travers les maisons, le moulin, le phare ni la pagode
+- [x] 495. Étals et voitures lointaines allégés pour faire place aux monuments, limite de triangles inchangée
+- [x] 496. Test : chaque monument a sa belle version, dans tous les mondes
+- [x] 497. Test : tous les mots se lisent (contraste) et rien ne passe devant
+- [x] 498. Test : aucun rocher dans une maison
+- [x] 499. Test : le classement ne bouche plus la place et a un dos
+- [x] 500. Essai automatique de la page : matières, brins d'herbe et mots des panneaux

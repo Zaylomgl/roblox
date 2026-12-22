@@ -543,7 +543,15 @@ return function(Chair)
 					{ x + 0.3, 1.35, z, 1.32, 1.32 },
 					{ x + 0.36, 1.35, z, 1.18, 1.18 },
 				}, { couleur = { 30, 30, 32 }, cotes = 26, pas = 1, bout = 0 })
+				table.insert(membres, roue)
 				local e = x + d * 0.37
+				if U.loin() then -- de loin : un disque clair suffit
+					peau(roue, {
+						{ e - 0.03, 1.35, z, 0.8, 0.8 },
+						{ e + 0.03 * d, 1.35, z, 0.8, 0.8 },
+					}, { couleur = { 126, 128, 134 }, cotes = 20, pas = 1, bout = 0 })
+					continue
+				end
 				anneau(roue, e, 1.35, z, 0.8, 0.09, CHROME, "x", 24)
 				peau(roue, {
 					{ e - 0.03, 1.35, z, 0.78, 0.78 },
@@ -557,7 +565,6 @@ return function(Chair)
 					}, 0.06, CHROME, 5, 1)
 				end
 				boule(roue, e + d * 0.08, 1.35, z, 0.14, 0.24, 0.24, CHROME, 12)
-				table.insert(membres, roue)
 			end
 		end
 		return membres
@@ -1686,16 +1693,16 @@ return function(Chair)
 				)
 			end
 		end
-		nappe(toile, 40, 12, 0.07, function(u, v) -- toile rayée, creusée, bord festonné
+		nappe(toile, 40, 8, 0.07, function(u, v) -- toile rayée, creusée, bord festonné
 			local raie = floor(u * 9.999) % 2 == 0
 			return nuance(if raie then a else { 240, 234, 220 }, 0.93 + 0.08 * sin(u * 60) * v)
 		end, function(u, v)
 			local x = (u - 0.5) * 9
-			if v > 0.84 then -- volant qui tombe devant
-				local q = (v - 0.84) / 0.16
+			if v > 0.87 then -- volant qui tombe devant
+				local q = (v - 0.75) / 0.25
 				return x, 6.98 - q * (0.55 + 0.34 * abs(sin(u * pi * 10))), -3.05 - 0.08 * q
 			end
-			local q = v / 0.84
+			local q = v / 0.75
 			return x, 8.35 - q * 1.35 - 0.26 * sin(q * pi) * (0.6 + 0.4 * abs(sin(u * pi * 2))), 3.3 - q * 6.35
 		end)
 		local SORTES = { { 204, 56, 44 }, { 236, 152, 44 }, { 124, 168, 66 }, { 240, 206, 84 } }
@@ -1708,14 +1715,14 @@ return function(Chair)
 				poutre(bois, { x + q, 3.3, -1.15 }, { x + q, 3.3, 1.05 }, 0.09, 0.42, nuance(b, 1.2), nil, 0.02)
 			end
 			for i = 0, 3 do
-				for j = 0, 4 do
-					local r = alea(0.2, 0.25)
+				for j = 0, 3 do
+					local r = alea(0.23, 0.28)
 					local y = 3.36 + alea(0, 0.14) + 0.12 * sin((i + 0.5) / 4 * pi)
 					boule(
 						fruits,
 						x - 0.62 + i * 0.41 + alea(-0.05, 0.05),
 						y,
-						-0.9 + j * 0.43,
+						-0.84 + j * 0.53,
 						r,
 						r * 0.93,
 						r,
@@ -2120,6 +2127,25 @@ return function(Chair)
 		end
 		for _, x in { -1.8, 1.8 } do
 			tube(fer, { { x, 0, z - 2.9 }, { x, 3.2, z - 2.8 }, { x, 4.4, z - 0.4 } }, 0.08, { 206, 168, 60 }, 7, 3)
+		end
+		-- pignons : climatiseur et son ventilateur d'un côté, échelle et coffret de l'autre
+		do
+			local x = X + 0.62
+			boite(fer, x, 5.4, 1.6, 0.95, 2.5, 3, { 214, 216, 214 }, 0.08)
+			anneau(fer, x + 0.5, 5.4, 1.6, 0.92, 0.07, sombre, "x", 20)
+			for k = -2, 2 do
+				boite(fer, x + 0.52, 5.4 + k * 0.32, 1.6, 0.06, 0.08, 1.7, sombre, 0.01)
+			end
+			boite(fer, x - 0.1, 4, 1.6, 0.9, 0.16, 3.2, sombre, 0.03)
+			tube(fer, { { x, 4.2, 0.3 }, { x - 0.2, 2.6, 0 }, { x - 0.35, 1.7, -0.3 } }, 0.1, sombre, 6, 2)
+			for _, zb in { -2.6, -1.4 } do
+				tube(fer, { { -x, 0.6, zb }, { -x, H + 1.3, zb } }, 0.08, { 206, 168, 60 }, 6, 1)
+			end
+			for k = 0, 8 do
+				tube(fer, { { -x, 1.1 + k, -2.6 }, { -x, 1.1 + k, -1.4 } }, 0.06, { 206, 168, 60 }, 5, 1)
+			end
+			boite(fer, -X - 0.3, 4.6, 2.2, 0.5, 2, 1.5, { 176, 180, 180 }, 0.05)
+			boite(fer, -X - 0.57, 4.9, 2.2, 0.05, 0.5, 0.5, { 236, 190, 50 }, 0.01)
 		end
 		-- toit débordant, poteaux d'angle, pieds, aérateurs et câble
 		poutre(fer, { -X - 0.4, H + 0.15, 0 }, { X + 0.4, H + 0.15, 0 }, Z * 2 + 0.9, 0.4, sombre, nil, 0.1)

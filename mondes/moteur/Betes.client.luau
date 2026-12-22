@@ -21,6 +21,7 @@ require(dossier:WaitForChild("Gens"))(Chair) -- personnages
 require(dossier:WaitForChild("Pelages"))(Chair) -- animaux à quatre pattes
 require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
 require(dossier:WaitForChild("Places"))(Chair) -- ce qui remplit les places
+require(dossier:WaitForChild("Monuments"))(Chair) -- pierre taillée et grands ouvrages
 local Maille = require(dossier:WaitForChild("Maille"))
 local monde = workspace:WaitForChild("Monde")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(
@@ -29,7 +30,8 @@ local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Out
 
 local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local PORTEE = if TELEPHONE then 170 else 330 -- au-delà, les pièces simples suffisent
-local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 } -- visibles de loin
+local LOIN =
+	{ ballon = 1500, voilier = 1500, phare = 1500, moulin = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 } -- visibles de loin
 local PRES = if TELEPHONE then 60 else 120 -- animées à chaque image en deçà
 local FINESSE = { if TELEPHONE then 0.6 else 1, 0.35 } -- de près, de loin
 local FIN = if TELEPHONE then 45 else 90 -- distance où l'on passe à la version légère

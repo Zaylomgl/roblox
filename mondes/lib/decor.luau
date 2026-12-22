@@ -366,14 +366,12 @@ function GENRES.eglise(o, s)
 		B.lanterne(o * CFrame.new(x, 0, -22), s)
 	end
 	for k = 0, 8 do
-		B.piece(
-			{ 1.8, 3, 0.5 },
-			o
-				* CFrame.new(-26 - (k % 3) * 5, 1, -8 + math.floor(k / 3) * 7)
-				* CFrame.Angles(B.hasard(-0.12, 0.12), 0, B.hasard(-0.1, 0.1)),
-			s.pierre,
-			s.pierreM
-		)
+		local q = o
+			* CFrame.new(-26 - (k % 3) * 5, -0.3, -8 + math.floor(k / 3) * 7)
+			* CFrame.Angles(B.hasard(-0.12, 0.12), 0, B.hasard(-0.1, 0.1))
+		B.objet("Tombe", q, { g = "tombe", couleur = s.pierre, graine = 1 + k % 4 }, function()
+			B.piece({ 1.8, 3, 0.5 }, q * CFrame.new(0, 1.6, 0), s.pierre, s.pierreM)
+		end)
 	end
 end
 function GENRES.belvedere(o, s, l)
@@ -1093,12 +1091,24 @@ function vie(R, s, monde, game)
 	if o then
 		B.dans(monde)
 		B.modele("Classement", function()
-			local face = B.piece({ 9, 9, 0.5 }, o * CFrame.new(0, 6.4, 0), { 34, 36, 46 }, "SmoothPlastic")
+			-- ardoise dans un cadre de bois, dos en planches : jamais un grand carré noir sur la place
+			local face = B.piece({ 6.2, 7, 0.3 }, o * CFrame.new(0, 5.6, 0), { 48, 62, 60 }, "Slate")
 			B.tableau(face, "🏆 TOP 10", 10)
-			for _, x in { -4.8, 4.8 } do
-				B.piece({ 0.7, 11.6, 0.8 }, o * CFrame.new(x, 5.8, 0), s.bois, "Wood")
+			B.piece({ 6.6, 7.4, 0.3 }, o * CFrame.new(0, 5.6, 0.3), B.nuance(s.bois, 1.15), "WoodPlanks")
+			for _, y in { 1.9, 9.3 } do
+				B.piece({ 7, 0.5, 0.8 }, o * CFrame.new(0, y, 0.05), B.nuance(s.bois, 0.9), "Wood")
 			end
-			B.piece({ 11, 0.7, 1.6 }, o * CFrame.new(0, 11.6, 0), s.toit, s.toitM or "Slate")
+			for _, x in { -3.4, 3.4 } do
+				B.piece({ 0.6, 10.4, 0.8 }, o * CFrame.new(x, 5, 0.05), s.bois, "Wood")
+			end
+			for _, z in { -1, 1 } do -- petit toit à deux pentes
+				B.piece(
+					{ 8.4, 0.3, 1.5 },
+					o * CFrame.new(0, 10.4, z * 0.6) * CFrame.Angles(z * 0.6, 0, 0),
+					s.toit,
+					s.toitM or "Slate"
+				)
+			end
 			return face
 		end)
 	end
@@ -1340,6 +1350,7 @@ function D.batir(game, R)
 		end
 	end
 	Places.garnir(R, s, monde, evites)
+	monde:SetAttribute("Emprises", table.concat(B.emprises, ";"))
 	return monde
 end
 
