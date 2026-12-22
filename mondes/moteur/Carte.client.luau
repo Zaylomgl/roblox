@@ -442,7 +442,7 @@ end)
 
 messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 	if m.type == "etat" then
-		etat = m
+		etat = O.fusion(m)
 		boussole.Visible = true
 		if panneau.Visible then
 			epingler()

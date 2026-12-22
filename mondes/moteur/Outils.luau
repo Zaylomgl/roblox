@@ -51,6 +51,23 @@ local function nouveau(joueur)
 	}
 	O.fr = string.sub(string.lower(joueur.LocaleId or "en"), 1, 2) == "fr"
 
+	-- Le serveur n'envoie que les champs changés : rend l'état complet, tenu à jour. Chaque script
+	-- d'écran peut l'appeler avec le même message, le résultat ne change pas.
+	O.etat = nil
+	function O.fusion(m)
+		if m.complet or not O.etat then
+			O.etat = {}
+		end
+		for champ, valeur in m do
+			O.etat[champ] = valeur
+		end
+		for _, champ in m.sans or {} do
+			O.etat[champ] = nil
+		end
+		O.etat.sans = nil
+		return O.etat
+	end
+
 	function O.dire(f, e)
 		return if O.fr then f else e
 	end

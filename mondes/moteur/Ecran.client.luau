@@ -765,6 +765,7 @@ end)
 --------------------------------------------------------------------------------
 
 local function afficherEtat(m)
+	m = O.fusion(m)
 	etat = m
 	objectif.Text = "  " .. dire(m.fr, m.en) .. "  "
 	boutonMonture.Visible = m.monture ~= nil
@@ -873,3 +874,18 @@ if fr then -- panneaux de direction traduits, même ceux chargés plus tard
 		end
 	end
 end
+
+--------------------------------------------------------------------------------
+-- Fluidité de cet appareil, mesurée une fois en pleine partie (voir Systemes/Mesures)
+--------------------------------------------------------------------------------
+
+task.delay(60, function()
+	local images = 0
+	local compte = RunService.Heartbeat:Connect(function()
+		images += 1
+	end)
+	local debut = os.clock()
+	task.wait(20)
+	compte:Disconnect()
+	versServeur:FireServer("fluidite", images / math.max(1, os.clock() - debut))
+end)

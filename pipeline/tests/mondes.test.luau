@@ -9,6 +9,7 @@
 
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
 local assembler = require("../../mondes/lib/assembler")
@@ -242,6 +243,25 @@ local function partie(nom: string, donnees, reglages)
 			end
 		end
 		return liste
+	end
+	-- État complet connu de l'écran d'un joueur : les envois successifs, réunis comme dans Outils.
+	function p.etat(joueur)
+		local etat = {}
+		for _, e in m.evenementsClient do
+			local x = e.args[1]
+			if e.joueur == joueur and type(x) == "table" and x.type == "etat" then
+				if x.complet then
+					etat = {}
+				end
+				for champ, valeur in x do
+					etat[champ] = valeur
+				end
+				for _, champ in x.sans or {} do
+					etat[champ] = nil
+				end
+			end
+		end
+		return etat
 	end
 	function p.note(motif)
 		for _, n in p.messages("note") do
@@ -763,16 +783,6 @@ local function leMode(p)
 	return p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 end
 
-local function dernier(p, genre, joueur)
-	local r
-	for _, e in p.m.evenementsClient do
-		if type(e.args[1]) == "table" and e.args[1].type == genre and (not joueur or e.joueur == joueur) then
-			r = e.args[1]
-		end
-	end
-	return r
-end
-
 -- Renaissance : refusée sans argent, puis tout repart de zéro contre un bonus durable.
 local function renaitre(t, p, a, cout)
 	local d = p.profil(a)
@@ -784,7 +794,7 @@ local function renaitre(t, p, a, cout)
 	t.egal(d.renaissances, 1)
 	t.egal(d.niveaux.vitesse, nil)
 	t.vrai(a.leaderstats:GetChildren()[1].Value < cout / 2)
-	local fiche = dernier(p, "etat").jeu
+	local fiche = p.etat(a).jeu
 	t.vrai(#fiche.lignes >= 4)
 	for _, l in fiche.lignes do
 		t.vrai(#l.fr > 0 and #l.en > 0 and l.cle ~= nil)
@@ -1587,6 +1597,131 @@ end
 -- Aventure commune : carnet, trésors, courses, habitants, événements, compagnons
 --------------------------------------------------------------------------------
 
+--[[
+	Budget : au-delà, un téléphone peine. Ce sont nos plafonds, posés juste au-dessus de ce que les
+	dix mondes demandent aujourd'hui, pas des limites données par Roblox. En dépasser un oblige à
+	alléger, ou à relever le plafond en connaissance de cause.
+]]
+local BUDGET = {
+	pieces = 21500, -- tout le monde, arbres de secours compris
+	serrees = 2300, -- pièces dans un carré de 256 studs, ce qui se charge en même temps
+	lumieres = 30, -- lampes dans un carré de 128 studs
+	ombres = 6, -- lampes qui projettent des ombres
+	portees = 2000, -- ombres de pièces dans un carré de 256 studs
+	messages = 70, -- messages par minute à un joueur qui ne fait rien
+	octets = 30000, -- et leur poids
+}
+
+local function budget(nom)
+	return function(t)
+		local p = partie(nom)
+		local pieces, portees, ombres, cases, ombrees, lampes = 0, 0, 0, {}, {}, {}
+		local function ranger(table_, position, cote)
+			local k = `{position.X // cote} {position.Z // cote}`
+			table_[k] = (table_[k] or 0) + 1
+			return table_[k]
+		end
+		local serrees, lumieres = 0, 0
+		for _, o in p.monde:GetDescendants() do
+			if o:IsA("BasePart") then
+				pieces += 1
+				if o.CastShadow then
+					portees = math.max(portees, ranger(ombrees, o.CFrame.Position, 256))
+				end
+				serrees = math.max(serrees, ranger(cases, o.CFrame.Position, 256))
+				assert(o.Anchored or o:FindFirstChildOfClass("Weld"), `{o:GetFullName()} n'est pas ancrée`) -- ni soudée : elle tomberait
+				assert(not o.CanTouch or o.ClassName == "SpawnLocation", `{o:GetFullName()} : CanTouch`)
+			elseif o:IsA("Light") then
+				ombres += if o.Shadows then 1 else 0
+				if o.Parent:IsA("BasePart") then
+					lumieres = math.max(lumieres, ranger(lampes, o.Parent.CFrame.Position, 128))
+				end
+			end
+		end
+		local a = p.arrive("Lina", 1)
+		p.m:avancer(20)
+		local avant = #p.m.evenementsClient
+		p.m:avancer(60)
+		local octets = 0
+		for k = avant + 1, #p.m.evenementsClient do
+			local ok, texte = pcall(serde.encode, "json", p.m.evenementsClient[k].args[1])
+			octets += if ok then #texte else 200
+		end
+		local mesure = {
+			pieces = pieces,
+			serrees = serrees,
+			lumieres = lumieres,
+			ombres = ombres,
+			portees = portees,
+			messages = #p.m.evenementsClient - avant,
+			octets = octets,
+		}
+		if process.env.BUDGET then
+			print(nom, serde.encode("json", mesure))
+		end
+		for cle, plafond in BUDGET do
+			assert(mesure[cle] <= plafond, `{nom} : {cle} = {mesure[cle]}, plafond {plafond}`)
+		end
+
+		-- parcours du débutant : chaque étape est mesurée une fois, dans l'ordre, sans trou
+		local function etapes()
+			local r = {}
+			for _, x in p.m.mesures do
+				if x.etape then
+					table.insert(r, x.etape)
+				end
+			end
+			return r
+		end
+		local function valeurs(cle)
+			local r = {}
+			for _, x in p.m.mesures do
+				if x.nom == cle and x.valeur then
+					table.insert(r, x.valeur)
+				end
+			end
+			return r
+		end
+		t.egal(#etapes(), 1)
+		t.egal(#valeurs("LoadingSeconds"), 1)
+		t.vrai(valeurs("LoadingSeconds")[1] < 15)
+		p.demander(a, "fluidite", 0 / 0)
+		p.demander(a, "fluidite", "vite")
+		p.demander(a, "fluidite", 57.4)
+		p.demander(a, "fluidite", 12)
+		t.egal(#valeurs("FramesPerSecond"), 1)
+		local o = a.Character.HumanoidRootPart.CFrame.Position
+		p.aller(a, o.X + 30, o.Y, o.Z)
+		t.vrai(#etapes() >= 2) -- ces pas peuvent déjà réussir une étape du guide
+		local Carnet = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Carnet)
+		local s, pas = nil, Carnet.pas
+		function Carnet.pas(ctx, dt)
+			for _, x in ctx.sessions do
+				s = x
+			end
+			return pas(ctx, dt)
+		end
+		p.m:avancer(1)
+		local Jeu = p.profil(a)
+		while Carnet.guide[Jeu.aventure.guide] do
+			local e = Carnet.guide[Jeu.aventure.guide]
+			Carnet.evenement(nil, s, e.fait, e.n)
+		end
+		t.egal(#etapes(), 2 + #Carnet.guide)
+		for k, n in etapes() do
+			t.egal(n, k)
+		end
+		p.m:retirerJoueur(a)
+		p.m:avancer(1)
+		t.egal(#valeurs("SessionMinutes"), 1)
+		t.vrai(valeurs("SessionMinutes")[1] > 1)
+		p.arrive("Lina", 1) -- de retour : plus un débutant
+		p.m:avancer(5)
+		t.egal(#etapes(), 2 + #Carnet.guide)
+		p.sansErreur()
+	end
+end
+
 local function defis(nom)
 	return function(t)
 		local p = partie(nom)
@@ -1657,7 +1792,7 @@ local function defis(nom)
 		else
 			p.demander(a, "fusee")
 			t.egal(da.compte.fusee, 1)
-			t.egal(p.messages("etat")[#p.messages("etat")].ensemble ~= nil, true)
+			t.vrai(p.etat(a).ensemble ~= nil)
 		end
 		p.m:avancer(242)
 		t.vrai(math.abs(a.Character.Humanoid.WalkSpeed - pied) < 0.01)
@@ -2021,6 +2156,7 @@ for nom, jeu in JEUX do
 		M[`{nom} : aventure commune`] = aventure(nom)
 		M[`{nom} : merveilles et histoire`] = merveilles(nom)
 		M[`{nom} : défis à plusieurs`] = defis(nom)
+		M[`{nom} : budget de performance et parcours du débutant`] = budget(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = jeu
 	end

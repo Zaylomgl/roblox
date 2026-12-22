@@ -134,6 +134,6 @@ Même règle : une ligne n'est cochée que si c'est écrit, testé dans le moteu
 - [x] 97. Ville : peindre sa maison et sa voiture
 
 ## Lancement
-- [ ] 98. Icône et miniatures des dix mondes
-- [ ] 99. Fiches de lancement : textes et réglages de chaque page Roblox
-- [ ] 100. Budget de performance vérifié à chaque test, et mesure du parcours des débutants
+- [x] 98. Icône et miniatures des dix mondes
+- [x] 99. Fiches de lancement : textes et réglages de chaque page Roblox
+- [x] 100. Budget de performance vérifié à chaque test, et mesure du parcours des débutants

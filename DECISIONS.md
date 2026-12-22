@@ -1,5 +1,15 @@
 # Journal des décisions
 
+## 2026-12-22 — Deux fois cinquante améliorations des mondes
+Demande du propriétaire : « liste 50 grosses amelioration et fait les et quand tu as finis tu en refais 50 autre ». Liste et état : `AMELIORATIONS.md`. Choix des améliorations fait par Claude ; aucune ne vend quoi que ce soit.
+
+## 2026-12-22 — N'envoyer à l'écran que ce qui change
+**Ce qu'on faisait** : renvoyer tout l'état du joueur dès qu'une valeur bougeait.
+**Pourquoi on a tourné** : le nouveau contrôle de budget a mesuré 447 Ko par minute et par joueur dans `nuits`. Avec les seuls champs changés : 8 Ko.
+
+## 2026-12-22 — Des plafonds de performance à nous
+Les limites du budget (pièces, lampes, ombres, messages) sont posées juste au-dessus de ce que les mondes demandent aujourd'hui. Ce ne sont pas des limites de Roblox : à recaler avec la mesure « FramesPerSecond » des vrais joueurs.
+
 ## 2026-12-22 — Arbres et rochers en modèles 3D, fabriqués par le jeu lui-même
 Demande du propriétaire : « améliore les un par un […] comme si c'était une photo en 4k ».
 **Ce qu'on pensait** : le réalisme demandait des modèles pris dans le Creator Store, donc Roblox Studio.

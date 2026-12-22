@@ -256,6 +256,6 @@ O.onglet(5, "animaux", "🦌", "Carnet des animaux", "Animal journal", function(
 end)
 messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 	if m.type == "etat" then
-		etat = m
+		etat = O.fusion(m)
 	end
 end)

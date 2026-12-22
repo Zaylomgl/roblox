@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Aperçu en images des jeux de la Fabrique (rendu approximatif, hors Roblox)",
   "dependencies": {
+    "@fontsource/lilita-one": "5.3.1",
     "three": "0.170.0"
   }
 }

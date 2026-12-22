@@ -74,6 +74,16 @@ lune run mondes/construire fjord
 ./mondes/apercu/apercu.sh fjord
 ```
 
+Icône et miniature, puis fiches de lancement :
+
+```bash
+node mondes/apercu/affiches.mjs fjord
+```
+
+```bash
+lune run mondes/fiches
+```
+
 | Fichier | Rôle |
 |---|---|
 | `definitions/<nom>.luau` | Un monde : forme du sol, matériaux, forêts, lieux, sentiers, couleurs, lumière, réglages du jeu |
@@ -83,6 +93,9 @@ lune run mondes/construire fjord
 | `moteur/Nature.luau` | Textures et modèles 3D d'arbres, rochers et herbes, calculés. Même code dans Roblox et hors de Roblox |
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
+| `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
+| `moteur/Systemes/` | Un fichier par idée commune aux dix mondes (événements, courses, amis, marchand…), chargé tout seul |
+| `affiches/`, `lancement/` | Maquettes d'icône et de miniature ; textes et réglages à recopier sur chaque page Roblox |
 | `lib/` | Maisons, arbres, animaux, assemblage du fichier `.rbxl` |
 
 ## Ce qui est vérifié, ce qui ne l'est pas
@@ -90,7 +103,11 @@ lune run mondes/construire fjord
 **Vérifié hors de Roblox, à chaque changement** : relief identique à chaque calcul ; lieux plats
 et au sec ; sentiers sans marche infranchissable d'un lieu à l'autre ; une partie jouée dans un
 moteur simulé pour chaque monde ; modèles 3D dans les limites de Roblox, et les deux secours
-(jeu sans le réglage, appareil qui n'y arrive pas).
+(jeu sans le réglage, appareil qui n'y arrive pas) ; un budget de pièces, de lampes, d'ombres et
+de messages (`BUDGET` dans `pipeline/tests/mondes.test.luau`) ; le parcours du débutant.
+
+**Mesuré chez les vrais joueurs, une fois publié** (Creator Hub, sans nom ni message) : où les
+débutants s'arrêtent, `LoadingSeconds`, `FramesPerSecond`, `SessionMinutes`. Voir `Systemes/Mesures.luau`.
 
 **Pas vérifié, à voir dans Studio** : les modèles 3D fabriqués en jeu (aspect, mémoire, durée), l'image réelle, les sons, la durée de création du relief,
 la fluidité sur téléphone (`nuits`, `fjord` et `ville` dépassent 10 000 pièces), l'assise à

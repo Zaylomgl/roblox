@@ -2,6 +2,7 @@
 //   --vue=2                une seule vue, plein cadre (sinon quatre vues)
 //   --taille=3840x2160     taille de l'image
 //   --finesse=2            points calculés par pixel (contours plus doux)
+//   --pieces=fichier       autres constructions (scènes des affiches)
 //   --camera=x,h,z,x,h,z,champ   vue libre ; h = hauteur au-dessus du sol
 //
 // Lit build/mondes/<nom>.bin/.json (relief) et build/mondes/<nom>-pieces.json (constructions).
@@ -27,7 +28,7 @@ const nom = args[0];
 const sortie = args[1] ?? `mondes/apercus/${nom}.jpg`;
 const infos = JSON.parse(await readFile(`build/mondes/${nom}.json`, "utf8"));
 const bin = await readFile(`build/mondes/${nom}.bin`);
-const cheminPieces = `build/mondes/${nom}-pieces.json`;
+const cheminPieces = option("pieces") ?? `build/mondes/${nom}-pieces.json`;
 const pieces = existsSync(cheminPieces) ? await readFile(cheminPieces, "utf8") : "[]";
 
 // ---------------------------------------------------------------- lecture du relief

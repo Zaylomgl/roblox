@@ -36,7 +36,8 @@ function Signal.nouveau(moteur)
 end
 
 function Signal:Connect(fonction)
-	local connexion = { Connected = true }
+	-- client : écran qui écoute (nil pour le serveur), voir FirePour
+	local connexion = { Connected = true, client = self._moteur._client }
 	function connexion.Disconnect()
 		connexion.Connected = false
 	end
@@ -57,6 +58,20 @@ end
 function Signal:Wait()
 	table.insert(self._attentes, coroutine.running())
 	return coroutine.yield()
+end
+
+-- Message destiné à un seul joueur : les écrans des autres ne le reçoivent pas.
+function Signal:FirePour(joueur, ...)
+	local toutes = self._connexions
+	local siennes = {}
+	for _, c in toutes do
+		if c.client == nil or c.client == joueur then
+			table.insert(siennes, c)
+		end
+	end
+	self._connexions = siennes
+	self:Fire(...)
+	self._connexions = toutes
 end
 
 function Signal:Fire(...)
@@ -106,6 +121,7 @@ function Moteur.nouveau(game, options: Options?)
 		amis = {}, -- ["1-2"] = true : amis Roblox
 		fermeture = nil, -- fonction BindToClose
 		_maillages = {}, -- [EditableMesh ou EditableImage] = contenu simulé
+		mesures = {}, -- AnalyticsService : { joueur, genre, étape ou nom, nom ou valeur }
 		evenementsClient = {}, -- FireClient : { joueur, args }
 	}, Moteur)
 	courant = self
@@ -452,9 +468,15 @@ local function implementer()
 	M("MarketplaceService", "GetProductInfo", function(_, id)
 		return { PriceInRobux = 99, Name = `Article {id}` }
 	end)
+	M("AnalyticsService", "LogOnboardingFunnelStepEvent", function(_, joueur, etape, nom)
+		table.insert(courant.mesures, { joueur = joueur, etape = etape, nom = nom })
+	end)
+	M("AnalyticsService", "LogCustomEvent", function(_, joueur, nom, valeur)
+		table.insert(courant.mesures, { joueur = joueur, nom = nom, valeur = valeur })
+	end)
 	M("RemoteEvent", "FireClient", function(remote, joueur, ...)
 		table.insert(courant.evenementsClient, { joueur = joueur, args = table.pack(...) })
-		courant:signal(remote, "OnClientEvent"):Fire(...)
+		courant:signal(remote, "OnClientEvent"):FirePour(joueur, ...)
 	end)
 	M("RemoteEvent", "FireAllClients", function(remote, ...)
 		table.insert(courant.evenementsClient, { args = table.pack(...) }) -- joueur absent : pour tous
@@ -793,7 +815,9 @@ function Moteur:ajouterJoueur(nom: string, userId: number, langue: string?)
 	if starter then
 		for _, s in starter:GetDescendants() do
 			if s.ClassName == "LocalScript" then
+				self._client = joueur
 				self:executer(s)
+				self._client = nil
 			end
 		end
 	end

@@ -325,11 +325,10 @@ end)
 
 messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 	if m.type == "etat" then
-		etat = m
+		etat = O.fusion(m)
+		debut = debut or os.clock() -- le monde est là, même si son message est arrivé avant ce script
 	elseif m.type == "carnet" then
 		carnet = m
-	elseif m.type == "monde" then
-		debut = debut or os.clock()
 	elseif m.type == "fusee" then
 		fusee(m)
 	elseif m.type == "meteore" then

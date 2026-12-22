@@ -647,7 +647,7 @@ local RECEPTION = {
 		lire(m, m.k)
 	end,
 	etat = function(m)
-		etat = m
+		etat = O.fusion(m)
 		if O.carnetOuvert then
 			O.dessinerCarnet()
 		end

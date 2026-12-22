@@ -58,7 +58,10 @@ function B.piece(taille, cf, couleur, materiau: string?, options)
 	p.Material = Enum.Material[materiau or "SmoothPlastic"]
 	p.Transparency = o.transparence or 0
 	p.CanCollide = o.solide ~= false
-	p.CastShadow = o.ombre ~= false and (o.transparence or 0) < 0.5
+	-- une ombre de quelques centimètres ne se voit pas, mais elle se calcule à chaque image
+	local grand = math.max(p.Size.X, p.Size.Y, p.Size.Z) > 1.5 and p.Size.Y > 0.25
+	p.CastShadow = o.ombre ~= false and (o.transparence or 0) < 0.5 and grand
+	p.CanTouch = false -- rien ne réagit au contact : tout passe par des distances
 	p.Reflectance = o.reflet or 0
 	if o.nom then
 		p.Name = o.nom

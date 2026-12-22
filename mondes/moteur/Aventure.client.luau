@@ -536,6 +536,7 @@ local RECEPTION = {
 		classement = m.lignes
 	end,
 	etat = function(m)
+		m = O.fusion(m)
 		etat = m
 		boutonCourir.Visible = m.course == true
 		indice.Visible = m.tresor ~= nil

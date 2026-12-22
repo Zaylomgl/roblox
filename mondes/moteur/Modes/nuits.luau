@@ -248,7 +248,7 @@ end
 
 local function piece(nom, taille, cf, couleur, materiau, parent)
 	local p = Instance.new("Part")
-	p.Name, p.Size, p.CFrame, p.Anchored = nom, taille, cf, true
+	p.Name, p.Size, p.CFrame, p.Anchored, p.CanTouch = nom, taille, cf, true, false
 	p.Color, p.Material = couleur, materiau
 	p.Parent = parent
 	return p

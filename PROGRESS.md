@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-22 — Version 7 : cent améliorations des dix mondes
+- `AMELIORATIONS.md` : les cent points, faits et cochés.
+- Vingt-cinq systèmes communs (`mondes/moteur/Systemes/`) : carnet, amis, événements, courses, compagnons, trésors, marchand, objectif commun, mesures anonymes…
+- Chaque jeu approfondi : monture dinosaure et fusion, apprentis, aquarium et monstre marin, rôles et torches, huit métiers et peinture.
+- Affiches (`mondes/affiches/`) et fiches de lancement (`mondes/lancement/`), maquettes dessinées hors de Roblox.
+- Budget de performance et parcours du débutant contrôlés à chaque test. Il a révélé, et fait corriger, 447 Ko de messages par minute dans `nuits` (8 Ko maintenant).
+- Le moteur simulé envoie désormais chaque message au seul joueur visé.
+- Non vérifié : tout cela dans le vrai moteur Roblox (aspect, sons, fluidité, physique des barques et tyroliennes, gestes, invitations, photos).
+
 ## 2026-12-22 — Version 6 : nature réaliste
 - `mondes/moteur/Nature.luau` et `Foret.client.luau` : arbres (épicéa, érable, bouleau, géant de jungle, palmier, cactus), rochers et sous-bois en modèles 3D, trois niveaux de détail, vent, portée adaptée à l'appareil, deux secours.
 - Les cinq paysages retouchés un par un : teintes, roche, herbes, heure de la lumière. Les cinq jeux populaires ont aussi ces arbres.

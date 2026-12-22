@@ -449,6 +449,48 @@ end
 -- État envoyé à l'écran du joueur
 --------------------------------------------------------------------------------
 
+-- Résumé d'une valeur : deux valeurs au même contenu ont le même résumé.
+local function resume(v)
+	if type(v) ~= "table" then
+		return `{type(v)}:{tostring(v)}`
+	end
+	local cles, r = {}, {}
+	for cle in v do
+		table.insert(cles, cle)
+	end
+	table.sort(cles, function(a, b)
+		return tostring(a) < tostring(b)
+	end)
+	for k, cle in cles do
+		r[k] = `{tostring(cle)}={resume(v[cle])}`
+	end
+	return `\{{table.concat(r, ";")}\}`
+end
+
+-- N'envoie que les champs qui ont changé depuis le dernier envoi (réunis par Outils.fusion) :
+-- une jauge qui bouge chaque seconde ne renvoie pas les cinquante lignes du carnet.
+local function envoyerDifference(s, message)
+	local avant, apres, envoi, nombre = s.envoye or {}, {}, { type = "etat", complet = s.envoye == nil }, 0
+	for champ, valeur in message do
+		apres[champ] = resume(valeur)
+		if champ ~= "type" and apres[champ] ~= avant[champ] then
+			envoi[champ] = valeur
+			nombre += 1
+		end
+	end
+	for champ in avant do
+		if apres[champ] == nil then
+			envoi.sans = envoi.sans or {}
+			table.insert(envoi.sans, champ)
+			nombre += 1
+		end
+	end
+	s.envoye = apres
+	if nombre > 0 then
+		ctx.envoyer(s, envoi)
+	end
+end
+
 local function envoyerEtat(s)
 	local ameliorations, lieux = {}, {}
 	for _, a in Mode.ameliorations do
@@ -483,7 +525,7 @@ local function envoyerEtat(s)
 		course = not Mode.sansCourse,
 	}
 	diffuser("etat", s, message)
-	ctx.envoyer(s, message)
+	envoyerDifference(s, message)
 end
 
 --------------------------------------------------------------------------------
@@ -527,6 +569,7 @@ local function presenter(s)
 		for _, signal in s.signaux do
 			ctx.envoyer(s, signal)
 		end
+		s.envoye = nil -- l'écran vient d'arriver : il lui faut tout
 		s.change = true
 	end
 end

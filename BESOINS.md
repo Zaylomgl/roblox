@@ -106,7 +106,7 @@ publierai jamais une version visible des joueurs sans votre accord.
 
 | Besoin | À quoi ça sert | Remarque |
 |---|---|---|
-| Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les aperçus du dépôt ne sont pas le vrai rendu |
+| Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les maquettes de `mondes/affiches/` montrent le cadrage, pas le vrai rendu. Textes à recopier : `mondes/lancement/` |
 | Badges | Objectifs à long terme (le validateur signale leur absence) | Je ne peux pas confirmer le coût actuel d'un badge : à vérifier sur le Creator Hub |
 | Produit « passer l'étape » et passes, par expérience | Revenus | Les identifiants actuels de la boutique appartiennent à l'expérience des Îles Célestes |
 

@@ -47,7 +47,7 @@ choisir, pas à promettre.
 - Formats repérés dans les tendances mais pas encore constructibles : ragdoll, vol entre bases, construction
 - Publication automatique sur Roblox (elle reste une décision du propriétaire)
 - Tests du format « évolution » dans le vrai moteur (Open Cloud)
-- Badges, produit « passer l'étape », icônes et miniatures des pages Roblox
+- Badges, produit « passer l'étape », vraies photos pour les pages Roblox (maquettes : `mondes/affiches/`)
 - « L'Île d'Auraciel » dans le pipeline (script autonome)
 - RPG Givrecendre (pull request séparée, non fusionnée)
 

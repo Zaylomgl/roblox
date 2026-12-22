@@ -134,7 +134,7 @@ function M.evenement(_, s, fait, n)
 			`✅ Step {a.guide - 1}/{#M.guide} done +{gain}`,
 			"bien"
 		)
-		ctx.mesurer("etape", s, a.guide - 1, etape.en)
+		ctx.systemes.Mesures.guide(ctx, s, a.guide - 1, etape.en)
 		etape = M.guide[a.guide]
 		if not etape then
 			ctx.noter(
