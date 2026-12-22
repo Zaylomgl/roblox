@@ -605,7 +605,116 @@ local function mur(o, l, h, ouvertures, couleur, materiau, s)
 	end
 end
 
+-- Mobilier d'une maison : cheminée allumée, table servie, bibliothèque, cuisine, tapis, tableau.
+local TRANCHES = { { 150, 60, 50 }, { 60, 96, 130 }, { 196, 156, 70 }, { 84, 116, 76 }, { 120, 80, 120 } }
+local function meubler(base, l, p, s, k)
+	local clair, libre = B.nuance(s.bois, 1.35), { solide = false }
+	local gauche, fond = -l / 2 + 1.2, p / 2 - 1.2
+	piece({ l * 0.36, 0.08, p * 0.4 }, base * CFrame.new(-l * 0.04, 0.24, -p * 0.08), s.accent, "Fabric", libre)
+	piece(
+		{ l * 0.3, 0.09, p * 0.33 },
+		base * CFrame.new(-l * 0.04, 0.25, -p * 0.08),
+		B.nuance(s.accent, 1.35),
+		"Fabric",
+		libre
+	)
+	-- chaises et repas
+	for _, z in { -1, 1 } do
+		local c = base * CFrame.new(-l * 0.2, 0, p * 0.1 + z * 2.5) * CFrame.Angles(0, if z > 0 then 0 else math.pi, 0)
+		piece({ 1.5, 0.25, 1.5 }, c * CFrame.new(0, 1.7, 0), clair, "WoodPlanks", libre)
+		piece({ 1.5, 2, 0.22 }, c * CFrame.new(0, 2.8, 0.65), clair, "WoodPlanks", libre)
+		piece({ 1.3, 1.6, 1.3 }, c * CFrame.new(0, 0.9, 0), B.nuance(s.bois, 0.8), "Wood", libre)
+		B.colonne(
+			0.5,
+			0.12,
+			base * CFrame.new(-l * 0.2, 3.2, p * 0.1 + z * 0.8),
+			{ 238, 234, 226 },
+			"SmoothPlastic",
+			libre
+		)
+	end
+	B.colonne(0.28, 0.7, base * CFrame.new(-l * 0.2 + 1.3, 3.2, p * 0.1), { 196, 120, 60 }, "SmoothPlastic", libre)
+	-- bibliothèque au fond
+	local b = base * CFrame.new(-l * 0.02, 0, fond)
+	piece({ 4.4, 6, 0.3 }, b * CFrame.new(0, 3.2, 0.5), B.nuance(s.bois, 0.75), "WoodPlanks", libre)
+	for n = 0, 3 do
+		piece({ 4.4, 0.2, 1.2 }, b * CFrame.new(0, 0.6 + n * 1.8, 0), clair, "WoodPlanks", libre)
+		if n < 3 then
+			for m = 0, 2 do
+				piece(
+					{ 1.1, 1.1 + ((n + m + k) % 3) * 0.15, 0.8 },
+					b * CFrame.new(-1.4 + m * 1.35, 1.3 + n * 1.8, 0),
+					TRANCHES[(n * 2 + m + k) % 5 + 1],
+					"Fabric",
+					libre
+				)
+			end
+		end
+	end
+	-- âtre de pierre et sa braise
+	local a = base * CFrame.new(l * 0.28, 0, fond + 0.1)
+	for _, x in { -1.5, 1.5 } do
+		piece({ 0.8, 3.4, 1.4 }, a * CFrame.new(x, 1.9, 0), s.pierre, s.pierreM)
+	end
+	piece({ 4.4, 0.6, 1.8 }, a * CFrame.new(0, 3.8, 0), clair, "Wood", libre)
+	local braise = piece({ 1.8, 0.5, 0.8 }, a * CFrame.new(0, 0.6, 0.1), { 255, 120, 40 }, "Neon", libre)
+	B.lumiere(braise, { 255, 150, 70 }, 14, 1.2)
+	-- cuisine le long du mur de gauche
+	local c = base * CFrame.new(gauche, 0, p * 0.24)
+	piece({ 1.8, 2.8, p * 0.3 }, c * CFrame.new(0, 1.6, 0), B.nuance(s.bois, 1.1), "WoodPlanks")
+	piece({ 2, 0.25, p * 0.3 + 0.2 }, c * CFrame.new(0, 3.1, 0), s.pierre, s.pierreM, libre)
+	for n = 0, 1 do
+		B.colonne(
+			0.4,
+			0.6,
+			c * CFrame.new(0, 3.2, -0.8 + n * 1.5),
+			if n == 0 then { 70, 70, 76 } else { 176, 96, 60 },
+			"Metal",
+			libre
+		)
+	end
+	-- tableau, lampe de chevet et table de nuit
+	piece({ 0.15, 2, 2.8 }, base * CFrame.new(gauche - 0.5, 6, -p * 0.28), clair, "Wood", libre)
+	piece({ 0.18, 1.6, 2.4 }, base * CFrame.new(gauche - 0.46, 6, -p * 0.28), TRANCHES[k % 5 + 1], "Fabric", libre)
+	piece({ 1.2, 1.7, 1.2 }, base * CFrame.new(l * 0.3 - 2.9, 1, p * 0.2 + 2.2), clair, "WoodPlanks", libre)
+	local lampe = B.boule(
+		0.34,
+		base * CFrame.new(l * 0.3 - 2.9, 2.3, p * 0.2 + 2.2),
+		s.lumiere,
+		"Neon",
+		{ solide = false, nom = "Lampe" }
+	)
+	B.lumiere(lampe, s.lumiere, 9, 0.9)
+end
+
+-- Volets et jardinière fleurie d'une fenêtre de façade.
+local FLEURS = { { 220, 70, 70 }, { 240, 180, 70 }, { 214, 110, 180 }, { 246, 240, 236 } }
+local function habiller(o, large, haut, s, k)
+	local libre = { solide = false }
+	for _, x in { -1, 1 } do
+		piece({ 1.3, haut, 0.2 }, o * CFrame.new(x * (large / 2 + 0.95), 0, -0.45), s.accent, "WoodPlanks", libre)
+	end
+	piece(
+		{ large + 0.4, 0.7, 0.9 },
+		o * CFrame.new(0, -haut / 2 - 0.5, -0.9),
+		B.nuance(s.bois, 0.9),
+		"WoodPlanks",
+		libre
+	)
+	for n = 0, 3 do
+		B.boule(
+			0.36,
+			o * CFrame.new(-large / 2 + 0.4 + n * (large - 0.8) / 3, -haut / 2 + 0.05, -0.9),
+			if n % 2 == 0 then FLEURS[k % 4 + 1] else { 84, 122, 62 },
+			"Grass",
+			libre
+		)
+	end
+end
+
 -- Maison où l'on peut entrer. Renvoie le CFrame du pas de la porte.
+-- Quatre silhouettes se suivent : simple, à étage, avec appentis, avec porche.
+B.maisons = 0
 function B.maison(o, l, p, s, options)
 	local op = options or {}
 	local h = 9.5
@@ -652,6 +761,82 @@ function B.maison(o, l, p, s, options)
 	end
 	for _, z in { -p / 2, p / 2 } do
 		piece({ l + 1, 0.8, 0.85 }, base * CFrame.new(0, h, z), s.bois, "Wood")
+	end
+	local variante = op.variante or B.maisons % 4
+	local rang = B.maisons
+	B.maisons += 1
+	meubler(base, l, p, s, rang)
+	for _, x in { -l * 0.32, l * 0.32 } do
+		habiller(base * CFrame.new(x, 4.7, -p / 2), 3, 3.4, s, rang)
+	end
+	if variante == 1 then -- étage en encorbellement, fenêtres et balcon
+		local e = base * CFrame.new(0, h + 0.4, 0)
+		piece({ l - 1, 0.4, p - 1 }, e, s.bois, "WoodPlanks")
+		local teinte = B.nuance(c, 1.06)
+		piece({ l + 1.4, 7, p + 1.4 }, e * CFrame.new(0, 3.6, 0), teinte, m)
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				piece({ 0.8, 7.2, 0.8 }, e * CFrame.new(x * (l / 2 + 0.6), 3.6, z * (p / 2 + 0.6)), s.bois, "Wood")
+			end
+		end
+		for _, z in { -1, 1 } do
+			for n = -1, 1 do
+				if z > 0 or n ~= 0 then
+					local q = e * CFrame.new(n * l * 0.3, 3.8, z * (p / 2 + 0.74))
+					piece({ 3.4, 3.8, 0.2 }, q, s.bois, "Wood", { solide = false })
+					piece(
+						{ 2.8, 3.2, 0.3 },
+						q,
+						s.verre or { 255, 214, 150 },
+						"Glass",
+						{ solide = false, reflet = 0.1, nom = "Vitre" }
+					)
+				end
+			end
+		end
+		-- balcon au-dessus de la porte
+		local q = e * CFrame.new(0, 0.4, -p / 2 - 2)
+		piece({ 7, 0.4, 3 }, q, B.nuance(s.bois, 1.15), "WoodPlanks")
+		piece({ 3, 5.6, 0.3 }, q * CFrame.new(0, 3, 1.3), B.nuance(s.bois, 0.8), "WoodPlanks", { solide = false })
+		piece({ 7, 0.3, 0.3 }, q * CFrame.new(0, 2.4, -1.4), s.bois, "Wood")
+		for n = 0, 6 do
+			piece({ 0.2, 2.3, 0.2 }, q * CFrame.new(-3.3 + n * 1.1, 1.3, -1.4), s.bois, "Wood", { solide = false })
+		end
+		h += 7.4
+	elseif variante == 2 then -- appentis et réserve de bois
+		local q = base * CFrame.new(l / 2 + 3.2, 0, p * 0.12)
+		piece(
+			{ 6.6, 0.4, p * 0.68 },
+			q * CFrame.new(0, 6.3, 0) * CFrame.Angles(0, 0, -0.32),
+			s.toit,
+			s.toitM or "Slate"
+		)
+		for _, z in { -1, 1 } do
+			piece({ 0.6, 5.6, 0.6 }, q * CFrame.new(2.6, 2.4, z * p * 0.3), s.bois, "Wood")
+		end
+		for n = 0, 11 do
+			B.colonne(
+				0.55,
+				p * 0.4,
+				q
+					* CFrame.new(-1.8 + (n % 4) * 1.12, 0.2 + math.floor(n / 4) * 1.02, p * 0.2)
+					* CFrame.Angles(-math.pi / 2, 0, 0),
+				B.nuance({ 142, 108, 76 }, 0.85 + (n % 3) * 0.12),
+				"Wood",
+				{ solide = n < 4 }
+			)
+		end
+	elseif variante == 3 then -- porche sur toute la façade, avec un banc
+		local q = base * CFrame.new(0, 0, -p / 2 - 2.8)
+		piece({ l, 0.5, 5 }, q * CFrame.new(0, -0.15, 0), B.nuance(s.bois, 1.1), "WoodPlanks")
+		piece({ l + 1.4, 0.4, 6 }, q * CFrame.new(0, 8.2, 0) * CFrame.Angles(-0.2, 0, 0), s.toit, s.toitM or "Slate")
+		for n = 0, 3 do
+			if n ~= 1 or l > 26 then
+				piece({ 0.6, 7.8, 0.6 }, q * CFrame.new((n / 3 - 0.5) * (l - 1), 3.7, -2.1), s.bois, "Wood")
+			end
+		end
+		B.banc(q * CFrame.new(-l * 0.32, 0.1, 0.9), s)
+		piece({ 5, 0.5, 1.4 }, q * CFrame.new(0, -0.5, -3.2), s.pierre, s.pierreM)
 	end
 	local ht = op.toit or p * 0.42
 	pignons(base * CFrame.new(0, h, 0), l, p, ht, B.nuance(c, 0.95), m)

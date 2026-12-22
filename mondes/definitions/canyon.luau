@@ -24,6 +24,7 @@ return {
 	sousSol = "Sandstone",
 	solChemin = "Sand",
 
+	ravines = { bas = 90, haut = 200, force = 26, taille = 110 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 420, 110)
 		tx, tz = N.tordre(tx, tz, 130, 26, 4)
@@ -59,6 +60,7 @@ return {
 
 	mailleArbres = 34,
 	nature = {
+		champignons = false,
 		herbe = {
 			couleurs = { { 148, 140, 82 }, { 124, 124, 70 }, { 176, 160, 102 } },
 			fleurs = { { 226, 190, 80 }, { 206, 110, 70 }, { 236, 226, 206 } },

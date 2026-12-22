@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2251
+    "surfacesMarchables": 2323
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,30 +50,30 @@
       "categorie": "Performance",
       "code": "TROP_DE_PARTICULES",
       "gravite": "avertissement",
-      "message": "746 particules/s au total (seuil interne : 600)."
+      "message": "728 particules/s au total (seuil interne : 600)."
     },
     {
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "6610 pièces (seuil interne mobile : 4000)."
+      "message": "5958 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "205 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "206 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
-        "Workspace.Monde.Lieux.pagode.Part (≈1124 studs², Y=19.5)",
-        "Workspace.Monde.Lieux.pagode.Part (≈1039 studs², Y=27.2)",
-        "Workspace.Monde.Lieux.pagode.Part (≈842 studs², Y=36)",
+        "Workspace.Monde.Lieux.pagode.Part (≈1067 studs², Y=19.5)",
+        "Workspace.Monde.Lieux.pagode.Part (≈986 studs², Y=27.2)",
         "Workspace.Monde.Lieux.depart.Part (≈811 studs², Y=19)",
+        "Workspace.Monde.Lieux.pagode.Part (≈799 studs², Y=36)",
+        "Workspace.Monde.Lieux.depart.Part (≈795 studs², Y=36)",
         "Workspace.Monde.Lieux.depart.Part (≈756 studs², Y=19)",
         "Workspace.Monde.Lieux.depart.Part (≈711 studs², Y=19)",
-        "Workspace.Monde.Lieux.pagode.Part (≈665 studs², Y=44.2)",
         "Workspace.Monde.Lieux.depart.Part (≈637 studs², Y=19)",
-        "Workspace.Monde.Lieux.pagode.Part (≈632 studs², Y=28.1)",
-        "Workspace.Monde.Lieux.depart.Part (≈625 studs², Y=19.2)"
+        "Workspace.Monde.Lieux.pagode.Part (≈631 studs², Y=44.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈625 studs², Y=29.1)"
       ]
     },
     {
@@ -90,14 +90,14 @@
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 84,
-    "lumieres": 59,
+    "emetteursParticules": 82,
+    "lumieres": 73,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 7565,
+    "objets": 6901,
     "padsDeSaut": 0,
-    "particulesParSeconde": 746,
-    "pieces": 6610,
+    "particulesParSeconde": 728,
+    "pieces": 5958,
     "piecesNonAncrees": 335,
     "scripts": 38,
     "sons": 0,

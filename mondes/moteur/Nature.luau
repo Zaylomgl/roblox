@@ -1165,6 +1165,92 @@ function PORTS.souche(e, detail) -- tronc couché
 	return { m }
 end
 
+function PORTS.chicot(e, detail, h) -- arbre coupé : souche debout, racines qui s'étalent
+	local m = maillage("ecorce")
+	local R, H = e.R, e.H
+	tube(
+		m,
+		{
+			{ 0, -0.6, 0, R * 1.7, 0.6 },
+			{ 0, 0.1, 0, R * 1.35, 0.75 },
+			{ 0, H * 0.35, 0, R, 0.9 },
+			{ 0.05, H * 0.9, 0, R * 0.95, 1 },
+			{ 0.05, H, 0.03, R * 0.86, 1.2 },
+			{ 0.05, H - 0.04, 0.03, 0.05, 1.35 }, -- coupe claire
+		},
+		if detail == 1 then 14 else 7,
+		{
+			tours = 2,
+			pas = 5,
+			profil = function(a)
+				return 1 + 0.12 * sin(a * 5 + 1)
+			end,
+		}
+	)
+	for k = 0, if detail == 1 then 4 else 2 do
+		local a = k * 1.35 + h(-0.3, 0.3)
+		local d = R * h(2, 3)
+		tube(m, {
+			{ cos(a) * R * 0.6, 0.6, sin(a) * R * 0.6, R * 0.34, 0.8 },
+			{ cos(a) * d * 0.6, 0.2, sin(a) * d * 0.6, R * 0.24, 0.8 },
+			{ cos(a) * d, -0.4, sin(a) * d, R * 0.1, 0.7 },
+		}, 6, { pas = 5 })
+	end
+	return { m }
+end
+
+function PORTS.champignons(e, detail, h) -- petit groupe : pieds clairs, chapeaux bombés
+	local pieds, chapeaux = maillage("pied"), maillage("chapeau")
+	local cotes = if detail == 1 then 12 else 6
+	for k = 0, if detail == 1 then 4 else 2 do
+		local a, d = k * 2.39996, if k == 0 then 0 else h(0.4, 1)
+		local x, z, t = cos(a) * d, sin(a) * d, if k == 0 then 1 else h(0.4, 0.75)
+		local H, R = e.H * t, e.R * t
+		tube(pieds, { { x, -0.1, z, R * 0.3 }, { x, H * 0.5, z, R * 0.2 }, { x, H, z, R * 0.22 } }, cotes, { pas = 1 })
+		tube(chapeaux, {
+			{ x, H * 0.86, z, 0.02, 0.5 },
+			{ x, H * 0.84, z, R * 0.96, 0.6 },
+			{ x, H * 0.95, z, R, 0.95 },
+			{ x, H * 1.14, z, R * 0.82, 1 },
+			{ x, H * 1.28, z, R * 0.45, 1.05 },
+			{ x, H * 1.33, z, 0.02, 1.05 },
+		}, cotes, { tours = 1, pas = 2 })
+	end
+	return { pieds, chapeaux }
+end
+
+function PORTS.nenuphar(e, detail, h) -- feuilles rondes fendues, posées sur l'eau
+	local m = maillage("feuille")
+	local cotes = if detail == 1 then 14 else 7
+	for k = 0, 5 do
+		local a, d = k * 2.39996, if k == 0 then 0 else e.R * h(0.35, 1)
+		local x, z, r, tour = cos(a) * d, sin(a) * d, h(0.7, 1.25), h(0, 6)
+		local y = 0.1 + k * 0.012
+		local centre = sommet(m, x, y, z, 0, 1, 0, 0.5, 0.5, 0.8)
+		local avant = nil
+		for n = 0, cotes do
+			local b = tour + 0.2 + (2 * pi - 0.4) * n / cotes -- la fente
+			local s = sommet(
+				m,
+				x + cos(b) * r,
+				y + 0.03,
+				z + sin(b) * r,
+				cos(b) * 0.2,
+				1,
+				sin(b) * 0.2,
+				0.5 + cos(b) * 0.5,
+				0.5 + sin(b) * 0.5,
+				1
+			)
+			if avant then
+				triangle(m, centre, s, avant)
+			end
+			avant = s
+		end
+	end
+	return { m }
+end
+
 --------------------------------------------------------------------------------
 -- Essences : formes et couleurs de départ. Une définition de monde peut tout changer.
 --------------------------------------------------------------------------------
@@ -1311,6 +1397,10 @@ function Nature.catalogue(def)
 					textures = lien,
 				}
 			end
+			if ess.port ~= "palmier" and ess.port ~= "cactus" then
+				modeles["chicot_" .. nom] =
+					{ essence = { port = "chicot", H = 2, R = 1.3 }, graine = 12, textures = lien }
+			end
 			modeles["souche_" .. nom] = { essence = { port = "souche", H = 17, R = 1.15 }, graine = 9, textures = lien }
 		end
 	end
@@ -1361,6 +1451,39 @@ function Nature.catalogue(def)
 		graine = 6,
 		textures = { herbe = "herbe" },
 	}
+	-- bords d'eau : roseaux, et nénuphars là où la définition les demande
+	modeles.roseau = {
+		essence = { port = "touffe", H = 5.4, R = 1.5 },
+		graine = 11,
+		textures = { herbe = "herbe" },
+	}
+	if nat.nenuphars then
+		textures.nenuphar = {
+			genre = "matiere",
+			o = { genre = "roche", couleur = { 62, 88, 54 }, seconde = { 88, 110, 64 }, relief = 0.3 },
+		}
+		modeles.nenuphar =
+			{ essence = { port = "nenuphar", H = 0.2, R = 3.4 }, graine = 14, textures = { feuille = "nenuphar" } }
+	end
+	if nat.champignons ~= false then
+		textures.pied =
+			{ genre = "matiere", o = { genre = "roche", couleur = { 226, 214, 190 }, relief = 0.3 }, cote = 128 }
+		textures.chapeau = {
+			genre = "matiere",
+			o = {
+				genre = "roche",
+				couleur = nat.champignons or { 176, 70, 44 },
+				seconde = { 214, 150, 104 },
+				relief = 0.3,
+			},
+			cote = 128,
+		}
+		modeles.champignons = {
+			essence = { port = "champignons", H = 1, R = 0.62 },
+			graine = 15,
+			textures = { pied = "pied", chapeau = "chapeau" },
+		}
+	end
 	modeles.fougere = { essence = { port = "fougere", H = 2.4, R = 3 }, graine = 8, textures = { fougere = "fougere" } }
 	return { textures = textures, modeles = modeles }
 end
@@ -1398,13 +1521,40 @@ Nature.CARREAU = 32
 Nature.DISTANCES = { 130, 420 } -- niveaux de détail 1 → 2 → 3, en studs
 
 local SOLS = {
-	Grass = { { "touffe", 0.62 }, { "fleurs", 0.1 }, { "rocher", 0.012 } },
-	LeafyGrass = { { "touffe", 0.3 }, { "fougere", 0.2 }, { "buisson", 0.03 }, { "souche", 0.004 }, { "rocher", 0.02 } },
+	Grass = {
+		{ "touffe", 0.62 },
+		{ "fleurs", 0.1 },
+		{ "rocher", 0.012 },
+		{ "champignons", 0.003 },
+		{ "chicot", 0.001 },
+	},
+	LeafyGrass = {
+		{ "touffe", 0.3 },
+		{ "fougere", 0.2 },
+		{ "buisson", 0.03 },
+		{ "souche", 0.005 },
+		{ "chicot", 0.005 },
+		{ "champignons", 0.014 },
+		{ "rocher", 0.02 },
+	},
 	Ground = { { "touffe", 0.1 }, { "rocher", 0.05, 0 } }, -- sentiers : des cailloux, jamais d'obstacle
 	Mud = { { "fougere", 0.1 }, { "rocher", 0.03 } },
 	Slate = { { "rocher", 0.05 }, { "touffe", 0.05 } },
 	Rock = { { "rocher", 0.05 } },
 }
+
+-- Berge : roseaux par bouquets et galets, à la place de l'herbe ordinaire.
+local BERGE = { { "roseau", 0.34 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
+
+-- Niveau de l'eau la plus proche d'un point (lac ou mer), ou nil.
+local function niveauEau(def, x, z)
+	for _, lac in def.lacs or {} do
+		if (x - lac.x) ^ 2 + (z - lac.z) ^ 2 < (lac.r * 1.4) ^ 2 then
+			return lac.y
+		end
+	end
+	return def.mer
+end
 
 --[[
 	Plantes et rochers d'un carreau de 32 × 32 studs. `sol(x, z)` renvoie hauteur, normale
@@ -1428,20 +1578,41 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 				local z = (cj + grain(ci, cj, g + 4)) * pas
 				local y, nx, ny, nz, matiere = sol(x, z)
 				local choix = y and sols[matiere]
+				local eau = niveauEau(def, x, z)
+				local dense = 1
+				if y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
+					choix = BERGE
+					dense = if math.noise(x / 34, z / 34, g + 0.5) > 0.02 then 1.2 else 0.15
+				elseif not y and eau and cat.modeles.nenuphar and tirage < 0.05 then
+					-- eau calme, à quelques pas du bord seulement
+					if sol(x + 14, z) or sol(x - 14, z) or sol(x, z + 14) or sol(x, z - 14) then
+						table.insert(liste, {
+							modele = "nenuphar",
+							x = x,
+							y = eau,
+							z = z,
+							tour = grain(ci, cj, g + 8) * 2 * pi,
+							echelle = 0.8 + 0.5 * grain(ci, cj, g + 5),
+							nx = 0,
+							ny = 1,
+							nz = 0,
+						})
+					end
+				end
 				if choix then
 					-- l'herbe pousse par plaques : dense ici, rase là
 					local plaque = clamp(0.75 + math.noise(x / 26 + g, z / 26, 0.5) * 1.5, 0.12, 1.25)
 					local cumul = 0
 					for _, q in choix do
-						local nom, dens = q[1], q[2]
-						cumul += if nom == "rocher" or nom == "souche" then dens else dens * plaque
+						local nom, dens = q[1], q[2] * (if choix == BERGE then dense else 1)
+						cumul += if nom == "rocher" or nom == "souche" or choix == BERGE then dens else dens * plaque
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)
 							local echelle = 0.7 + 0.65 * r
 							if nom == "rocher" then
 								echelle = 0.35 + 3.4 * r ^ 5 * (q[3] or 1) + 0.5 * r
 								nom = "rocher_" .. (1 + floor(grain(ci, cj, g + 6) * 4))
-							elseif nom == "buisson" or nom == "souche" then
+							elseif nom == "buisson" or nom == "souche" or nom == "chicot" then
 								local especes = {}
 								for cle in cat.modeles do
 									if string.sub(cle, 1, #nom + 1) == nom .. "_" then
@@ -1451,7 +1622,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 								table.sort(especes)
 								nom = especes[1 + floor(grain(ci, cj, g + 7) * #especes)]
 							end
-							if nom and (ny > 0.62 or string.sub(nom, 1, 6) == "rocher") then
+							if nom and cat.modeles[nom] and (ny > 0.62 or string.sub(nom, 1, 6) == "rocher") then
 								table.insert(liste, {
 									modele = nom,
 									x = x,

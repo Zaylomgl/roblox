@@ -15,6 +15,7 @@ return {
 	sousSol = "Slate",
 	solChemin = "Ground",
 
+	ravines = { bas = 70, haut = 230, force = 78, taille = 210 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 520, 90)
 		local d1 = N.versLigne(tx, tz, FJORD)

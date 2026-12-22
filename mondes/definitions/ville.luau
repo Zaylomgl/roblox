@@ -43,6 +43,8 @@ return {
 
 	mailleArbres = 32,
 	nature = { -- pas de rochers : on roule partout
+		champignons = false,
+		roseaux = false,
 		sols = {
 			Grass = { { "touffe", 0.4 }, { "fleurs", 0.08 } },
 			LeafyGrass = { { "touffe", 0.35 }, { "fleurs", 0.06 }, { "buisson", 0.02 } },

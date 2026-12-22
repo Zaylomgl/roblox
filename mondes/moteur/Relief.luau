@@ -191,8 +191,17 @@ function Relief.nouveau(def)
 
 	-- 1. Hauteur brute, puis replats des lieux et cuvettes des lacs -----------------------
 
+	-- Ravines : l'eau creuse les hautes pentes en sillons ramifiés. `bas` et `haut` : altitudes
+	-- entre lesquelles l'effet apparaît ; `force` : profondeur ; `taille` : écart des sillons.
+	local ravines = def.ravines
 	local function brute(x, z)
-		return forme(x, z, N)
+		local h = forme(x, z, N)
+		if ravines and h > ravines.bas then
+			local k = N.lisse(ravines.bas, ravines.haut, h)
+			local tx, tz = N.tordre(x, z, ravines.taille * 1.4, ravines.taille * 0.35, 40)
+			h += (N.cretes(tx, tz, ravines.taille, 3, 41) - 0.42) * ravines.force * k
+		end
+		return h
 	end
 
 	-- Un lieu glisse (180 studs au plus) vers l'endroit le plus doux des environs : pas de

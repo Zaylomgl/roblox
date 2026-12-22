@@ -37,11 +37,11 @@ juger en jouant.
 - [x] 25. Sons : vent, pluie, tonnerre, réussites
 
 ### Beauté
-- [ ] 26. Maisons variées : étage, colombages, volets, balcons, jardinières
-- [ ] 27. Intérieurs meublés
-- [ ] 28. Montagnes ravinées, avec couches de roche
-- [ ] 29. Rivages vivants : roseaux, nénuphars, galets
-- [ ] 30. Sous-bois : souches, troncs couchés, champignons
+- [x] 26. Maisons variées : étage, colombages, volets, balcons, jardinières
+- [x] 27. Intérieurs meublés
+- [x] 28. Montagnes ravinées, avec couches de roche
+- [x] 29. Rivages vivants : roseaux, nénuphars, galets
+- [x] 30. Sous-bois : souches, troncs couchés, champignons
 - [x] 31. Fenêtres et lanternes qui s'allument au crépuscule
 - [x] 32. Panneaux de direction aux départs des sentiers
 - [x] 33. Couleurs qui changent avec l'heure : aube, midi, soir, nuit

@@ -13,6 +13,7 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
+	ravines = { bas = 80, haut = 230, force = 62, taille = 190 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 560, 120)
 		local lac = math.sqrt((tx + 60) ^ 2 + ((tz + 40) * 1.35) ^ 2)
@@ -42,6 +43,7 @@ return {
 
 	mailleArbres = 27,
 	nature = {
+		nenuphars = true,
 		herbe = {
 			couleurs = { { 146, 132, 66 }, { 124, 114, 58 }, { 172, 150, 82 } },
 			fleurs = { { 236, 228, 214 }, { 190, 90, 40 }, { 214, 160, 60 } },

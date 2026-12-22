@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2878
+    "surfacesMarchables": 2959
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,24 +50,24 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "5087 pièces (seuil interne mobile : 4000)."
+      "message": "5652 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "691 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "700 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)",
         "Workspace.Monde.Lieux.glace.Part (≈653 studs², Y=11)",
         "Workspace.Monde.Lieux.abysse.Part (≈648 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈644 studs², Y=28)",
         "Workspace.Monde.Lieux.depart.Part (≈633 studs², Y=11)",
         "Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=11.2)",
         "Workspace.Monde.Lieux.depart.Part (≈566 studs², Y=11)",
         "Workspace.Monde.Lieux.mangrove.Part (≈525 studs², Y=11)",
-        "Workspace.Monde.Lieux.depart.Part (≈505 studs², Y=11.2)",
-        "Workspace.Monde.Lieux.depart.Part (≈498 studs², Y=11)"
+        "Workspace.Monde.Lieux.depart.Part (≈505 studs², Y=21.1)"
       ]
     },
     {
@@ -85,13 +85,13 @@
   "statistiques": {
     "collectibles": 0,
     "emetteursParticules": 11,
-    "lumieres": 60,
+    "lumieres": 78,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 5596,
+    "objets": 6179,
     "padsDeSaut": 0,
     "particulesParSeconde": 66,
-    "pieces": 5087,
+    "pieces": 5652,
     "piecesNonAncrees": 205,
     "scripts": 38,
     "sons": 0,

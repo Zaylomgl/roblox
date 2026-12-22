@@ -10,6 +10,7 @@ return {
 	sousSol = "Rock",
 	solChemin = "Ground",
 
+	ravines = { bas = 60, haut = 180, force = 50, taille = 170 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 260, 46)
 		local d = math.sqrt(tx * tx + (tz + 180) ^ 2)

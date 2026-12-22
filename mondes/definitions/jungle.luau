@@ -41,6 +41,8 @@ return {
 
 	mailleArbres = 28,
 	nature = {
+		nenuphars = true,
+		champignons = { 230, 150, 60 },
 		herbe = {
 			couleurs = { { 82, 112, 46 }, { 66, 96, 40 }, { 106, 128, 56 } },
 			fleurs = { { 226, 80, 90 }, { 240, 190, 70 }, { 236, 226, 236 } },
