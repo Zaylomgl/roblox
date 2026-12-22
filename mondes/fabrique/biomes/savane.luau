@@ -4,7 +4,6 @@ local lumiere = require("../lumiere")
 
 return {
 	titres = { "Savanna Sunrise", "Wild Savanna Trail", "Lion Rock Savanna" },
-	mot = { "de la savane", "Savanna" },
 	emoji = "🦁",
 	couleursTitre = { "#fff0c0", "#ff8f2e" },
 	reliefs = { "collines", "mesas", "vallee" },

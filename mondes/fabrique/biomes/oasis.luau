@@ -4,7 +4,6 @@ local lumiere = require("../lumiere")
 
 return {
 	titres = { "Golden Dunes Oasis", "Desert Of Hidden Oases", "Lost Dune Kingdom" },
-	mot = { "de l'oasis", "Oasis" },
 	emoji = "🐪",
 	couleursTitre = { "#fff3cf", "#ffae3b" },
 	reliefs = { "dunes", "mesas" },

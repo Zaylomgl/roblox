@@ -4,7 +4,6 @@ local lumiere = require("../lumiere")
 
 return {
 	titres = { "Pastel Dream World", "Cotton Candy Kingdom", "Dreamy Pastel Isles" },
-	mot = { "des rêves", "Dreamy" },
 	emoji = "🦄",
 	couleursTitre = { "#ffffff", "#ff8fd0" },
 	reliefs = { "ile", "terrasses", "pitons", "collines" },

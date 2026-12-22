@@ -4,7 +4,6 @@ local lumiere = require("../lumiere")
 
 return {
 	titres = { "Cherry Blossom Valley", "Hidden Blossom Valley", "Pink River Valley" },
-	mot = { "des cerisiers", "Blossom" },
 	emoji = "🌸",
 	couleursTitre = { "#fff4f8", "#ff7fb0" },
 	reliefs = { "vallee", "terrasses", "collines" },

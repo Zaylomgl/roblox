@@ -250,7 +250,7 @@ function K.manchot(a, c, raie)
 	local corps = a.boule(2.5, 0, 4.9, 0.3, c, "Fabric")
 	a.boule(2.45, 0, 3.3, 1.2, c, "Fabric")
 	a.boule(2, 0, 6.7, -1.2, c, "Fabric")
-	a.boule(2.25, 0, 3, 0.55, blanc, "Fabric")
+	a.boule(2.3, 0, 2.75, 0.55, blanc, "Fabric")
 	a.boule(2.2, 0, 4.4, -0.45, blanc, "Fabric")
 	a.boule(1.75, 0, 6.1, -1.85, blanc, "Fabric")
 	a.boule(1.7, 0, 9, -2.5, c, "Fabric")
@@ -263,7 +263,8 @@ function K.manchot(a, c, raie)
 			B.nuance(c, 0.85),
 			"Fabric"
 		)
-		a.bloc({ 1.5, 0.45, 2.4 }, a.q(s * 1.15, 0.25, -0.2) * CFrame.Angles(0, -s * 0.2, 0), ORANGE, "SmoothPlastic")
+		a.tube({ s * 1.05, 1.6, 0.2 }, { s * 1.1, 0.3, 0.1 }, 0.55, ORANGE, "SmoothPlastic") -- chevilles
+		a.bloc({ 1.6, 0.5, 2.6 }, a.q(s * 1.15, 0.25, -0.5) * CFrame.Angles(0, -s * 0.2, 0), ORANGE, "SmoothPlastic")
 		a.tube({ s * 0.4, 10.4, -2.7 }, { s * 1.5, 11.2, -1.8 }, 0.16, raie, "Fabric")
 	end
 	a.bloc({ 0.8, 0.55, 1.5 }, a.q(0, 8.5, -4.6), ORANGE, "SmoothPlastic")

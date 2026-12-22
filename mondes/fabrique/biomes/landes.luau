@@ -4,7 +4,6 @@ local lumiere = require("../lumiere")
 
 return {
 	titres = { "Misty Highlands", "Heather Highlands", "Lost Loch Legends" },
-	mot = { "des landes", "Highland" },
 	emoji = "🦌",
 	couleursTitre = { "#f4f0ff", "#8f7bea" },
 	reliefs = { "collines", "cote", "vallee" },
