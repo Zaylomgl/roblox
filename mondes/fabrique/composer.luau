@@ -23,7 +23,9 @@ local voyage = require("../lib/voyage")
 local C = {}
 
 C.MODES = { "exploration", "oeufs", "peche", "mine", "nuits" }
-C.NOTE = 2.3 -- note minimale de la meilleure photo (voir cadrage.luau)
+-- Notes minimales (voir cadrage.luau) de la meilleure photo, et de l'affiche, qui a moins de choix :
+-- ses personnages doivent tenir debout, au soleil et sans arbre devant.
+C.NOTE, C.AFFICHE = 2.3, 1.95
 
 local function lister(dossier: string): { string }
 	local r = {}
@@ -141,6 +143,10 @@ function C.composer(d)
 	for _, course in monde.Parcours.courses(R) do
 		table.insert(portes, course.portes[1])
 	end
+	local sujets, places = mode.sujets(ctx, def), {}
+	for _, s in sujets.miniature do
+		table.insert(places, { s[2], s[3] })
+	end
 	local cadres, vue = cadrage.choisir(R, carte.nouvelle(R), cadrage.soleil(def.lumiere), portes, {
 		vedettes = mode.vedettes,
 		vues = mode.vues and mode.vues(ctx),
@@ -148,6 +154,7 @@ function C.composer(d)
 		cables = voyage.chercherTyros(R, def.tyroliennes),
 		ras = mode.ras,
 		cote = ctx.cote,
+		places = places,
 	})
 	mesures.arbres = vue.nbArbres
 	if #cadres < 4 or (cadres[1].genre ~= "sol" and cadres[1].genre ~= "affiche") then
@@ -164,7 +171,6 @@ function C.composer(d)
 	local a = table.clone(cadres[1].cadre)
 	a[2] = if cadres[1].genre == "affiche" then a[2] else 6
 	local icone = table.clone(a)
-	local sujets = mode.sujets(ctx, def)
 	icone[2], icone[7] = sujets.hautIcone or 5, 50
 	for _, image in { sujets.miniature, sujets.icone } do
 		for _, s in image do
@@ -175,8 +181,12 @@ function C.composer(d)
 		miniature = { camera = a, sujets = sujets.miniature },
 		icone = { camera = icone, sujets = sujets.icone },
 	}
-	if mesures.photo < (mode.note or C.NOTE) then
-		return nil, `aucune belle vue ({string.format("%.2f", mesures.photo)})`
+	local belle, note = 0, mode.note or C.NOTE
+	for _, k in cadres do
+		belle = math.max(belle, k.note)
+	end
+	if belle < note or mesures.photo < math.min(note, C.AFFICHE) then
+		return nil, `aucune belle vue ({string.format("%.2f, affiche %.2f", belle, mesures.photo)})`
 	end
 
 	local refus = C.controler(R, m, mesures, d.mode)

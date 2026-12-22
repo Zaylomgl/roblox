@@ -2,7 +2,6 @@
 	Lit un relief brut (sans lieu ni sentier) et y cherche, dans cet ordre :
 	  C.lieux     où poser chaque lieu : sol doux, bonne altitude, bonne distance de l'eau
 	  C.sentiers  une boucle qui les relie tous sans falaise ni long pont
-	  C.regard    ce qu'on voit d'un point : ciel, eau, lointains (choix des photos)
 	Tout est lu sur une grille de 32 studs : une carte entière s'analyse en une seconde environ.
 ]]
 
@@ -420,69 +419,6 @@ function C.sentiers(c, lieux)
 		table.insert(chemin, lieux[ordre[e % nb + 1]].cle)
 	end
 	return chemins, ordre, peine / longueur, longueur
-end
-
---------------------------------------------------------------------------------
--- Points de vue
---------------------------------------------------------------------------------
-
---[[
-	Ce que voit un appareil photo posé en (x, y, z) tourné vers `cap` (radians) : parts de ciel,
-	d'eau, de lointain, d'obstacles proches, et relief de la ligne d'horizon. `note` les résume :
-	un peu d'eau, un horizon découpé, de la profondeur, rien devant l'objectif.
-]]
-function C.regard(c, x, y, z, cap, champ, incline)
-	local ouverture = math.rad(champ or 60) * 16 / 9 * 0.5
-	local v = { ciel = 0, eau = 0, loin = 0, pres = 0, horizon = 0 }
-	local cretes = {}
-	local AZ, EL = 9, 8
-	for a = 0, AZ - 1 do
-		local dir = cap + (a / (AZ - 1) - 0.5) * 2 * ouverture * 0.95
-		local dx, dz = math.sin(dir), math.cos(dir)
-		-- on avance une seule fois par azimut : chaque hauteur de l'image est couverte par ce qui monte
-		local e = 0
-		local bas = (incline or -0.03) - math.rad(champ or 60) * 0.5
-		local haut = (incline or -0.03) + math.rad(champ or 60) * 0.5
-		local d, crete = 14, -9
-		while d < 2200 and e < EL do
-			local px, pz = x + dx * d, z + dz * d
-			local dedans = abs(px) < c.demi and abs(pz) < c.demi
-			local h = if dedans then c.h(px, pz) else c.mer - 20
-			local eau = h < c.mer
-			local angle = math.atan2((if eau then c.mer else h) - y, d)
-			crete = max(crete, angle)
-			while e < EL and bas + (haut - bas) * (e + 0.5) / EL < angle do
-				e += 1
-				if eau then
-					v.eau += 1
-				elseif d < 55 then
-					v.pres += 1
-				elseif d > 480 then
-					v.loin += 1
-				end
-			end
-			d *= 1.1
-		end
-		v.ciel += EL - e
-		table.insert(cretes, crete)
-	end
-	for cle, k in v do
-		v[cle] = k / (AZ * EL)
-	end
-	local moyenne, ecart = 0, 0
-	for _, k in cretes do
-		moyenne += k / AZ
-	end
-	for _, k in cretes do
-		ecart += (k - moyenne) ^ 2 / AZ
-	end
-	v.horizon = sqrt(ecart)
-	v.note = min(v.eau, 0.3) * 2.6
-		+ min(v.loin, 0.35) * 2.2
-		+ min(v.horizon, 0.09) * 9
-		- abs(v.ciel - 0.36) * 1.8
-		- max(0, v.pres - 0.12) * 2.4
-	return v
 end
 
 return C

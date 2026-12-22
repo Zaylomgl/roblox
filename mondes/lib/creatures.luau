@@ -455,6 +455,68 @@ function R.lion(a)
 	return corps
 end
 
+-- Cheval sellé, tête vers -Z ; le dos est à la hauteur où le jeu assoit le joueur (5,8 studs).
+function C.cheval(o, robe, accent, parentModele)
+	local ancien = B.courant()
+	local m = Instance.new("Model")
+	B.dans(m)
+	local a = atelier(o, 1, "Fabric")
+	local clair = robe[1] * 0.3 + robe[2] * 0.59 + robe[3] * 0.11 > 120
+	-- la crinière tranche toujours sur la robe : on reconnaît un cheval à sa silhouette
+	local crin = if clair then B.nuance(robe, 0.42) else { 236, 214, 170 }
+	local sabot, cuir, blanc = { 58, 48, 42 }, { 118, 74, 46 }, { 246, 242, 234 }
+	m.PrimaryPart = a.tube({ 0, 4.55, 2.2 }, { 0, 4.6, -2.3 }, 1.22, robe)
+	a.boule(1.32, 0, 4.7, -2.3, robe)
+	a.boule(1.42, 0, 4.75, 2.2, robe)
+	for _, s in { -1, 1 } do
+		a.boule(0.78, s * 0.62, 4.1, 2.3, robe)
+		a.tube({ s * 0.72, 4.2, 2.4 }, { s * 0.78, 2.5, 2.9 }, 0.5, robe)
+		a.tube({ s * 0.78, 2.6, 2.95 }, { s * 0.78, 0.7, 2.45 }, 0.32, robe)
+		a.tube({ s * 0.7, 4, -2.3 }, { s * 0.74, 2.4, -2.45 }, 0.46, robe)
+		a.tube({ s * 0.74, 2.5, -2.45 }, { s * 0.74, 0.7, -2.4 }, 0.31, robe)
+		for _, z in { 2.45, -2.4 } do -- balzanes et sabots
+			a.tube({ s * 0.76, 1.3, z }, { s * 0.76, 0.6, z }, 0.35, blanc)
+			a.tube({ s * 0.76, 0.6, z }, { s * 0.76, 0, z - 0.08 }, 0.44, sabot, "SmoothPlastic")
+		end
+		a.bloc({ 0.42, 0.95, 0.24 }, a.q(s * 0.42, 9.05, -4.05) * CFrame.Angles(0.15, 0, -s * 0.22), robe)
+		a.boule(0.13, s * 0.27, 6.9, -6.42, sabot, "SmoothPlastic")
+		a.tube({ s * 0.55, 7.05, -5.7 }, { s * 0.7, 7.3, -1.5 }, 0.09, cuir, "Leather") -- rênes
+		a.bloc({ 0.14, 1.9, 0.34 }, a.q(s * 1.42, 4.9, -0.1), cuir, "Leather")
+		a.bloc({ 0.5, 0.2, 0.9 }, a.q(s * 1.5, 3.9, -0.1), { 176, 178, 186 }, "Metal")
+	end
+	-- encolure : large au poitrail, penchée vers l'avant
+	a.tube({ 0, 4.9, -2.3 }, { 0, 6.6, -3.35 }, 1.02, robe)
+	a.tube({ 0, 6.2, -3.1 }, { 0, 8, -4.05 }, 0.8, robe)
+	a.boule(0.98, 0, 8, -4.2, robe)
+	local museau = a.q(0, 7.45, -5.25) * CFrame.Angles(-0.42, 0, 0)
+	a.bloc({ 1.32, 1.36, 1.9 }, museau * CFrame.new(0, 0.12, 0.35), robe)
+	a.bloc({ 1.08, 1.06, 1.5 }, museau * CFrame.new(0, -0.05, -0.85), robe)
+	a.bloc({ 1.14, 1, 0.62 }, museau * CFrame.new(0, -0.1, -1.4), B.nuance(robe, if clair then 0.72 else 1.5))
+	a.bloc({ 0.46, 0.1, 2.3 }, museau * CFrame.new(0, 0.66, -0.35) * CFrame.Angles(-0.07, 0, 0), blanc) -- liste
+	a.yeux(0.62, 8.1, -5.05, 0.34)
+	for k = 0, 5 do -- crinière, du toupet au garrot
+		local t = k / 5
+		local q = a.q(if k % 2 == 0 then 0.1 else -0.1, 9 - t * 2.9, -3.55 + t * 1.55) * CFrame.Angles(0.55, 0, 0)
+		a.bloc({ 0.62, 1.25, 0.95 }, q, B.nuance(crin, if k % 2 == 0 then 1 else 0.9))
+	end
+	a.bloc({ 0.6, 0.9, 0.42 }, a.q(0, 8.85, -4.9) * CFrame.Angles(-0.5, 0, 0), crin)
+	a.boule(0.55, 0, 5.4, 3.35, crin)
+	a.tube({ 0, 5.4, 3.3 }, { 0, 4.3, 4.4 }, 0.46, crin)
+	a.tube({ 0, 4.4, 4.35 }, { 0, 2, 4.6 }, 0.58, crin)
+	a.boule(0.56, 0, 1.9, 4.6, crin)
+	-- tapis de selle, selle, pommeau
+	a.bloc({ 2.75, 0.3, 2.9 }, a.q(0, 5.72, 0), accent)
+	for _, s in { -1, 1 } do
+		a.bloc({ 0.22, 1.5, 2.6 }, a.q(s * 1.32, 5.05, 0), accent)
+	end
+	a.bloc({ 1.7, 0.42, 2 }, a.q(0, 6, 0.1), cuir, "Leather")
+	a.bloc({ 1.5, 0.6, 0.35 }, a.q(0, 6.3, 1.05), cuir, "Leather")
+	a.boule(0.28, 0, 6.5, -0.9, cuir, "Leather")
+	m.Parent = parentModele or ancien
+	B.dans(ancien)
+	return m
+end
+
 C.atelier = atelier -- les monstres marins s'en servent aussi (lib/monstres.luau)
 C.RODEURS = {}
 for nom in R do

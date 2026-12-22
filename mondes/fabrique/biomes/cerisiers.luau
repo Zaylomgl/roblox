@@ -118,6 +118,7 @@ return {
 	},
 	eau = { couleur = { 62, 118, 126 }, transparence = 0.55, reflet = 0.7, vague = 0.05, vitesse = 5 },
 	robe = { 226, 214, 200 },
+	moulin = true, -- au bord du village
 	plume = { 240, 236, 236 },
 	climat = { clair = 6, nuageux = 2, pluie = 2, brume = 2 },
 	lumieres = {

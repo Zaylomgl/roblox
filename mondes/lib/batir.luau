@@ -2167,21 +2167,35 @@ function B.voiture(o, couleur)
 end
 
 -- Personnage immobile (campeur, passant, voleur). Couleurs : peau, haut, bas, cheveux.
+-- `c.pose` : rien (bras tendus devant), "salut" (un bras levé, l'autre le long du corps) ou
+-- "cheval" (assis, mains sur les rênes). Les deux dernières laissent voir le visage et le sourire.
 function B.personnage(nom, o, c)
 	return B.modele(nom, function()
 		local torse = piece({ 2, 2, 1 }, o * CFrame.new(0, 3, 0), c.haut, "Fabric")
 		piece({ 1.2, 1.2, 1.2 }, o * CFrame.new(0, 4.6, 0), c.peau, "SmoothPlastic")
 		piece({ 1.35, 0.5, 1.35 }, o * CFrame.new(0, 5.2, 0.05), c.cheveux, "Fabric")
 		for _, x in { -1, 1 } do
-			piece({ 0.9, 2, 0.95 }, o * CFrame.new(x * 0.5, 1, 0), c.bas, "Fabric")
-			piece({ 0.8, 2, 0.9 }, o * CFrame.new(x * 1.45, 3.4, -0.4) * CFrame.Angles(-0.9, 0, 0), c.haut, "Fabric")
-			piece(
-				{ 0.8, 0.5, 0.9 },
-				o * CFrame.new(x * 1.45, 4.1, -1.2) * CFrame.Angles(-0.9, 0, 0),
-				c.peau,
-				"SmoothPlastic"
-			)
-			B.boule(0.12, o * CFrame.new(x * 0.28, 4.7, -0.6), { 24, 22, 22 }, "SmoothPlastic")
+			local bras = CFrame.new(x * 1.45, 3.4, -0.4) * CFrame.Angles(-0.9, 0, 0)
+			local jambe = CFrame.new(x * 0.5, 1, 0)
+			if c.pose == "cheval" then
+				bras = CFrame.new(x * 1.2, 3.2, -0.75) * CFrame.Angles(1, 0, -x * 0.25)
+				jambe = CFrame.new(x * 1.15, 1.5, -0.35) * CFrame.Angles(0.5, 0, x * 0.42)
+			elseif c.pose == "salut" then
+				bras = if x > 0
+					then CFrame.new(1.75, 4.55, 0) * CFrame.Angles(0, 0, math.pi - 0.4)
+					else CFrame.new(-1.5, 3, 0) * CFrame.Angles(0, 0, -0.14)
+			end
+			piece({ 0.9, 2, 0.95 }, o * jambe, c.bas, "Fabric")
+			piece({ 0.8, 2, 0.9 }, o * bras, c.haut, "Fabric")
+			local main = if c.pose
+				then bras * CFrame.new(0, -1.2, 0)
+				else CFrame.new(x * 1.45, 4.1, -1.2) * bras.Rotation
+			piece({ 0.8, 0.5, 0.9 }, o * main, c.peau, "SmoothPlastic")
+			B.boule(if c.pose then 0.15 else 0.12, o * CFrame.new(x * 0.28, 4.7, -0.6), { 24, 22, 22 }, "SmoothPlastic")
+			if c.pose then
+				local sourire = CFrame.new(x * 0.17, 4.33, -0.61) * CFrame.Angles(0, 0, x * 0.35)
+				piece({ 0.36, 0.1, 0.06 }, o * sourire, { 120, 52, 44 }, "SmoothPlastic")
+			end
 		end
 		return torse
 	end)

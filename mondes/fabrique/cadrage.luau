@@ -118,6 +118,23 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 		return 1
 	end
 
+	-- Un personnage posé là est-il en plein soleil ? Ici, les arbres comptent aussi.
+	function o.auSoleil(x, z)
+		local y = max(sol(x, z), mer) + 4
+		if eclaire(x, z, y) == 0 then
+			return false
+		end
+		for d = 4, 240, 4 do
+			local px, pz = x + soleil[1] / plan * d, z + soleil[3] / plan * d
+			for _, t in arbres[(px // 32) * 1024 + pz // 32] or {} do
+				if t.haut > y + d * soleil[2] / plan and (t.x - px) ^ 2 + (t.z - pz) ^ 2 < t.r * t.r then
+					return false
+				end
+			end
+		end
+		return true
+	end
+
 	local AZ, EL = 13, 12
 	function o.voir(cadre)
 		local x, z, champ = cadre[1], cadre[3], cadre[7]
@@ -201,6 +218,7 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 		end
 		-- soleil de côté ou dans le dos : les façades sont éclairées
 		local dos = ((x - ax) * soleil[1] + (z - az) * soleil[3]) / loin / plan
+		v.dos = dos
 		local devant = min(40, loin * 0.3)
 		local dx, dz = (ax - x) / loin * devant, (az - z) / loin * devant
 		v.clair = eclaire(ax, az, ay) * 0.6 + eclaire(x + dx, z + dz, max(sol(x + dx, z + dz), mer) + 4) * 0.4
@@ -236,7 +254,8 @@ end
 	`options.ras` : pas de vue d'en haut (une forêt épaisse n'y montre rien).
 	`options.affiches` : cadres où le mode sait que ses personnages tiennent, { cadre, lieu } ; s'il y
 	en a de dégagés, l'affiche vient de là. `options.cables` : { a, b } des tyroliennes, à éviter.
-	`options.cote` : 1, ou -1 quand l'affiche est composée en miroir.
+	`options.cote` : 1, ou -1 quand l'affiche est composée en miroir. `options.places` : où se tiennent
+	les personnages, { distance devant l'objectif, décalage à droite }.
 ]]
 function K.choisir(R, c, soleil, portes, options)
 	local vedettes = options.vedettes or {}
@@ -336,17 +355,33 @@ function K.choisir(R, c, soleil, portes, options)
 		end
 		return false
 	end
-	local trouvee = garder(function(m)
-		return m.genre == "affiche" and m.mesures.pres < 0.06 and not barre(m.cadre)
-	end)
-	if not trouvee then
-		garder(function(m) -- au ras du sol, et le cavalier ne doit pas être dans un arbre
-			if m.genre ~= "sol" or m.mesures.pres > 0.12 or barre(m.cadre) then
+	-- Les personnages tiennent-ils debout, hors des arbres, et au soleil si on y tient ?
+	local places = options.places or {}
+	local function posable(m, soleilla: boolean)
+		if barre(m.cadre) or (soleilla and m.mesures.dos < -0.2) then
+			return false
+		end
+		for k, p in places do
+			local x, z, y = K.dehors(R, m.cadre, p[1], p[2] * options.cote)
+			local plat = m.genre == "affiche"
+				or (R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5)
+			if not plat or (soleilla and k <= 2 and not o.auSoleil(x, z)) then
 				return false
 			end
-			local x, z, y = K.dehors(R, m.cadre, 17, 5 * options.cote)
-			return R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5
-		end)
+		end
+		return true
+	end
+	-- l'affiche : au soleil si possible, dans le cadre prévu par le mode, sinon au ras du sol
+	for _, essai in
+		{ { "affiche", 0.06, true }, { "affiche", 0.06, false }, { "sol", 0.12, true }, { "sol", 0.12, false } }
+	do
+		if
+			garder(function(m)
+				return m.genre == essai[1] and m.mesures.pres < essai[2] and posable(m, essai[3])
+			end)
+		then
+			break
+		end
 	end
 	if not options.ras then
 		garder(function(m)

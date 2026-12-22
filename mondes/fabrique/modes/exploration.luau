@@ -93,11 +93,23 @@ function E.composer(ctx)
 	}, { longueur = longueur, peine = peine, eau = c.partEau }
 end
 
--- Personnages de l'affiche : un explorateur sur son cheval, tourné vers le paysage.
-function E.sujets()
+-- Personnages de l'affiche : un cavalier, le même avec une amie, ou deux amis et leur cheval.
+function E.sujets(ctx)
+	local tirage = ctx.T.entier(1, 3)
+	if tirage == 1 then
+		return {
+			miniature = { { "cheval", 17, 6, -46 }, { "cavalier", 17, 6, -46, 4.1 } },
+			icone = { { "cheval", 15, 1.4, -40 }, { "cavalier", 15, 1.4, -40, 4.1 } },
+		}
+	elseif tirage == 2 then
+		return {
+			miniature = { { "cheval", 18, 6.5, -40 }, { "cavalier", 18, 6.5, -40, 4.1 }, { "amie", 13, -2.2, 16 } },
+			icone = { { "cheval", 16, 2.6, -36 }, { "cavalier", 16, 2.6, -36, 4.1 }, { "amie", 9.5, -2.4, 14 } },
+		}
+	end
 	return {
-		miniature = { { "cheval", 17, 6, -46 }, { "heros", 17, 6, -46, 3.6 } },
-		icone = { { "cheval", 15, 1.2, -44 }, { "heros", 15, 1.2, -44, 3.6 } },
+		miniature = { { "heros", 12, 3.4, -14 }, { "amie", 13.5, -1.6, 12 }, { "cheval", 20, 10.5, -60 } },
+		icone = { { "heros", 9.5, 1.9, -12 }, { "amie", 10.5, -1.9, 12 } },
 	}
 end
 

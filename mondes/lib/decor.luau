@@ -1684,15 +1684,8 @@ function D.modeles(game, def)
 			B.souder(m, false)
 		end
 	elseif def.monture then
-		local c = def.robe
-		local m = B.quadrupede(
-			o,
-			{ long = 5.6, haut = 4.6, large = 2.1, cou = 2.6, tete = 1.7, queue = 3.4, couleur = c },
-			prets
-		)
+		local m = K.cheval(o, def.robe, def.style.accent, prets)
 		m.Name = "cheval"
-		B.dans(m)
-		B.piece({ 2.4, 0.5, 2.6 }, o * CFrame.new(0, 5.8, 0), def.style.accent, "Leather", { solide = false })
 		B.souder(m, false)
 	end
 	-- compagnons, animés chez chaque joueur (voir Systemes/Compagnons)
@@ -1847,7 +1840,8 @@ function D.modeles(game, def)
 				cou = 4,
 				tete = 2.6,
 				bois = 5,
-				couleur = { 30, 26, 28 },
+				couleur = { 74, 56, 60 }, -- plus sombre, on ne la voit plus du tout la nuit
+				ventre = { 104, 80, 82 },
 				yeux = { 255, 46, 30 },
 			}, prets)
 		m.Name = "bete"

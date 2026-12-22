@@ -4,7 +4,8 @@
 	devant l'appareil photo. Affiche la caméra, au format de rendre.mjs (--camera=).
 
 	Un sujet : { modèle, distance devant la caméra, décalage à droite, tour (degrés), hauteur }.
-	Tour 0 : il regarde la caméra. « heros » est un explorateur, les autres sont des modèles du jeu.
+	Tour 0 : il regarde la caméra. « heros », « amie » et « cavalier » (à poser à 4,1 studs, sur un
+	cheval) n'existent que sur les affiches ; les autres sont des modèles du jeu.
 ]]
 
 local fs = require("@lune/fs")
@@ -35,10 +36,10 @@ local AFFICHES = {
 	},
 	mine = {
 		miniature = {
-			camera = { 20, 6, 562, -10, 16, 440, 58 },
-			sujets = { { "apprenti", 13, 5, -24 }, { "heros", 12, -3, 22 }, { "marchand", 28, -13, 24 } },
+			camera = { 74, 9, 166, 0, 62, -180, 60 },
+			sujets = { { "apprenti", 13, 5, -24 }, { "heros", 12, -4, 22 } },
 		},
-		icone = { camera = { 14, 3.4, 545, 0, 8, 440, 48 }, sujets = { { "apprenti", 8.5, 0.6, -20 } } },
+		icone = { camera = { 74, 5.2, 166, 0, 50, -180, 52 }, sujets = { { "apprenti", 9.5, 1.2, -20 } } },
 	},
 	peche = {
 		miniature = {
@@ -58,8 +59,8 @@ local AFFICHES = {
 			},
 		},
 		icone = {
-			camera = { 22, 4, 26, -40, 24, -60, 58 },
-			sujets = { { "bete", 25, 3, 0 }, { "torche", 12, -4, 0 } },
+			camera = { 30, 4, 40, 60, 38, 140, 56 },
+			sujets = { { "bete", 27, 2.6, -28 }, { "torche", 12, -3.4, 0 } },
 		},
 	},
 	ville = {
@@ -75,21 +76,21 @@ local AFFICHES = {
 	fjord = {
 		miniature = {
 			camera = { 712, 6, 150, 570, 60, -300, 58 },
-			sujets = { { "cheval", 15, 5, -52 }, { "heros", 15, 5, -52, 3.6 } },
+			sujets = { { "cheval", 15, 5, -52 }, { "cavalier", 15, 5, -52, 4.1 } },
 		},
 		icone = {
 			camera = { 712, 5, 150, 570, 60, -300, 50 },
-			sujets = { { "cheval", 13, 0.6, -40 }, { "heros", 13, 0.6, -40, 3.6 } },
+			sujets = { { "cheval", 13, 0.6, -40 }, { "cavalier", 13, 0.6, -40, 4.1 } },
 		},
 	},
 	canyon = {
 		miniature = {
 			camera = { -520, 6, 660, -590, 40, 900, 60 },
-			sujets = { { "cheval", 15, -5.5, 48 }, { "heros", 15, -5.5, 48, 3.6 } },
+			sujets = { { "cheval", 15, -5.5, 48 }, { "cavalier", 15, -5.5, 48, 4.1 } },
 		},
 		icone = {
 			camera = { -520, 5, 660, -590, 40, 900, 50 },
-			sujets = { { "cheval", 17, -1.4, 44 }, { "heros", 17, -1.4, 44, 3.6 } },
+			sujets = { { "cheval", 17, -1.4, 44 }, { "cavalier", 17, -1.4, 44, 4.1 } },
 		},
 	},
 	jungle = {
@@ -102,11 +103,11 @@ local AFFICHES = {
 	automne = {
 		miniature = {
 			camera = { 420, 6, 20, -120, 22, 330, 50 },
-			sujets = { { "cheval", 17, 6, -46 }, { "heros", 17, 6, -46, 3.6 } },
+			sujets = { { "cheval", 17, 6, -46 }, { "cavalier", 17, 6, -46, 4.1 } },
 		},
 		icone = {
 			camera = { 420, 5, 20, -120, 22, 330, 50 },
-			sujets = { { "cheval", 17, 1.4, -44 }, { "heros", 17, 1.4, -44, 3.6 } },
+			sujets = { { "cheval", 17, 1.4, -44 }, { "cavalier", 17, 1.4, -44, 4.1 } },
 		},
 	},
 	volcan = {
@@ -125,20 +126,22 @@ local game, R = assembler.place(nom)
 local M = game:GetService("Workspace").Monde
 local reserve = game:GetService("ServerStorage").Montures
 
-batir.dans(reserve)
-batir.personnage("heros", roblox.CFrame.new(), {
-	peau = { 224, 176, 140 },
-	cheveux = { 92, 54, 32 },
-	haut = { 214, 84, 52 },
-	bas = { 54, 66, 96 },
-})
--- écharpe et sac : on le reconnaît même en tout petit
-local sac = roblox.Instance.new("Model")
-sac.Name = "Sac"
-sac.Parent = reserve.heros
-batir.dans(sac)
-batir.piece({ 1.7, 1.8, 0.9 }, roblox.CFrame.new(0, 3.2, 0.95), { 122, 84, 50 }, "Leather")
-batir.piece({ 1.5, 0.5, 1.3 }, roblox.CFrame.new(0, 3.95, 0), { 250, 206, 78 }, "Fabric")
+-- Un explorateur debout qui salue, le même à cheval, et une amie : écharpe et sac, pour qu'on les
+-- reconnaisse même en tout petit.
+for nom_, c in
+	{
+		heros = { pose = "salut", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
+		cavalier = { pose = "cheval", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
+		amie = { pose = "salut", haut = { 66, 142, 196 }, cheveux = { 226, 178, 84 }, echarpe = { 246, 240, 226 } },
+	}
+do
+	batir.dans(reserve)
+	c.peau, c.bas = { 224, 176, 140 }, { 54, 66, 96 }
+	local m = batir.personnage(nom_, roblox.CFrame.new(), c)
+	batir.dans(m)
+	batir.piece({ 1.7, 1.8, 0.9 }, roblox.CFrame.new(0, 3.2, 0.95), { 122, 84, 50 }, "Leather")
+	batir.piece({ 1.5, 0.5, 1.3 }, roblox.CFrame.new(0, 3.95, 0), c.echarpe, "Fabric")
+end
 
 local liste, ajouter = pieces(R.def, M)
 local c = affiche.camera
