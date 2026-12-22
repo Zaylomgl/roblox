@@ -1,5 +1,10 @@
 # Journal des décisions
 
+## 2026-12-22 — Pas de monnaie vendue à la pêche ni à la mine
+**Ce qu'on pensait** : vendre des packs de monnaie partout, sauf en survie.
+**Pourquoi on a tourné** : dans ces deux modes, la monnaie améliore la canne ou le marteau, donc les chances. Roblox range une « canne magique » payée de cette façon parmi les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) ([annonce](https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622), lues en extraits) : à déclarer au questionnaire, et à cacher à une partie des joueurs selon leur pays et leur âge.
+**Ce qui a changé** : les trois packs sont retirés de `peche`, `mine`, `cerisiers-peche` et `karst-mine`. Les passes, l'élan et la fête restent. Choix de Claude, à valider par le propriétaire.
+
 ## 2026-12-22 — Une fabrique de mondes plutôt qu'une liste de mondes
 Demande du propriétaire : « construire des maps en continu qui font de l'argent et qui son belle ».
 **Ce qu'on faisait** : dix mondes ouverts, écrits à la main un par un.
@@ -18,10 +23,11 @@ Le travail du jeudi s'arrête quand trois pull requests de mondes attendent un a
 **Ce qui a changé** : passes, monnaie et bonus, écrits en toutes lettres, en français et en anglais. Rien n'est tiré au sort ; dans les jeux de survie, on ne vend que du style. Les prix sont des propositions de Claude, à valider avant de créer les articles.
 
 ## 2026-12-22 — Un monde sans belle image est refusé
-La beauté est contrôlée deux fois : sur le relief (y a-t-il quatre belles vues ?), puis sur les images dessinées (ni sombres, ni ternes, ni bouchées). Ces notes écartent le raté ; le choix final reste un regard humain.
+La beauté est contrôlée deux fois : sur le relief (la fabrique cherche quatre vues et refuse un monde qui n'en offre aucune de vraiment belle), puis sur les images dessinées (ni sombres, ni ternes, ni bouchées). Ces notes écartent le raté ; le choix final reste un regard humain.
 
 ## 2026-12-22 — Avatars R15 seulement
 Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
+
 ## 2026-12-22 — Huitième liste : les habitants et les animaux
 Après les décors et les objets, les personnages étaient ce qui faisait le plus « jouet » de près. Choix de Claude : visages, tenues et gestes, sans nouvelle règle de jeu. Les détails fins ne s'affichent que de près (55 % de la distance des objets), car un personnage demande jusqu'à 16 000 triangles.
 

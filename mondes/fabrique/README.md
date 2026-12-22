@@ -34,23 +34,25 @@ essais au plus. Rien n'est publié.
 | `--mode=peche --paysage=karst` | impose le mélange (liste : `lune run mondes/fabriquer --liste`) |
 | `--nombre=3` | trois mondes à la suite |
 | `--photo` | relit d'abord les classements Roblox |
-| `--nom=karst-peche` | refait ce monde-là avec d'autres graines ; l'ancien revient si les essais échouent |
+| `--nom=karst-mine` | refait ce monde-là avec d'autres graines : même idée, même paysage, même titre. L'ancien revient si les essais échouent ou si on arrête |
 | `--sans-images` | sans Node ni Chromium |
 
 Sur GitHub, le travail **« Mondes — nouveau monde »** fait la même chose chaque jeudi, ou à la demande
 (onglet Actions → Run workflow), et ouvre une pull request avec les images. Il s'arrête tout seul
-quand trois mondes attendent un avis, et ne refait pas un monde en attente ou refusé.
+quand trois mondes attendent un avis, et ne refait pas un monde en attente ou refusé. Il lui faut un
+réglage GitHub : voir [`BESOINS.md`](../../BESOINS.md), partie 4.
 
 ## Ce que chaque monde laisse
 
 | Fichier | Contenu |
 |---|---|
-| `definitions/<nom>.luau` | Le monde entier, lisible, sans dépendre de la fabrique : il se retouche à la main. La commande qui le refait à l'identique est écrite en tête |
+| `definitions/<nom>.luau` | Le monde entier, lisible, sans dépendre de la fabrique : il se retouche à la main. La commande qui le refait à l'identique est écrite en tête, et un test le vérifie |
 | `lancement/<nom>.md` | Textes, réglages et boutique à recopier sur la page Roblox |
 | `affiches/<nom>-*`, `apercus/<nom>.jpg` | Icône, miniature et quatre vues, dessinées hors de Roblox |
 | `build/<nom>.rbxl` | La place à ouvrir dans Roblox Studio (non versionnée) |
 
-Un monde retouché à la main ne se régénère plus : retirer alors la ligne de commande de son en-tête.
+Un monde retouché à la main ne se régénère plus : retirer alors la ligne de commande de son en-tête. La
+fabrique refuse ensuite de le refaire.
 
 ## Comment le prochain monde est choisi
 
@@ -59,7 +61,8 @@ Un monde retouché à la main ne se régénère plus : retirer alors la ligne de
    du mode. Ce chiffre dit où des jeux récents percent en ce moment ; il ne promet ni joueurs ni
    revenus. Chaque mode reçoit une part de la série : 8 % au moins, 40 % au plus.
 2. **La variété** ([`choisir.luau`](choisir.luau)). Jamais deux fois le même mélange tant qu'il en reste
-   un neuf, jamais deux fois de suite le même mode, et un paysage qu'on n'a pas vu récemment.
+   un neuf, pas deux fois de suite le même mode tant qu'un autre a des mélanges neufs, et un paysage
+   qu'on n'a pas vu récemment.
    Roblox montre moins les expériences dont l'image, le titre, la description ou la place ressemblent
    trop à d'autres ([annonce](https://devforum.roblox.com/t/improving-user-experience-by-reducing-exposure-of-low-quality-content/3299107)).
 

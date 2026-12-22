@@ -60,8 +60,8 @@ rien. C'est le rôle des premiers pas guidés, des missions du jour et des cadea
 | Jouer à plusieurs | Feu commun, filons partagés, maisons voisines |
 | Une raison de revenir | Gains en absence, collection, record, récompense du jour |
 
-Le tirage au sort ne se paie **qu'avec la monnaie du jeu**, jamais avec des Robux : vendre du
-hasard impose des règles particulières, à étudier avant d'y toucher.
+Aucun tirage au sort ne se paie, ni en Robux ni avec la monnaie du jeu : vendre du hasard impose des
+règles particulières, à étudier avant d'y toucher.
 
 ## Ce qui n'est pas repris
 
@@ -71,21 +71,27 @@ impossibles à vérifier sans joueurs ; les seconds appartiennent à d'autres.
 ## La boutique des mondes
 
 Elle est écrite et testée dans **tous** les mondes, y compris ceux de la fabrique
-([`mondes/moteur/Boutique.luau`](../mondes/moteur/Boutique.luau)). Elle reste cachée tant que ses
-articles n'existent pas sur Roblox. Prix proposés par Claude, à valider par le propriétaire.
+([`mondes/moteur/Boutique.luau`](../mondes/moteur/Boutique.luau)). Elle reste cachée, bouton compris, tant
+que ses articles n'existent pas sur Roblox. Prix proposés par Claude, à valider par le propriétaire.
 
 | Article | Où | Prix proposé |
 |---|---|---|
 | Monnaie ×2, pour toujours | Partout, sauf `nuits` | 149 R$ |
 | Confort : selle plus rapide, couveuse, sac, panier ou salaire ×2 | Selon le mode, sauf `nuits` | 99 ou 149 R$ |
 | Ami du monde : traînée, cape et cœur doré | Partout | 49 R$ |
-| Bourse, sacoche, coffre de monnaie | Partout, sauf `nuits` | 25, 99, 299 R$ |
+| Bourse, sacoche, coffre de monnaie | Exploration, œufs et ville | 25, 99, 299 R$ |
 | Élan : gains ×2 pendant 15 minutes de jeu | Partout, sauf `nuits` | 39 R$ |
 | Fête : gains ×2 pour tout le serveur, 10 minutes | Partout, sauf `nuits` | 79 R$ |
 | Grand feu d'artifice | `nuits` | 49 R$ |
 
-Règles tenues par des tests : rien de payant n'est tiré au sort ni n'augmente une chance, aucun achat
-ne finit le jeu (le coffre vaut 40 % d'un cycle), et dans un jeu de survie l'argent n'achète que du style.
+Règles tenues par des tests : rien de payant n'est tiré au sort ni n'augmente une chance ; aucun pack ne
+paie à lui seul un cycle entier du jeu (le coffre en vaut 40 %, mais il peut s'acheter plusieurs fois) ;
+dans un jeu de survie, l'argent n'achète que du style.
+
+À la pêche et à la mine, la monnaie du jeu améliore les chances (canne, marteau). La vendre contre des
+Robux ferait de ces améliorations des « objets aléatoires payants » : effet à chiffrer, à déclarer au
+questionnaire, et à cacher aux joueurs dont le pays ou l'âge les interdit
+([règle](https://create.roblox.com/docs/production/monetization/paid-random-items), [annonce](https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622), lues en extraits). Elle ne s'y vend donc pas.
 
 Idées écartées pour l'instant : chance ×2 à la pêche (vendre une chance obéit à la règle des
 [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items)),
@@ -103,7 +109,7 @@ Jeux souvent cités : Livetopia, Frontlines, Beyond the Dark, Creatures of Sonar
 | Vrai Terrain, falaises érodées, plusieurs matériaux mêlés | [Medium Roblox](https://medium.com/roblox-developer/tips-for-building-beautiful-terrain-6a13fd1ba314), [DevForum](https://devforum.roblox.com/t/tips-for-terraining-in-roblox-studio/258795) | Oui |
 | Couleurs sourdes, sentiers courbes, un repère au loin | [DevForum](https://devforum.roblox.com/t/creating-real-realism-forest-path/1332152), [Construct your world](https://create.roblox.com/docs/tutorials/curriculums/environmental-art/construct-your-world) | Oui |
 | Charger seulement ce qui est proche | Tutoriels ci-dessus | Oui |
-| Modèles 3D et textures sur mesure | Interviews ci-dessus | Arbres, rochers et herbes calculés par le jeu ; maisons et créatures en pièces simples. Emplacement prévu pour de vrais modèles, voir [`mondes/`](../mondes/README.md) |
+| Modèles 3D et textures sur mesure | Interviews ci-dessus | Arbres, rochers, herbes, habitants, animaux et objets calculés par le jeu ; maisons en pièces simples. Emplacement prévu pour de vrais modèles, voir [`mondes/`](../mondes/README.md) |
 
 La dernière ligne fait la différence entre un beau monde et un monde **hyper réaliste** : elle
 demande un artiste 3D ou des modèles du Creator Store.

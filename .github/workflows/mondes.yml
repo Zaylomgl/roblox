@@ -50,16 +50,28 @@ jobs:
       LUNE_VERSION: 0.11.1
       SELENE_VERSION: 0.31.0
       STYLUA_VERSION: 2.6.0
-      GH_TOKEN: ${{ github.token }}
+      PLAYWRIGHT_VERSION: 1.63.0
     steps:
+      # Le jeton qui écrit dans le dépôt n'est donné qu'aux deux étapes qui s'en servent.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Mondes en attente d'un avis
         id: attente
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh pr list --state all --limit 200 --json headRefName,state \
-            --jq '[.[] | select(.headRefName | startswith("monde/"))]' > "$RUNNER_TEMP/mondes.json"
+          gh pr list --state all --limit 200 --json headRefName,state,isCrossRepository \
+            --jq '[.[] | select((.headRefName | startswith("monde/")) and (.isCrossRepository | not))]' \
+            > "$RUNNER_TEMP/demandes.json"
+          # une branche poussée dont la pull request n'a pas pu s'ouvrir attend aussi un avis
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/monde" \
+            --jq '[.[].ref | ltrimstr("refs/heads/") | select(startswith("monde/")) | {headRefName: ., state: "OPEN"}] | reverse' \
+            > "$RUNNER_TEMP/branches.json"
+          jq -s '.[0] as $pr | [.[1][] | select(.headRefName as $b | all($pr[]; .headRefName != $b))] + $pr' \
+            "$RUNNER_TEMP/demandes.json" "$RUNNER_TEMP/branches.json" > "$RUNNER_TEMP/mondes.json"
           n="$(jq '[.[] | select(.state == "OPEN")] | length' "$RUNNER_TEMP/mondes.json")"
           # en attente ou refusés, du plus ancien au plus récent : la fabrique ne les refait pas
           ailleurs="$(jq -r 'reverse | [.[] | select(.state != "MERGED") | .headRefName
@@ -97,7 +109,7 @@ jobs:
         working-directory: fabrique/apercu
         run: |
           npm ci --no-audit --no-fund
-          npm install --no-save --no-audit --no-fund playwright
+          npm install --no-save --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
           npx playwright install --with-deps chromium
 
       - name: Classements, choix, composition, tests, images
@@ -134,6 +146,7 @@ jobs:
       - name: Pull request du nouveau monde
         if: github.event_name != 'pull_request' && steps.monde.outputs.nom
         env:
+          GH_TOKEN: ${{ github.token }}
           NOM: ${{ steps.monde.outputs.nom }}
         shell: bash
         run: |
@@ -141,8 +154,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branche"
-          git add mondes reports recherche
+          # Le relevé des classements a son propre fichier ; le rapport, lui, est refait chaque lundi :
+          # deux pull requests en attente ne se disputent donc aucun fichier.
+          git add mondes reports recherche/donnees
           git commit -m "Nouveau monde : $NOM"
+          gh auth setup-git
           git push -u origin "$branche"
           images="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/mondes"
           titre="$(sed -n '1s/^# //p' "mondes/lancement/$NOM.md")"
@@ -160,8 +176,13 @@ jobs:
             echo "**Le refaire en mieux** : \`./mondes/nouveau-monde.sh --nom=$NOM\`, ou fermer cette pull request."
             echo
             echo "Tests, construction et validation : réussis dans ce même travail. Images dessinées hors de Roblox. Rien n'est publié."
+            echo
+            echo "Pour relancer les contrôles sur cette page : bouton **Approve workflows to run** (GitHub le demande quand c'est un robot qui ouvre la pull request)."
           } > "$RUNNER_TEMP/corps.md"
           # Demande le réglage « Allow GitHub Actions to create and approve pull requests »
-          # (Settings → Actions → General). Sans lui, la branche est poussée mais la PR est à ouvrir à la main.
-          gh pr create --draft --head "$branche" --title "Nouveau monde : $titre" --body-file "$RUNNER_TEMP/corps.md" \
-            || echo "::warning::Branche $branche poussée, mais la pull request n'a pas pu être ouverte automatiquement."
+          # (Settings → Actions → General). Sans lui, la branche est poussée et compte parmi les mondes
+          # en attente, mais le travail finit en rouge pour que cela se voie.
+          if ! gh pr create --draft --head "$branche" --title "Nouveau monde : $titre" --body-file "$RUNNER_TEMP/corps.md"; then
+            echo "::error::Le monde est prêt dans la branche $branche, mais GitHub a refusé d'ouvrir la pull request. Cocher « Allow GitHub Actions to create and approve pull requests » (Settings → Actions → General), ou l'ouvrir à la main."
+            exit 1
+          fi

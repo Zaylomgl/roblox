@@ -91,15 +91,21 @@ L.PAGES = {
 	},
 }
 
--- Ce qu'un mode tire au sort et donne au joueur, et le lien avec la monnaie du jeu, qui s'achète
--- aussi en Robux. Les autres modes ne donnent rien au hasard.
+-- Ce qu'un mode tire au sort et donne au joueur, et le lien avec la monnaie du jeu. Les autres modes
+-- ne donnent rien au hasard.
 local TIRAGES = {
 	oeufs = {
 		"la mutation d'un animal, quand son œuf éclot",
-		"fait éclore plus vite (sans changer les chances)",
+		"La monnaie du jeu, qui s'achète aussi en Robux, fait éclore plus vite mais ne change pas ces chances",
 	},
-	mine = { "la qualité d'une pièce forgée", "améliore ces chances (niveau de la forge)" },
-	peche = { "l'espèce et la rareté de chaque prise", "améliore ces chances (niveau de la canne)" },
+	mine = {
+		"la qualité d'une pièce forgée",
+		"La monnaie du jeu améliore ces chances (niveau du marteau) : dans ce monde, elle ne s'achète donc pas en Robux",
+	},
+	peche = {
+		"l'espèce et la rareté de chaque prise",
+		"La monnaie du jeu améliore ces chances (niveau de la canne) : dans ce monde, elle ne s'achète donc pas en Robux",
+	},
 }
 
 -- La boutique du monde, article par article, et ce qu'il faut savoir du hasard avant de vendre.
@@ -114,7 +120,7 @@ local function vente(def): (string, string)
 	local tirage = TIRAGES[def.mode]
 	return table.concat(lignes, "\n"),
 		if tirage
-			then `**Tirage au sort** : {tirage[1]}. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. Mais la monnaie du jeu {tirage[2]} et s'achète aussi en Robux : lire la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.`
+			then `**Tirage au sort** : {tirage[1]}. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. {tirage[2]}. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.`
 			else "**Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance."
 end
 

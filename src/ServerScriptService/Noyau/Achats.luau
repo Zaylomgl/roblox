@@ -84,10 +84,12 @@ function Achats.creerTraitement(deps: Dependances)
 		end
 
 		deps.memoriserAchat(profil, purchaseId)
+		-- en attente dès maintenant : le même reçu peut revenir pendant que la sauvegarde répond
+		enAttenteDeSauvegarde[purchaseId] = true
 		if deps.sauvegarderMaintenant(userId) then
+			enAttenteDeSauvegarde[purchaseId] = nil
 			return Achats.ACCORDE
 		end
-		enAttenteDeSauvegarde[purchaseId] = true
 		journal(`Achat {purchaseId} : crédité, sauvegarde en échec, Roblox réessaiera`)
 		return Achats.PAS_ENCORE
 	end

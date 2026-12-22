@@ -66,7 +66,24 @@ M["rien de payant n'est tiré au sort ni n'augmente une chance"] = function(t)
 			end
 		end
 	end
-	t.vrai(true)
+	-- ni en passant par la monnaie : là où elle améliore une chance, aucun article n'en donne
+	local modes = { avec = 0, sans = 0 }
+	for mode, nom in PAR_MODE do
+		local ameliore = false
+		for _, a in monde.mode(mode).ameliorations do
+			local fr, en = a.effet(1)
+			ameliore = ameliore or string.find(string.lower(`{fr} {en}`), "chance") ~= nil
+			ameliore = ameliore or string.find(string.lower(en), "luck") ~= nil
+		end
+		local packs = 0
+		for _, a in boutique.configuration(monde.definition(nom), {}).PRODUITS do
+			packs += if a.monnaie then 1 else 0
+		end
+		modes[if ameliore then "avec" else "sans"] += 1
+		assert(packs == (if ameliore or mode == "nuits" then 0 else 3), `{mode} : {packs} packs de monnaie`)
+	end
+	t.egal(modes.avec, 2) -- la canne et le marteau
+	t.vrai(modes.sans >= 3)
 end
 
 M["packs : montant écrit en toutes lettres, jamais de quoi finir le jeu, meilleur prix en grand"] = function(t)
@@ -182,10 +199,13 @@ local function texte(racine, motif)
 	end)
 end
 
-M["monde sans page Roblox : boutique vide, rien de réservé aux pass n'est montré"] = function(t)
+M["monde sans page Roblox : pas de bouton boutique, rien de réservé aux pass n'est montré"] = function(t)
+	local vrai = partie("fjord", identifiants("fjord"))
+	t.egal(texte(vrai.arrive("Lina", 1).PlayerGui, "🛒").Visible, true)
 	local p = partie("fjord", {})
 	local a = p.arrive("Lina", 1)
-	t.vrai(texte(a.PlayerGui, "La boutique ouvre bientôt") ~= nil)
+	t.egal(texte(a.PlayerGui, "🛒").Visible, false)
+	t.egal(texte(a.PlayerGui, "🎁").Visible, true)
 	for _, e in p.m.evenementsClient do
 		local x = e.args[1]
 		if type(x) == "table" and x.collection then
@@ -277,6 +297,23 @@ function EFFETS.mine(t, p, a, acheter)
 	p.API.donneesJeu(a).sac = { ["1"] = 24 }
 	p.m:actionner(filon.Roche, a)
 	t.vrai(p.note("Sac plein"))
+	-- à la forge, les chances affichées sont celles du tirage, marteau porté compris
+	local Contenu = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Contenu)
+	ctx.def, ctx.Contenu = p.R.def, Contenu
+	s.donnees = p.API.donneesJeu(a)
+	local function affichees()
+		for _, x in p.mode.fiche(ctx, s).lignes do
+			if x.cle == "Chances" then
+				return x.basFr
+			end
+		end
+		return ""
+	end
+	local sans, texteSans = p.mode.chances(ctx, p.mode.soin(ctx, s))[1], affichees()
+	s.donnees.equipe["4"] = { r = 3, q = 3, o = 1 }
+	local avec, texteAvec = p.mode.chances(ctx, p.mode.soin(ctx, s))[1], affichees()
+	t.vrai(avec < sans and texteAvec ~= texteSans) -- moins de pièces ordinaires, et cela se voit
+	t.vrai(string.find(texteAvec, Contenu.pourcent(avec), 1, true) ~= nil)
 end
 function EFFETS.peche(t, p, a, acheter)
 	local function place()
@@ -372,6 +409,22 @@ M["fête : tout le serveur est prévenu, voit les fusées et gagne deux fois plu
 	end
 	t.vrai(fusees >= 2)
 	t.egal(p.API.donneesJeu(a).fetes, 0)
+	-- une deuxième fête achetée pendant la première attend son tour, et on le dit
+	t.egal(p.m:recu(b, p.ids.Fete, "f2"), ACCORDE)
+	p.m:avancer(1)
+	t.vrai(p.note("la tienne commencera juste après", b))
+	t.egal(p.API.donneesJeu(b).fetes, 1)
+	-- à l'autre bout du monde, on voit encore des fusées
+	b.Character:PivotTo(roblox.CFrame.new(900, p.R.hauteur(900, 900) + 4, 900))
+	local deja = #p.m.evenementsClient
+	p.m:avancer(11)
+	local loin = 0
+	for k = deja + 1, #p.m.evenementsClient do
+		local e = p.m.evenementsClient[k]
+		local x = e.args[1]
+		loin += if type(x) == "table" and x.type == "fusee" and e.joueur == b then 1 else 0
+	end
+	t.vrai(loin >= 2)
 	local function jauge()
 		local trouvee = false
 		for _, e in p.m.evenementsClient do
@@ -387,6 +440,9 @@ M["fête : tout le serveur est prévenu, voit les fusées et gagne deux fois plu
 	end
 	t.vrai(jauge())
 	p.m:avancer(600, 0.5)
+	t.egal(p.API.donneesJeu(b).fetes, 0) -- la deuxième a commencé toute seule
+	t.vrai(p.note("Tom offre une fête") and jauge())
+	p.m:avancer(600, 0.5)
 	t.faux(jauge())
 	p.sansErreur()
 end
@@ -398,6 +454,7 @@ M["Ami du monde : comète, cape et cœur près du titre, repris si le pass dispa
 	t.egal(a:GetAttribute("Trainee"), nil)
 	t.vrai(p.note("Ami du monde", a))
 	p.m:acheterPass(a, p.ids.Soutien)
+	t.vrai(p.note("t'attendent dans ton carnet", a))
 	p.demander(a, "trainee", "comete")
 	p.demander(a, "cape", "etoilee")
 	t.egal(a:GetAttribute("Trainee"), "comete")
@@ -407,6 +464,7 @@ M["Ami du monde : comète, cape et cœur près du titre, repris si le pass dispa
 	p.m:retirerJoueur(a)
 	p.m:avancer(1)
 	local b = p.arrive("Lina", 1)
+	t.faux(p.note("t'attendent dans ton carnet", b)) -- dit une fois, pas à chaque visite
 	t.egal(b:GetAttribute("Trainee"), "comete")
 	t.vrai(b.Character:FindFirstChild("Accroche_cape_etoilee") ~= nil)
 	p.m:retirerJoueur(b)

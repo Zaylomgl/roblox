@@ -432,8 +432,8 @@ return {
 		},
 	},
 	page = {
-		fr = "Des pétales roses sur l'eau. Quelque chose de gros dessous.\n\n🎏 Attrape {especes} espèces dans {eaux} eaux autour du lac en fleurs\n🐉 Croise l'Esprit du lac, la Carpe de lune et le Dragon d'eau\n🌸 Suis les longs ponts d'île en île\n🍲 Cuisine tes prises au coin du feu avec tes amis\n🏆 Gagne les concours de pêche du Port des Pétales",
-		en = "Pink petals on the water. Something big underneath.\n\n🎏 Catch {especes} species in {eaux} waters around the blossom lake\n🐉 Meet the Lake Spirit, the Moon Carp and the Water Dragon\n🌸 Walk the long bridges from island to island\n🍲 Cook your catch by the fire with friends\n🏆 Win fishing contests at Petal Harbor",
+		fr = "Des pétales roses sur l'eau. Quelque chose de gros dessous.\n\n🎏 Attrape {especes} espèces dans {eaux} eaux autour du lac en fleurs\n🐉 Croise l'Esprit du lac, la Carpe de lune et le Dragon d'eau\n🌸 Suis les longs ponts d'île en île\n🍲 Cueille des plantes et cuisine-les au coin du feu avec tes amis\n🏆 Gagne les concours de pêche du Port des Pétales",
+		en = "Pink petals on the water. Something big underneath.\n\n🎏 Catch {especes} species in {eaux} waters around the blossom lake\n🐉 Meet the Lake Spirit, the Moon Carp and the Water Dragon\n🌸 Walk the long bridges from island to island\n🍲 Pick wild plants and cook them by the fire with friends\n🏆 Win fishing contests at Petal Harbor",
 		contenu = "Pêche et navigation. Un monstre marin de dessin animé se combat à plusieurs, sans sang.",
 		genre = "Simulation",
 		joueurs = 12,

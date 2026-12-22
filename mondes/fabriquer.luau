@@ -3,10 +3,12 @@
 	                                                      [--graine=] [--nom=] [--choix=12] [--liste]
 	                                                      [--ailleurs=nom,nom]
 	Sans option, prend un mode que les joueurs réclament (fabrique/demande.luau) dans un paysage peu vu
-	(fabrique/choisir.luau), compose `choix` mondes à partir de graines qui se suivent et garde le plus beau. Avec --graine, refait
-	exactement ce monde-là. --ailleurs : mondes à ne pas refaire bien qu'ils ne soient pas dans le
-	dépôt (pull requests en attente). Écrit mondes/definitions/<nom>.luau et affiche son nom sur la dernière
-	ligne. La suite (vérifier, dessiner, écrire la page) : mondes/nouveau-monde.sh.
+	(fabrique/choisir.luau), compose `choix` mondes à partir de graines qui se suivent et garde le plus
+	beau. Avec --graine, refait exactement ce monde-là. --nom d'un monde déjà fabriqué : le refait avec
+	d'autres graines, même idée, même paysage, même titre. --ailleurs : mondes à ne pas refaire bien
+	qu'ils ne soient pas dans le dépôt (pull requests en attente). Écrit mondes/definitions/<nom>.luau
+	et affiche son nom sur la dernière ligne. La suite (vérifier, dessiner, écrire la page) :
+	mondes/nouveau-monde.sh.
 ]]
 
 local fs = require("@lune/fs")
@@ -26,7 +28,7 @@ for _, a in process.args do
 	o[cle] = valeur
 end
 
-local connus, numero = choisir.connus(o.nom, string.split(o.ailleurs or "", ","))
+local connus, ancien = choisir.connus(o.nom, string.split(o.ailleurs or "", ","))
 local mots = {}
 for _, m in composer.MODES do
 	mots[m] = composer.mode(m).mots
@@ -53,16 +55,17 @@ if o.liste then
 	process.exit(0)
 end
 
-local prochain = choisir.prochain(connus, composer.possibles(), o.mode, o.paysage, parts)
+local prochain, raison = choisir.melange(connus, ancien, composer.possibles(), o.mode, o.paysage, parts)
 if not prochain then
-	print("Aucun mélange possible avec ces options. Voir : lune run mondes/fabriquer --liste")
+	print(raison)
 	process.exit(1)
 end
+local titre = o.titre or (ancien and ancien.titre)
 local mode, paysage = prochain.mode, prochain.paysage
 local nom = o.nom or choisir.nom(connus, mode, paysage)
 local graine = tonumber(o.graine) or os.time() * 61 % 1000000 -- une seconde plus tard, d'autres graines
 local choix = if o.graine then 1 else tonumber(o.choix) or 12
-numero = numero or choisir.numero(connus)
+local numero = if ancien then ancien.numero else choisir.numero(connus)
 print(`{nom} : mode {mode}, paysage {paysage}, à partir de la graine {graine}`)
 if classements.releves > 0 then
 	local m = mesures[mode]
@@ -75,12 +78,12 @@ end
 
 local mieux, acceptes, debut = nil, 0, os.clock()
 for k = 0, (if o.graine then 0 else choix * 5) do
-	local r, raison = composer.composer({
+	local r, refus = composer.composer({
 		nom = nom,
 		paysage = paysage,
 		mode = mode,
 		relief = o.relief,
-		titre = o.titre or choisir.titre(connus, composer.titres(mode, paysage), graine + k),
+		titre = titre or choisir.titre(connus, composer.titres(mode, paysage), graine + k),
 		graine = graine + k,
 		numero = numero,
 	})
@@ -91,7 +94,7 @@ for k = 0, (if o.graine then 0 else choix * 5) do
 			mieux = r
 		end
 	else
-		print(`✖ graine {graine + k} : {raison}`)
+		print(`✖ graine {graine + k} : {refus}`)
 	end
 	if acceptes >= choix then
 		break

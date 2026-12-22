@@ -111,8 +111,8 @@ return {
 			},
 		},
 		page = {
-			en = "Pink petals on the water. Something big underneath.\n\n🎏 Catch {especes} species in {eaux} waters around the blossom lake\n🐉 Meet the Lake Spirit, the Moon Carp and the Water Dragon\n🌸 Walk the long bridges from island to island\n🍲 Cook your catch by the fire with friends\n🏆 Win fishing contests at Petal Harbor",
-			fr = "Des pétales roses sur l'eau. Quelque chose de gros dessous.\n\n🎏 Attrape {especes} espèces dans {eaux} eaux autour du lac en fleurs\n🐉 Croise l'Esprit du lac, la Carpe de lune et le Dragon d'eau\n🌸 Suis les longs ponts d'île en île\n🍲 Cuisine tes prises au coin du feu avec tes amis\n🏆 Gagne les concours de pêche du Port des Pétales",
+			en = "Pink petals on the water. Something big underneath.\n\n🎏 Catch {especes} species in {eaux} waters around the blossom lake\n🐉 Meet the Lake Spirit, the Moon Carp and the Water Dragon\n🌸 Walk the long bridges from island to island\n🍲 Pick wild plants and cook them by the fire with friends\n🏆 Win fishing contests at Petal Harbor",
+			fr = "Des pétales roses sur l'eau. Quelque chose de gros dessous.\n\n🎏 Attrape {especes} espèces dans {eaux} eaux autour du lac en fleurs\n🐉 Croise l'Esprit du lac, la Carpe de lune et le Dragon d'eau\n🌸 Suis les longs ponts d'île en île\n🍲 Cueille des plantes et cuisine-les au coin du feu avec tes amis\n🏆 Gagne les concours de pêche du Port des Pétales",
 		},
 	},
 
@@ -225,8 +225,8 @@ return {
 			},
 		},
 		page = {
-			en = "Cut a hole. Drop your line. Do not look down.\n\n🐟 Catch {especes} arctic species in {eaux} icy waters\n🦑 Find the Starry Beluga, the Snow Queen and the Northern Kraken\n🌌 Fish under the northern lights\n🔥 Warm up by the fire and cook your catch\n🌉 Cross the frozen bay on wooden bridges",
-			fr = "Fais un trou. Lance ta ligne. Ne regarde pas en bas.\n\n🐟 Attrape {especes} espèces arctiques dans {eaux} eaux glacées\n🦑 Trouve le Béluga étoilé, la Reine des neiges et le Kraken boréal\n🌌 Pêche sous les aurores\n🔥 Réchauffe-toi près du feu et cuisine tes prises\n🌉 Traverse la baie gelée sur des ponts de bois",
+			en = "Cut a hole. Drop your line. Do not look down.\n\n🐟 Catch {especes} arctic species in {eaux} icy waters\n🦑 Find the Starry Beluga, the Snow Queen and the Northern Kraken\n🌌 Fish under the northern lights\n🔥 Warm up by the fire and cook the plants you picked\n🌉 Cross the frozen bay on wooden bridges",
+			fr = "Fais un trou. Lance ta ligne. Ne regarde pas en bas.\n\n🐟 Attrape {especes} espèces arctiques dans {eaux} eaux glacées\n🦑 Trouve le Béluga étoilé, la Reine des neiges et le Kraken boréal\n🌌 Pêche sous les aurores\n🔥 Réchauffe-toi près du feu et cuisine les plantes que tu as cueillies\n🌉 Traverse la baie gelée sur des ponts de bois",
 		},
 	},
 

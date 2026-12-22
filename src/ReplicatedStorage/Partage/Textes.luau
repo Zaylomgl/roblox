@@ -22,7 +22,6 @@ Textes.LANGUES = {
 		boutiqueTitre = "🛒 Boutique",
 		voir = "Voir",
 		possede = "Possédé ✓",
-		boutiqueVide = "La boutique ouvre bientôt !",
 	},
 	en = {
 		langue = "en",
@@ -36,7 +35,6 @@ Textes.LANGUES = {
 		boutiqueTitre = "🛒 Shop",
 		voir = "View",
 		possede = "Owned ✓",
-		boutiqueVide = "The shop opens soon!",
 	},
 }
 

@@ -57,7 +57,7 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 
 | Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
 |---|---|---|---|
-| Billets x2 (Cash x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
+| Billets x2 (Cash x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
 | Double salaire (Double salary) | passe, à vie | 149 R$ | Le salaire versé chaque minute est doublé, pour toujours. |
 | Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
 | Bourse : 180 billets (Pouch: 180 cash) | achat répétable | 25 R$ | +180 💵, tout de suite. |

@@ -44,8 +44,9 @@ M.ameliorations = {
 		max = 12,
 		base = 40,
 		facteur = 2.1,
-		effet = function(n)
-			return `{12 + n * 5} minerais`, `{12 + n * 5} ores`
+		effet = function(n, fois) -- `fois` : pass Sac géant
+			local places = (12 + n * 5) * (fois or 1)
+			return `{places} minerais`, `{places} ores`
 		end,
 	},
 	{
@@ -96,6 +97,11 @@ local function charge(s)
 		n += v
 	end
 	return n
+end
+
+-- Niveau de forge qui compte vraiment : l'amélioration, et le marteau porté.
+function M.soin(ctx, s)
+	return ctx.niveau(s, "forge") * (1 + porte(s, 4)) + porte(s, 4) * 5
 end
 
 -- Chance de chaque qualité pour une forge de ce niveau, entre 0 et 1 ; affichées dans la fiche.
@@ -199,7 +205,7 @@ local function forger(ctx, s)
 	if s.donnees.sac[cle] == 0 then
 		s.donnees.sac[cle] = nil
 	end
-	local q = M.qualite(ctx, ctx.niveau(s, "forge") * (1 + porte(s, 4)) + porte(s, 4) * 5, ctx.hasard:NextNumber())
+	local q = M.qualite(ctx, M.soin(ctx, s), ctx.hasard:NextNumber())
 	local o = ctx.hasard:NextInteger(1, #ctx.def.jeu.objets)
 	table.insert(s.donnees.objets, { r = rang, q = q, o = o })
 	ctx.signaler(s, "forge", 1)
@@ -619,7 +625,7 @@ function M.fiche(ctx, s)
 			"🎲 Tes chances à la forge",
 			"🎲 Your odds at the forge",
 			jeu.qualites,
-			M.chances(ctx, ctx.niveau(s, "forge"))
+			M.chances(ctx, M.soin(ctx, s))
 		)
 	)
 	return { lignes = lignes }

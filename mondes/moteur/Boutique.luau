@@ -5,8 +5,11 @@
 
 	Règles, vérifiées par pipeline/tests/boutique.test.luau :
 	- rien n'est tiré au sort contre de l'argent, et rien de payant n'augmente une chance ;
+	- là où la monnaie du jeu achète une chance (canne, marteau), elle ne se vend pas en Robux : Roblox
+	  range une « canne magique » payée ainsi parmi les objets aléatoires payants, interdits à une
+	  partie des joueurs (create.roblox.com/docs/production/monetization/paid-random-items) ;
 	- chaque texte dit en chiffres ce que l'on reçoit ;
-	- aucun pack ne finit le jeu ;
+	- aucun pack ne paie à lui seul un cycle entier du jeu (40 % au plus) ;
 	- en survie (« nuits »), rien de payant n'aide à gagner : seulement du style.
 
 	`prix` (en Robux) est un prix de départ : il ne sert qu'à créer l'article. Le jeu affiche
@@ -26,6 +29,13 @@ local PACKS = {
 	{ cle = "PackMoyen", part = 0.1, prix = 99, nom = "Sacoche", nomEn = "Bag" },
 	{ cle = "PackGrand", part = 0.4, prix = 299, nom = "Coffre", nomEn = "Chest" },
 }
+
+-- Modes où une amélioration payée en monnaie du jeu change une chance.
+local CHANCES = { mine = true, peche = true }
+
+function B.vendMonnaie(mode: string): boolean
+	return mode ~= "nuits" and not CHANCES[mode]
+end
 
 -- Un seul pass de confort par mode. `effet` : clé lue par ctx.achat dans le jeu.
 local CONFORTS = {
@@ -148,8 +158,8 @@ function B.articles(def, Mode)
 			prix = 149,
 			nom = `{m.nom} x2`,
 			nomEn = `{m.nomEn} x2`,
-			description = "Tout ce que tu gagnes compte double, pour toujours.",
-			descriptionEn = "Everything you earn counts twice, forever.",
+			description = "Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris.",
+			descriptionEn = "Everything you earn while playing counts twice, forever. Daily gift not included.",
 			multiplicateurMonnaie = 2,
 		})
 		if CONFORTS[def.mode] then
@@ -167,7 +177,7 @@ function B.articles(def, Mode)
 	})
 	if def.mode ~= "nuits" then
 		local cycle = B.cycle(Mode)
-		for _, p in PACKS do
+		for _, p in if B.vendMonnaie(def.mode) then PACKS else {} do
 			local montant = rond(cycle * p.part)
 			table.insert(produits, {
 				cle = p.cle,

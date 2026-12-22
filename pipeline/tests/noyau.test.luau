@@ -218,7 +218,7 @@ end
 
 ---------------------------------------------------------------- Achats
 
-local function montageAchats(sauvegardeReussit: { boolean })
+local function montageAchats(sauvegardeReussit: { boolean }, pendant: (() -> ())?)
 	local profil = Profil.defaut(T0)
 	local sauvegardes = 0
 	local traiter = Achats.creerTraitement({
@@ -236,6 +236,11 @@ local function montageAchats(sauvegardeReussit: { boolean })
 		},
 		sauvegarderMaintenant = function()
 			sauvegardes += 1
+			local f = pendant
+			pendant = nil
+			if f then
+				f() -- la sauvegarde prend du temps : d'autres reçus peuvent arriver
+			end
 			return sauvegardeReussit[1]
 		end,
 		copieProfonde = Profil.copieProfonde,
@@ -251,6 +256,20 @@ M["achats : crédité une seule fois même si Roblox renvoie le reçu"] = functi
 	local traiter, profil = montageAchats({ true })
 	local recu = { PlayerId = 1, PurchaseId = "A1", ProductId = 111 }
 	t.egal(traiter(recu), Achats.ACCORDE)
+	t.egal(traiter(recu), Achats.ACCORDE)
+	t.egal(profil.monnaie, 100)
+end
+
+M["achats : le même reçu revient pendant la sauvegarde → pas accordé tant qu'elle échoue"] = function(t)
+	local traiter, profil, second
+	local recu = { PlayerId = 1, PurchaseId = "A9", ProductId = 111 }
+	local etatSauvegarde = { false }
+	traiter, profil = montageAchats(etatSauvegarde, function()
+		second = traiter(recu)
+	end)
+	t.egal(traiter(recu), Achats.PAS_ENCORE)
+	t.egal(second, Achats.PAS_ENCORE)
+	etatSauvegarde[1] = true
 	t.egal(traiter(recu), Achats.ACCORDE)
 	t.egal(profil.monnaie, 100)
 end

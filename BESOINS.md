@@ -89,12 +89,13 @@ publierai jamais une version visible des joueurs sans votre accord.
 Pour un monde ouvert, tout ce qu'il faut recopier (nom, description, réglages, boutique)
 est déjà écrit dans `mondes/lancement/<nom>.md`.
 
-## 4. Trois réglages sur GitHub
+## 4. Quatre réglages sur GitHub
 
 | Réglage | Où | Ce que ça débloque |
 |---|---|---|
 | Fusionner les pull requests dans l'ordre : la 6 (la Fabrique), la 7 (les dix mondes ouverts), puis la 8 (la fabrique de mondes), en suivant les étapes ci-dessous | Les pull requests | Les deux agents, « Fabrique — nouveau jeu » (lundi) et « Mondes — nouveau monde » (jeudi), ne démarrent qu'une fois sur la branche par défaut. Ni l'un ni l'autre n'a donc encore tourné tout seul |
-| Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, les agents poussent bien leur branche, mais vous devrez ouvrir la pull request à la main |
+| Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, les agents poussent bien leur branche, mais vous devrez ouvrir la pull request à la main. Celui du jeudi finit alors en rouge, pour que cela se voie, et s'arrête au troisième monde en attente |
+| Dans chaque pull request ouverte par un agent : bouton « Approve workflows to run » | En bas de la pull request | GitHub ne lance pas seul les contrôles d'une pull request ouverte par un robot ([documentation](https://docs.github.com/en/actions/concepts/security/github_token)). L'agent des mondes a déjà fait les mêmes avant de l'ouvrir |
 | Fermer la pull request 5, « Photos des classements » | La pull request | Ses relevés sont déjà inclus dans la 6 |
 
 **Fusionner sans rien perdre.** La 7 vise la branche de la 6, et la 8 celle de la 7. Fusionnées telles
@@ -127,7 +128,7 @@ Ou demander à Claude de le faire : un « oui, fusionne » suffit.
 | Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les maquettes de `mondes/affiches/` montrent le cadrage, pas le vrai rendu. Textes à recopier : `mondes/lancement/` |
 | Badges | Objectifs à long terme (le validateur signale leur absence) | Je ne peux pas confirmer le coût actuel d'un badge : à vérifier sur le Creator Hub |
 | Produit « passer l'étape » et passes, par expérience | Revenus | Les identifiants actuels de la boutique appartiennent à l'expérience des Îles Célestes |
-| Boutique d'un monde | Revenus | Une seule commande, `opencloud.py boutique --jeu <nom>`, une fois la page créée et la clé en place. Avant, la boutique reste cachée et le jeu marche sans elle |
+| Boutique d'un monde | Revenus | Une seule commande, `opencloud.py boutique --jeu <nom>`, une fois la page créée et la clé en place. Avant, la boutique et son bouton restent cachés, et le jeu marche sans elle |
 | Avatars « R15 Only » | Taux de reversement plus élevé pour les joueurs américains majeurs | Dans Studio, fenêtre Avatar Settings. Détails et source dans [`recherche/rapport-revenus-et-decors.md`](recherche/rapport-revenus-et-decors.md) |
 
 ## 7. Pour information : limite d'usage

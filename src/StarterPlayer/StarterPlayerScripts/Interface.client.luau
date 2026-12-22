@@ -414,14 +414,7 @@ for i, produit in Configuration.PRODUITS do
 		table.insert(aChiffrer, { bouton = b, id = produit.id, genre = Enum.InfoType.Product })
 	end
 end
-if nbArticles == 0 then
-	texte({
-		Size = UDim2.new(1, 0, 0, 40),
-		Text = T.boutiqueVide,
-		TextColor3 = COULEURS.texteDoux,
-		Parent = liste,
-	})
-end
+boutonBoutique.Visible = nbArticles > 0 -- rien en vente : pas de bouton
 
 -- Prix réels, lus sur Roblox depuis l'appareil du joueur : un prix peut dépendre de sa région.
 local function prixReel(id: number, genre: Enum.InfoType): number?

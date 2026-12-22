@@ -54,8 +54,9 @@ M.ameliorations = {
 		max = 10,
 		base = 30,
 		facteur = 2.1,
-		effet = function(n)
-			return `{8 + n * 4} poissons`, `{8 + n * 4} fish`
+		effet = function(n, fois) -- `fois` : pass Panier géant
+			local places = (8 + n * 4) * (fois or 1)
+			return `{places} poissons`, `{places} fish`
 		end,
 	},
 	{

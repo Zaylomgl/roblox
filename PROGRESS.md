@@ -4,16 +4,22 @@
 - **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
 - **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
 - **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
-- **Boutique dans chaque monde** (`mondes/moteur/Boutique.luau`) : passes, monnaie, bonus d'un quart d'heure, fête pour tout le serveur. Cachée tant que les articles n'existent pas sur Roblox. Rien n'est tiré au sort ; en survie, on ne vend que du style.
+- **Boutique dans chaque monde** (`mondes/moteur/Boutique.luau`) : passes, bonus d'un quart d'heure, fête pour tout le serveur, et monnaie là où elle n'améliore aucune chance. Cachée, bouton compris, tant que les articles n'existent pas sur Roblox. Rien n'est tiré au sort ; en survie, on ne vend que du style.
 - **Une page Roblox par monde** : `opencloud.py` refuse de publier un monde sans la sienne ; `mondes/lancement/<nom>.md` contient tout ce qu'il faut recopier.
 - **Beauté mesurée** : cadres choisis sur le relief (sujet entier, pas de câble ni de panneau devant l'objectif), puis images contrôlées (clarté, contraste, couleur, aplats).
-- **Quinze créatures en peau lisse** (`mondes/moteur/Bestiaire.luau`) : pingouin, oie, autruche, phénix, dragon, licorne, griffon, quatre bêtes de la nuit, quatre monstres marins. Planche : `mondes/apercus/bestiaire.jpg`.
+- **Quinze créatures en peau lisse** (`mondes/moteur/Bestiaire.luau`) : pingouin, oie, autruche, phénix, dragon, licorne, griffon, quatre bêtes de la nuit, quatre monstres marins. Même squelette que les animaux de la version 13 : elles clignent des yeux, ouvrent la gueule, galopent ou se dandinent, et s'allègent de loin. Planche : `mondes/apercus/bestiaire.jpg`.
+- **Villages et coins de vie** des versions 12 et 13 dans les huit paysages de la fabrique : places pavées à leurs couleurs, neige ou sable entre les maisons, objets choisis pour chaque paysage.
+- Museau du cheval refait : il ressemblait à un fourmilier sur les affiches.
 - **De vrais œufs** dans le mode « Vole un œuf » : coquille lisse à pois, zigzag ou étoiles selon la rareté, qui frémit de temps en temps ; l'œuf doré se voit au nid et dans les mains.
 - Défaut trouvé dans les mondes déjà écrits : les yeux brillants du dinosaure et du cerf de nuit restaient sur place quand la tête tournait. Corrigé.
 - Défaut trouvé par l'essai à blanc sur GitHub : l'agent ne trouvait pas Playwright et n'aurait livré aucun monde. Corrigé ; les outils d'image sont vérifiés avant de composer.
+- **Relecture indépendante** (agent `relecteur`), défauts trouvés et corrigés : refaire un monde par son nom pouvait en changer l'idée ; les chances affichées à la forge ignoraient le marteau porté ; la monnaie vendue améliorait des chances à la pêche et à la mine ; le bouton de la boutique restait visible quand rien n'était en vente ; une page promettait de cuisiner ses poissons ; le travail du jeudi finissait en vert même si GitHub refusait la pull request.
+- Défaut plus ancien, dans le noyau commun : un achat dont le reçu revenait pendant la sauvegarde était accordé avant d'être enregistré. Corrigé, avec un test (`src/ServerScriptService/Noyau/Achats.luau`).
+- Un test relance la commande écrite en tête de chaque monde fabriqué et compare : le même monde, à la lettre près.
 - Les montagnes, maisons, prix, créatures et objets des versions 8 à 13 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
 ## 2026-12-22 — Version 13 : ceux qui habitent les mondes
 - `AMELIORATIONS.md`, 351 à 400 : faits et cochés.
 - Personnages refaits (`mondes/moteur/Gens.luau`) : visage sculpté, dix coiffures, cinq tenues, mains, coudes et genoux. Une garde-robe par monde (`mondes/lib/decor.luau`), sans jumeaux.

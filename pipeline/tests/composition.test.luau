@@ -15,6 +15,7 @@ local choisir = require("../../mondes/fabrique/choisir")
 local composer = require("../../mondes/fabrique/composer")
 local demande = require("../../mondes/fabrique/demande")
 local lancement = require("../../mondes/lib/lancement")
+local monde = require("../../mondes/lib/monde")
 
 local CFrame, Instance = roblox.CFrame, roblox.Instance
 
@@ -107,6 +108,24 @@ M["un monde en attente ou refusé n'est pas refait, et le travail du jeudi conna
 	t.vrai(choisir.fait(connus, "oeufs", "savane") and choisir.fait(connus, "peche", "karst"))
 	t.egal(choisir.numero(connus), choisir.numero(choisir.connus()) + 2)
 	t.faux(choisir.nom(connus, "oeufs", "savane") == "savane-oeufs")
+	-- refaire un monde : même idée, même paysage, même titre ; un monde écrit à la main ne se refait pas
+	for _, nom in monde.noms() do
+		local def = monde.definition(nom)
+		local autres, ancien = choisir.connus(nom)
+		t.faux(choisir.nomme(autres, nom))
+		local p, raison = choisir.melange(autres, ancien, composer.possibles())
+		if def.fabrique then
+			t.egal(p.mode, def.mode)
+			t.egal(p.paysage, def.fabrique.paysage)
+			t.egal(ancien.titre, def.titre)
+			t.egal(ancien.numero, def.fabrique.numero)
+			local autre = if def.mode == "oeufs" then "peche" else "oeufs"
+			t.egal(choisir.melange(autres, ancien, composer.possibles(), autre), nil)
+		else
+			t.egal(p, nil)
+			t.vrai(string.find(raison, "à la main", 1, true) ~= nil)
+		end
+	end
 	-- les listes à cocher du travail GitHub
 	local travail = fs.readFile(".github/workflows/mondes.yml")
 	for _, liste in { composer.MODES, composer.PAYSAGES } do
@@ -261,16 +280,28 @@ M["créatures, bêtes de la nuit et monstres marins sont entiers et à la bonne 
 	end
 end
 
-M["une définition fabriquée porte la commande qui la refait"] = function(t)
-	for _, f in fs.readDir("mondes/definitions") do
-		local texte = fs.readFile("mondes/definitions/" .. f)
-		if string.find(texte, "\tfabrique = {", 1, true) then
-			local nom = string.gsub(f, "%.luau$", "")
-			local commande = string.match(texte, "lune run mondes/fabriquer ([^\n]+)")
-			t.vrai(commande ~= nil)
-			for _, option in { "--paysage=", "--mode=", "--relief=", "--graine=", `--nom={nom}` } do
-				t.vrai(string.find(commande, option, 1, true) ~= nil)
+-- La commande écrite en tête d'une définition redonne ce fichier, au formatage près. Sans commande : un
+-- monde retouché à la main, que la fabrique ne refait plus.
+local function nue(source) -- ce que StyLua ne change jamais
+	return (string.gsub(source, "[%s,()]", ""))
+end
+for _, nom in monde.noms() do
+	local texte = fs.readFile(`mondes/definitions/{nom}.luau`)
+	local commande = string.match(texte, "lune run mondes/fabriquer ([^\n]+)")
+	if commande then
+		M[`{nom} : la commande de son en-tête le refait à l'identique`] = function(t)
+			local o = {}
+			for cle, valeur in string.gmatch(commande, '%-%-(%l+)=("[^"]+")') do
+				o[cle] = string.sub(valeur, 2, -2)
 			end
+			for cle, valeur in string.gmatch(commande, '%-%-(%l+)=([^%s"]+)') do
+				o[cle] = tonumber(valeur) or valeur
+			end
+			t.egal(o.nom, nom)
+			o.numero = monde.definition(nom).fabrique.numero
+			local r, raison = composer.composer(o)
+			assert(r, raison)
+			assert(nue(r.source) == nue(texte), `{nom} : relancer la commande écrite en tête de sa définition`)
 		end
 	end
 end

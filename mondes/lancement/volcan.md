@@ -57,7 +57,7 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 
 | Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
 |---|---|---|---|
-| Éclats x2 (Shards x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
+| Éclats x2 (Shards x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
 | Selle de course (Racing saddle) | passe, à vie | 99 R$ | Ta monture galope 25 % plus vite, pour toujours. |
 | Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
 | Bourse : 200 éclats (Pouch: 200 shards) | achat répétable | 25 R$ | +200 💠, tout de suite. |

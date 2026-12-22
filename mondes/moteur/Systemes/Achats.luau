@@ -40,6 +40,15 @@ local function appliquer(s)
 	if s.joueur.Character and s.carnet ~= nil then
 		ctx.systemes.Carnet.apparu(ctx, s, s.joueur.Character) -- le cœur près du titre
 	end
+	if s.achats.soutien and not s.donnees.merci then -- ce pass donne des choses à choisir : dire où, une fois
+		s.donnees.merci = true
+		ctx.noter(
+			s,
+			"💛 Merci ! Ta cape étoilée et ta traînée comète t'attendent dans ton carnet 📖",
+			"💛 Thank you! Your starry cape and comet trail are waiting in your journal 📖",
+			"rare"
+		)
+	end
 	s.change = true
 end
 
@@ -161,11 +170,17 @@ local function feter(dt)
 	fete.fusee -= dt
 	if fete.fusee <= 0 then
 		fete.fusee = FUSEE
-		local la = ctx.systemes.Evenements.presents(ctx)
-		if #la > 0 then
-			local p = ctx.racine(la[ctx.hasard:NextInteger(1, #la)]).CFrame.Position
-			local a = ctx.hasard:NextNumber(0, math.pi * 2)
-			ctx.systemes.Ensemble.tirer(ctx, p + Vector3.new(math.cos(a) * 26, 0, math.sin(a) * 26))
+		local tirees = {} -- une fusée près de chacun ; un groupe partage la même
+		for _, s in ctx.systemes.Evenements.presents(ctx) do
+			local p, seul = ctx.racine(s).CFrame.Position, true
+			for _, q in tirees do
+				seul = seul and (q - p).Magnitude > 200
+			end
+			if seul then
+				table.insert(tirees, p)
+				local a = ctx.hasard:NextNumber(0, math.pi * 2)
+				ctx.systemes.Ensemble.tirer(ctx, p + Vector3.new(math.cos(a) * 26, 0, math.sin(a) * 26))
+			end
 		end
 	end
 	local finie = fete.reste <= 0
@@ -181,9 +196,18 @@ function M.pas(_, dt)
 	for _, s in ctx.sessions do
 		if s.pret then
 			elan(s, dt)
-			if not fete and produits.fete and s.donnees.fetes > 0 and ctx.vivant(s) then
+			local attend = if produits.fete then s.donnees.fetes else 0
+			if attend > 0 and not fete and ctx.vivant(s) then
 				lancerFete(s)
+			elseif attend > (s.fetesVues or 0) and fete then
+				ctx.noter(
+					s,
+					"🎉 Une fête est déjà en cours : la tienne commencera juste après",
+					"🎉 A party is already on: yours starts right after it",
+					"rare"
+				)
 			end
+			s.fetesVues = s.donnees.fetes
 		end
 	end
 	if fete then

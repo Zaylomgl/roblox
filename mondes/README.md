@@ -65,13 +65,15 @@ agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
 ## La boutique
 
-Chaque monde a la sienne, en français et en anglais : passes à vie, monnaie, bonus d'un quart d'heure,
+Chaque monde a la sienne, en français et en anglais : passes à vie, bonus d'un quart d'heure, monnaie,
 fête pour tout le serveur. Elle est écrite dans [`moteur/Boutique.luau`](moteur/Boutique.luau) et adaptée au
 mode de jeu ; le détail et les prix proposés sont dans la page de chaque monde (`lancement/<nom>.md`).
 
-- Elle reste **cachée** tant que ses articles n'existent pas sur Roblox : le jeu marche sans elle.
-- Rien de payant n'est tiré au sort ni n'augmente une chance. Dans un jeu de survie, l'argent n'achète
-  que du style.
+- Elle reste **cachée**, bouton compris, tant que ses articles n'existent pas sur Roblox : le jeu marche
+  sans elle.
+- Rien de payant n'est tiré au sort ni n'augmente une chance. À la pêche et à la mine, la monnaie améliore
+  la canne ou le marteau : elle ne s'y vend donc pas ([règle de Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items)).
+- Dans un jeu de survie, l'argent n'achète que du style.
 - Les prix du dépôt ne servent qu'à créer les articles. Le jeu affiche le prix réel, lu sur Roblox.
 
 Pour la créer, quand la page Roblox existe et que la clé est en place :

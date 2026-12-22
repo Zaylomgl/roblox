@@ -10,7 +10,8 @@
 #   ./mondes/nouveau-monde.sh --sans-images                   ni Node ni Chromium requis
 #
 # Un monde refusé (test en échec, image sombre ou bouchée) est refait avec d'autres graines, trois
-# essais au plus, puis abandonné sans laisser de fichiers. Rien n'est publié sur Roblox.
+# essais au plus, puis abandonné sans laisser de fichiers ; un monde qu'on refaisait revient comme il
+# était, même après Ctrl+C. Rien n'est publié sur Roblox.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,12 +36,22 @@ if [ -n "$demande" ] && [ "$nombre" != 1 ]; then echo "✖ --nom et --nombre ne 
 
 if [ "$images" = 1 ]; then ./fabrique/apercu/outils.sh; fi # un outil absent n'est pas un monde raté
 
-fichiers() { # tout ce qu'un monde laisse dans le dépôt
-	printf '%s\n' "mondes/definitions/$1.luau" "mondes/lancement/$1.md" "mondes/apercus/$1.jpg" \
+fichiers() { # tout ce qu'un monde laisse derrière lui
+	printf '%s\n' "build/$1.rbxl" "mondes/definitions/$1.luau" "mondes/lancement/$1.md" "mondes/apercus/$1.jpg" \
 		"mondes/affiches/$1-icone.png" "mondes/affiches/$1-miniature.jpg" "reports/$1.json" "reports/$1.md"
 }
 copie="$(mktemp -d)"
-trap 'rm -rf "$copie"' EXIT
+nom=""
+garde=1
+rendre() { # efface un monde refusé, ou remet celui qu'on refaisait
+	if [ "$garde" = 1 ] || [ -z "$nom" ]; then return 0; fi
+	fichiers "$nom" | while read -r f; do
+		rm -f "$f"
+		if [ -e "$copie/${f//\//_}" ]; then cp "$copie/${f//\//_}" "$f"; fi
+	done
+}
+trap 'rendre; rm -rf "$copie"' EXIT
+trap 'exit 130' INT TERM
 if [ -n "$demande" ]; then
 	fichiers "$demande" | while read -r f; do if [ -e "$f" ]; then cp "$f" "$copie/${f//\//_}"; fi; done
 fi
@@ -79,12 +90,6 @@ for _ in $(seq "$nombre"); do
 		fi
 	done
 	if [ "$garde" = 0 ]; then
-		if [ -n "$nom" ]; then
-			fichiers "$nom" | while read -r f; do
-				rm -f "$f"
-				if [ -e "$copie/${f//\//_}" ]; then cp "$copie/${f//\//_}" "$f"; fi
-			done
-		fi
 		echo "✖ Aucun monde gardé"
 		exit 1
 	fi

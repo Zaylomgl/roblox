@@ -57,7 +57,7 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 
 | Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
 |---|---|---|---|
-| Pièces x2 (Coins x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
+| Pièces x2 (Coins x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
 | Couveuse royale (Royal incubator) | passe, à vie | 149 R$ | Tes œufs éclosent 2 fois plus vite, pour toujours. |
 | Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
 | Bourse : 10 000 pièces (Pouch: 10,000 coins) | achat répétable | 25 R$ | +10 000 🪙, tout de suite. |
@@ -74,7 +74,7 @@ python3 pipeline/opencloud.py boutique --jeu lavande-oeufs
 ./mondes/verifier.sh lavande-oeufs   # reconstruit la place, boutique comprise
 ```
 
-**Tirage au sort** : la mutation d'un animal, quand son œuf éclot. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. Mais la monnaie du jeu fait éclore plus vite (sans changer les chances) et s'achète aussi en Robux : lire la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
+**Tirage au sort** : la mutation d'un animal, quand son œuf éclot. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu, qui s'achète aussi en Robux, fait éclore plus vite mais ne change pas ces chances. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
 ## Images
 

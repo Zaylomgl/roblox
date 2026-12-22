@@ -57,12 +57,9 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 
 | Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
 |---|---|---|---|
-| Perles x2 (Pearls x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes compte double, pour toujours. |
+| Perles x2 (Pearls x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
 | Panier géant (Giant basket) | passe, à vie | 149 R$ | Ton panier porte 2 fois plus de poissons, pour toujours. |
 | Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
-| Bourse : 2 000 perles (Pouch: 2,000 pearls) | achat répétable | 25 R$ | +2 000 🐚, tout de suite. |
-| Sacoche : 10 000 perles (Bag: 10,000 pearls) | achat répétable | 99 R$ | +10 000 🐚, tout de suite. |
-| Coffre : 40 000 perles (Chest: 40,000 pearls) | achat répétable | 299 R$ | +40 000 🐚, tout de suite. |
 | Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
 | Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
 
@@ -74,7 +71,7 @@ python3 pipeline/opencloud.py boutique --jeu peche
 ./mondes/verifier.sh peche   # reconstruit la place, boutique comprise
 ```
 
-**Tirage au sort** : l'espèce et la rareté de chaque prise. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. Mais la monnaie du jeu améliore ces chances (niveau de la canne) et s'achète aussi en Robux : lire la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
+**Tirage au sort** : l'espèce et la rareté de chaque prise. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu améliore ces chances (niveau de la canne) : dans ce monde, elle ne s'achète donc pas en Robux. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
 ## Images
 

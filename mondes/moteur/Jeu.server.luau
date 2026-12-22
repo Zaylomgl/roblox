@@ -311,7 +311,7 @@ local function monter(s)
 end
 
 --------------------------------------------------------------------------------
--- Améliorations : { cle, icone, nom, nomEn, max, base, facteur, effet(niveau) → fr, en }
+-- Améliorations : { cle, icone, nom, nomEn, max, base, facteur, effet(niveau, fois du pass) → fr, en }
 --------------------------------------------------------------------------------
 
 local AMELIORATIONS, MAXIMUMS = {}, {}
@@ -545,7 +545,7 @@ local function envoyerEtat(s)
 	local ameliorations, lieux = {}, {}
 	for _, a in Mode.ameliorations do
 		local n = ctx.niveau(s, a.cle)
-		local fr, en = a.effet(n)
+		local fr, en = a.effet(n, ctx.achat(s, a.cle))
 		table.insert(ameliorations, {
 			cle = a.cle,
 			icone = a.icone,
