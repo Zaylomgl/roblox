@@ -4,6 +4,8 @@
 	les îles et l'histoire viennent de contenus/peche.luau, l'équilibrage de definitions/peche.luau.
 ]]
 
+local decor = require("../../lib/decor")
+
 local E = {
 	taille = 2560,
 	contenus = require("../contenus/peche"),
@@ -75,6 +77,51 @@ local function arbresDesIles(B, iles): string
 	return table.concat(l, "\n")
 end
 
+-- L'affiche : au large du port, là où sautent les poissons et où sort le monstre, sans ponton ni
+-- pont suspendu devant l'objectif ou dans les tentacules.
+function E.affiches(ctx, R)
+	local port, r, obstacles = R.lieux.depart, {}, {}
+	local jetee, longueur = decor.jetee(R, port)
+	for t = 0, longueur + 16, 4 do
+		table.insert(obstacles, jetee.Position + jetee.LookVector * t)
+	end
+	for _, points in R.chemins do
+		for i = 1, #points do
+			if points[i].pont then
+				table.insert(obstacles, { X = points[i].x, Z = points[i].z })
+			end
+		end
+	end
+	local function genant(cadre)
+		local n = math.sqrt((cadre[4] - cadre[1]) ^ 2 + (cadre[6] - cadre[3]) ^ 2)
+		local dx, dz = (cadre[4] - cadre[1]) / n, (cadre[6] - cadre[3]) / n
+		for _, p in obstacles do
+			local px, pz = p.X - cadre[1], p.Z - cadre[3]
+			local devant, cote = px * dx + pz * dz, (pz * dx - px * dz) * ctx.cote
+			if
+				(devant > -14 and devant < 44 and math.abs(cote) < 22) or (devant - 60) ^ 2 + (cote - 14) ^ 2 < 21 ^ 2
+			then
+				return true
+			end
+		end
+		return false
+	end
+	for k = 0, 35 do
+		local ux, uz = math.sin(k * math.pi / 18), math.cos(k * math.pi / 18)
+		for d = port.r + 50, port.r + 190, 20 do
+			local cadre, eau = { port.x + ux * d, 9, port.z + uz * d, port.x, 12, port.z, 58 }, true
+			for _, p in { { 0, 0 }, { 12, -4.5 }, { 15, -8 }, { 40, 0 }, { 60, 14 } } do
+				local _, _, y = ctx.dehors(R, cadre, p[1], p[2])
+				eau = eau and y < R.def.mer - 2
+			end
+			if eau and not genant(cadre) then
+				table.insert(r, { cadre, "large" })
+			end
+		end
+	end
+	return r
+end
+
 function E.composer(ctx)
 	local B, T, c, a = ctx.B, ctx.T, ctx.contenu, ctx.archipel
 	local lieux, cles = {}, { "depart", "eau2", "eau3", "eau4", "eau5" }
@@ -118,7 +165,7 @@ function E.composer(ctx)
 		lieux = lieux,
 		largeurChemin = 8,
 		chemins = { chemin },
-		jeu = { raretes = RARETES, eaux = eaux, canne = CANNES },
+		jeu = { raretes = RARETES, eaux = eaux, canne = CANNES, monstre = c.monstre },
 		monnaie = { nom = "Perles", nomEn = "Pearls", icone = "🐚" },
 		recit = c.recit,
 		page = {
@@ -132,10 +179,12 @@ function E.composer(ctx)
 	}, {}
 end
 
-function E.sujets()
+function E.sujets(ctx)
+	local p = ctx.T.melange({ "poisson5", "poisson4", "poisson3" })
 	return {
-		miniature = { { "heros", 12, -3.5, 24 }, { "poisson5", 15, 4.5, 60, 6 }, { "poisson4", 21, -9, 70, 9 } },
-		icone = { { "poisson5", 8, 0.4, 62, 5.6 } },
+		miniature = { { "monstre", 60, 14, 0 }, { p[1], 12, -4.5, 60, 5 }, { p[2], 15, -8, 70, 7 } },
+		icone = { { "monstre", 40, 5, 0 }, { "poisson5", 11, -3, 58, 4.6 } },
+		hautIcone = 7,
 	}
 end
 

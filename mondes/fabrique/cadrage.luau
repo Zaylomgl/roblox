@@ -220,8 +220,8 @@ function K.nouveau(R, c, soleil, portes, vedettes)
 	return o
 end
 
--- Place libre pour les personnages d'une affiche, à `d` studs devant l'objectif et `cote` à droite.
-local function dehors(R, cadre, d, cote)
+-- Où se tient un personnage d'affiche, à `d` studs devant l'objectif et `cote` à droite : x, z, sol.
+function K.dehors(R, cadre, d, cote)
 	local dx, dz = cadre[4] - cadre[1], cadre[6] - cadre[3]
 	local n = max(1, sqrt(dx * dx + dz * dz))
 	dx, dz = dx / n, dz / n
@@ -234,6 +234,9 @@ end
 	avec de la place pour un cavalier), un autre au moins est pris de haut.
 	`options.vues` : cadres propres au mode, { cadre, lieu, bonus }, essayés avec les autres.
 	`options.ras` : pas de vue d'en haut (une forêt épaisse n'y montre rien).
+	`options.affiches` : cadres où le mode sait que ses personnages tiennent, { cadre, lieu } ; s'il y
+	en a de dégagés, l'affiche vient de là. `options.cables` : { a, b } des tyroliennes, à éviter.
+	`options.cote` : 1, ou -1 quand l'affiche est composée en miroir.
 ]]
 function K.choisir(R, c, soleil, portes, options)
 	local vedettes = options.vedettes or {}
@@ -246,6 +249,11 @@ function K.choisir(R, c, soleil, portes, options)
 		if max(abs(cadre[1]), abs(cadre[3])) > R.demi - 90 then
 			return
 		end
+		for _, i in R.def.volumes or {} do -- sous une île volante, l'objectif serait posé sur son toit
+			if (cadre[1] - i.x) ^ 2 + (cadre[3] - i.z) ^ 2 < (i.rx + 14) ^ 2 then
+				return
+			end
+		end
 		local v = o.voir(cadre)
 		table.insert(
 			candidats,
@@ -254,6 +262,25 @@ function K.choisir(R, c, soleil, portes, options)
 	end
 	for _, v in options.vues or {} do
 		essayer("haut", table.clone(v[1]), v[2], v[3])
+	end
+	for _, v in options.affiches or {} do
+		essayer("affiche", v[1], v[2])
+	end
+
+	-- Un câble qui passe tout près barre l'image d'un trait noir.
+	local function barre(cadre)
+		local cap = math.atan2(cadre[4] - cadre[1], cadre[6] - cadre[3])
+		for _, t in options.cables or {} do
+			for k = 0, 40 do
+				local x = t.a.X + (t.b.X - t.a.X) * k / 40 - cadre[1]
+				local z = t.a.Z + (t.b.Z - t.a.Z) * k / 40 - cadre[3]
+				local ecart = abs((math.atan2(x, z) - cap + math.pi) % (2 * math.pi) - math.pi)
+				if x * x + z * z < 190 ^ 2 and ecart < 0.8 then
+					return true
+				end
+			end
+		end
+		return false
 	end
 
 	for _, l in R.def.lieux do
@@ -305,13 +332,18 @@ function K.choisir(R, c, soleil, portes, options)
 		end
 		return false
 	end
-	garder(function(m) -- l'affiche : au ras du sol, et le cavalier ne doit pas être dans un arbre
-		if m.genre ~= "sol" or m.mesures.pres > 0.12 then
-			return false
-		end
-		local x, z, y = dehors(R, m.cadre, 17, 5)
-		return R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5
+	local trouvee = garder(function(m)
+		return m.genre == "affiche" and m.mesures.pres < 0.06 and not barre(m.cadre)
 	end)
+	if not trouvee then
+		garder(function(m) -- au ras du sol, et le cavalier ne doit pas être dans un arbre
+			if m.genre ~= "sol" or m.mesures.pres > 0.12 or barre(m.cadre) then
+				return false
+			end
+			local x, z, y = K.dehors(R, m.cadre, 17, 5 * options.cote)
+			return R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5
+		end)
+	end
 	if not options.ras then
 		garder(function(m)
 			return m.genre == "haut"

@@ -18,6 +18,7 @@ local monde = require("../lib/monde")
 local reliefs = require("./reliefs")
 local sol = require("./sol")
 local tirage = require("./tirage")
+local voyage = require("../lib/voyage")
 
 local C = {}
 
@@ -84,7 +85,11 @@ function C.composer(d)
 		carte = carte,
 		reliefs = reliefs,
 		sol = sol,
+		cote = T.signe(), -- l'affiche en miroir ou non : deux mondes voisins ne se ressemblent pas
 	}
+	function ctx.dehors(R, cadre, devant, cote)
+		return cadrage.dehors(R, cadre, devant, cote * ctx.cote)
+	end
 	ctx.relief = d.relief or T.choix(mode.reliefs(ctx))
 	local relief = mode.relief(ctx)
 	local entete = if relief.entete then relief.entete .. "\n" else ""
@@ -139,10 +144,13 @@ function C.composer(d)
 	local cadres, vue = cadrage.choisir(R, carte.nouvelle(R), cadrage.soleil(def.lumiere), portes, {
 		vedettes = mode.vedettes,
 		vues = mode.vues and mode.vues(ctx),
+		affiches = mode.affiches and mode.affiches(ctx, R),
+		cables = voyage.chercherTyros(R, def.tyroliennes),
 		ras = mode.ras,
+		cote = ctx.cote,
 	})
 	mesures.arbres = vue.nbArbres
-	if #cadres < 4 or cadres[1].genre ~= "sol" then
+	if #cadres < 4 or (cadres[1].genre ~= "sol" and cadres[1].genre ~= "affiche") then
 		return nil, "pas assez de points de vue"
 	end
 	mesures.photo, mesures.photos = cadres[1].note, {}
@@ -154,10 +162,15 @@ function C.composer(d)
 	-- note de beauté : l'affiche compte pour moitié, les trois autres vues pour le reste
 	mesures.beaute = cadres[1].note / 2 + (cadres[2].note + cadres[3].note + cadres[4].note) / 6
 	local a = table.clone(cadres[1].cadre)
-	a[2] = 6
+	a[2] = if cadres[1].genre == "affiche" then a[2] else 6
 	local icone = table.clone(a)
-	icone[2], icone[7] = 5, 50
 	local sujets = mode.sujets(ctx, def)
+	icone[2], icone[7] = sujets.hautIcone or 5, 50
+	for _, image in { sujets.miniature, sujets.icone } do
+		for _, s in image do
+			s[3], s[4] = s[3] * ctx.cote, s[4] * ctx.cote
+		end
+	end
 	def.affiche = {
 		miniature = { camera = a, sujets = sujets.miniature },
 		icone = { camera = icone, sujets = sujets.icone },
@@ -197,7 +210,7 @@ function C.controler(R, m, mesures, mode: string): string?
 		return `pont de {math.round(long)} studs`
 	elseif not m.cercle and mode ~= "nuits" then
 		return "pas de place pour les pierres chantantes"
-	elseif #m.sommets < 1 and (mode == "exploration" or mode == "oeufs") then
+	elseif #m.sommets < 1 then
 		return "aucun sommet accessible"
 	elseif mode == "exploration" and mesures.grottes < 2 then
 		return "moins de deux grottes"

@@ -616,12 +616,17 @@ M.evenements = {
 	monstre = function(ctx, s)
 		local evenements, defis = ctx.systemes.Evenements, ctx.systemes.Defis
 		local modele = ctx.montures:FindFirstChild("monstre")
+		local m = ctx.def.jeu.monstre or {}
+		local nom, nomEn, icone = m.nom or "Monstre marin", m.nomEn or "Sea monster", m.emoji or "🐙"
 		local _, lieu = evenements.place(ctx, s, 0.5, 1)
 		local mer, mieux, point = ctx.def.mer, math.huge, nil
-		for k = 0, 35 do -- eau franche la plus proche du lieu
+		for k = 0, 35 do -- eau franche la plus proche du lieu, jusque sous le monstre
 			local a = k * math.pi / 18
+			local function profond(d)
+				return ctx.R.hauteur(lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d) < mer - 5
+			end
 			for d = lieu.r * 0.5, lieu.r + 200, 6 do
-				if ctx.R.hauteur(lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d) < mer - 5 then
+				if profond(d) and profond(d + 14) then
 					if d < mieux then
 						mieux = d
 						point = Vector3.new(lieu.x + math.cos(a) * (d + 14), mer, lieu.z + math.sin(a) * (d + 14))
@@ -647,24 +652,24 @@ M.evenements = {
 			duree = 110,
 			fr = "Tirer la ligne",
 			en = "Pull the line",
-			objetFr = "Monstre marin",
-			objetEn = "Sea monster",
+			objetFr = nom,
+			objetEn = nomEn,
 			distance = 48,
 			payer = function(j, part)
 				local gain = ctx.gagner(j, ctx.echelle(j) * (1.1 + 0.6 * part), "monstre")
 				ctx.signaler(j, "monstre", 1)
 				ctx.noter(
 					j,
-					`🐙 Le monstre abandonne son trésor +{gain}`,
-					`🐙 The monster drops its treasure +{gain}`,
+					`{icone} Le monstre abandonne son trésor +{gain}`,
+					`{icone} The monster drops its treasure +{gain}`,
 					"rare"
 				)
 			end,
 		})
 		evenements.annoncer(
 			ctx,
-			`🐙 Monstre marin : {lieu.nom} ! Tirez ensemble`,
-			`🐙 Sea monster: {lieu.nomEn}! Pull together`,
+			`{icone} {nom} : {lieu.nom} ! Tirez ensemble`,
+			`{icone} {nomEn}: {lieu.nomEn}! Pull together`,
 			e.duree,
 			point + Vector3.new(0, 20, 0)
 		)

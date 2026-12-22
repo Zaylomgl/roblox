@@ -455,6 +455,7 @@ function R.lion(a)
 	return corps
 end
 
+C.atelier = atelier -- les monstres marins s'en servent aussi (lib/monstres.luau)
 C.RODEURS = {}
 for nom in R do
 	table.insert(C.RODEURS, nom)

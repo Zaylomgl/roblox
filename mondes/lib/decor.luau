@@ -3,6 +3,7 @@
 local roblox = require("@lune/roblox")
 local B = require("./batir")
 local K = require("./creatures")
+local Monstres = require("./monstres")
 local Mondes = require("./monde")
 local V = require("./voyage")
 
@@ -454,8 +455,8 @@ function GENRES.port(o, s, l, monde, _, R)
 	B.dans(monde.Lieux[l.cle])
 end
 
--- Étal du marchand et ponton orienté vers l'eau la plus proche.
-function GENRES.ponton(o, s, l, monde, _, R)
+-- Ponton d'un lieu, orienté vers l'eau la plus proche : repère de son départ, longueur.
+function D.jetee(R, l)
 	local mieux, cap, bord = math.huge, 0, l.r
 	for k = 0, 35 do
 		local a = k * math.pi / 18
@@ -475,7 +476,13 @@ function GENRES.ponton(o, s, l, monde, _, R)
 	local debut = math.max(l.r * 0.7, bord - 30)
 	local q = CFrame.new(l.x, 0, l.z) * CFrame.Angles(0, cap, 0) * CFrame.new(0, 0, -debut)
 	local sol = R.hauteur(q.X, q.Z)
-	B.ponton(CFrame.new(q.X, math.max(sol + 0.4, R.def.mer + 4), q.Z) * CFrame.Angles(0, cap, 0), bord - debut + 64, s)
+	return CFrame.new(q.X, math.max(sol + 0.4, R.def.mer + 4), q.Z) * CFrame.Angles(0, cap, 0), bord - debut + 64
+end
+
+-- Étal du marchand, et le ponton.
+function GENRES.ponton(o, s, l, monde, _, R)
+	local q, longueur = D.jetee(R, l)
+	B.ponton(q, longueur, s)
 	local e = o * CFrame.new(l.r * 0.45, 0, l.r * 0.2) * CFrame.Angles(0, 0.8, 0)
 	B.etal(e, s, s.accent)
 	local m = B.colonne(
@@ -1898,41 +1905,8 @@ function D.modeles(game, def)
 			end))
 		end
 		B.dans(prets)
-		B.souder(B.modele("monstre", function() -- à moitié sorti de l'eau, regard vers -Z
-			local c, v = { 122, 58, 116 }, { 226, 150, 172 }
-			local tete = B.boule(6.4, o * CFrame.new(0, 3.4, 0), c, "Leather")
-			B.boule(5.6, o * CFrame.new(0, 8.4, 1.4), B.nuance(c, 1.08), "Leather")
-			B.boule(4.2, o * CFrame.new(0, 12, 2.6), B.nuance(c, 1.14), "Leather")
-			for _, x in { -1, 1 } do
-				B.boule(1.35, o * CFrame.new(x * 2.7, 5.4, -5), { 255, 214, 90 }, "Neon")
-				B.boule(0.6, o * CFrame.new(x * 2.75, 5.4, -6.1), { 20, 16, 24 }, "SmoothPlastic")
-				B.piece(
-					{ 3.2, 0.8, 1.4 },
-					o * CFrame.new(x * 2.7, 7, -4.9) * CFrame.Angles(0, 0, x * 0.35),
-					B.nuance(c, 0.8),
-					"Leather"
-				)
-			end
-			for n = 0, 6 do -- tentacules : ils sortent, se courbent et montrent leurs ventouses
-				local a = -1.9 + n * 0.63
-				local base = o * CFrame.Angles(0, -a, 0)
-				local avant = (base * CFrame.new(0, -1.5, -6)).Position
-				local haut = 7 + (n % 3) * 3.4
-				for k = 1, 6 do
-					local t = k / 6
-					local x = math.sin(t * 3 + n) * 1.6
-					local suite = (base * CFrame.new(x, -1.5 + haut * math.sin(t * 2.3), -6 - t * (8 + n % 2 * 3))).Position
-					B.tuyau(avant, suite, 1.35 - t * 0.95, c, "Leather")
-					B.boule(
-						0.42 - t * 0.2,
-						CFrame.new((avant + suite) / 2 + Vector3.new(0, -0.9 * (1.2 - t), 0)),
-						v,
-						"SmoothPlastic"
-					)
-					avant = suite
-				end
-			end
-			return tete
+		B.souder(B.modele("monstre", function()
+			return Monstres.batir(o, def.jeu.monstre)
 		end))
 	elseif def.mode == "mine" then
 		B.dans(prets)

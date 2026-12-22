@@ -1,6 +1,7 @@
 --[[
 	Mode Pêche : ce qui change d'un paysage à l'autre.
 	  styles    formes d'archipel possibles : large, lac ou piliers (reliefs.luau)
+	  monstre   ce qui sort de l'eau (lib/monstres.luau), et son nom
 	  volantes  nombre d'îles suspendues dans le ciel, avec leurs matières
 	  iles      les cinq eaux, dans l'ordre : { nom, name, sol, sol taché, arbres, densité }
 	  poissons  cinq par eau, du commun au légendaire : { nom, name }
@@ -11,6 +12,7 @@ return {
 	cerisiers = {
 		titres = { "Blossom Lake Fishing", "Petal Harbor Fishing", "Sakura Fishing Village" },
 		emoji = "🎏",
+		monstre = { genre = "dragon", nom = "Dragon au chapeau rouge", nomEn = "Red Hat Dragon", emoji = "🐉" },
 		styles = { "lac" },
 		iles = {
 			{ "Port des Pétales", "Petal Harbor", "Grass", "LeafyGrass", { "cerisier", "cerisierBlanc" }, 1 },
@@ -117,6 +119,14 @@ return {
 	boreal = {
 		titres = { "Aurora Ice Fishing", "Frozen Bay Fishing", "Arctic Fishing Tales" },
 		emoji = "🐟",
+		monstre = {
+			genre = "pieuvre",
+			couleur = { 92, 150, 200 },
+			ventre = { 224, 242, 250 },
+			nom = "Vieux Kraken",
+			nomEn = "Old Kraken",
+			emoji = "🐙",
+		},
 		styles = { "lac" },
 		iles = {
 			{ "Port des Rennes", "Reindeer Harbor", "Snow", "Ground", { "meleze", "sapinBlanc" }, 0.8 },
@@ -223,6 +233,7 @@ return {
 	karst = {
 		titres = { "Jade Bay Fishing", "Lantern Bay Fishing", "Thousand Pillar Fishing" },
 		emoji = "🛶",
+		monstre = { genre = "pilier", nom = "Pilier qui respire", nomEn = "Breathing Pillar", emoji = "🗿" },
 		styles = { "piliers" },
 		iles = {
 			{ "Port des Jonques", "Junk Boat Harbor", "Sand", "Grass", { "palmier", "feuillu" }, 0.8 },
@@ -329,6 +340,7 @@ return {
 	landes = {
 		titres = { "Loch Monster Fishing", "Misty Loch Fishing", "Highland Fishing Tales" },
 		emoji = "🦕",
+		monstre = { genre = "loch", nom = "Dame du loch", nomEn = "Lady Of The Loch", emoji = "🦕" },
 		styles = { "lac", "large" },
 		iles = {
 			{ "Port du Loch", "Loch Harbor", "Grass", "LeafyGrass", { "bouleau", "sorbier" }, 0.7 },
@@ -435,6 +447,7 @@ return {
 	pastel = {
 		titres = { "Dreamy Lagoon Fishing", "Cotton Candy Fishing", "Fishing In A Dream" },
 		emoji = "🐬",
+		monstre = { genre = "baleine", nom = "Baleine qui chante", nomEn = "Singing Whale", emoji = "🐳" },
 		styles = { "large", "piliers" },
 		volantes = 7,
 		matieres = { roche = "Slate", herbe = "Grass", tronc = "Pavement", feuille = "Ground", feuille2 = "Mud" },

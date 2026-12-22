@@ -7,7 +7,7 @@
 local E = {
 	taille = 2048,
 	contenus = require("../contenus/mine"),
-	note = 1.9,
+	note = 1.5, -- l'affiche regarde une fosse, que la note ne compte pas comme un sujet
 	vedettes = { filons = 0.75, bourg = 1 }, -- la fosse vue d'en haut est l'image du jeu
 }
 
@@ -76,6 +76,28 @@ function E.vues(ctx)
 		for _, haut in { 26, 60 } do
 			local x, z = a.filons[5][1] + math.cos(angle) * 520, a.filons[5][2] + math.sin(angle) * 520
 			table.insert(r, { { x, haut, z, a.filons[5][1], 10, a.filons[5][2], 64 }, "fosse", 0.9 })
+		end
+	end
+	return r
+end
+
+-- L'affiche : les mineurs au bord du premier gradin, sur du plat, la fosse rayée derrière eux.
+function E.affiches(ctx, R)
+	local c, r = ctx.carriere.filons[5], {}
+	for k = 0, 59 do
+		local ux, uz = math.cos(k * math.pi / 30), math.sin(k * math.pi / 30)
+		for d = 540, 330, -6 do
+			local cadre = { c[1] + ux * d, 9, c[2] + uz * d, c[1], 24, c[2], 60 }
+			local h, plat = R.hauteur(cadre[1], cadre[3]), true
+			for _, p in { { 13, 5 }, { 12, -4 }, { 9, 1 } } do
+				local _, _, y = ctx.dehors(R, cadre, p[1], p[2])
+				plat = plat and math.abs(y - h) < 1.8
+			end
+			local _, _, creux = ctx.dehors(R, cadre, 34, 0)
+			if plat and h - creux > 14 then
+				table.insert(r, { cadre, "bord" })
+				break
+			end
 		end
 	end
 	return r
@@ -159,8 +181,9 @@ end
 
 function E.sujets()
 	return {
-		miniature = { { "apprenti", 13, 5, -24 }, { "heros", 12, -3, 22 }, { "marchand", 28, -13, 24 } },
-		icone = { { "apprenti", 8.5, 0.6, -20 } },
+		miniature = { { "apprenti", 13, 5, -24 }, { "heros", 12, -4, 22 } },
+		icone = { { "apprenti", 9.5, 0.8, -20 } },
+		hautIcone = 8.5,
 	}
 end
 
