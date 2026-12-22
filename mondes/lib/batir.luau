@@ -10,6 +10,7 @@ local roblox = require("@lune/roblox")
 local CFrame, Vector3, Color3, Enum, Instance =
 	roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.Instance
 local Chair = require("../moteur/Chair")
+require("../moteur/Objets")(Chair)
 
 local B = {}
 
@@ -512,14 +513,17 @@ function B.etal(o, s, couleur) -- étal de marché
 			{ solide = false }
 		)
 	end
-	for k = 0, 9 do
-		B.boule(
-			hasard(0.35, 0.55),
-			o * CFrame.new(-3.4 + (k % 5) * 1.7, 3.6, -0.6 + math.floor(k / 5) * 1.2),
-			({ { 206, 70, 50 }, { 226, 160, 60 }, { 120, 160, 70 } })[k % 3 + 1],
-			"SmoothPlastic",
-			{ solide = false }
-		)
+	for k = 0, 9 do -- quelques fruits : la belle version (moteur/Objets) a tout l'étalage
+		local r = hasard(0.35, 0.55) -- tiré à chaque tour, pour ne pas décaler le reste du décor
+		if k % 2 == 0 then
+			B.boule(
+				r * 1.3,
+				o * CFrame.new(-3.2 + k * 0.8, 3.6, (k % 4) * 0.5 - 0.4),
+				({ { 206, 70, 50 }, { 226, 160, 60 }, { 120, 160, 70 } })[k % 3 + 1],
+				"SmoothPlastic",
+				{ solide = false }
+			)
+		end
 	end
 end
 
@@ -1214,12 +1218,20 @@ function B.pierresLevees(o, s, haut: number?)
 	for n = 0, 8 do
 		local q = o * CFrame.Angles(0, n * math.pi * 2 / 9, 0) * CFrame.new(0, 0, -17)
 		local t = h * hasard(0.8, 1.2)
-		piece(
-			{ 4.2, t, 2.4 },
-			q * CFrame.new(0, t / 2 - 1, 0) * CFrame.Angles(hasard(-0.07, 0.07), hasard(-0.2, 0.2), hasard(-0.06, 0.06)),
-			B.nuance(s.pierre, hasard(0.85, 1.05)),
-			s.pierreM
-		)
+		local debout = q * CFrame.Angles(hasard(-0.07, 0.07), hasard(-0.2, 0.2), hasard(-0.06, 0.06))
+		B.objet("Menhir", debout, {
+			g = "menhir",
+			haut = t - 1,
+			couleur = B.nuance(s.pierre, hasard(0.95, 1.12)),
+			graine = n + 1,
+		}, function()
+			piece(
+				{ 4.2, t, 2.4 },
+				debout * CFrame.new(0, t / 2 - 1, 0),
+				B.nuance(s.pierre, hasard(0.85, 1.05)),
+				s.pierreM
+			)
+		end)
 		piece(
 			{ 1.4, 2.6, 0.12 },
 			q * CFrame.new(0, t * 0.5, 1.32),
@@ -1247,8 +1259,7 @@ function B.pierresLevees(o, s, haut: number?)
 	B.lumiere(g, s.lumiere, 34, 1.8)
 end
 
-function B.epave(o, s) -- navire échoué, couché sur le flanc
-	local q = o * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, 0, 0.34)
+local function epaveSimple(s, q)
 	local c = B.nuance(s.bois, 0.9)
 	local L = 44
 	B.barre(
@@ -1302,6 +1313,14 @@ function B.epave(o, s) -- navire échoué, couché sur le flanc
 	-- figure de proue
 	B.barre((q * CFrame.new(0, 2, -L / 2)).Position, (q * CFrame.new(0, 12, -L / 2 - 5)).Position, 1.2, c, "Wood")
 	B.boule(1.4, q * CFrame.new(0, 12.6, -L / 2 - 5.6), s.accent, "Wood")
+end
+
+function B.epave(o, s) -- navire échoué, couché sur le flanc
+	local q = o * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, 0, 0.34)
+	local plan = { g = "epave", couleur = B.nuance(s.bois, 1.1), accent = s.accent }
+	B.objet("Navire", q * CFrame.new(0, -2.4, 0), plan, function()
+		epaveSimple(s, q)
+	end)
 	for k = 0, 3 do
 		B.caisse(o * CFrame.new(12 + (k % 2) * 3.4, 0, 4 + k * 3) * CFrame.Angles(0, k, 0), s, 2 + (k % 2))
 	end
@@ -1790,6 +1809,37 @@ function B.chair(m, o, plan, tout: boolean?)
 	return m
 end
 
+-- Objet : habille un modèle déjà bâti de sa belle version (moteur/Objets).
+-- e = échelle, pour les genres dessinés à la taille 1. gardees : les pièces lumineuses restent.
+function B.habiller(m, o, plan, e: number?, gardees: boolean?)
+	B.chair(m, o, plan)
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- ses pièces arrivent toutes ensemble
+	m:SetAttribute("Pose", true) -- immobile, sauf si `souder` en fait un objet qui se déplace
+	if not gardees then
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p:SetAttribute("Chair", true)
+			end
+		end
+	end
+	if e and e ~= 1 then
+		local r = m:GetAttribute("Repere")
+		m:SetAttribute("Echelle", e)
+		m:SetAttribute("Repere", CFrame.new(r.Position / e) * r.Rotation)
+	end
+	return m
+end
+
+function B.objet(nom: string, o, plan, f, e: number?, gardees: boolean?)
+	local rendu
+	local m = B.modele(nom, function(modele)
+		rendu = f()
+		return modele:FindFirstChildWhichIsA("BasePart")
+	end)
+	B.habiller(m, o, plan, e, gardees)
+	return rendu
+end
+
 function B.quadrupede(o, t, parentModele)
 	local ancien = parent
 	local m = Instance.new("Model")
@@ -1977,7 +2027,11 @@ end
 -- autres lui sont soudées. Le serveur n'a alors qu'une position à envoyer aux joueurs.
 function B.souder(modele, ancre: boolean?)
 	local p = modele.PrimaryPart
+	modele:SetAttribute("Pose", nil)
 	for _, d in modele:GetDescendants() do
+		if d:IsA("Model") then
+			d:SetAttribute("Pose", nil)
+		end
 		if d:IsA("BasePart") then
 			d.CanCollide, d.CanTouch, d.CanQuery, d.Massless = false, false, false, true
 			d.Anchored = d == p and ancre ~= false
@@ -2057,7 +2111,7 @@ function B.filon(o, couleur, roche)
 	end)
 end
 
-function B.nid(o, couleur, paille)
+local function nidSimple(o, paille)
 	for ring = 0, 1 do
 		for k = 0, 13 do
 			local a = k * math.pi * 2 / 14 + ring * 0.2
@@ -2074,6 +2128,12 @@ function B.nid(o, couleur, paille)
 		end
 	end
 	B.colonne(9.6, 0.8, o * CFrame.new(0, -0.3, 0), B.nuance(paille, 0.9), "Grass")
+end
+
+function B.nid(o, couleur, paille)
+	B.objet("Branchages", o, { g = "nid", couleur = paille }, function()
+		nidSimple(o, paille)
+	end)
 	for k = 0, 4 do
 		B.rocher(o * CFrame.Angles(0, k * 1.26 + 0.4, 0) * CFrame.new(0, 0, -19), 3.4, { 120, 114, 106 }, "Slate")
 	end
@@ -2081,8 +2141,8 @@ function B.nid(o, couleur, paille)
 	B.lumiere(balise, couleur, 40, 1.2)
 end
 
-function B.oeuf(o, r, couleur, tache, motif: number?)
-	local m = B.modele("Oeuf", function()
+function B.oeuf(o, r, couleur, tache)
+	return B.modele("Oeuf", function()
 		local bas = B.boule(r, o * CFrame.new(0, r, 0), couleur, "SmoothPlastic", { nom = "Coquille" })
 		B.boule(r * 0.82, o * CFrame.new(0, r * 1.52, 0), couleur, "SmoothPlastic", { solide = false })
 		for k = 0, 6 do
@@ -2091,7 +2151,6 @@ function B.oeuf(o, r, couleur, tache, motif: number?)
 		end
 		return bas
 	end)
-	return B.chair(m, o, { g = "oeuf", k = r, couleur = couleur, raie = tache, motif = motif }, true)
 end
 
 -- Guirlande de fanions et d'ampoules entre deux points, qui pend au milieu.
@@ -2224,15 +2283,24 @@ function B.forge(o, s)
 		eclat = 0.8,
 		transparence = 0.3,
 	})
-	local enclume = piece({ 3.6, 1.2, 1.5 }, o * CFrame.new(0, 3.4, -2), { 66, 68, 74 }, "Metal", { nom = "Enclume" })
-	piece({ 1.5, 1.8, 1.3 }, o * CFrame.new(0, 1.9, -2), { 54, 56, 62 }, "Metal")
-	B.tuyau(
-		(o * CFrame.new(1.7, 3.5, -2)).Position,
-		(o * CFrame.new(3.2, 3.6, -2)).Position,
-		0.36,
-		{ 66, 68, 74 },
-		"Metal"
-	)
+	local enclume = B.objet("Billot", o * CFrame.new(0, 0.8, -2), { g = "enclume" }, function()
+		local table_ = piece(
+			{ 3.6, 1.2, 1.5 },
+			o * CFrame.new(0, 3.4, -2),
+			{ 66, 68, 74 },
+			"Metal",
+			{ nom = "Enclume" }
+		)
+		piece({ 1.5, 1.8, 1.3 }, o * CFrame.new(0, 1.9, -2), { 54, 56, 62 }, "Metal")
+		B.tuyau(
+			(o * CFrame.new(1.7, 3.5, -2)).Position,
+			(o * CFrame.new(3.2, 3.6, -2)).Position,
+			0.36,
+			{ 66, 68, 74 },
+			"Metal"
+		)
+		return table_
+	end)
 	for k = 0, 4 do
 		piece(
 			{ 0.35, 4.6, 0.8 },
@@ -2471,6 +2539,126 @@ function B.arbreVille(o, couleur)
 	end)
 	m:SetAttribute("Espece", if couleur[1] > 200 then "cerisier" else "tilleul")
 	m:SetAttribute("Pied", o.Position)
+end
+
+--------------------------------------------------------------------------------
+-- Belles versions : chaque objet garde ses pièces simples et gagne un plan (moteur/Objets)
+--------------------------------------------------------------------------------
+
+do
+	local simple = table.clone(B)
+	local numero = 0
+	local function graine(n: number) -- peu de formes différentes : elles sont fabriquées une seule fois
+		numero += 1
+		return numero % n + 1
+	end
+	function B.banc(o, s)
+		B.objet("Banc", o, { g = "banc", couleur = s.bois }, function()
+			simple.banc(o, s)
+		end)
+	end
+	function B.tonneau(o, s)
+		B.objet("Tonneau", o, { g = "tonneau", couleur = s.bois }, function()
+			simple.tonneau(o, s)
+		end)
+	end
+	function B.caisse(o, s, t: number?)
+		B.objet("Caisse", o, { g = "caisse", couleur = s.bois }, function()
+			simple.caisse(o, s, t)
+		end, t or 2.6)
+	end
+	function B.lampadaire(o, s)
+		B.objet("Lampadaire", o, { g = "lampadaire" }, function()
+			simple.lampadaire(o, s)
+		end, nil, true)
+	end
+	function B.lanterne(o, s)
+		B.objet("Lanterne", o, { g = "lanterne", couleur = s.pierre }, function()
+			simple.lanterne(o, s)
+		end, nil, true)
+	end
+	function B.feu(o, grand: number?)
+		return B.objet("FeuDeCamp", o, { g = "feu" }, function()
+			return simple.feu(o, grand)
+		end, grand, true)
+	end
+	function B.rocher(o, r, couleur, materiau)
+		local c = B.rvb(couleur)
+		-- couleurs arrondies : les rochers voisins partagent la même forme fabriquée
+		local function arrondi(v)
+			return math.round(v * 255 / 12) * 12
+		end
+		B.objet("Rocher", o, {
+			g = "rocher",
+			couleur = { arrondi(c.R), arrondi(c.G), arrondi(c.B) },
+			graine = graine(4),
+		}, function()
+			simple.rocher(o, r, couleur, materiau)
+		end, r)
+	end
+	B.barqueSimple, B.rocherSimple = simple.barque, simple.rocher
+	function B.barque(o, s)
+		B.objet("Coque", o, { g = "barque", couleur = B.nuance(s.bois, 1.1) }, function()
+			simple.barque(o, s)
+		end)
+	end
+	function B.etal(o, s, couleur)
+		B.objet("Etal", o, { g = "etal", bois = s.bois, couleur = couleur }, function()
+			simple.etal(o, s, couleur)
+		end)
+	end
+	function B.puits(o, s)
+		B.objet("Puits", o, { g = "puits", pierre = s.pierre, bois = s.bois, toit = s.toit }, function()
+			simple.puits(o, s)
+		end)
+	end
+	function B.tente(o, couleur, s)
+		B.objet("Tente", o, { g = "tente", couleur = couleur, bois = s.bois, accent = s.accent }, function()
+			simple.tente(o, couleur, s)
+		end)
+	end
+	function B.torii(o, s, t: number?)
+		B.objet("Torii", o, { g = "torii", couleur = s.accent }, function()
+			simple.torii(o, s, t)
+		end, t)
+	end
+	function B.avion(o, s)
+		B.objet(
+			"Avion",
+			o * CFrame.new(0, 4, 0) * CFrame.Angles(-0.05, 0, 0.16),
+			{ g = "avion", accent = s.accent },
+			function()
+				simple.avion(o, s)
+			end
+		)
+	end
+	function B.cristaux(o, r, couleur, nb: number?)
+		B.objet("Cristaux", o, { g = "cristaux", couleur = couleur, nb = nb or 5, graine = graine(3) }, function()
+			simple.cristaux(o, r, couleur, nb)
+		end, r)
+	end
+	function B.filon(o, couleur, roche)
+		local m = simple.filon(o, couleur, roche)
+		return B.habiller(m, o, { g = "filon", couleur = couleur, roche = roche, graine = graine(4) })
+	end
+	function B.oeuf(o, r, couleur, tache, motif: number?) -- motif : voir Bestiaire
+		local m = simple.oeuf(o, r, couleur, tache)
+		return B.habiller(m, o, { g = "oeuf", couleur = couleur, tache = tache, motif = motif }, r)
+	end
+	for nom, genre in { borneIncendie = "borne", poubelle = "corbeille", boiteLettres = "lettres", feu = "signal" } do
+		local f = B.Rue[nom]
+		B.Rue[nom] = function(o)
+			B.objet("Mobilier", o, { g = genre }, function()
+				f(o)
+			end, nil, true)
+		end
+	end
+	local voiture = B.voiture
+	function B.voiture(o, couleur, toit: boolean?)
+		local plan = { g = "voiture", couleur = couleur, toit = if toit then 1 else nil }
+		return B.habiller(voiture(o, couleur), o, plan)
+	end
+	B.Rue.voiture = B.voiture
 end
 
 return B

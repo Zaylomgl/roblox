@@ -125,7 +125,7 @@ end
 -- Donne à un modèle l'allure de sa mutation.
 local function muter(copie, cle)
 	if cle == "geant" then
-		copie:SetAttribute("Echelle", 1.5)
+		copie:SetAttribute("Echelle", 1.5 * (copie:GetAttribute("Echelle") or 1))
 	else
 		copie:SetAttribute("Robe", cle)
 	end

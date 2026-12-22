@@ -2039,34 +2039,44 @@ return function(Chair)
 	end
 
 	----------------------------------------------------------------------------
-	-- L'œuf : l'objet que tout le monde veut voler. Rayon 1 ; ses dessins luisent. Le motif suit la
-	-- rareté : 1 pois, 2 zigzag, 3 étoiles.
+	-- L'œuf : l'objet que tout le monde veut voler. Rayon 1. Nature, il est moucheté ; avec un motif,
+	-- des dessins luisent sur la coquille, selon la rareté : 1 pois, 2 zigzag, 3 étoiles.
 	----------------------------------------------------------------------------
 
 	genre("oeuf", function(plan)
-		local c = plan.couleur
+		local c, tache, motif = plan.couleur, plan.tache, plan.motif
 		local oeuf = membre("oeuf", { 0, 0, 0 })
+		oeuf.reflet = if plan.robe == "dore" then 0.2 else 0.06
+		oeuf.matiere = "SmoothPlastic"
 		local membres = { oeuf }
 		-- `a` : 0 en bas, pi au sommet. Même hauteur que les pièces simples (B.oeuf), 2,34.
 		local function profil(a)
 			return sin(a) * (1 + 0.15 * cos(a)), 1.17 * (1 - cos(a))
 		end
 		local anneaux = {}
-		for i = 0, 9 do
-			local r, y = profil(0.02 + i / 9 * (pi - 0.04))
+		for i = 0, 12 do
+			local r, y = profil(0.02 + i / 12 * (pi - 0.04))
 			anneaux[i + 1] = { 0, y, 0, r }
 		end
 		peau(
 			oeuf,
 			robe(plan, c, function(_, _, x, y, z)
 				local ton = meler(nuance(c, 0.8), nuance(c, 1.16), lisse(0.1, 2.1, y))
-				return nuance(ton, 0.97 + 0.06 * bruit(x * 6, y * 6, z * 6))
+				if motif then
+					return nuance(ton, 0.97 + 0.06 * bruit(x * 6, y * 6, z * 6))
+				end
+				local gros, fin = bruit(x * 2.6, y * 2.6, z * 2.6), bruit(x * 8, y * 8, z * 8)
+				ton = meler(ton, tache, lisse(0.5, 0.76, gros))
+				return meler(ton, nuance(tache, 0.7), lisse(0.66, 0.9, fin) * 0.6)
 			end),
-			22,
-			2,
+			if motif then 28 else 64,
+			if motif then 2 else 4,
 			anneaux
 		)
-		local dessin = lueur(membres, oeuf, if plan.robe == "dore" then { 255, 246, 200 } else plan.raie)
+		if not motif then
+			return membres
+		end
+		local dessin = lueur(membres, oeuf, if plan.robe == "dore" then { 255, 246, 200 } else tache)
 		-- point de la coquille à la hauteur `a`, au tour `b`, et sa normale
 		local function place(a, b)
 			local r, y = profil(a)
@@ -2083,7 +2093,6 @@ return function(Chair)
 			end
 			peau(dessin, BLANC, 10, 1, points)
 		end
-		local motif = plan.motif or 1
 		if motif == 1 then
 			for n = 0, 13 do
 				pois(math.acos(1 - 2 * (n + 0.7) / 14.4), n * 2.4 + 0.4, 0.15 + 0.15 * bruit(n * 3.1, 2, 5))

@@ -1,6 +1,6 @@
 # Travail accompli
 
-## 2026-12-22 — Version 11 : des mondes en continu, avec leur boutique
+## 2026-12-22 — Version 12 : des mondes en continu, avec leur boutique
 - **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
 - **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
 - **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
@@ -13,6 +13,15 @@
 - Les montagnes, maisons et prix des versions 8 et 9 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
+## 2026-12-22 — Version 11 : les objets quittent les cubes
+- `AMELIORATIONS.md`, 251 à 300 : faits et cochés.
+- Quarante-neuf sortes d'objets redessinés (`mondes/moteur/Objets.luau`) : voitures, bateaux, mobilier, trésors, chapeaux, jeux de jardin. Même principe que les créatures : posés chez le joueur, pièces simples gardées en secours.
+- Un objet du décor est ancré et n'est plus visité à chaque image ; seuls ceux qui se déplacent le sont.
+- Défaut trouvé : l'outil d'aperçu aplatissait les objets agrandis. Corrigé.
+- Un test de plus par monde : objets posés ou mobiles, roues, taille vue égale à la taille touchée.
+- « nuits » dépassait son plafond de quatre pièces : étals allégés, plafond inchangé.
+- Non vérifié : tout cela dans le vrai moteur Roblox, en particulier la mémoire sur téléphone et le chargement d'un objet d'un seul bloc.
 
 ## 2026-12-22 — Version 10 : des créatures vivantes, un premier lancement plus sûr
 - `AMELIORATIONS.md`, 201 à 250 : faits et cochés.

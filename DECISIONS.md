@@ -23,6 +23,9 @@ La beauté est contrôlée deux fois : sur le relief (y a-t-il quatre belles vue
 ## 2026-12-22 — Avatars R15 seulement
 Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
 
+## 2026-12-22 — Sixième liste : les objets, sans nouvelle règle de jeu
+Des animaux en peau lisse marchaient à côté de voitures et de rochers en blocs. Choix de Claude : finir ce qui se voit de près, et ne rien ajouter aux règles tant que le jeu n'a pas été essayé.
+
 ## 2026-12-22 — Cinquième liste : les créatures, puis le premier lancement
 Sur les images, les paysages étaient passés devant les animaux et les habitants, encore en cubes. Et comme rien n'a tourné dans le vrai Roblox, l'autre moitié de la liste vise ce qui peut casser ce jour-là. Choix de Claude.
 
