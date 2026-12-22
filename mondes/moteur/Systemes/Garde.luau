@@ -92,12 +92,12 @@ end
 
 -- Le jeu lance le joueur plus vite que ses jambes (tyrolienne, trampoline…) pendant `duree`.
 function M.elan(s, vitesse, duree)
-	s.elan = { v = vitesse, fin = os.clock() + duree }
+	s.lance = { v = vitesse, fin = os.clock() + duree }
 end
 
 function M.apparu(_, s)
 	s.garde = nil
-	s.elan = nil
+	s.lance = nil
 end
 
 function M.demarrer(ctx)
@@ -118,11 +118,11 @@ local function surveiller(ctx, s, racine, dt)
 	if s.aile then
 		v = math.max(v, AILE)
 	end
-	if s.elan then
-		if os.clock() < s.elan.fin then
-			v = math.max(v, s.elan.v)
+	if s.lance then
+		if os.clock() < s.lance.fin then
+			v = math.max(v, s.lance.v)
 		else
-			s.elan = nil
+			s.lance = nil
 		end
 	end
 	local g = s.garde

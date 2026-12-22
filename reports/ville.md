@@ -6,10 +6,10 @@
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 12944 (dont 486 non ancrées) |
+| Pièces | 13015 (dont 557 non ancrées) |
 | Lumières (dont avec ombres) | 254 (1) |
 | Particules / s | 106 |
-| Scripts | 39 |
+| Scripts | 43 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 12944 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 13015 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 765 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Ville.Rues.Part (≈20956 studs², Y=14.3)`
   - `Workspace.Monde.Ville.Rues.Part (≈20956 studs², Y=14.3)`
