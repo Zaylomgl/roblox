@@ -39,6 +39,10 @@ K.SUJETS = {
 
 local HAUTS = { "pagode", "temple", "eglise", "phare" } -- monuments dont la pointe sort vite du cadre
 
+-- Où regarder un lieu : { décalage à droite, en part de son rayon ; hauteur ; poids }. Le dernier
+-- point est au sol : un nid dont une butte cache le pied paraît coupé.
+local POINTS = { { -0.55, 13, 0.2 }, { 0, 13, 0.35 }, { 0.55, 13, 0.2 }, { 0, 3, 0.25 } }
+
 -- Arbres rangés par cases de 32 studs : { x, z, r, haut = altitude de la cime }.
 local function ranger(R)
 	local cases = {}
@@ -63,19 +67,20 @@ end
 	l'horizon. `portes` : { x, y, z, cap } des arches de course, à ne pas avoir devant l'objectif.
 	`vedettes` : poids des lieux propres au mode, à la place de ceux de K.SUJETS.
 	`fosse` : { x, z, r } d'un relief qui est le spectacle à lui seul (la mine à ciel ouvert) ; ce
-	qu'on en voit compte comme l'eau d'un lac.
+	qu'on en voit embellit l'image, comme l'eau d'un lac.
 	Rend K.voir(cadre) → mesures et note, pour un cadre { x, h, z, x, h, z, champ }.
 ]]
 function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 	local arbres, nb = ranger(R)
 	local o = { nbArbres = nb }
 	local mer = c.mer
-	local function gener(x, z, r, haut, gene: number?)
+	-- `gene` : distance sous laquelle l'objet gêne ; `petit` : au-delà, il ne compte plus du tout
+	local function gener(x, z, r, haut, gene: number?, petit: boolean?)
 		for i = (x - r) // 32, (x + r) // 32 do
 			for j = (z - r) // 32, (z + r) // 32 do
 				local cle = i * 1024 + j
 				arbres[cle] = arbres[cle] or {}
-				table.insert(arbres[cle], { x = x, z = z, r = r, haut = haut, gene = gene })
+				table.insert(arbres[cle], { x = x, z = z, r = r, haut = haut, gene = gene, petit = petit })
 			end
 		end
 	end
@@ -98,11 +103,17 @@ function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 		end
 	end
 
+	for _, p in decor.panneaux(R) do
+		gener(p.cf.X, p.cf.Z, 4, p.cf.Y + 9, 34, true)
+	end
+
 	-- Vers où regarde chaque lieu : de face, un bâtiment ou une gardienne vaut mieux que de dos.
 	local face = {}
 	for _, l in R.def.lieux do
 		local cap = decor.capArrivee(R, l)
 		face[l] = { -math.sin(cap), -math.cos(cap) }
+		local x, z = decor.placeBalise(l, cap)
+		gener(x, z, 3, l.y + 8, 34, true)
 	end
 
 	local cime = {}
@@ -175,7 +186,11 @@ function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 				local sommet = max(h, mer)
 				if d < 700 then
 					for _, t in arbres[(px // 32) * 1024 + pz // 32] or {} do
-						if t.haut > sommet and (t.x - px) ^ 2 + (t.z - pz) ^ 2 < t.r * t.r then
+						if
+							t.haut > sommet
+							and (t.x - px) ^ 2 + (t.z - pz) ^ 2 < t.r * t.r
+							and not (t.petit and d > t.gene)
+						then
 							sommet, genre = t.haut, if d < (t.gene or 60) then "pres" else "foret"
 						end
 					end
@@ -204,6 +219,7 @@ function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 			ecart += (k - moyenne) ^ 2 / AZ
 		end
 		v.horizon = sqrt(ecart)
+		v.y, v.bas = y, incline - demiH
 
 		-- lieux visibles dans le cadre : ni trop près, ni cachés par une butte ou un bois
 		for _, l in R.def.lieux do
@@ -212,24 +228,28 @@ function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 			local ecartCap = abs((math.atan2(lx, lz) - cap + math.pi) % (2 * math.pi) - math.pi)
 			if d > l.r + 6 and d < 620 and ecartCap < demiL * 0.8 then
 				local vus = 0
-				for k, cote in { -0.55, 0, 0.55 } do
-					local cx, cz = l.x + lz / d * l.r * cote, l.z - lx / d * l.r * cote
-					local cy, libre = l.y + 13, true
+				for _, point in POINTS do
+					local cx, cz = l.x + lz / d * l.r * point[1], l.z - lx / d * l.r * point[1]
+					local cy, libre = l.y + point[2], true
 					for t = 0.06, 0.94, 0.04 do
 						if d * (1 - t) > l.r then
 							local px, pz = x + (cx - x) * t, z + (cz - z) * t
 							local py = y + (cy - y) * t
 							libre = libre and max(sol(px, pz), mer) < py
 							for _, a in libre and arbres[(px // 32) * 1024 + pz // 32] or {} do
-								libre = libre and not (a.haut > py and (a.x - px) ^ 2 + (a.z - pz) ^ 2 < a.r * a.r)
+								libre = libre
+									and (a.petit or a.haut < py or (a.x - px) ^ 2 + (a.z - pz) ^ 2 > a.r * a.r)
 							end
 						end
 					end
-					vus += if libre then (if k == 2 then 0.5 else 0.25) else 0
+					vus += if libre then point[3] else 0
 				end
 				local taille = min(1, l.r * 3.2 / d) -- un village au loin ne remplit pas l'image
 				if cime[l] and math.atan2(cime[l] - y, d) > incline + demiH then
 					vus *= 0.4 -- la pointe est coupée par le haut de l'image
+				end
+				if abs(math.atan2(l.y + 3 - y, d) - incline) > demiH * 0.86 then
+					vus *= 0.2 -- le lieu est au bord du bas de l'image, ou en sort
 				end
 				local avant = 0.76 - 0.24 * (lx * face[l][1] + lz * face[l][2]) / d
 				v.sujet += vus * (vedettes[l.genre] or K.SUJETS[l.genre] or 0.3) * taille * avant * (1 - ecartCap / demiL * 0.5)
@@ -242,7 +262,8 @@ function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 		local dx, dz = (ax - x) / loin * devant, (az - z) / loin * devant
 		v.clair = eclaire(ax, az, ay) * 0.6 + eclaire(x + dx, z + dz, max(sol(x + dx, z + dz), mer) + 4) * 0.4
 		v.note = min(v.sujet, 1.15) * 1.5
-			+ min(v.eau + v.fosse, 0.26) * 2.6
+			+ min(v.eau, 0.26) * 2.6
+			+ min(v.fosse, 0.4) * 1.7
 			+ min(v.loin, 0.26) * 2.2
 			+ min(v.horizon, 0.08) * 7
 			+ min(v.foret, 0.3) * 0.5
@@ -251,6 +272,7 @@ function K.nouveau(R, c, soleil, portes, vedettes, fosse)
 			- max(0, v.foret - 0.4) * 1.6
 			- max(0, v.sol - 0.5) * 1.4
 			- abs(dos - 0.3) * 0.22
+			- max(0, -0.4 - dos) * 0.9 -- contre-jour : sujet noir, couleurs éteintes
 			+ v.clair * 0.6
 		return v
 	end
@@ -374,7 +396,8 @@ function K.choisir(R, c, soleil, portes, options)
 		end
 		return false
 	end
-	-- Les personnages tiennent-ils debout, hors des arbres, et au soleil si on y tient ?
+	-- Les personnages tiennent-ils debout, hors des arbres, entiers dans l'image, et au soleil si on
+	-- y tient ?
 	local places = options.places or {}
 	local function posable(m, soleilla: boolean)
 		if barre(m.cadre) or (soleilla and m.mesures.dos < -0.2) then
@@ -383,7 +406,11 @@ function K.choisir(R, c, soleil, portes, options)
 		for k, p in places do
 			local x, z, y = K.dehors(R, m.cadre, p[1], p[2] * options.cote)
 			local plat = m.genre == "affiche"
-				or (R.degagement(x, z) < 4 and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5)
+				or (
+					R.degagement(x, z) < 4
+					and abs(y - R.hauteur(m.cadre[1], m.cadre[3])) < 3.5
+					and math.atan2(y + 3 - m.mesures.y, p[1]) > m.mesures.bas -- une visée trop haute coupe les jambes
+				)
 			if not plat or (soleilla and k <= 2 and not o.auSoleil(x, z)) then
 				return false
 			end
@@ -404,16 +431,21 @@ function K.choisir(R, c, soleil, portes, options)
 	end
 	if not options.ras then
 		garder(function(m)
-			return m.genre == "haut"
+			return m.genre == "haut" and not barre(m.cadre)
 		end)
 	end
 	garder(function(m)
-		return m.genre ~= "haut"
+		return m.genre ~= "haut" and not barre(m.cadre)
 	end)
 	for _ = #gardes + 1, 4 do
-		garder(function()
-			return true
+		local libre = garder(function(m)
+			return not barre(m.cadre)
 		end)
+		if not libre then
+			garder(function()
+				return true
+			end)
+		end
 	end
 	return gardes, o
 end

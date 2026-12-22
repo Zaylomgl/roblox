@@ -1,5 +1,5 @@
 --[[ Survive The Misty Moor : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.
-	Le refaire : lune run mondes/fabriquer --paysage=landes --mode=nuits --relief=clairiere --graine=575526 --nom=landes-nuits --titre="Survive The Misty Moor"
+	Le refaire : lune run mondes/fabriquer --paysage=landes --mode=nuits --relief=clairiere --graine=699426 --nom=landes-nuits --titre="Survive The Misty Moor"
 ]]
 
 return {
@@ -8,25 +8,26 @@ return {
 	titres = { "#f4f0ff", "#8f7bea" },
 	emoji = "🗿",
 	mode = "nuits",
-	fabrique = { numero = 4, paysage = "landes", relief = "clairiere", version = 1 },
-	graine = 575526,
+	fabrique = { numero = 4, paysage = "landes", relief = "clairiere", version = 2 },
+	graine = 699426,
 	taille = 2048,
 	mer = 0,
 	tyroliennes = 0,
-	grottes = 1,
+	grottes = 0,
 	arches = 1,
 	sousSol = "Rock",
 	solChemin = "Ground",
-	ravines = { taille = 150, bas = 60, force = 30, haut = 160 },
+	ravines = { taille = 150, bas = 60, force = 45, haut = 160 },
+	falaises = { force = 0.6, pas = 32 },
 	forme = function(x, z, N)
-		local tx, tz = N.tordre(x, z, 320, 80)
+		local tx, tz = N.tordre(x, z, 360, 80)
 		local d = math.sqrt(x * x + z * z)
-		local h = 26 + N.collines(tx, tz, 340, 5, 1) * 28
-		h += N.cretes(tx, tz, 420, 4, 2) * 42 * N.lisse(160, 420, d)
+		local h = 26 + N.collines(tx, tz, 340, 5, 1) * 20
+		h += N.cretes(tx, tz, 420, 4, 2) * 38 * N.lisse(160, 420, d)
 		h += N.lisse(780, 1000, d) * (70 + 160 * N.cretes(x, z, 300, 4, 5))
 		h = math.max(h, 7)
-		local lac = math.sqrt((tx - 180) ^ 2 + ((tz - -440) * 1.15) ^ 2) + 40 * N.collines(x, z, 180, 2, 6)
-		return h + (-18 - h) * (1 - N.lisse(120, 120 + 120, lac))
+		local lac = math.sqrt((tx - 240) ^ 2 + ((tz - -320) * 1.3) ^ 2) + 40 * N.collines(x, z, 180, 2, 6)
+		return h + (-18 - h) * (1 - N.lisse(130, 130 + 120, lac))
 	end,
 	matiere = function(x, z, h, pente, N)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
@@ -36,9 +37,11 @@ return {
 		if N.collines(x, z, 210, 3, 21) > 0.02 + v * 0.25 and pente < 0.7 then
 			return "LeafyGrass"
 		end
-		if pente > 1.05 + v * 0.2 then
-			return if v > 0.2 then "Rock" else "Slate"
-		elseif pente > 0.75 then
+		if pente > 1 + v * 0.2 then
+			return N.roche(x, z, h, "Rock", "Slate", "Pavement")
+		elseif pente > 0.72 + v * 0.12 then
+			return if h > 130 then "Slate" else "Slate"
+		elseif h > 270 + v * 40 then
 			return "Slate"
 		end
 		return if v > 0.42 then "LeafyGrass" elseif v < -0.7 then "Mud" else "Grass"
@@ -91,10 +94,13 @@ return {
 		},
 	},
 	foret = function(x, z, h, pente, N)
-		if h < 7 or pente > 0.95 or h > 330 then
+		local lisiere = 262 + N.bruit(x, z, 210, 18) * 90
+		if h < 7 or pente > 0.95 or h > lisiere then
 			return 0
 		end
-		local bois = N.lisse(-0.55, 0, N.collines(x, z, 300, 3, 13)) * 0.94 * (1 - N.lisse(250, 330, h))
+		local bois = N.lisse(-0.55, 0, N.collines(x, z, 300, 3, 13))
+			* 0.94
+			* (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)
 		local melange = N.collines(x, z, 170, 2, 14)
 		if melange < -0.42 or N.bruit(x, z, 46, 17) > 0.36 then
 			return bois, "sorbier"
@@ -102,15 +108,18 @@ return {
 		return bois, if melange > 0.18 then "bouleau" else "pin"
 	end,
 	photos = {
-		{ photo = { 40, 7, 74, 0, 15, 0, 56 } },
-		{ photo = { -128, 17, 334, -128, 10, 256, 58 } },
-		{ photo = { -545, 7, -56, -576, 15, -128, 56 } },
-		{ photo = { -91, 17, -290, -32, 10, -256, 58 } },
+		{ photo = { 555, 7, -5, 576, 15, -64, 56 } },
+		{ photo = { -91, 30, -109, 0, 10, 0, 58 } },
+		{ photo = { -338, 7, -195, -384, 15, -352, 56 } },
+		{ photo = { -219, 95, 150, -320, 10, -128, 58 } },
 	},
 	affiche = {
-		icone = { camera = { 40, 5, 74, 0, 15, 0, 50 }, sujets = { { "bete", 25, 4, -20 }, { "torche", 12, -4, 0 } } },
+		icone = {
+			camera = { 555, 5, -5, 576, 15, -64, 50 },
+			sujets = { { "bete", 25, 4, -20 }, { "torche", 12, -4, 0 } },
+		},
 		miniature = {
-			camera = { 40, 6, 74, 0, 15, 0, 56 },
+			camera = { 555, 6, -5, 576, 15, -64, 56 },
 			sujets = {
 				{ "bete", 27, 10, 0 },
 				{ "torche", 12, -1, 0 },
@@ -132,98 +141,98 @@ return {
 			sol = "Ground",
 		},
 		{
-			nom = "Ponton du loch",
-			cle = "belvedere",
-			nomEn = "Loch Pier",
-			x = -352,
-			z = 64,
-			r = 30,
+			nom = "Phare éteint",
+			cle = "phare",
+			nomEn = "Dark Lighthouse",
+			x = 192,
+			z = 192,
+			r = 34,
+			campeur = 2,
+			fixe = true,
+			genre = "phare",
+		},
+		{
+			nom = "Camp des randonneurs",
+			cle = "camp",
+			nomEn = "Hikers' Camp",
+			x = 416,
+			z = 128,
+			r = 38,
+			campeur = 3,
+			fixe = true,
+			genre = "camp",
+		},
+		{
+			nom = "Les Dormeurs",
+			cle = "pierres",
+			nomEn = "The Sleepers",
+			x = -320,
+			z = -128,
+			r = 36,
 			butin = 2,
 			fixe = true,
-			genre = "belvedere",
+			genre = "pierres",
 		},
 		{
 			nom = "Château sans toit",
 			cle = "ruines",
 			nomEn = "Roofless Castle",
-			x = -416,
-			z = 288,
+			x = -384,
+			z = -352,
 			r = 48,
 			butin = 3,
 			fixe = true,
 			genre = "ruines",
 		},
 		{
+			nom = "Hutte du berger",
+			cle = "cabane",
+			nomEn = "Shepherd's Hut",
+			x = -192,
+			z = 160,
+			r = 32,
+			campeur = 1,
+			fixe = true,
+			genre = "cabane",
+		},
+		{
 			nom = "Chapelle grise",
 			cle = "eglise",
 			nomEn = "Gray Chapel",
-			x = -128,
-			z = 256,
+			x = 576,
+			z = -64,
 			r = 44,
-			campeur = 2,
+			campeur = 4,
 			fixe = true,
 			genre = "eglise",
-		},
-		{
-			nom = "Les Dormeurs",
-			cle = "pierres",
-			nomEn = "The Sleepers",
-			x = 224,
-			z = 416,
-			r = 36,
-			campeur = 3,
-			fixe = true,
-			genre = "pierres",
-		},
-		{
-			nom = "Camp des randonneurs",
-			cle = "camp",
-			nomEn = "Hikers' Camp",
-			x = -64,
-			z = 608,
-			r = 38,
-			butin = 4,
-			fixe = true,
-			genre = "camp",
 		},
 		{
 			nom = "Village vide",
 			cle = "hameau",
 			nomEn = "Empty Village",
-			x = -576,
-			z = -128,
+			x = -352,
+			z = 480,
 			r = 60,
-			campeur = 4,
+			butin = 4,
 			fixe = true,
 			genre = "hameau",
 		},
 		{
-			nom = "Phare éteint",
-			cle = "phare",
-			nomEn = "Dark Lighthouse",
-			x = -32,
-			z = -256,
-			r = 34,
-			campeur = 1,
-			fixe = true,
-			genre = "phare",
-		},
-		{
-			nom = "Hutte du berger",
-			cle = "cabane",
-			nomEn = "Shepherd's Hut",
-			x = 128,
-			z = 224,
-			r = 32,
+			nom = "Ponton du loch",
+			cle = "belvedere",
+			nomEn = "Loch Pier",
+			x = 256,
+			z = -32,
+			r = 30,
 			butin = 1,
 			fixe = true,
-			genre = "cabane",
+			genre = "belvedere",
 		},
 	},
 	largeurChemin = 5,
 	chemins = {
-		{ "depart", "cabane", "pierres", { 192, 480 }, "camp", { -128, 448 }, "eglise" },
-		{ "eglise", "ruines", "belvedere", { -512, -32 }, "hameau", { -320, -256 }, "phare", "depart" },
+		{ "depart", "belvedere", { 320, -64 }, "eglise", "camp", "phare" },
+		{ "phare", "hameau", "cabane", "pierres", "ruines", { -256, -288 }, { -224, -224 }, "depart" },
 	},
 	jeu = { jour = 100, nuit = 80, rodeur = "veilleur" },
 	reliques = 0,
@@ -329,6 +338,7 @@ return {
 	},
 	style = {
 		lumiere = { 255, 192, 112 },
+		abandon = true,
 		accent = { 44, 92, 142 },
 		bois = { 84, 64, 50 },
 		mur = { 226, 222, 210 },
@@ -353,21 +363,21 @@ return {
 	},
 	eau = { couleur = { 19, 40, 52 }, reflet = 0.85, transparence = 0.25, vague = 0.07, vitesse = 6 },
 	lumiere = {
-		ambiance = { 64, 62, 74 },
+		ambiance = { 60, 66, 72 },
 		atmosphere = {
-			brume = 2.1,
-			couleur = { 196, 168, 164 },
+			brume = 2.4,
+			couleur = { 172, 178, 180 },
 			decalage = 0.08,
-			declin = { 214, 126, 92 },
-			densite = 0.42,
+			declin = { 150, 140, 136 },
+			densite = 0.46,
 			eblouissement = 0.4,
 		},
-		belle = 17,
-		etalonnage = { contraste = 0.12, saturation = 0.08, teinte = { 255, 242, 236 } },
-		exterieur = { 124, 116, 130 },
-		heure = 17,
-		latitude = 42,
-		luminosite = 2.2,
-		nuages = { couleur = { 232, 200, 190 }, couverture = 0.55, densite = 0.45 },
+		belle = 16.4,
+		etalonnage = { contraste = 0.12, saturation = 0.02, teinte = { 240, 246, 250 } },
+		exterieur = { 118, 124, 130 },
+		heure = 16.4,
+		latitude = 46,
+		luminosite = 2,
+		nuages = { couleur = { 206, 206, 210 }, couverture = 0.62, densite = 0.45 },
 	},
 }

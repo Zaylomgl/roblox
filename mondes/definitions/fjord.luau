@@ -85,7 +85,7 @@ return {
 			if h > 205 then "sapinBlanc" else "sapin"
 	end,
 
-	photos = { { photo = { 712, 9, 150, 570, 85, -300, 58 } } },
+	photos = { { photo = { -157, 6, -1486, 138, 24, -1434, 58 } } },
 	vues = { { de = { 420, 210, 1650 }, vers = { -160, 40, 500 } } },
 	lieux = {
 		{

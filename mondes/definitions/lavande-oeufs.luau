@@ -1,10 +1,10 @@
 --[[ Steal A Goose Egg : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.
-	Le refaire : lune run mondes/fabriquer --paysage=lavande --mode=oeufs --relief=collines --graine=583422 --nom=lavande-oeufs --titre="Steal A Goose Egg"
+	Le refaire : lune run mondes/fabriquer --paysage=lavande --mode=oeufs --relief=collines --graine=698451 --nom=lavande-oeufs --titre="Steal A Goose Egg"
 ]]
 
 -- Milieu de la course : droit devant le camp, puis en S
 local function AXE(z: number): number
-	return -115 * math.sin(z / 220 + 5.1) * math.clamp((520 - z) / 240, 0, 1)
+	return 120 * math.sin(z / 270 + 4.4) * math.clamp((520 - z) / 240, 0, 1)
 end
 
 return {
@@ -13,33 +13,35 @@ return {
 	titres = { "#fdf3ff", "#a874ff" },
 	emoji = "🪿",
 	mode = "oeufs",
-	fabrique = { numero = 5, paysage = "lavande", relief = "collines", version = 1 },
-	graine = 583422,
+	fabrique = { numero = 5, paysage = "lavande", relief = "collines", version = 2 },
+	graine = 698451,
 	taille = 2048,
 	mer = 0,
 	tyroliennes = 1,
 	moulin = true,
 	grottes = 1,
-	arches = 0,
+	arches = 1,
 	sousSol = "Limestone",
 	solChemin = "Sandstone",
-	ravines = { taille = 150, bas = 60, force = 27, haut = 170 },
+	bloc = "Limestone",
+	ravines = { taille = 160, bas = 70, force = 34, haut = 170 },
+	falaises = { force = 0.55, pas = 30 },
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 360, 56)
 		local e = x - AXE(z) + 24 * N.bruit(x, z, 150, 2)
 		local cote = N.lisse(84, 330, math.abs(e)) * N.lisse(590, 330, z)
-		local h = 14 + N.lisse(420, -700, z) * 28 + N.collines(x, z, 210, 3, 1) * 9
-		h += cote * (70 + 76 * N.collines(tx, tz, 240, 4, 3))
+		local h = 14 + N.lisse(420, -700, z) * 44 + N.collines(x, z, 210, 3, 1) * 9
+		h += cote * (58 + 94 * N.collines(tx, tz, 240, 4, 3))
 		h += (-12 - h) * (1 - N.lisse(
 			64,
 			108,
-			math.sqrt((x - -60) ^ 2 + ((z - -40) * 0.7) ^ 2) + 26 * N.bruit(x, z, 90, 6)
+			math.sqrt((x - -280) ^ 2 + ((z - -40) * 0.7) ^ 2) + 26 * N.bruit(x, z, 90, 6)
 		))
-		h = math.max(h, 130 - 0.56 * math.sqrt((x - 240) ^ 2 + (z - -280) ^ 2 + 500))
-		local bord = math.max(math.abs(tx) * 1.12, math.abs(tz)) + 60 * N.collines(x, z, 330, 3, 7)
+		h = math.max(h, 126 - 0.56 * math.sqrt((x - 130) ^ 2 + (z - -250) ^ 2 + 500))
+		local bord = math.max(math.abs(tx) * 1.18, math.abs(tz)) + 60 * N.collines(x, z, 330, 3, 7)
 		h += (-38 - h) * N.lisse(720, 940, bord)
-		local v = math.sqrt((x - -100) ^ 2 * 0.8 + (z + 905) ^ 2)
-		h += 340 * math.max(0, 1 - v / 450) ^ 1.45
+		local v = math.sqrt((x - 110) ^ 2 * 0.8 + (z + 905) ^ 2)
+		h += 330 * math.max(0, 1 - v / 500) ^ 1.45
 		return h
 	end,
 	matiere = function(x, z, h, pente, N)
@@ -53,9 +55,9 @@ return {
 			elseif zone > -260 then
 				return if v > 0.34 then "Ground" else "Salt"
 			elseif zone > -520 then
-				return if v > 0.34 then "Grass" else "Sandstone"
+				return if v > 0.34 then "Limestone" else "Grass"
 			else
-				return if v > 0.34 then "Ground" else "Limestone"
+				return if v > 0.34 then "Sandstone" else "Sand"
 			end
 		end
 		if h < 3 + v * 2 then
@@ -71,10 +73,12 @@ return {
 				return "Salt"
 			end
 		end
-		if pente > 1.05 + v * 0.2 then
-			return if v > 0.2 then "Limestone" else "Rock"
-		elseif pente > 0.75 then
-			return "Sandstone"
+		if pente > 1 + v * 0.2 then
+			return N.roche(x, z, h, "Limestone", "Rock", "Cobblestone")
+		elseif pente > 0.72 + v * 0.12 then
+			return if h > 130 then "Limestone" else "Grass"
+		elseif h > 270 + v * 40 then
+			return "Limestone"
 		end
 		return if v > 0.42 then "Ground" elseif v < -0.7 then "Sandstone" else "Grass"
 	end,
@@ -157,18 +161,18 @@ return {
 		return bois * 0.3, if autre then "cypres" else "pin"
 	end,
 	photos = {
-		{ photo = { -19, 7, 446, -12, 15, 338, 56 } },
-		{ photo = { 12, 95, 168, 116, 10, -118, 58 } },
-		{ photo = { -61, 30, -483, 20, 10, -386, 58 } },
+		{ photo = { -26, 7, 423, -42, 15, 338, 56 } },
 		{ photo = { -355, 95, 845, 0, 10, 640, 58 } },
+		{ photo = { -121, 17, -209, -94, 10, -136, 58 } },
+		{ photo = { 119, 95, -88, 14, 10, -376, 58 } },
 	},
 	affiche = {
 		icone = {
-			camera = { -19, 5, 446, -12, 15, 338, 50 },
+			camera = { -26, 5, 423, -42, 15, 338, 50 },
 			sujets = { { "selle5", 15, 2.6, -28 }, { "oeuf3", 8.5, -2.4, 0 } },
 		},
 		miniature = {
-			camera = { -19, 6, 446, -12, 15, 338, 56 },
+			camera = { -26, 6, 423, -42, 15, 338, 56 },
 			sujets = {
 				{ "selle5", 21, 7, -38 },
 				{ "heros", 13, -3.5, 24 },
@@ -193,7 +197,7 @@ return {
 			nom = "Nid du champ de lavande",
 			cle = "nid1",
 			nomEn = "Lavender Field Nest",
-			x = -12,
+			x = -42,
 			z = 338,
 			r = 40,
 			fixe = true,
@@ -204,8 +208,8 @@ return {
 			nom = "Nid des oliviers",
 			cle = "nid2",
 			nomEn = "Olive Grove Nest",
-			x = 82,
-			z = 110,
+			x = -138,
+			z = 116,
 			r = 42,
 			fixe = true,
 			genre = "nid",
@@ -215,8 +219,8 @@ return {
 			nom = "Nid des blés",
 			cle = "nid3",
 			nomEn = "Wheat Field Nest",
-			x = 116,
-			z = -118,
+			x = -94,
+			z = -136,
 			r = 44,
 			fixe = true,
 			genre = "nid",
@@ -226,8 +230,8 @@ return {
 			nom = "Nid de la garrigue",
 			cle = "nid4",
 			nomEn = "Scrubland Nest",
-			x = 20,
-			z = -386,
+			x = 14,
+			z = -376,
 			r = 46,
 			fixe = true,
 			genre = "nid",
@@ -237,8 +241,8 @@ return {
 			nom = "Nid des ocres",
 			cle = "nid5",
 			nomEn = "Ochre Cliff Nest",
-			x = -90,
-			z = -640,
+			x = 102,
+			z = -644,
 			r = 48,
 			fixe = true,
 			genre = "nid",
@@ -247,7 +251,7 @@ return {
 	},
 	largeurChemin = 11,
 	chemins = {
-		{ "depart", "nid1", { 16, 230 }, "nid2", { 108, -10 }, "nid3", { 80, -260 }, "nid4", { -46, -520 }, "nid5" },
+		{ "depart", "nid1", { -102, 230 }, "nid2", { -112, -10 }, "nid3", { -34, -260 }, "nid4", { 74, -520 }, "nid5" },
 	},
 	jeu = {
 		bete = { fr = "oie", en = "goose", ens = "geese", frs = "oies", icone = "🪿" },
@@ -260,7 +264,7 @@ return {
 				nomEn = "Common",
 				couleur = { 246, 242, 232 },
 				eclosion = 8,
-				revenu = 2,
+				revenu = 1,
 				tache = { 150, 116, 206 },
 				vitesse = 19,
 			},
@@ -270,7 +274,7 @@ return {
 				nomEn = "Rare",
 				couleur = { 150, 190, 226 },
 				eclosion = 15,
-				revenu = 5,
+				revenu = 3,
 				tache = { 250, 250, 244 },
 				vitesse = 26,
 			},
@@ -280,7 +284,7 @@ return {
 				nomEn = "Epic",
 				couleur = { 166, 124, 220 },
 				eclosion = 25,
-				revenu = 13,
+				revenu = 8,
 				tache = { 240, 220, 255 },
 				vitesse = 35,
 			},
@@ -290,7 +294,7 @@ return {
 				nomEn = "Legendary",
 				couleur = { 250, 206, 70 },
 				eclosion = 40,
-				revenu = 34,
+				revenu = 20,
 				tache = { 255, 246, 200 },
 				vitesse = 44,
 			},
@@ -300,7 +304,7 @@ return {
 				nomEn = "Mythic",
 				couleur = { 244, 120, 100 },
 				eclosion = 60,
-				revenu = 90,
+				revenu = 50,
 				tache = { 255, 224, 130 },
 				vitesse = 53,
 			},
@@ -440,6 +444,7 @@ return {
 		Mud = { 74, 88, 56 },
 		Rock = { 168, 160, 146 },
 		Salt = { 224, 190, 106 },
+		Sand = { 208, 118, 66 },
 		Sandstone = { 208, 178, 132 },
 	},
 	eau = { couleur = { 40, 118, 150 }, reflet = 0.6, transparence = 0.6, vague = 0.07, vitesse = 6 },
@@ -447,18 +452,18 @@ return {
 		ambiance = { 66, 66, 68 },
 		atmosphere = {
 			brume = 1.2,
-			couleur = { 222, 228, 240 },
+			couleur = { 236, 222, 212 },
 			decalage = 0.08,
-			declin = { 186, 186, 214 },
+			declin = { 226, 164, 124 },
 			densite = 0.32,
-			eblouissement = 0.4,
+			eblouissement = 0.6,
 		},
-		belle = 9.4,
-		etalonnage = { contraste = 0.09, saturation = 0.08, teinte = { 255, 252, 246 } },
+		belle = 17,
+		etalonnage = { contraste = 0.09, saturation = 0.08, teinte = { 255, 248, 236 } },
 		exterieur = { 130, 130, 130 },
-		heure = 9.4,
+		heure = 17,
 		latitude = 40,
-		luminosite = 3,
-		nuages = { couleur = { 255, 250, 244 }, couverture = 0.36, densite = 0.45 },
+		luminosite = 2.8,
+		nuages = { couleur = { 255, 250, 244 }, couverture = 0.45, densite = 0.45 },
 	},
 }

@@ -1,5 +1,16 @@
 # Travail accompli
 
+## 2026-12-22 — Version 10 : des mondes en continu, avec leur boutique
+- **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
+- **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
+- **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
+- **Boutique dans chaque monde** (`mondes/moteur/Boutique.luau`) : passes, monnaie, bonus d'un quart d'heure, fête pour tout le serveur. Cachée tant que les articles n'existent pas sur Roblox. Rien n'est tiré au sort ; en survie, on ne vend que du style.
+- **Une page Roblox par monde** : `opencloud.py` refuse de publier un monde sans la sienne ; `mondes/lancement/<nom>.md` contient tout ce qu'il faut recopier.
+- **Beauté mesurée** : cadres choisis sur le relief (sujet entier, pas de câble ni de panneau devant l'objectif), puis images contrôlées (clarté, contraste, couleur, aplats).
+- Les montagnes, maisons et prix des versions 8 et 9 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
+- Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
+- Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
 ## 2026-12-22 — Version 9 : le réalisme, de près et de loin
 - `AMELIORATIONS.md`, 151 à 200 : faits et cochés.
 - Maisons et monuments refaits (`mondes/lib/details.luau`) : toits en vraies tuiles, lucarnes, gouttières, colombages, lierre, jardins, flèche d'église, moulin, pagode.

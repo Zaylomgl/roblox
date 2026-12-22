@@ -12,7 +12,7 @@ local E = {
 	contenus = require("../contenus/peche"),
 	nom = "pêche",
 	mots = { "fish", "fishing", "fisch", "fishes" },
-	note = 2,
+	note = 1.9,
 	pont = 460, -- les ponts d'île en île sont la promenade du jeu
 	vedettes = { port = 1, ponton = 0.8 },
 }

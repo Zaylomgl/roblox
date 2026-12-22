@@ -9,7 +9,7 @@ local E = {
 	contenus = require("../contenus/nuits"),
 	nom = "nuits à survivre",
 	mots = { "nights", "survive", "survival", "campfire" },
-	note = 1.9,
+	note = 1.75,
 	ras = true, -- vue d'en haut, la forêt cache tout
 	vedettes = { feu = 1.1, hameau = 0.8 },
 }

@@ -1,5 +1,28 @@
 # Journal des décisions
 
+## 2026-12-22 — Une fabrique de mondes plutôt qu'une liste de mondes
+Demande du propriétaire : « construire des maps en continu qui font de l'argent et qui son belle ».
+**Ce qu'on faisait** : dix mondes ouverts, écrits à la main un par un.
+**Pourquoi on a tourné** : chaque monde de plus demandait une session entière ; ce n'est pas « en continu ».
+**Ce qui a changé** : un outil compose un monde, en garde la plus belle version, le teste, le dessine et écrit sa page (`mondes/nouveau-monde.sh`). Un travail GitHub le fait chaque jeudi et ouvre une pull request. Publier reste une décision du propriétaire.
+
+## 2026-12-22 — Le prochain monde suit ce que les joueurs réclament
+Chaque mode reçoit une part de la série selon le nombre de jeux du même genre « En pleine ascension » : 8 % au moins, 40 % au plus, pour ne pas faire que des jeux d'œufs. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-22 — Trois mondes en attente au plus
+Le travail du jeudi s'arrête quand trois pull requests de mondes attendent un avis : mieux vaut en essayer un que d'en empiler dix. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-22 — Une boutique dans chaque monde, sans hasard payant
+**Ce qu'on pensait** : laisser la boutique des mondes pour plus tard.
+**Pourquoi on a tourné** : le but est de gagner de l'argent ; sans boutique, il ne resterait que ce que Roblox verse selon le temps de jeu ([Creator Rewards](https://create.roblox.com/docs/creator-rewards)) et la publicité.
+**Ce qui a changé** : passes, monnaie et bonus, écrits en toutes lettres, en français et en anglais. Rien n'est tiré au sort ; dans les jeux de survie, on ne vend que du style. Les prix sont des propositions de Claude, à valider avant de créer les articles.
+
+## 2026-12-22 — Un monde sans belle image est refusé
+La beauté est contrôlée deux fois : sur le relief (y a-t-il quatre belles vues ?), puis sur les images dessinées (ni sombres, ni ternes, ni bouchées). Ces notes écartent le raté ; le choix final reste un regard humain.
+
+## 2026-12-22 — Avatars R15 seulement
+Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
+
 ## 2026-12-22 — Quatrième liste : revenir au réalisme demandé
 Le propriétaire voulait des paysages « hyper réalistes » ; c'était le point le plus loin du compte. Choix de Claude : cinquante points sur ce qui se voit (maisons, ville, montagnes, eau, lumière), sans nouvelle règle de jeu.
 

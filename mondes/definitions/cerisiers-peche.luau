@@ -1,14 +1,14 @@
 --[[ Blossom Lake Fishing : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.
-	Le refaire : lune run mondes/fabriquer --paysage=cerisiers --mode=peche --relief=lac --graine=566382 --nom=cerisiers-peche --titre="Blossom Lake Fishing"
+	Le refaire : lune run mondes/fabriquer --paysage=cerisiers --mode=peche --relief=lac --graine=699180 --nom=cerisiers-peche --titre="Blossom Lake Fishing"
 ]]
 
 -- { x, z, rayon, hauteur }, dans l'ordre des eaux de pêche
 local ILES = {
-	{ 326, -419, 325, 38 },
-	{ 510, 255, 275, 52 },
-	{ -297, -454, 285, 92 },
-	{ -52, 545, 280, 108 },
-	{ -547, 127, 280, 64 },
+	{ -237, 474, 325, 44 },
+	{ -529, -54, 250, 84 },
+	{ 334, 401, 265, 96 },
+	{ -128, -533, 270, 108 },
+	{ 466, -279, 285, 80 },
 }
 -- L'île la plus proche, et la distance à son rivage (1 = au bord)
 local function PROCHE(x: number, z: number): (number, number)
@@ -28,8 +28,8 @@ return {
 	titres = { "#fff4f8", "#ff7fb0" },
 	emoji = "🎏",
 	mode = "peche",
-	fabrique = { numero = 2, paysage = "cerisiers", relief = "lac", version = 1 },
-	graine = 566382,
+	fabrique = { numero = 2, paysage = "cerisiers", relief = "lac", version = 2 },
+	graine = 699180,
 	taille = 2560,
 	mer = 0,
 	tyroliennes = 0,
@@ -51,10 +51,10 @@ return {
 			h = math.max(h, -46 + ile * 58 + N.lisse(0.72, 0.06, c) * ile * haut * 1.2)
 		end
 		local loin = math.sqrt(x * x + z * z) + 90 * N.collines(x, z, 420, 3, 8)
-		h = math.max(h, -46 + N.lisse(900, 1200, loin) * (70 + 350 * N.cretes(tx, tz, 520, 5, 4)))
+		h = math.max(h, -46 + N.lisse(900, 1200, loin) * (70 + 400 * N.cretes(tx, tz, 520, 5, 4)))
 		return h
 	end,
-	matiere = function(x, z, h, pente, N)
+	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		local ile, bord = PROCHE(x, z)
 		if bord < 1.15 and pente < 0.72 and h > 7 + v * 2 and h < 160 then
@@ -73,17 +73,19 @@ return {
 		if h < 3 + v * 2 then
 			return if v > 0 then "Pavement" else "Mud"
 		end
-		if h > 345 + v * 40 and pente < 1.2 then
+		if h > 260 and N.neige(x, z, h, pente, px, pz, 345) then
 			return "Snow"
 		end
-		if pente > 1.05 + v * 0.2 then
-			return if v > 0.2 then "Slate" else "Rock"
-		elseif pente > 0.75 then
-			return "Ground"
+		if pente > 1 + v * 0.2 then
+			return N.roche(x, z, h, "Rock", "Slate", "Pavement")
+		elseif pente > 0.72 + v * 0.12 then
+			return if h > 130 then "Slate" else "Ground"
+		elseif h > 270 + v * 40 then
+			return "Slate"
 		end
 		return if v > 0.42 then "LeafyGrass" elseif v < -0.7 then "Sandstone" else "Grass"
 	end,
-	mailleArbres = 27,
+	mailleArbres = 23,
 	nature = {
 		fougere = { { 104, 136, 62 }, { 90, 120, 56 }, { 128, 152, 74 } },
 		herbe = {
@@ -169,10 +171,13 @@ return {
 				return bois * 0.7, if autre then "cerisier" else "pin"
 			end
 		end
-		if h < 7 or pente > 0.95 or h > 330 then
+		local lisiere = 262 + N.bruit(x, z, 210, 18) * 90
+		if h < 7 or pente > 0.95 or h > lisiere then
 			return 0
 		end
-		local bois = N.lisse(-0.35, 0.2, N.collines(x, z, 300, 3, 13)) * 0.88 * (1 - N.lisse(250, 330, h))
+		local bois = N.lisse(-0.35, 0.2, N.collines(x, z, 300, 3, 13))
+			* 0.88
+			* (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)
 		local melange = N.collines(x, z, 170, 2, 14)
 		if h > 170 + 40 * melange then
 			return bois, "pin"
@@ -183,19 +188,19 @@ return {
 		return bois, if melange > 0.18 then "cerisierBlanc" else "cerisier"
 	end,
 	photos = {
-		{ photo = { 89, 9, -545, 263, 12, -338, 58 } },
-		{ photo = { 55, 60, -218, 263, 10, -338, 58 } },
-		{ photo = { -322, 17, -353, -256, 10, -391, 58 } },
-		{ photo = { 354, 30, 123, 432, 10, 216, 58 } },
+		{ photo = { -17, 9, 176, -191, 12, 383, 58 } },
+		{ photo = { 144, 95, 442, -191, 10, 383, 58 } },
+		{ photo = { -453, 7, 17, -449, 15, -46, 56 } },
+		{ photo = { -37, 60, -250, -106, 10, -440, 58 } },
 	},
 	affiche = {
 		icone = {
-			camera = { 89, 7, -545, 263, 12, -338, 50 },
-			sujets = { { "monstre", 40, -5, 0 }, { "poisson5", 11, 3, -58, 4.6 } },
+			camera = { -17, 7, 176, -191, 12, 383, 50 },
+			sujets = { { "monstre", 40, 5, 0 }, { "poisson5", 11, -3, 58, 4.6 } },
 		},
 		miniature = {
-			camera = { 89, 9, -545, 263, 12, -338, 58 },
-			sujets = { { "monstre", 60, -14, 0 }, { "poisson3", 12, 4.5, -60, 5 }, { "poisson4", 15, 8, -70, 7 } },
+			camera = { -17, 9, 176, -191, 12, 383, 58 },
+			sujets = { { "monstre", 60, 14, 0 }, { "poisson4", 12, -4.5, 60, 5 }, { "poisson5", 15, -8, 70, 7 } },
 		},
 	},
 	lieux = {
@@ -203,8 +208,8 @@ return {
 			nom = "Port des Pétales",
 			cle = "depart",
 			nomEn = "Petal Harbor",
-			x = 263,
-			z = -338,
+			x = -191,
+			z = 383,
 			r = 80,
 			y = 10,
 			genre = "port",
@@ -215,8 +220,8 @@ return {
 			nom = "Anse des roseaux",
 			cle = "eau2",
 			nomEn = "Reed Cove",
-			x = 432,
-			z = 216,
+			x = -449,
+			z = -46,
 			r = 42,
 			y = 10,
 			genre = "ponton",
@@ -226,8 +231,8 @@ return {
 			nom = "Ponton de la lune",
 			cle = "eau3",
 			nomEn = "Moon Pier",
-			x = -256,
-			z = -391,
+			x = 284,
+			z = 341,
 			r = 42,
 			y = 10,
 			genre = "ponton",
@@ -237,8 +242,8 @@ return {
 			nom = "Ponton des brumes",
 			cle = "eau4",
 			nomEn = "Misty Pier",
-			x = -43,
-			z = 455,
+			x = -106,
+			z = -440,
 			r = 42,
 			y = 10,
 			genre = "ponton",
@@ -248,8 +253,8 @@ return {
 			nom = "Fosse du dragon",
 			cle = "eau5",
 			nomEn = "Dragon's Deep",
-			x = -468,
-			z = 109,
+			x = 399,
+			z = -239,
 			r = 42,
 			y = 10,
 			genre = "ponton",
@@ -260,15 +265,15 @@ return {
 	chemins = {
 		{
 			"depart",
-			{ 451, -89 },
+			{ -414, 227 },
 			"eau2",
-			{ 247, 432 },
+			{ -355, -317 },
 			"eau4",
-			{ -323, 363 },
+			{ 183, -438 },
 			"eau5",
-			{ -456, -177 },
+			{ 432, 66 },
 			"eau3",
-			{ 16, -471 },
+			{ 52, 473 },
 			"depart",
 		},
 	},
@@ -443,7 +448,7 @@ return {
 		murs = { { 238, 230, 214 }, { 226, 214, 194 } },
 		pierre = { 140, 136, 130 },
 		pierreM = "Cobblestone",
-		toit = { 74, 78, 92 },
+		toit = { 92, 94, 108 },
 		toitM = "ClayRoofTiles",
 		tour = "bois",
 	},
@@ -464,19 +469,19 @@ return {
 	lumiere = {
 		ambiance = { 66, 66, 68 },
 		atmosphere = {
-			brume = 1.7,
-			couleur = { 246, 220, 204 },
+			brume = 1.9,
+			couleur = { 244, 222, 226 },
 			decalage = 0.08,
-			declin = { 226, 150, 128 },
+			declin = { 220, 164, 160 },
 			densite = 0.32,
-			eblouissement = 0.6,
+			eblouissement = 0.4,
 		},
-		belle = 16.7,
-		etalonnage = { contraste = 0.09, saturation = 0.08, teinte = { 255, 244, 238 } },
+		belle = 8.2,
+		etalonnage = { contraste = 0.09, saturation = 0.08, teinte = { 255, 247, 246 } },
 		exterieur = { 130, 130, 130 },
-		heure = 16.7,
+		heure = 8.2,
 		latitude = 30,
-		luminosite = 2.6,
+		luminosite = 2.8,
 		nuages = { couleur = { 255, 250, 244 }, couverture = 0.45, densite = 0.45 },
 	},
 }

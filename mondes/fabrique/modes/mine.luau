@@ -12,6 +12,7 @@ local E = {
 	nom = "mine et forge",
 	mots = { "mine", "mining", "miner", "forge", "dig", "digging", "ore" },
 	note = 1.7, -- l'affiche plonge dans la fosse : peu de ciel, le bourg derrière le photographe
+	brume = 0.5, -- la fosse se lit d'un bord à l'autre
 	vedettes = { filons = 0.75, bourg = 1 }, -- la fosse vue d'en haut est l'image du jeu
 }
 
@@ -77,7 +78,7 @@ function E.vues(ctx)
 		local angle = k * math.pi / 12
 		for _, haut in { 26, 60 } do
 			local x, z = a.filons[5][1] + math.cos(angle) * 520, a.filons[5][2] + math.sin(angle) * 520
-			table.insert(r, { { x, haut, z, a.filons[5][1], 10, a.filons[5][2], 64 }, "fosse", 0.9 })
+			table.insert(r, { { x, haut, z, a.filons[5][1], 10, a.filons[5][2], 64 }, "fosse", 0.5 })
 		end
 	end
 	return r

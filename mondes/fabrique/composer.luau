@@ -25,7 +25,7 @@ local C = {}
 C.MODES = { "exploration", "oeufs", "peche", "mine", "nuits" }
 -- Notes minimales (voir cadrage.luau) de la meilleure photo, et de l'affiche, qui a moins de choix :
 -- ses personnages doivent tenir debout, au soleil et sans arbre devant.
-C.NOTE, C.AFFICHE = 2.3, 1.95
+C.NOTE, C.AFFICHE = 2.2, 1.85
 
 local function lister(dossier: string): { string }
 	local r = {}
@@ -129,7 +129,12 @@ function C.composer(d)
 	end
 	def.especes, def.couleurs = def.especes or B.especes, def.couleurs or B.couleurs
 	def.plantes, def.faune, def.aurore = def.plantes or B.plantes, B.faune, B.aurore
-	def.lumiere = def.lumiere or T.choix(B.lumieres)
+	def.lumiere = table.clone(def.lumiere or T.choix(B.lumieres))
+	if mode.brume then -- un mode dont le spectacle est loin demande un air plus clair
+		def.lumiere.atmosphere = table.clone(def.lumiere.atmosphere)
+		def.lumiere.atmosphere.brume *= mode.brume
+		def.lumiere.atmosphere.densite = math.round(def.lumiere.atmosphere.densite * 85) / 100
+	end
 
 	local commentaire = `--[[ {def.titre} : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.\n`
 		.. `	Le refaire : lune run mondes/fabriquer --paysage={d.paysage} --mode={d.mode} --relief={ctx.relief} --graine={d.graine} --nom={d.nom} --titre="{def.titre}"\n]]`

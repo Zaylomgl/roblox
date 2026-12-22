@@ -1,10 +1,10 @@
 --[[ Jade Dragon Forge : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.
-	Le refaire : lune run mondes/fabriquer --paysage=karst --mode=mine --relief=piliers --graine=570710 --nom=karst-mine --titre="Jade Dragon Forge"
+	Le refaire : lune run mondes/fabriquer --paysage=karst --mode=mine --relief=piliers --graine=707345 --nom=karst-mine --titre="Jade Dragon Forge"
 ]]
 
 -- Milieu de la fosse, et couches de roche de ses gradins, de bas en haut
-local FX, FZ = -30, -178
-local COUCHES = { "Limestone", "Salt", "Rock", "Limestone", "Slate" }
+local FX, FZ = -159, -85
+local COUCHES = { "Slate", "Rock", "Salt", "Limestone", "Slate", "Rock" }
 
 return {
 	nom = "karst-mine",
@@ -12,8 +12,8 @@ return {
 	titres = { "#f1ffe6", "#2fc78a" },
 	emoji = "🐉",
 	mode = "mine",
-	fabrique = { numero = 3, paysage = "karst", relief = "piliers", version = 1 },
-	graine = 570710,
+	fabrique = { numero = 3, paysage = "karst", relief = "piliers", version = 2 },
+	graine = 707345,
 	taille = 2048,
 	mer = 0,
 	tyroliennes = 2,
@@ -21,11 +21,12 @@ return {
 	arches = 1,
 	sousSol = "Limestone",
 	solChemin = "Ground",
+	bloc = "Limestone",
 	forme = function(x, z, N)
 		local tx, tz = N.tordre(x, z, 260, 46)
 		local d = math.sqrt((tx - FX) ^ 2 + (tz - FZ) ^ 2)
 		local h = 172 + N.collines(x, z, 260, 4, 1) * 14
-		h -= N.marches((1 - N.lisse(70, 460, d)) * 160, 32, 0.72)
+		h -= N.marches((1 - N.lisse(70, 480, d)) * 160, 32, 0.72)
 		h += (-24 - h) * (1 - N.lisse(88, 150, d))
 		local loin = N.lisse(620, 900, math.sqrt((x + FX * 0.33) ^ 2 + (z + FZ * 0.33) ^ 2))
 		h += loin * (30 + 44 * N.collines(tx, tz, 240, 4, 3))
@@ -35,13 +36,17 @@ return {
 			for j = cj - 1, cj + 1 do
 				local ax, az = (i + 0.15 + 0.7 * N.hasard(i, j, 52)) * 170, (j + 0.15 + 0.7 * N.hasard(i, j, 53)) * 170
 				local gros = 40 + 32 * N.hasard(i, j, 54)
-				if ax * ax + az * az > 710 ^ 2 and N.hasard(i, j, 51) < 0.76 then
+				if ax * ax + az * az > 710 ^ 2 and N.hasard(i, j, 51) < 0.62 then
 					local t = math.sqrt((px - ax) ^ 2 + (pz - az) ^ 2) / gros
 					tour =
 						math.max(tour, (90 + 180 * N.hasard(i, j, 55)) * (1 - 0.2 * t * t) * (1 - N.lisse(0.55, 1, t)))
 				end
 			end
 		end
+		-- vires : des paliers où la verdure s'accroche, puis les cannelures creusées par la pluie
+		local decale = N.bruit(x, z, 230, 57) * 40 + N.bruit(x, z, 40, 58) * 8
+		tour += (N.marches(tour + decale, 44, 0.68) - decale - tour) * 0.62 * N.lisse(8, 40, tour)
+		tour += (N.cretes(tx, tz, 70, 3, 59) - 0.5) * 24 * N.lisse(20, 70, tour)
 		h += tour
 		return h
 	end,
@@ -57,9 +62,11 @@ return {
 		if h < 3 + v * 2 then
 			return if v > 0 then "Sand" else "Mud"
 		end
-		if pente > 1.05 + v * 0.2 then
-			return if v > 0.2 then "Limestone" else "Slate"
-		elseif pente > 0.75 then
+		if pente > 1.8 + v * 0.36000000000000004 then
+			return N.roche(x, z, h, "Limestone", "Slate", "Rock")
+		elseif pente > 0.72 + v * 0.12 then
+			return if h > 130 then "LeafyGrass" else "LeafyGrass"
+		elseif h > 270 + v * 40 then
 			return "LeafyGrass"
 		end
 		return if v > 0.42 then "LeafyGrass" elseif v < -0.7 then "Ground" else "Grass"
@@ -120,13 +127,16 @@ return {
 		if (x - FX) ^ 2 + (z - FZ) ^ 2 < 480 ^ 2 then
 			return 0
 		end
-		if h < 5 or pente > 0.95 or h > 330 then
+		local lisiere = 262 + N.bruit(x, z, 210, 18) * 90
+		if h < 5 or pente > 0.95 or h > lisiere then
 			return 0
 		end
 		if h < 15 + 5 * N.bruit(x, z, 60, 15) then
 			return 0.42, "palmier"
 		end
-		local bois = N.lisse(-0.45, 0.1, N.collines(x, z, 300, 3, 13)) * 0.86 * (1 - N.lisse(250, 330, h))
+		local bois = N.lisse(-0.45, 0.1, N.collines(x, z, 300, 3, 13))
+			* 0.86
+			* (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)
 		local melange = N.collines(x, z, 170, 2, 14)
 		if melange < -0.42 or N.bruit(x, z, 46, 17) > 0.36 then
 			return bois, "feuillu"
@@ -134,16 +144,16 @@ return {
 		return bois, if melange > 0.18 then "banian" else "geant"
 	end,
 	photos = {
-		{ photo = { 343, 9, -344, -30, 24, -178, 60 } },
-		{ photo = { -532, 60, -43, -30, 10, -178, 64 } },
-		{ photo = { -103, 30, -91, -30, 10, -178, 58 } },
-		{ photo = { 204, 95, 190, 86, 10, 513, 58 } },
+		{ photo = { 72, 9, -485, -159, 24, -85, 60 } },
+		{ photo = { 209, 60, 283, -159, 10, -85, 64 } },
+		{ photo = { -309, 7, -355, -386, 15, -276, 56 } },
+		{ photo = { -319, 17, 12, -319, 10, 80, 58 } },
 	},
 	affiche = {
-		icone = { camera = { 343, 8.5, -344, -30, 24, -178, 50 }, sujets = { { "apprenti", 9.5, -0.8, 20 } } },
+		icone = { camera = { 72, 8.5, -485, -159, 24, -85, 50 }, sujets = { { "apprenti", 9.5, 0.8, -20 } } },
 		miniature = {
-			camera = { 343, 9, -344, -30, 24, -178, 60 },
-			sujets = { { "apprenti", 13, -5, 24 }, { "heros", 12, 4, -22 } },
+			camera = { 72, 9, -485, -159, 24, -85, 60 },
+			sujets = { { "apprenti", 13, 5, -24 }, { "heros", 12, -4, 22 } },
 		},
 	},
 	lieux = {
@@ -151,8 +161,8 @@ return {
 			nom = "Bourg des Mille Marches",
 			cle = "depart",
 			nomEn = "Thousand Steps Village",
-			x = 86,
-			z = 513,
+			x = 458,
+			z = 246,
 			r = 84,
 			y = 174,
 			fixe = true,
@@ -163,8 +173,8 @@ return {
 			nom = "Veine des bambous",
 			cle = "filon1",
 			nomEn = "Bamboo Vein",
-			x = -190,
-			z = 268,
+			x = 330,
+			z = -15,
 			r = 34,
 			fixe = true,
 			genre = "filons",
@@ -174,8 +184,8 @@ return {
 			nom = "Gradin du tigre",
 			cle = "filon2",
 			nomEn = "Tiger Terrace",
-			x = -373,
-			z = -164,
+			x = 20,
+			z = -394,
 			r = 34,
 			fixe = true,
 			genre = "filons",
@@ -185,8 +195,8 @@ return {
 			nom = "Jardin de jade",
 			cle = "filon3",
 			nomEn = "Jade Garden",
-			x = -91,
-			z = -459,
+			x = -386,
+			z = -276,
 			r = 34,
 			fixe = true,
 			genre = "filons",
@@ -196,8 +206,8 @@ return {
 			nom = "Terrasse d'améthyste",
 			cle = "filon4",
 			nomEn = "Amethyst Terrace",
-			x = 182,
-			z = -240,
+			x = -319,
+			z = 80,
 			r = 34,
 			fixe = true,
 			genre = "filons",
@@ -207,8 +217,8 @@ return {
 			nom = "Île de la perle",
 			cle = "filon5",
 			nomEn = "Pearl Isle",
-			x = -30,
-			z = -178,
+			x = -159,
+			z = -85,
 			r = 34,
 			y = 10,
 			fixe = true,
@@ -220,16 +230,16 @@ return {
 	chemins = {
 		{
 			"depart",
-			{ -55, 392 },
+			{ 412, 82 },
 			"filon1",
-			{ -340, 67 },
+			{ 218, -252 },
 			"filon2",
-			{ -284, -360 },
+			{ -204, -408 },
 			"filon3",
-			{ 115, -413 },
+			{ -446, -65 },
 			"filon4",
-			{ 139, -104 },
-			{ 38, -47 },
+			{ -173, 107 },
+			{ -71, 41 },
 			"filon5",
 		},
 	},
@@ -406,20 +416,20 @@ return {
 		Mud = { 92, 86, 64 },
 		Pavement = { 158, 152, 138 },
 		Rock = { 142, 142, 134 },
-		Salt = { 118, 178, 142 },
+		Salt = { 58, 116, 86 },
 		Sand = { 206, 192, 160 },
 		Sandstone = { 172, 186, 92 },
-		Slate = { 96, 116, 106 },
+		Slate = { 78, 92, 88 },
 	},
 	eau = { couleur = { 34, 128, 104 }, reflet = 0.6, transparence = 0.5, vague = 0.04, vitesse = 4 },
 	lumiere = {
 		ambiance = { 66, 66, 68 },
 		atmosphere = {
-			brume = 2.4,
+			brume = 1.2,
 			couleur = { 224, 232, 224 },
 			decalage = 0.08,
 			declin = { 206, 196, 160 },
-			densite = 0.38,
+			densite = 0.32,
 			eblouissement = 0.4,
 		},
 		belle = 7.6,

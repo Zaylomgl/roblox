@@ -192,9 +192,9 @@ return {
 		emoji = "🐉",
 		styles = { "piliers" },
 		fond = "lac",
-		couches = { "Limestone", "Salt", "Rock", "Limestone", "Slate" },
+		couches = { "Slate", "Rock", "Salt", "Limestone", "Slate", "Rock" },
 		sol = { "Grass", "Limestone" },
-		couleurs = { Salt = { 118, 178, 142 }, Slate = { 96, 116, 106 } },
+		couleurs = { Salt = { 58, 116, 86 }, Slate = { 78, 92, 88 } },
 		bourg = { "Bourg des Mille Marches", "Thousand Steps Village" },
 		lieux = {
 			{ "Veine des bambous", "Bamboo Vein" },

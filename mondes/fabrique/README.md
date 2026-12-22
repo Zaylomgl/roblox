@@ -67,8 +67,10 @@ Deux juges, avant et après le dessin.
 
 **Avant**, [`cadrage.luau`](cadrage.luau) essaie des centaines de points de vue sur le relief et note chacun :
 un sujet (village, temple…), de l'eau, un horizon découpé, de la profondeur, et rien devant
-l'objectif. Un monde sans belle photo est refusé. Pour l'affiche, les personnages doivent en plus
-tenir debout, hors des arbres, et au soleil quand c'est possible.
+l'objectif. La fosse d'une mine compte comme un lac ; un clocher coupé par le haut de l'image ou un
+contre-jour font baisser la note. Un monde sans belle photo est refusé. Pour l'affiche, les
+personnages doivent en plus tenir debout, hors des arbres, dans l'image, et au soleil quand c'est
+possible.
 
 **Après**, [`beaute.mjs`](../apercu/beaute.mjs) mesure les six images dessinées :
 
@@ -83,7 +85,9 @@ Ces seuils ont été réglés sur les 60 images des dix mondes d'origine, toutes
 cadrages ratés : sous un pont (clarté 0,11, aplat 0,78), sur un toit d'île (aplat 0,83). Ils écartent
 ce qui est raté ; ils ne remplacent pas un regard.
 
-Pour un monde écrit à la main ou retouché, `lune run mondes/cadrer <nom>` propose quatre photos.
+Pour un monde écrit à la main ou retouché, `lune run mondes/cadrer <nom>` propose quatre photos. À
+relancer quand son relief change : un arbre a pu pousser devant l'objectif. Son affiche se règle dans
+[`apercu/affiche.luau`](../apercu/affiche.luau).
 
 ## Les fichiers
 
@@ -93,7 +97,7 @@ Pour un monde écrit à la main ou retouché, `lune run mondes/cadrer <nom>` pro
 | `reliefs.luau`, `sol.luau` | Formes du terrain et matériaux, écrits en toutes lettres dans la définition |
 | `carte.luau` | Cherche où poser les lieux et par où passent les sentiers |
 | `cadrage.luau` | Choisit et note les photos |
-| `modes/` | Un fichier par mode de jeu : taille, lieux, relief, équilibrage, affiche |
+| `modes/` | Un fichier par mode de jeu : taille, lieux, relief, affiche. Prix et durées sont lus dans le monde écrit à la main du même mode (`dinos`, `mine`, `peche`) : l'équilibrer une fois suffit |
 | `biomes/` | Un fichier par paysage : couleurs, arbres, lumière, titres, histoire |
 | `contenus/` | Ce qu'un mode raconte dans chaque paysage : créatures, poissons, minerais, textes |
 | `choisir.luau`, `demande.luau` | Le prochain monde |
@@ -113,7 +117,8 @@ exploration ; les autres modes attendent leur contenu. L'ajouter à la liste de
 |---|---|
 | `titres`, `accroche`, `emoji`, `couleursTitre` | Titres anglais, première phrase de la page (français puis anglais), couleurs du titre |
 | `reliefs` | Formes de terrain qui lui vont ([`reliefs.luau`](reliefs.luau)) |
-| `sol`, `solLieu`, `solChemin`, `sousSol`, `couleurs` | Matériaux Roblox par endroit, et leur couleur dans ce monde |
+| `sol` | Matériaux Roblox par endroit : `rive`, `herbe`, `talus`, `roche` (masse, bancs, veines), `eboulis` ; et trois nombres facultatifs : `haute` (haut des plages), `raide` (pente où la roche apparaît), `neige` (altitude où elle commence) |
+| `solLieu`, `solChemin`, `sousSol`, `couleurs` | Sol des villages et des sentiers, roche profonde, et la couleur de chaque matériau dans ce monde |
 | `densite`, `mailleArbres`, `foret`, `especes`, `nature` | Forêts, arbres, herbes et fleurs |
 | `eau`, `lumieres`, `climat`, `aurore` | Mer, ciels possibles, météo, aurores boréales |
 | `style`, `moulin`, `robe`, `plume` | Couleurs des maisons, moulin, cheval, oiseaux de passage |
@@ -123,6 +128,8 @@ exploration ; les autres modes attendent leur contenu. L'ajouter à la liste de
 **Un mode de plus** demande d'abord ses règles dans `moteur/Modes/`, puis un `modes/<mode>.luau`.
 
 Après tout ajout : `lune run pipeline/test composition`, puis fabriquer un monde et **regarder ses images**.
+Un changement de recette qui modifie les mondes à graine égale se note dans `fabrique.version`
+(`composer.luau`) : la commande en tête d'une définition plus ancienne ne redonne alors plus le même monde.
 Chaque texte existe en français et en anglais ; un test refuse les pages trop longues et les mots
 interdits.
 

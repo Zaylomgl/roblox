@@ -940,11 +940,15 @@ local function ponts(R, s, parent)
 	end
 end
 
--- Balise d'un lieu : pierre gravée et cristal ; s'allume quand le joueur découvre le lieu.
-local function poserBalise(R, l, cap, s)
+function D.placeBalise(l, cap: number): (number, number, number) -- x, z, orientation
 	local d = if l.genre == "ville" then 34 else l.r * 0.82
 	local a = cap + 0.32
-	local x, z = l.x - math.sin(a) * d, l.z - math.cos(a) * d
+	return l.x - math.sin(a) * d, l.z - math.cos(a) * d, a
+end
+
+-- Balise d'un lieu : pierre gravée et cristal ; s'allume quand le joueur découvre le lieu.
+local function poserBalise(R, l, cap, s)
+	local x, z, a = D.placeBalise(l, cap)
 	local o = CFrame.new(x, if l.genre == "ville" then 14.4 else R.hauteur(x, z), z) * CFrame.Angles(0, a, 0)
 	return B.modele("Balise_" .. l.cle, function(m)
 		B.colonne(2.6, 0.8, o, s.pierre, s.pierreM)
@@ -1119,9 +1123,9 @@ function vie(R, s, monde, game)
 	end
 end
 
--- Panneaux aux sorties des lieux : « où mène ce sentier ? »
-local function panneaux(R, s, monde)
-	B.dans(dossier("Panneaux", monde))
+-- Panneaux aux sorties des lieux : « où mène ce sentier ? » Rend { cf, but, metres }.
+function D.panneaux(R)
+	local r = {}
 	for n, chemin in R.def.chemins or {} do
 		local points = R.chemins[n]
 		-- un sentier passe par des lieux et par de simples points : on ne garde que les lieux
@@ -1155,12 +1159,11 @@ local function panneaux(R, s, monde)
 							local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(p.x, 0, p.z) - vers)
 								* CFrame.new((points.largeur or 7) + 3, 0, 0)
 							if R.pente(o.X, o.Z) < 0.8 then
-								local metres = math.floor(math.sqrt((but.x - l.x) ^ 2 + (but.z - l.z) ^ 2) / 10) * 10
-								B.direction(
-									CFrame.new(o.X, R.hauteur(o.X, o.Z), o.Z) * o.Rotation,
-									{ { `{but.nom} · {metres} m`, `{but.nomEn} · {metres} m`, 1 } },
-									s
-								)
+								table.insert(r, {
+									cf = CFrame.new(o.X, R.hauteur(o.X, o.Z), o.Z) * o.Rotation,
+									but = but,
+									metres = math.floor(math.sqrt((but.x - l.x) ^ 2 + (but.z - l.z) ^ 2) / 10) * 10,
+								})
 							end
 						end
 					end
@@ -1168,6 +1171,7 @@ local function panneaux(R, s, monde)
 			end
 		end
 	end
+	return r
 end
 
 -- Cherche les plus belles chutes près des sentiers : grande dénivelée, courte distance.
@@ -1261,7 +1265,10 @@ function D.batir(game, R)
 	V.amarres(R, s, monde)
 	V.reperes(R, monde)
 	vie(R, s, monde, game)
-	panneaux(R, s, monde)
+	B.dans(dossier("Panneaux", monde))
+	for _, p in D.panneaux(R) do
+		B.direction(p.cf, { { `{p.but.nom} · {p.metres} m`, `{p.but.nomEn} · {p.metres} m`, 1 } }, s)
+	end
 	if def.mode == "exploration" and def.cascades ~= 0 then
 		B.dans(dossier("Cascades", monde))
 		for _, c in D.chutes(R) do

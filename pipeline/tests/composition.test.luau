@@ -261,7 +261,7 @@ M["créatures, bêtes de la nuit et monstres marins sont entiers et à la bonne 
 	end
 end
 
-M["une définition fabriquée se régénère avec la commande écrite en tête"] = function(t)
+M["une définition fabriquée porte la commande qui la refait"] = function(t)
 	for _, f in fs.readDir("mondes/definitions") do
 		local texte = fs.readFile("mondes/definitions/" .. f)
 		if string.find(texte, "\tfabrique = {", 1, true) then

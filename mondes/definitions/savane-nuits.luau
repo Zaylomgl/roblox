@@ -1,5 +1,5 @@
 --[[ Survive The Ember Lion : monde écrit par la fabrique (mondes/fabrique/), et libre d'être retouché.
-	Le refaire : lune run mondes/fabriquer --paysage=savane --mode=nuits --relief=clairiere --graine=597972 --nom=savane-nuits --titre="Survive The Ember Lion"
+	Le refaire : lune run mondes/fabriquer --paysage=savane --mode=nuits --relief=clairiere --graine=699806 --nom=savane-nuits --titre="Survive The Ember Lion"
 ]]
 
 return {
@@ -8,34 +8,38 @@ return {
 	titres = { "#fff0c0", "#ff8f2e" },
 	emoji = "🦁",
 	mode = "nuits",
-	fabrique = { numero = 6, paysage = "savane", relief = "clairiere", version = 1 },
-	graine = 597972,
+	fabrique = { numero = 6, paysage = "savane", relief = "clairiere", version = 2 },
+	graine = 699806,
 	taille = 2048,
 	mer = 0,
 	tyroliennes = 0,
-	grottes = 1,
+	grottes = 2,
 	arches = 1,
 	sousSol = "Sandstone",
 	solChemin = "Ground",
-	ravines = { taille = 170, bas = 60, force = 31, haut = 160 },
+	bloc = "Sandstone",
+	ravines = { taille = 180, bas = 60, force = 40, haut = 160 },
+	falaises = { force = 0.55, pas = 32 },
 	forme = function(x, z, N)
-		local tx, tz = N.tordre(x, z, 360, 80)
+		local tx, tz = N.tordre(x, z, 300, 80)
 		local d = math.sqrt(x * x + z * z)
-		local h = 26 + N.collines(tx, tz, 300, 5, 1) * 22
-		h += N.cretes(tx, tz, 420, 4, 2) * 44 * N.lisse(160, 420, d)
-		h += N.lisse(780, 1000, d) * (70 + 160 * N.cretes(x, z, 300, 4, 5))
+		local h = 26 + N.collines(tx, tz, 320, 5, 1) * 26
+		h += N.cretes(tx, tz, 420, 4, 2) * 38 * N.lisse(160, 420, d)
+		h += N.lisse(780, 1000, d) * (70 + 150 * N.cretes(x, z, 300, 4, 5))
 		h = math.max(h, 7)
-		local lac = math.sqrt((tx - 440) ^ 2 + ((tz - -100) * 0.95) ^ 2) + 40 * N.collines(x, z, 180, 2, 6)
-		return h + (-18 - h) * (1 - N.lisse(160, 160 + 120, lac))
+		local lac = math.sqrt((tx - -280) ^ 2 + ((tz - -400) * 1.2) ^ 2) + 40 * N.collines(x, z, 180, 2, 6)
+		return h + (-18 - h) * (1 - N.lisse(150, 150 + 120, lac))
 	end,
 	matiere = function(x, z, h, pente, N)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		if h < 3 + v * 2 then
 			return if v > 0 then "Mud" else "Sand"
 		end
-		if pente > 1.05 + v * 0.2 then
-			return if v > 0.2 then "Sandstone" else "Rock"
-		elseif pente > 0.75 then
+		if pente > 1 + v * 0.2 then
+			return N.roche(x, z, h, "Sandstone", "Rock", "Ground")
+		elseif pente > 0.72 + v * 0.12 then
+			return if h > 130 then "Ground" else "Ground"
+		elseif h > 270 + v * 40 then
 			return "Ground"
 		end
 		return if v > 0.42 then "LeafyGrass" elseif v < -0.42 then "Ground" else "Grass"
@@ -130,13 +134,16 @@ return {
 		},
 	},
 	foret = function(x, z, h, pente, N)
-		if h < 5 or pente > 0.95 or h > 330 then
+		local lisiere = 262 + N.bruit(x, z, 210, 18) * 90
+		if h < 5 or pente > 0.95 or h > lisiere then
 			return 0
 		end
 		if h < 15 + 5 * N.bruit(x, z, 60, 15) then
 			return 0.42, "palmier"
 		end
-		local bois = N.lisse(-0.55, 0, N.collines(x, z, 300, 3, 13)) * 0.94 * (1 - N.lisse(250, 330, h))
+		local bois = N.lisse(-0.55, 0, N.collines(x, z, 300, 3, 13))
+			* 0.94
+			* (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)
 		local melange = N.collines(x, z, 170, 2, 14)
 		if melange < -0.42 or N.bruit(x, z, 46, 17) > 0.36 then
 			return bois, "baobab"
@@ -144,23 +151,23 @@ return {
 		return bois, if melange > 0.18 then "acaciaDore" else "acacia"
 	end,
 	photos = {
-		{ photo = { 121, 7, -522, 96, 15, -608, 56 } },
-		{ photo = { 17, 7, 75, 0, 15, 0, 56 } },
-		{ photo = { 382, 7, 288, 448, 15, 288, 56 } },
-		{ photo = { -254, 17, -348, -192, 10, -384, 58 } },
+		{ photo = { -109, 7, -161, 0, 15, 0, 56 } },
+		{ photo = { -379, 17, 382, -320, 10, 416, 58 } },
+		{ photo = { 83, 95, -589, 192, 10, -288, 58 } },
+		{ photo = { 515, 7, 156, 576, 15, 128, 56 } },
 	},
 	affiche = {
 		icone = {
-			camera = { 121, 5, -522, 96, 15, -608, 50 },
-			sujets = { { "bete", 25, 4, -20 }, { "torche", 12, -4, 0 } },
+			camera = { -109, 5, -161, 0, 15, 0, 50 },
+			sujets = { { "bete", 25, -4, 20 }, { "torche", 12, 4, 0 } },
 		},
 		miniature = {
-			camera = { 121, 6, -522, 96, 15, -608, 56 },
+			camera = { -109, 6, -161, 0, 15, 0, 56 },
 			sujets = {
-				{ "bete", 27, 10, 0 },
-				{ "torche", 12, -1, 0 },
-				{ "campeur1", 14, -6, 150 },
-				{ "heros", 12, 3, 165 },
+				{ "bete", 27, -10, 0 },
+				{ "torche", 12, 1, 0 },
+				{ "campeur1", 14, 6, -150 },
+				{ "heros", 12, -3, -165 },
 			},
 		},
 	},
@@ -177,57 +184,46 @@ return {
 			sol = "Ground",
 		},
 		{
-			nom = "Cabane du garde",
-			cle = "cabane",
-			nomEn = "Ranger Hut",
-			x = 96,
-			z = 224,
-			r = 32,
-			campeur = 1,
-			fixe = true,
-			genre = "cabane",
-		},
-		{
-			nom = "Comptoir en ruine",
-			cle = "ruines",
-			nomEn = "Ruined Trading Post",
-			x = 448,
-			z = 288,
-			r = 48,
-			campeur = 3,
-			fixe = true,
-			genre = "ruines",
-		},
-		{
-			nom = "Pierres des ancêtres",
-			cle = "pierres",
-			nomEn = "Ancestor Stones",
-			x = -192,
-			z = 448,
-			r = 36,
-			butin = 2,
-			fixe = true,
-			genre = "pierres",
-		},
-		{
 			nom = "Camp des pisteurs",
 			cle = "camp",
 			nomEn = "Trackers' Camp",
-			x = -192,
-			z = -384,
+			x = -32,
+			z = 352,
 			r = 38,
 			campeur = 2,
 			fixe = true,
 			genre = "camp",
 		},
 		{
+			nom = "Cabane du garde",
+			cle = "cabane",
+			nomEn = "Ranger Hut",
+			x = 224,
+			z = 352,
+			r = 32,
+			campeur = 3,
+			fixe = true,
+			genre = "cabane",
+		},
+		{
+			nom = "Avion de brousse",
+			cle = "avion",
+			nomEn = "Bush Plane",
+			x = -384,
+			z = -64,
+			r = 38,
+			butin = 2,
+			fixe = true,
+			genre = "avion",
+		},
+		{
 			nom = "Affût du point d'eau",
 			cle = "belvedere",
 			nomEn = "Water Hole Lookout",
-			x = -448,
-			z = -320,
+			x = -160,
+			z = -192,
 			r = 30,
-			campeur = 4,
+			campeur = 1,
 			fixe = true,
 			genre = "belvedere",
 		},
@@ -235,49 +231,62 @@ return {
 			nom = "Village déserté",
 			cle = "hameau",
 			nomEn = "Deserted Village",
-			x = 96,
-			z = -608,
+			x = 192,
+			z = -288,
 			r = 60,
-			butin = 4,
+			butin = 1,
 			fixe = true,
 			genre = "hameau",
+		},
+		{
+			nom = "Pierres des ancêtres",
+			cle = "pierres",
+			nomEn = "Ancestor Stones",
+			x = 224,
+			z = -576,
+			r = 36,
+			butin = 4,
+			fixe = true,
+			genre = "pierres",
 		},
 		{
 			nom = "Tour du garde",
 			cle = "phare",
 			nomEn = "Ranger Tower",
-			x = 64,
-			z = 544,
+			x = -320,
+			z = 416,
 			r = 34,
 			butin = 3,
 			fixe = true,
 			genre = "phare",
 		},
 		{
-			nom = "Avion de brousse",
-			cle = "avion",
-			nomEn = "Bush Plane",
-			x = -320,
-			z = -96,
-			r = 38,
-			butin = 1,
+			nom = "Comptoir en ruine",
+			cle = "ruines",
+			nomEn = "Ruined Trading Post",
+			x = 576,
+			z = 128,
+			r = 48,
+			campeur = 4,
 			fixe = true,
-			genre = "avion",
+			genre = "ruines",
 		},
 	},
 	largeurChemin = 5,
 	chemins = {
-		{ "depart", "cabane", { 320, 288 }, "ruines", { 384, 384 }, { 224, 512 }, "phare", "pierres" },
+		{ "depart", "belvedere", "avion", { -288, 192 }, "phare", "camp" },
 		{
-			"pierres",
-			{ -192, 256 },
-			{ -224, 96 },
-			"avion",
-			"belvedere",
 			"camp",
-			{ -96, -512 },
+			"cabane",
+			{ 384, 224 },
+			"ruines",
+			{ 544, 0 },
+			{ 480, -96 },
+			{ 352, -352 },
+			"pierres",
+			{ 192, -512 },
 			"hameau",
-			{ 96, -352 },
+			{ 128, -160 },
 			"depart",
 		},
 	},
@@ -388,6 +397,7 @@ return {
 	},
 	style = {
 		lumiere = { 255, 190, 96 },
+		abandon = true,
 		accent = { 224, 92, 40 },
 		bois = { 110, 78, 54 },
 		mur = { 206, 142, 96 },
@@ -411,21 +421,21 @@ return {
 	},
 	eau = { couleur = { 59, 92, 81 }, reflet = 0.7, transparence = 0.4, vague = 0.04, vitesse = 4 },
 	lumiere = {
-		ambiance = { 74, 60, 62 },
+		ambiance = { 68, 60, 72 },
 		atmosphere = {
-			brume = 1.8,
-			couleur = { 222, 168, 128 },
+			brume = 2,
+			couleur = { 196, 158, 156 },
 			decalage = 0.08,
-			declin = { 240, 110, 60 },
-			densite = 0.36,
+			declin = { 206, 104, 100 },
+			densite = 0.4,
 			eblouissement = 0.4,
 		},
-		belle = 17,
-		etalonnage = { contraste = 0.12, saturation = 0.08, teinte = { 255, 236, 220 } },
-		exterieur = { 134, 112, 110 },
-		heure = 17,
-		latitude = 20,
-		luminosite = 2.4,
-		nuages = { couleur = { 250, 206, 176 }, couverture = 0.45, densite = 0.45 },
+		belle = 16.6,
+		etalonnage = { contraste = 0.12, saturation = 0.08, teinte = { 255, 238, 234 } },
+		exterieur = { 126, 112, 124 },
+		heure = 16.6,
+		latitude = 26,
+		luminosite = 2.2,
+		nuages = { couleur = { 236, 200, 196 }, couverture = 0.45, densite = 0.45 },
 	},
 }

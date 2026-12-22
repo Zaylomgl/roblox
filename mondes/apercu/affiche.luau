@@ -36,10 +36,10 @@ local AFFICHES = {
 	},
 	mine = {
 		miniature = {
-			camera = { 74, 9, 166, 0, 62, -180, 60 },
-			sujets = { { "apprenti", 13, 5, -24 }, { "heros", 12, -4, 22 } },
+			camera = { -99, 6, -434, 196, -42, -486, 58 },
+			sujets = { { "apprenti", 13, 6, -24 }, { "heros", 12, -5, 22 } },
 		},
-		icone = { camera = { 74, 5.2, 166, 0, 50, -180, 52 }, sujets = { { "apprenti", 9.5, 1.2, -20 } } },
+		icone = { camera = { -99, 5, -434, 196, -42, -486, 50 }, sujets = { { "apprenti", 9.5, 1, -20 } } },
 	},
 	peche = {
 		miniature = {
@@ -50,17 +50,17 @@ local AFFICHES = {
 	},
 	nuits = {
 		miniature = {
-			camera = { 22, 5, 26, -40, 14, -60, 60 },
+			camera = { 191, 6, -596, 384, -76, -826, 58 },
 			sujets = {
-				{ "bete", 27, 10, 0 },
-				{ "torche", 12, -1, 0 },
-				{ "campeur1", 14, -6, 150 },
-				{ "heros", 12, 3, 165 },
+				{ "bete", 40, -15, 20 },
+				{ "torche", 16, -2.5, 0 },
+				{ "campeur1", 19, 1.5, 160 },
+				{ "heros", 18, 7, 165 },
 			},
 		},
 		icone = {
-			camera = { 30, 4, 40, 60, 38, 140, 56 },
-			sujets = { { "bete", 27, 2.6, -28 }, { "torche", 12, -3.4, 0 } },
+			camera = { 191, 5, -596, 384, -84, -826, 50 },
+			sujets = { { "bete", 34, -3, 10 }, { "torche", 13, 4, 0 } },
 		},
 	},
 	ville = {
@@ -75,12 +75,12 @@ local AFFICHES = {
 	},
 	fjord = {
 		miniature = {
-			camera = { 712, 6, 150, 570, 60, -300, 58 },
-			sujets = { { "cheval", 15, 5, -52 }, { "cavalier", 15, 5, -52, 4.1 } },
+			camera = { -157, 6, -1486, 138, 24, -1434, 58 },
+			sujets = { { "cheval", 17, 7, -52 }, { "cavalier", 17, 7, -52, 4.1 } },
 		},
 		icone = {
-			camera = { 712, 5, 150, 570, 60, -300, 50 },
-			sujets = { { "cheval", 13, 0.6, -40 }, { "cavalier", 13, 0.6, -40, 4.1 } },
+			camera = { -157, 5, -1486, 138, 24, -1434, 50 },
+			sujets = { { "cheval", 16, 1.6, -40 }, { "cavalier", 16, 1.6, -40, 4.1 } },
 		},
 	},
 	canyon = {
@@ -102,12 +102,12 @@ local AFFICHES = {
 	},
 	automne = {
 		miniature = {
-			camera = { 420, 6, 20, -120, 22, 330, 50 },
-			sujets = { { "cheval", 17, 6, -46 }, { "cavalier", 17, 6, -46, 4.1 } },
+			camera = { 489, 6, 753, 296, 24, 983, 58 },
+			sujets = { { "cheval", 18, -9, 46 }, { "cavalier", 18, -9, 46, 4.1 } },
 		},
 		icone = {
-			camera = { 420, 5, 20, -120, 22, 330, 50 },
-			sujets = { { "cheval", 17, 1.4, -44 }, { "cavalier", 17, 1.4, -44, 4.1 } },
+			camera = { 489, 5, 753, 296, 24, 983, 50 },
+			sujets = { { "cheval", 17, -1.6, 44 }, { "cavalier", 17, -1.6, 44, 4.1 } },
 		},
 	},
 	volcan = {

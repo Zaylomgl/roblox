@@ -50,6 +50,16 @@ Résultat : `maps/<nom>.lua` (le jeu), `jeux/<nom>.md` (sa fiche, avec titre et
 description pour Roblox), `jeux/apercus/<nom>.jpg`, `jeux/<nom>-sortie.md` (la grille) et
 `build/<nom>.rbxl` (à ouvrir dans Roblox Studio).
 
+**Un monde ouvert plutôt qu'un petit jeu ?** Même journée, autre commande :
+
+```bash
+./mondes/nouveau-monde.sh
+```
+
+Compter quelques minutes au lieu de quelques secondes. La page à recopier est
+`mondes/lancement/<nom>.md` (nom, description, réglages, boutique), les images sont dans
+`mondes/affiches/`. Dans Studio, le sol n'apparaît qu'après **Play** : c'est normal.
+
 ## 3. Jouer dans Roblox Studio
 
 1. Enregistrer sur l'ordinateur le fichier `<nom>.rbxl` donné par Claude.
@@ -95,6 +105,11 @@ python3 pipeline/opencloud.py relier <nom> <lien>
 La boutique (passes et produits payants pour les joueurs) reste masquée tant qu'elle n'est
 pas créée pour ce jeu avec `opencloud.py boutique --jeu <nom>`. Elle peut attendre : un
 premier jour sans boutique est très bien.
+
+Avant d'ouvrir, acheter chaque article une fois dans Studio, **en commençant par le moins cher**.
+Roblox [annonçait des achats simulés](https://devforum.roblox.com/t/mock-purchases-in-studio/26974) dans Studio, mais un
+[bug a déjà débité un vrai compte](https://devforum.roblox.com/t/bought-gamepass-in-studio-and-still-got-charged-on-roblox/4749186) : vérifier le
+solde après le premier essai.
 
 **Icône et images** : des captures faites dans Studio, pas les aperçus du dépôt, qui ne
 sont pas le vrai rendu.
