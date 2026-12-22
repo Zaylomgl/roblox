@@ -333,6 +333,7 @@ do
 	)
 end
 local etoiles = {}
+local coeurs = {} -- [UserId] = marque d'un coéquipier
 
 -- Place une marque selon son cap (0 = nord, sens des aiguilles d'une montre).
 local function placer(m, cap, regard)
@@ -561,6 +562,26 @@ RunService.RenderStepped:Connect(function(dt)
 			m:Destroy()
 			etoiles[cle] = nil
 		end
+	end
+	-- coéquipiers : un cœur dans leur direction
+	local membres = {}
+	for _, j in etat and etat.ensemble and etat.ensemble.joueurs or {} do
+		local autre = j.equipe and Players:GetPlayerByUserId(j.id)
+		local perso = autre and autre.Character
+		local a = perso and perso:FindFirstChild("HumanoidRootPart")
+		if a then
+			membres[j.id] = a.CFrame.Position
+		end
+	end
+	for id, m in coeurs do
+		if not membres[id] then
+			m:Destroy()
+			coeurs[id] = nil
+		end
+	end
+	for id, la in membres do
+		coeurs[id] = coeurs[id] or marque("Equipier", "💙", O.BLEU, 15)
+		placer(coeurs[id], math.atan2(la.X - ici.X, -(la.Z - ici.Z)), regard)
 	end
 	for cle, repere in O.reperes do
 		etoiles[cle] = etoiles[cle] or marque("Repere", "⭐", O.OR, 16)

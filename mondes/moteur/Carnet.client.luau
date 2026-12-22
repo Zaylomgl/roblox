@@ -430,6 +430,14 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 		"Lightens the scenery if the game stutters"
 	)
 	choix(
+		6.2,
+		"vibrer",
+		"Vibrations",
+		"Vibration",
+		"Manette et téléphones compatibles",
+		"Controllers and supported phones"
+	)
+	choix(
 		6.5,
 		"sentier",
 		"Sentier lumineux",
@@ -556,7 +564,9 @@ messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 	guide.Visible = m.guide ~= nil
 	if m.guide then
 		local g = m.guide
-		guideTitre.Text = dire(`Premiers pas {g.k}/{g.n}`, `First steps {g.k}/{g.n}`)
+		guideTitre.Text = if g.suite
+			then dire("Prochain but", "Next goal")
+			else dire(`Premiers pas {g.k}/{g.n}`, `First steps {g.k}/{g.n}`)
 		guideTexte.Text = dire(g.fr, g.en) .. (if g.but > 1 then ` ({g.fait}/{g.but})` else "")
 	end
 	local attend = m.semaine.fait >= m.semaine.n and not m.semaine.pris

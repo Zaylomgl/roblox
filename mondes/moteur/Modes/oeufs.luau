@@ -528,7 +528,18 @@ local function deposer(ctx, s)
 	local r, dore = s.porte.rang, s.porte.dore
 	local rang = rangs(ctx)[r]
 	lacher(ctx, s)
-	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")))
+	-- vols réussis d'affilée : chaque œuf éclôt plus vite (−8 % chacun, jusqu'à −40 %)
+	s.serie = (s.serie or 0) + 1
+	local vif = 1 - math.min(0.4, 0.08 * (s.serie - 1))
+	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")) * vif)
+	if s.serie >= 2 then
+		ctx.noter(
+			s,
+			`🔥 {s.serie} œufs sans se faire attraper : éclosion −{math.floor(100.5 - vif * 100)} %`,
+			`🔥 {s.serie} eggs without getting caught: hatching −{math.floor(100.5 - vif * 100)}%`,
+			"bien"
+		)
+	end
 	ctx.signaler(s, "oeuf", 1)
 	if dore then
 		ctx.signaler(s, "dore", 1)
@@ -733,6 +744,7 @@ local function garder(ctx, nid, dt)
 	nid.gardienne.CFrame = CFrame.lookAt(Vector3.new(p.X, y, p.Z), Vector3.new(but.X, y, but.Z))
 	if cible and vers.Magnitude - pas < PRISE + nid.rang then
 		lacher(ctx, cible)
+		cible.serie = 0
 		ctx.placer(cible, cible.enclos:GetAttribute("Porte") + Vector3.new(0, 4, 0))
 		ctx.noter(
 			cible,

@@ -56,6 +56,12 @@ C.XP = {
 	decor = 50,
 	renaissance = 400,
 	eclatjour = 25,
+	critique = 1,
+	vif = 8,
+	camp = 60,
+	sauvetage = 50,
+	merci = 5,
+	guide = 1,
 	lanterne = 40,
 }
 
@@ -348,6 +354,10 @@ C.STATS = {
 	{ "eclat", "💠", "Éclats ramassés", "Shards collected" },
 	{ "eclatjour", "🌟", "Éclats du jour", "Daily shards" },
 	{ "lanterne", "🏮", "Lanternes rallumées", "Lanterns relit" },
+	{ "critique", "💥", "Coups critiques", "Critical hits" },
+	{ "vif", "💨", "Pourboires", "Tips" },
+	{ "sauvetage", "💪", "Amis relevés", "Friends helped up" },
+	{ "merci", "🙏", "Mercis échangés", "Thank-yous shared" },
 	{ "tresor", "💰", "Trésors déterrés", "Treasures dug up" },
 	{ "course", "🏁", "Courses finies", "Races finished" },
 	{ "or", "🥇", "Médailles d'or", "Gold medals" },

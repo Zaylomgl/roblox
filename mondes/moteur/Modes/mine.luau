@@ -115,6 +115,8 @@ function M.qualite(ctx, niveau, v)
 	return 1
 end
 
+M.RYTHME = 4 -- secondes au plus entre deux coups pour garder la cadence
+
 local function piocher(ctx, s, filon)
 	if filon.vide then
 		return
@@ -131,15 +133,28 @@ local function piocher(ctx, s, filon)
 	if charge(s) >= M.capacite(ctx, s) then
 		return ctx.noter(s, "🎒 Sac plein ! Va à la forge", "🎒 Backpack full! Go to the forge", "mal")
 	end
-	filon.pv -= M.force(ctx, s)
-	filon.mineurs[s] = os.clock()
-	ctx.envoyer(s, { type = "coup", point = filon.piece.CFrame.Position, part = math.max(0, filon.pv / filon.max) })
+	-- coup critique tous les cinq coups donnés sans s'arrêter : garder le rythme paie, pas le hasard
+	local quand = os.clock()
+	s.cadence = if quand - (s.dernierCoup or -9) < M.RYTHME then (s.cadence or 0) + 1 else 1
+	s.dernierCoup = quand
+	local critique = s.cadence % 5 == 0
+	filon.pv -= M.force(ctx, s) * (if critique then 3 else 1)
+	filon.mineurs[s] = quand
+	ctx.envoyer(s, {
+		type = "coup",
+		point = filon.piece.CFrame.Position,
+		part = math.max(0, filon.pv / filon.max),
+		critique = critique or nil,
+	})
+	if critique then
+		ctx.signaler(s, "critique", 1)
+	end
 	if filon.pv > 0 then
 		return
 	end
 	local minerai = ctx.def.jeu.minerais[filon.rang]
-	for t, quand in filon.mineurs do
-		if ctx.sessions[t.joueur] == t and os.clock() - quand < 12 and charge(t) < M.capacite(ctx, t) then
+	for t, dernier in filon.mineurs do
+		if ctx.sessions[t.joueur] == t and os.clock() - dernier < 12 and charge(t) < M.capacite(ctx, t) then
 			local n = if ctx.hasard:NextNumber() < 0.15 and charge(t) + 2 <= M.capacite(ctx, t) then 2 else 1
 			local cle = tostring(filon.rang)
 			t.donnees.sac[cle] = (t.donnees.sac[cle] or 0) + n

@@ -125,7 +125,31 @@ local function experience(s, montant)
 		if s.joueur.Character then
 			M.apparu(ctx, s, s.joueur.Character)
 		end
+		ctx.systemes.Ensemble.confettis(ctx, s)
 	end
+end
+
+-- Une fois les premiers pas finis : le but le plus proche d'être atteint, missions puis succès.
+local function prochainBut(s)
+	local d, a = s.donnees, s.donnees.aventure
+	local mieux, but = -1, nil
+	local function proposer(icone, fr, en, fait, n, poids)
+		local part = fait / n
+		if part < 1 and part * poids > mieux then
+			mieux = part * poids
+			but = { fr = `{icone} {fr}`, en = `{icone} {en}`, fait = math.floor(fait), but = n, suite = true }
+		end
+	end
+	for k, m in missions(s) do
+		proposer("📜", m.fr, m.en, a.fait[tostring(k)] or 0, m.n, 1.6)
+	end
+	for _, su in M.succes do
+		local n = su.paliers[(a.paliers[su.cle] or 0) + 1]
+		if n then
+			proposer("🏆", string.format(su.detailFr, n), string.format(su.detailEn, n), d.compte[su.fait] or 0, n, 1)
+		end
+	end
+	return but
 end
 
 function M.evenement(_, s, fait, n)
@@ -217,6 +241,7 @@ local REGLAGES = {
 	mouvement = "boolean",
 	auto = "boolean",
 	sentier = "boolean",
+	vibrer = "boolean",
 }
 
 function M.action(_, s, action, argument)
@@ -342,7 +367,7 @@ local function envoyer(s)
 			en = etape.en,
 			fait = math.min(etape.n, math.floor(d.compte[etape.fait] or 0)),
 			but = etape.n,
-		},
+		} or prochainBut(s),
 		missions = liste,
 		semaine = { fr = grande.fr, en = grande.en, n = grande.n, fait = suivi.fait, pris = suivi.pris == true },
 		succes = succes,

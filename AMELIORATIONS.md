@@ -166,9 +166,9 @@ pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même r�
 - [x] 115. Renaissances de plus en plus longues, mais jamais hors d'atteinte
 - [x] 116. Meilleur achat conseillé par une étoile
 - [x] 117. Compteur qui bouge : chaque gain s'envole à côté de l'argent
-- [ ] 118. Nuits : la Bête et le feu s'adaptent au nombre de joueurs
+- [x] 118. Nuits : la Bête et le feu s'adaptent au nombre de joueurs
 - [x] 119. Mine : la pioche demandée est écrite sur chaque filon trop dur
-- [ ] 120. Un but à la fois : le jeu propose toujours l'étape suivante
+- [x] 120. Un but à la fois : après les premiers pas, le jeu montre toujours l'objectif le plus proche
 
 ## L'envie de revenir
 - [x] 121. « Bon retour ! » : ce qui s'est passé et ce qui t'attend
@@ -181,20 +181,20 @@ pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même r�
 - [x] 128. Anniversaire de la première visite
 
 ## Le plaisir du geste
-- [ ] 129. Mine : coups critiques
-- [ ] 130. Pêche : série de ferrages réussis, de mieux en mieux payée
-- [ ] 131. Ville : pourboire quand on est rapide, série de missions
-- [ ] 132. Dinosaures : nid béni, un œuf d'un rang de plus
-- [ ] 133. Nuits : prime d'équipe quand tout le camp survit
-- [ ] 134. Nuits : relever un ami blessé
-- [ ] 135. Vibration de la manette et du téléphone sur les moments forts
-- [ ] 136. Confettis quand on monte de niveau
+- [x] 129. Mine : coup critique tous les cinq coups, si l'on garde le rythme
+- [x] 130. Pêche : série de ferrages réussis, de mieux en mieux payée
+- [x] 131. Ville : pourboire quand on est rapide, série de missions
+- [x] 132. Dinosaures : œufs volés d'affilée, éclosion de plus en plus rapide
+- [x] 133. Nuits : prime d'équipe quand tout le camp survit
+- [x] 134. Nuits : relever un ami blessé
+- [x] 135. Vibration de la manette et du téléphone sur les moments forts
+- [x] 136. Confettis quand on monte de niveau
 
 ## Ensemble
-- [ ] 137. Dire merci à un autre joueur : les deux y gagnent
-- [ ] 138. Équipes de quatre, visibles sur la boussole, avec gains partagés
-- [ ] 139. Rattraper son retard : aide aux nouveaux près d'un joueur avancé
-- [ ] 140. Annonce quand un ami arrive
+- [x] 137. Dire merci à un autre joueur : les deux y gagnent
+- [x] 138. Équipes de quatre, visibles sur la boussole, avec gains partagés
+- [x] 139. Rattraper son retard : aide aux nouveaux près d'un joueur avancé
+- [x] 140. Rejoindre un coéquipier d'un geste, même s'il n'est pas un ami Roblox
 
 ## La solidité
 - [x] 141. Cinq cent mille messages absurdes sans une panne, contrôle gardé pour toujours

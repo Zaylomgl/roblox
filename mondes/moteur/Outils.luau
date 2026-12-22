@@ -39,6 +39,7 @@ local function nouveau(joueur)
 		POLICE = Enum.Font.GothamBold,
 		-- valeurs de départ, remplacées par celles du joueur dès que le serveur les envoie
 		reglages = {
+			vibrer = true,
 			sons = true,
 			meteo = true,
 			finesse = 2,
@@ -343,6 +344,54 @@ local function nouveau(joueur)
 				o[cle] = valeur
 			end
 		end
+	end
+
+	-- Vibration de la manette ou du téléphone : "leger", "fort" ou "fete". Rien si l'appareil n'en a pas.
+	local effets = {}
+	function O.vibrer(genre)
+		if not O.reglages.vibrer then
+			return
+		end
+		pcall(function()
+			local e = effets[genre]
+			if not e then
+				e = creer("HapticEffect", {
+					Type = Enum.HapticEffectType[if genre == "leger"
+						then "UIClick"
+						elseif genre == "fort" then "GameplayCollision"
+						else "UINotification"],
+					Parent = workspace,
+				})
+				effets[genre] = e
+			end
+			e:Play()
+		end)
+		O.vibrations = (O.vibrations or 0) + 1
+	end
+
+	-- Mot qui s'envole au-dessus d'un point du monde.
+	function O.flotter(point, mot, couleur)
+		local ancre = creer("Part", {
+			Name = "Mot",
+			Anchored = true,
+			CanCollide = false,
+			CanTouch = false,
+			CanQuery = false,
+			Transparency = 1,
+			Size = Vector3.new(0.2, 0.2, 0.2),
+			CFrame = CFrame.new(point),
+			Parent = workspace,
+		})
+		local g = creer("BillboardGui", {
+			Size = UDim2.fromOffset(200, 40),
+			AlwaysOnTop = true,
+			MaxDistance = 90,
+			Adornee = ancre,
+			Parent = ancre,
+		})
+		O.texte({ Size = UDim2.fromScale(1, 1), Text = mot, TextColor3 = couleur, Parent = g }, 26)
+		O.glisser(ancre, 0.9, { CFrame = CFrame.new(point + Vector3.new(0, 4, 0)) })
+		task.delay(0.9, ancre.Destroy, ancre)
 	end
 
 	local sons = {}

@@ -52,6 +52,7 @@ function M.action(ctx, s, action)
 		ctx.Mode.renaitre(ctx, s)
 	end
 	ctx.ajusterVitesse(s)
+	ctx.systemes.Ensemble.confettis(ctx, s)
 	ctx.signaler(s, "renaissance", 1)
 	local pc = d.renaissances * M.BONUS * 100
 	ctx.noter(s, `🌅 Renaissance ! Tous tes gains : +{pc} %`, `🌅 Reborn! All your earnings: +{pc}%`, "rare")

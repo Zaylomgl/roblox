@@ -911,6 +911,7 @@ local RECEPTION = {
 			peche.depart = 0.2 + math.random() * (0.75 - m.zone)
 			zone.Position, zone.Size = UDim2.fromScale(peche.depart, 0), UDim2.fromScale(m.zone, 1)
 			barre.Visible = true
+			O.vibrer("fort")
 			action.Text = dire("🎣 FERRE !", "🎣 HOOK!")
 		end
 	end,
@@ -921,7 +922,12 @@ local RECEPTION = {
 		end
 	end,
 	coup = function(m) -- éclats de roche au point d'impact
-		for _ = 1, 4 do
+		O.vibrer(if m.critique then "fort" else "leger")
+		if m.critique then
+			O.flotter(m.point + Vector3.new(0, 4, 0), dire("CRITIQUE ×3 !", "CRITICAL ×3!"), O.OR)
+			O.son("coup")
+		end
+		for _ = 1, if m.critique then 10 else 4 do
 			local p = creer("Part", {
 				Anchored = true,
 				CanCollide = false,

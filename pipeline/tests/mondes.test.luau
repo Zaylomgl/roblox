@@ -481,6 +481,17 @@ function JEUX.mine(t)
 	p.m:actionner(p.jeu.Marchand, a)
 	t.egal(#p.profil(a).objets, 0)
 	t.vrai(p.note("Vendu"))
+	-- cadence : le cinquième coup d'affilée compte triple
+	local dur = p.jeu.Filons2:GetChildren()[1]
+	p.profil(b).niveaux.pioche = 3
+	for _ = 1, 5 do
+		p.m:actionner(dur.PrimaryPart, b)
+	end
+	local critiques = 0
+	for _, c in p.messages("coup") do
+		critiques += if c.critique then 1 else 0
+	end
+	t.vrai(critiques >= 1)
 	-- sac plein
 	p.profil(a).sac = { ["1"] = 12 }
 	p.m:actionner(filon.Roche, a)
@@ -536,6 +547,17 @@ function JEUX.peche(t)
 	t.egal(#p.profil(a).panier, 1)
 	t.vrai(vitesse(a) > 0)
 	t.vrai(p.note("Nouvelle espèce"))
+	-- série : les prises suivantes valent plus, un raté l'arrête
+	local serie = 1
+	for _ = 1, 4 do
+		p.demander(a, "lancer")
+		p.m:avancer(5.2)
+		p.demander(a, "ferrer", true)
+		serie += 1
+		t.egal(#p.profil(a).panier, serie)
+	end
+	t.vrai(p.note("5 prises d'affilée : +20 %"))
+	p.profil(a).panier = { 10 }
 	-- raté
 	p.demander(a, "lancer")
 	p.m:avancer(5.2)
@@ -594,6 +616,37 @@ function JEUX.nuits(t)
 	t.egal(E.nuit, 2)
 	t.egal(p.profil(a).record, 1)
 	t.egal(p.profil(b).record, 0) -- dévoré : pas de prime
+	-- à terre près du feu d'une amie : relevé, il survit, et tout le camp touche la prime
+	E.feu, E.reste = 100, 0.2
+	p.vers(a, "depart")
+	p.vers(b, "depart")
+	p.m:avancer(1)
+	t.egal(E.phase, "nuit")
+	E.reste = 500
+	b.Character.Humanoid.Health = 20
+	p.poser(b, CFrame.new(x, p.R.hauteur(x, z) + 3, z))
+	for _ = 1, 60 do
+		p.m:avancer(0.5)
+		if vitesse(b) == 0 then
+			break
+		end
+	end
+	t.vrai(p.note("est à terre"))
+	t.egal(vitesse(b), 0)
+	t.egal(b.Character.Humanoid.Health, 1)
+	p.m:actionner(b.Character.HumanoidRootPart, a)
+	t.vrai(p.note("Tu as relevé Tom"))
+	t.vrai(vitesse(b) > 0 and b.Character.Humanoid.Health >= 55)
+	t.vrai(b.Character.HumanoidRootPart:FindFirstChildOfClass("ProximityPrompt") == nil)
+	p.vers(a, "depart")
+	p.vers(b, "depart")
+	E.feu, E.reste = 100, 0.2
+	p.m:avancer(1)
+	t.vrai(p.note("Tout le camp a survécu"))
+	t.egal(p.profil(b).record, 2)
+	-- seul : Bête plus lente et feu plus durable ; à huit : l'inverse
+	local seul, huit = mode.adapter(1), mode.adapter(8)
+	t.vrai(seul.bete < 1 and huit.bete > 1 and seul.feu < huit.feu)
 	-- feu éteint à l'aube : on recommence
 	E.reste = 0.2
 	p.m:avancer(1)
@@ -670,6 +723,8 @@ function JEUX.ville(t)
 			error(`mission jamais finie : {cle}`)
 		end
 	end
+	t.vrai(p.note("pourboire")) -- livré en quelques secondes
+	t.vrai(mode.tempsVif(700, mode.MISSIONS.livreur or mode.MISSIONS.boulanger) > 700 / 62 + 3) -- faisable en voiture
 	p.demander(a, "monter")
 	t.vrai(a.Character:FindFirstChild("Accroche_voiture1") ~= nil)
 	p.libre(a)
@@ -2277,6 +2332,90 @@ local function retour(nom)
 	end
 end
 
+-- Merci, équipes, coup de pouce aux débutants, confettis, but suivant.
+local function equipe(nom)
+	return function(t)
+		local p = partie(nom)
+		local j = {}
+		for k, prenom in { "Lina", "Tom", "Zoé", "Max", "Ali" } do
+			j[k] = p.m:ajouterJoueur(prenom, k)
+		end
+		p.m:avancer(4)
+		p.sansErreur()
+		-- merci : les deux y gagnent, pas deux fois de suite
+		p.demander(j[1], "merci", 2)
+		t.egal(p.profil(j[2]).compte.merci, 1)
+		p.demander(j[1], "merci", 2)
+		t.egal(p.profil(j[2]).compte.merci, 1)
+		p.demander(j[1], "merci", 1) -- pas à soi-même
+		p.demander(j[1], "merci", 99)
+		t.vrai(#p.messages("confettis") >= 1)
+		-- inviter, accepter ; pas plus de quatre
+		p.demander(j[2], "equipe_accepter") -- sans invitation
+		t.egal(p.etat(j[2]).ensemble.equipe, nil)
+		for k = 2, 4 do
+			p.demander(j[1], "equipe_inviter", k)
+			t.egal(p.etat(j[k]).ensemble.invitation, "Lina")
+			p.demander(j[k], "equipe_accepter")
+			p.m:avancer(3)
+		end
+		t.egal(p.etat(j[1]).ensemble.equipe, 4)
+		p.demander(j[1], "equipe_inviter", 5)
+		t.vrai(p.note("Ton équipe est complète"))
+		-- une invitation s'éteint toute seule
+		p.demander(j[4], "equipe_quitter")
+		t.egal(p.etat(j[1]).ensemble.equipe, 3)
+		p.m:avancer(3)
+		p.demander(j[1], "equipe_inviter", 5)
+		p.m:avancer(62)
+		t.egal(p.etat(j[5]).ensemble.invitation, nil)
+		-- rejoindre un coéquipier qui n'est pas un ami
+		p.vers(j[2], "depart")
+		local loin = p.R.def.lieux[3]
+		p.vers(j[1], loin.cle)
+		p.demander(j[2], "rejoindre", 1)
+		local function ecart()
+			local a, b = j[1].Character.HumanoidRootPart, j[2].Character.HumanoidRootPart
+			return (a.CFrame.Position - b.CFrame.Position).Magnitude
+		end
+		t.vrai(ecart() < 12)
+		t.vrai(
+			j[2].PlayerGui.Carte:FindFirstChild("Equipier", true) ~= nil
+				or j[2].PlayerGui.Bord:FindFirstChild("Equipier", true) ~= nil
+		)
+		-- le dernier parti dissout l'équipe
+		p.m:retirerJoueur(j[1])
+		p.m:retirerJoueur(j[3])
+		p.m:avancer(2)
+		t.egal(p.etat(j[2]).ensemble.equipe, nil)
+		-- un débutant à côté d'un joueur avancé
+		local carnet = p.profil(j[5]).aventure
+		carnet.xp = 20000
+		p.vers(j[4], "depart")
+		p.vers(j[5], "depart")
+		local recus = #p.messages("confettis")
+		p.demander(j[4], "merci", 5) -- donne de l'expérience : le niveau se met à jour
+		p.m:avancer(3)
+		t.vrai(p.note("Tu guides un débutant"))
+		t.vrai(p.note("Près d'un joueur avancé"))
+		t.vrai(#p.messages("confettis") > recus)
+		-- premiers pas finis : le but le plus proche prend la suite
+		carnet.guide = 99
+		p.m:avancer(2)
+		p.demander(j[2], "merci", 5)
+		p.m:avancer(3)
+		local dernier = nil
+		for _, e in p.m.evenementsClient do
+			if e.joueur == j[5] and type(e.args[1]) == "table" and e.args[1].type == "carnet" then
+				dernier = e.args[1]
+			end
+		end
+		t.vrai(dernier.guide.suite and dernier.guide.fait < dernier.guide.but)
+		t.egal(j[5].PlayerGui.Bord.Gauche.Guide.Visible, true)
+		p.sansErreur()
+	end
+end
+
 -- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
 local function ecrans(nom, langue)
 	return function(_)
@@ -2438,6 +2577,7 @@ for nom, jeu in JEUX do
 		M[`{nom} : écrans lisibles à toutes les tailles, en anglais`] = ecrans(nom, "en-us")
 		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
 		M[`{nom} : envie de revenir`] = retour(nom)
+		M[`{nom} : équipes, mercis et buts`] = equipe(nom)
 	end
 end
 
