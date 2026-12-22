@@ -92,22 +92,24 @@ function B.colonne(r, h, cf, couleur, materiau, options)
 	)
 end
 
+-- Repère au milieu de deux points, tourné vers le second. À la verticale, lookAt n'a plus de
+-- « haut » et rend des NaN : la pièce serait invisible. On lui en donne un autre.
+local function entre(a, b)
+	local v = b - a
+	local debout = math.abs(v.X) + math.abs(v.Z) < 1e-3 * math.abs(v.Y)
+	return CFrame.lookAt((a + b) / 2, b, if debout then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)), v.Magnitude
+end
+
 -- Barre entre deux points.
 function B.barre(a, b, e, couleur, materiau, options)
-	local v = b - a
-	return piece({ e, e, v.Magnitude }, CFrame.lookAt((a + b) / 2, b), couleur, materiau, options)
+	local o, long = entre(a, b)
+	return piece({ e, e, long }, o, couleur, materiau, options)
 end
 function B.tuyau(a, b, r, couleur, materiau, options)
 	local o = table.clone(options or {})
 	o.forme = "Cylinder"
-	local v = b - a
-	return piece(
-		{ v.Magnitude, r * 2, r * 2 },
-		CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, math.pi / 2, 0),
-		couleur,
-		materiau,
-		o
-	)
+	local milieu, long = entre(a, b)
+	return piece({ long, r * 2, r * 2 }, milieu * CFrame.Angles(0, math.pi / 2, 0), couleur, materiau, o)
 end
 
 function B.boule(r, cf, couleur, materiau, options)

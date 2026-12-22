@@ -1630,6 +1630,16 @@ local function budget(nom)
 			return table_[k]
 		end
 		local serrees, lumieres = 0, 0
+		-- une position qui n'est pas un nombre (barre verticale mal orientée) rend la pièce invisible
+		for _, service in { "Workspace", "ReplicatedStorage", "ServerStorage" } do
+			for _, o in p.game:GetService(service):GetDescendants() do
+				if o:IsA("BasePart") then
+					local c = o.CFrame
+					local somme = c.X + c.Y + c.Z + c.LookVector.X + c.RightVector.X + c.UpVector.X
+					assert(somme == somme and math.abs(somme) < 1e6, `{o:GetFullName()} n'a pas de position`)
+				end
+			end
+		end
 		for _, o in p.monde:GetDescendants() do
 			if o:IsA("BasePart") then
 				pieces += 1
