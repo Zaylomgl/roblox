@@ -424,7 +424,7 @@ task.spawn(function()
 		local b = boutonsPasses[pass.cle]
 		if b then
 			local ok, infos = pcall(function()
-				return MarketplaceService:GetProductInfo(pass.id, Enum.InfoType.GamePass)
+				return MarketplaceService:GetProductInfoAsync(pass.id, Enum.InfoType.GamePass)
 			end)
 			if ok and infos and infos.PriceInRobux then
 				b:SetAttribute("Prix", infos.PriceInRobux)

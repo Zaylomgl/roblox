@@ -2743,8 +2743,245 @@ local function robuste(nom)
 	end
 end
 
+--------------------------------------------------------------------------------
+-- Créatures en peau lisse (moteur/Chair, moteur/Betes.client)
+--------------------------------------------------------------------------------
+
+local function volume(m)
+	local v, p = 0, m.p
+	for k = 1, #m.t, 3 do
+		local a, b, c = m.t[k] * 3, m.t[k + 1] * 3, m.t[k + 2] * 3
+		v += p[a - 2] * (p[b - 1] * p[c] - p[b] * p[c - 1]) - p[a - 1] * (p[b - 2] * p[c] - p[b] * p[c - 2]) + p[a] * (p[b - 2] * p[c - 1] - p[b - 1] * p[c - 2])
+	end
+	return v / 6
+end
+
+local function creatures(nom)
+	return function(t)
+		local game = assembler.place(nom)
+		local Chair, vus, nombre = monde.Chair, {}, 0
+		for _, m in game:GetDescendants() do
+			local texte = m:IsA("Model") and m:GetAttribute("Chair")
+			if texte and not vus[texte] then
+				vus[texte] = true
+				nombre += 1
+				t.vrai(m:HasTag("Chair") and m.PrimaryPart ~= nil and m:GetAttribute("Repere") ~= nil)
+				local plan = Chair.lire(texte)
+				t.egal(Chair.ecrire(plan), texte) -- le plan voyage sans se déformer
+				for _, fin in { 1, 0.6 } do
+					local total, bas = 0, math.huge
+					for _, q in Chair.creature(plan, fin) do
+						t.egal(#q.p, q.nb * 3)
+						t.egal(#q.n, q.nb * 3)
+						t.egal(#q.c, q.nb * 3)
+						t.vrai(q.nb <= 60000 and #q.t / 3 <= 20000) -- limites de Roblox
+						t.vrai(volume(q) > 0) -- faces vers l'extérieur : sinon la peau est invisible
+						for _, i in q.t do
+							t.vrai(i >= 1 and i <= q.nb and i % 1 == 0)
+						end
+						for k = 1, #q.p, 3 do
+							local x, y, z = q.p[k], q.p[k + 1], q.p[k + 2]
+							t.vrai(x == x and y == y and z == z)
+							bas = math.min(bas, y)
+							local n = q.n[k] ^ 2 + q.n[k + 1] ^ 2 + q.n[k + 2] ^ 2
+							t.vrai(math.abs(n - 1) < 0.02)
+						end
+						for _, c in q.c do
+							t.vrai(c >= 0 and c <= 1)
+						end
+						for _, allure in { 0, 1 } do
+							for instant = 0, 12 do
+								for _, angle in
+									{ Chair.pose(q.nom, q.phase, instant * 1.7, instant * 0.6, allure, 0.5, plan) }
+								do
+									t.vrai(angle == angle and math.abs(angle) < 2.2)
+								end
+							end
+						end
+						total += #q.t / 3
+					end
+					if total > 16000 or total < 300 then
+						error(`{m.Name} : {total} triangles`)
+					end
+					if plan.g ~= "poisson" and plan.g ~= "oiseau" and plan.g ~= "pieuvre" and math.abs(bas) > 0.45 then
+						error(`{m.Name} : pieds à {bas} du sol`)
+					end
+				end
+			end
+		end
+		t.vrai(nombre >= 8)
+	end
+end
+
+local function peaux(nom)
+	return function(t)
+		local p = partie(nom, nil, { modeles3d = true })
+		p.monde:SetAttribute("CoteTextures", 32)
+		p.arrive("Lina", 1)
+		local ws = p.game:GetService("Workspace")
+		-- un renard du jeu, posé devant la caméra puis déplacé
+		local c = p.game:GetService("ReplicatedStorage").Compagnons.renard:Clone()
+		local ici = CFrame.new(ws.CurrentCamera.CFrame.Position)
+		c.PrimaryPart.CFrame = ici * CFrame.new(6, 0, 0)
+		c.Parent = ws
+		p.m:avancer(8)
+		p.sansErreur()
+		t.egal(p.monde:GetAttribute("Creatures"), "3d")
+		local soudures, cachees = {}, 0
+		for _, d in c:GetDescendants() do
+			if d.Name == "Peau" then
+				t.vrai(d.ClassName == "MeshPart" and not d.Anchored and d.Massless and not d.CanCollide)
+				table.insert(soudures, d:FindFirstChildOfClass("Weld"))
+				t.vrai(d:FindFirstChildOfClass("Weld").Part0 == c.PrimaryPart)
+			elseif d:IsA("BasePart") and d:GetAttribute("Chair") then
+				t.egal(d.Transparency, 1)
+				cachees += 1
+			end
+		end
+		t.vrai(#soudures >= 6 and cachees >= 6)
+		-- les pattes bougent quand il avance
+		local avant = {}
+		for k, w in soudures do
+			avant[k] = w.C0
+		end
+		for k = 1, 10 do
+			c.PrimaryPart.CFrame = ici * CFrame.new(6, 0, -k * 0.7)
+			p.m:avancer(0.05)
+		end
+		local bouge = 0
+		for k, w in soudures do
+			bouge += if (w.C0.LookVector - avant[k].LookVector).Magnitude > 0.02 then 1 else 0
+		end
+		t.vrai(bouge >= 4)
+		-- appareil qui refuse : les pièces simples restent visibles, sans erreur
+		local q = partie(nom)
+		q.arrive("Lina", 1)
+		local d = q.game:GetService("ReplicatedStorage").Compagnons.renard:Clone()
+		d.PrimaryPart.CFrame = ici * CFrame.new(6, 0, 0)
+		d.Parent = q.game:GetService("Workspace")
+		q.m:avancer(3)
+		q.sansErreur()
+		t.egal(q.monde:GetAttribute("Creatures"), "simples")
+		t.vrai(d.PrimaryPart.Transparency < 1 and d:FindFirstChild("Peau") == nil)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Premier lancement : quoi que Roblox refuse, le joueur entre dans le monde
+--------------------------------------------------------------------------------
+
+local function lancer(nom, avant, options)
+	local game, R = assembler.place(nom)
+	local ws = game:GetService("Workspace")
+	assert(ws:FindFirstChild("A_lire"), "panneau « Cliquez sur Play » absent du fichier")
+	assert(ws.CurrentCamera, "caméra d'ouverture absente")
+	ws.Monde:SetAttribute("RayonRelief", 170)
+	local m = Moteur.nouveau(game, options)
+	m.sol = R.hauteur
+	avant(m, game)
+	m:demarrerServeur()
+	local a = m:ajouterJoueur("Lina", 1)
+	m:avancer(12)
+	assert(a.Character and a.Character:FindFirstChild("HumanoidRootPart"), "le joueur n'apparaît jamais")
+	assert(not a.PlayerGui.Accueil.Accueil.Visible, "écran de chargement bloqué")
+	assert(not ws:FindFirstChild("A_lire"), "panneau encore là pendant le jeu")
+	return m, a, ws.Monde, game
+end
+
+local function lancement(nom)
+	return function(t)
+		-- quelques morceaux de sol refusés, puis tous
+		local n = 0
+		local m, _, monde1 = lancer(nom, function(q)
+			function q.refuseSol()
+				n += 1
+				return n % 3 == 0
+			end
+		end)
+		t.vrai(monde1:GetAttribute("BlocsRates") >= 1)
+		t.egal(#m.erreurs, 0)
+		lancer(nom, function(q)
+			function q.refuseSol()
+				return true
+			end
+		end)
+		-- le personnage ne vient qu'à la troisième demande
+		local demandes = 0
+		lancer(nom, function(q)
+			function q.refusePersonnage()
+				demandes += 1
+				return demandes < 3
+			end
+		end)
+		t.egal(demandes, 3)
+		-- le mode de jeu tombe en panne en plein démarrage
+		local _, _, monde2 = lancer(nom, function(q, game)
+			local mode = q:requerir(game:GetService("ServerScriptService").Monde.Mode)
+			local demarrer = mode.demarrer
+			function mode.demarrer(ctx)
+				local invite, posees = ctx.invite, 0
+				function ctx.invite(...)
+					posees += 1
+					assert(posees < 3, "panne d'essai")
+					return invite(...)
+				end
+				local ok = pcall(demarrer, ctx)
+				ctx.invite = invite
+				error(if ok then "panne d'essai après coup" else "panne d'essai")
+			end
+		end)
+		t.vrai(monde2:GetAttribute("Avancement") == 1)
+	end
+end
+
+local function bilan(nom)
+	return function(t)
+		-- jamais dans le jeu publié
+		local _, x = lancer(nom, function() end)
+		t.vrai(x.PlayerGui:FindFirstChild("Bilan") == nil)
+		local k = 0
+		local m, a, _, jeu = lancer(nom, function(q)
+			function q.refuseSol()
+				k += 1
+				return k == 2
+			end
+		end, { studio = true })
+		m:avancer(6)
+		local fiche = a.PlayerGui.Bilan.Fenetre
+		t.faux(fiche.Visible) -- on joue d'abord
+		m:cliquer(a.PlayerGui.Monde.Boutons.Bilan)
+		m:avancer(4)
+		t.vrai(fiche.Visible)
+		local lignes = fiche.Lignes.Text
+		for _, mot in { "Sol : 1 morceaux manquent", "Arbres", "Animaux", "Fluidité", "Mémoire", "Aucune erreur" } do
+			if not string.find(lignes, mot, 1, true) then
+				error(`« {mot} » absent du bilan :\n{lignes}`)
+			end
+		end
+		-- une erreur du jeu s'y lit en clair
+		m:signal(jeu:GetService("LogService"), "MessageOut")
+			:Fire("Porte coincée", roblox.Enum.MessageType.MessageError)
+		m:avancer(4)
+		t.vrai(string.find(fiche.Lignes.Text, "Porte coincée", 1, true) ~= nil)
+		for _, appareil in miseEnPage.APPAREILS do
+			m:ecran(appareil.l, appareil.h)
+			m:avancer(0.3)
+			local boites = miseEnPage.calculer(a.PlayerGui, appareil.l, appareil.h)
+			local fautes = miseEnPage.problemes(boites, appareil.l, appareil.h, miseEnPage.zones(appareil))
+			if #fautes > 0 then
+				error(`{appareil.nom} : {table.concat(fautes, " ; ")}`)
+			end
+		end
+		t.egal(#m.erreurs, 0)
+	end
+end
+
 for nom, jeu in JEUX do
 	if retenu(nom) then
+		M[`{nom} : créatures bien formées`] = creatures(nom)
+		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
+		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
+		M[`{nom} : bilan d'essai dans Studio`] = bilan(nom)
 		M[`{nom} : aventure commune`] = aventure(nom)
 		M[`{nom} : merveilles et histoire`] = merveilles(nom)
 		M[`{nom} : défis à plusieurs`] = defis(nom)

@@ -573,10 +573,10 @@ do
 	for _, o in objets do
 		lancer("Boutique", `{o.genre} « {o.objet.nom} » (id {o.objet.id}) en vente au prix prévu`, function(t)
 			local ok, infos = pcall(function()
-				return MarketplaceService:GetProductInfo(o.objet.id, o.type)
+				return MarketplaceService:GetProductInfoAsync(o.objet.id, o.type)
 			end)
 			if not ok then
-				ignorer(`GetProductInfo indisponible ici : {infos}`)
+				ignorer(`GetProductInfoAsync indisponible ici : {infos}`)
 			end
 			t.vrai(type(infos) == "table")
 			if infos.IsForSale ~= nil then

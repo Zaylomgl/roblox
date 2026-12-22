@@ -15,6 +15,7 @@ local serde = require("@lune/serde")
 
 local assembler = require("./lib/assembler")
 local monde = require("./lib/monde")
+local peaux = require("./lib/peaux")
 
 local nom = process.args[1]
 local debut = os.clock()
@@ -49,7 +50,7 @@ if table.find(process.args, "--pieces") then
 		end
 	end
 	for _, p in M:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.97 and not caches[p] then
+		if p:IsA("BasePart") and p.Transparency < 0.97 and not caches[p] and not p:GetAttribute("Chair") then
 			local forme = if p.ClassName == "WedgePart"
 				then "Wedge"
 				elseif p.ClassName == "CornerWedgePart" then "CornerWedge"
@@ -67,6 +68,7 @@ if table.find(process.args, "--pieces") then
 	end
 	fs.writeDir("build/mondes")
 	fs.writeFile(`build/mondes/{nom}-pieces.json`, serde.encode("json", liste))
+	fs.writeFile(`build/mondes/{nom}-pieces-peaux.json`, serde.encode("json", peaux.liste(M)))
 	fs.writeFile(`build/mondes/{nom}-rue.json`, serde.encode("json", rue))
 end
 print(

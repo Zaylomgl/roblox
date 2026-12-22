@@ -331,6 +331,7 @@ local EVENEMENTS = {
 	GuiButton = { "Activated", "MouseButton1Click" },
 	BasePart = { "Touched", "TouchEnded" },
 	RunService = { "Heartbeat", "RenderStepped", "Stepped" },
+	LogService = { "MessageOut" },
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
 	ProximityPrompt = { "Triggered" },
@@ -421,6 +422,25 @@ local function implementer()
 	M("UserInputService", "GetLastInputType", function()
 		return roblox.Enum.UserInputType.Touch
 	end)
+	-- Objets étiquetés, où qu'ils soient. Les pièces n'en portent pas ici : on ne les fouille pas.
+	M("CollectionService", "GetTagged", function(_, nom)
+		local liste = {}
+		local function fouiller(o)
+			for _, e in o:GetChildren() do
+				if not e:IsA("BasePart") then
+					if e:HasTag(nom) then
+						table.insert(liste, e)
+					end
+					fouiller(e)
+				end
+			end
+		end
+		fouiller(courant.game:GetService("Workspace"))
+		return liste
+	end)
+	M("Stats", "GetTotalMemoryUsageMb", function()
+		return 1200
+	end)
 	M("RunService", "IsStudio", function()
 		return courant.studio
 	end)
@@ -473,7 +493,7 @@ local function implementer()
 	M("MarketplaceService", "PromptProductPurchase", function(_, joueur, produitId)
 		table.insert(courant.invitesAchat, { type = "produit", joueur = joueur, id = produitId })
 	end)
-	M("MarketplaceService", "GetProductInfo", function(_, id)
+	M("MarketplaceService", "GetProductInfoAsync", function(_, id)
 		return { PriceInRobux = 99, Name = `Article {id}` }
 	end)
 	M("AnalyticsService", "LogOnboardingFunnelStepEvent", function(_, joueur, etape, nom)
@@ -517,7 +537,8 @@ local function implementer()
 	M("Model", "PivotTo", function(modele, cf)
 		pivot(modele).CFrame = cf
 	end)
-	M("Player", "LoadCharacter", function(joueur)
+	M("Player", "LoadCharacterAsync", function(joueur)
+		assert(not (courant.refusePersonnage and courant.refusePersonnage()), "personnage refusé (essai)")
 		courant:_nouveauPersonnage(joueur)
 	end)
 	M("Player", "RequestStreamAroundAsync", function() end)
@@ -535,6 +556,7 @@ local function implementer()
 	-- Terrain : on vérifie le format de WriteVoxels (tableaux [x][y][z], région sur la grille
 	-- de 4 studs) et on compte ; le contenu, lui, est vérifié par les tests du relief.
 	M("Terrain", "WriteVoxels", function(_, region, resolution, materiaux, occupations)
+		assert(not (courant.refuseSol and courant.refuseSol()), "WriteVoxels refusé (essai)")
 		assert(resolution == 4, "WriteVoxels : la résolution doit être 4")
 		local t, c = region.Size / 4, region.CFrame.Position - region.Size / 2
 		for _, v in { t.X, t.Y, t.Z, c.X / 4, c.Y / 4, c.Z / 4 } do

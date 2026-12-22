@@ -50,7 +50,7 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "5678 pièces (seuil interne mobile : 4000)."
+      "message": "5680 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -75,12 +75,21 @@
       "code": "PAS_DE_BADGES",
       "gravite": "info",
       "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    },
+    {
+      "categorie": "Organisation",
+      "code": "PIECES_A_LA_RACINE",
+      "gravite": "info",
+      "message": "1 pièce(s) directement dans Workspace (pas rangées dans un dossier).",
+      "objets": [
+        "Workspace.A_lire"
+      ]
     }
   ],
   "resume": {
     "avertissement": 3,
     "erreur": 0,
-    "info": 2
+    "info": 3
   },
   "statistiques": {
     "collectibles": 0,
@@ -88,12 +97,12 @@
     "lumieres": 29,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 7300,
+    "objets": 7315,
     "padsDeSaut": 0,
     "particulesParSeconde": 78,
-    "pieces": 5678,
-    "piecesNonAncrees": 1190,
-    "scripts": 58,
+    "pieces": 5680,
+    "piecesNonAncrees": 1191,
+    "scripts": 63,
     "sons": 0,
     "spawns": 1
   },

@@ -1,15 +1,15 @@
 # Rapport de validation — volcan
 
-**Statut : ✅ OK** — 0 erreur(s), 4 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 4 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5135 (dont 588 non ancrées) |
+| Pièces | 5137 (dont 589 non ancrées) |
 | Lumières (dont avec ombres) | 87 (2) |
 | Particules / s | 681 |
-| Scripts | 58 |
+| Scripts | 63 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -32,7 +32,7 @@
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
 - ⚠️ **[Performance] TROP_DE_PARTICULES** — 681 particules/s au total (seuil interne : 600).
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5135 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5137 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 134 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Lieux.depart.Part (≈898 studs², Y=11)`
   - `Workspace.Monde.Lieux.depart.Part (≈779 studs², Y=11)`
@@ -45,6 +45,8 @@
   - `Workspace.Monde.Lieux.depart.Part (≈594 studs², Y=11.2)`
   - `Workspace.Monde.Lieux.depart.Part (≈593 studs², Y=28)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

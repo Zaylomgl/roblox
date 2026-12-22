@@ -1,15 +1,15 @@
 # Rapport de validation — dinos
 
-**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 5678 (dont 1190 non ancrées) |
+| Pièces | 5680 (dont 1191 non ancrées) |
 | Lumières (dont avec ombres) | 29 (2) |
 | Particules / s | 78 |
-| Scripts | 58 |
+| Scripts | 63 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
   - `Workspace.Monde.Habitants.Habitant_depart.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 5678 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 5680 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 35 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)`
   - `Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)`
@@ -44,6 +44,8 @@
   - `Workspace.Monde.Jeu.Enclos.Enclos6.Dalle (≈1840 studs², Y=18.6)`
   - `Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

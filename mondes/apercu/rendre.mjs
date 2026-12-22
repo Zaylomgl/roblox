@@ -29,6 +29,7 @@ const sortie = args[1] ?? `mondes/apercus/${nom}.jpg`;
 const infos = JSON.parse(await readFile(`build/mondes/${nom}.json`, "utf8"));
 const bin = await readFile(`build/mondes/${nom}.bin`);
 const cheminPieces = option("pieces") ?? `build/mondes/${nom}-pieces.json`;
+const cheminPeaux = cheminPieces.replace(/\.json$/, "-peaux.json");
 const pieces = existsSync(cheminPieces) ? await readFile(cheminPieces, "utf8") : "[]";
 
 // ---------------------------------------------------------------- lecture du relief
@@ -252,6 +253,7 @@ const serveur = createServer(async (q, s) => {
 	if (q.url === "/config.json") return s.end(config);
 	if (q.url === "/page.js") { s.setHeader("content-type", "text/javascript"); return s.end(await readFile(join(ici, "page.js"))); }
 	if (q.url === "/pieces") return s.end(pieces);
+	if (q.url === "/peaux") return s.end(existsSync(cheminPeaux) ? await readFile(cheminPeaux) : "[]");
 	if (q.url === "/nature.json") return s.end(natureInfos);
 	if (q.url === "/nature.bin") return s.end(natureBin);
 	if (q.url.startsWith("/three")) { s.setHeader("content-type", "text/javascript"); return s.end(await readFile(join(ici, "../../fabrique/apercu/node_modules/three/build", q.url.slice(1)))); }

@@ -1,15 +1,15 @@
 # Rapport de validation — ville
 
-**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 2 info(s).
+**Statut : ✅ OK** — 0 erreur(s), 3 avertissement(s), 3 info(s).
 
 ## Chiffres clés
 
 | Mesure | Valeur |
 |---|---|
-| Pièces | 22279 (dont 1291 non ancrées) |
+| Pièces | 22281 (dont 1292 non ancrées) |
 | Lumières (dont avec ombres) | 265 (1) |
 | Particules / s | 106 |
-| Scripts | 58 |
+| Scripts | 63 |
 | Spawns | 1 |
 | Pads de saut | 0 |
 | Collectibles accessibles | 0 / 0 |
@@ -31,7 +31,7 @@
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
   - `Workspace.Monde.Habitants.Habitant_phare.Part`
-- ⚠️ **[Performance] TROP_DE_PIECES** — 22279 pièces (seuil interne mobile : 4000).
+- ⚠️ **[Performance] TROP_DE_PIECES** — 22281 pièces (seuil interne mobile : 4000).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 761 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
   - `Workspace.Monde.Ville.Rues.Part (≈20956 studs², Y=14.3)`
   - `Workspace.Monde.Ville.Rues.Part (≈20956 studs², Y=14.3)`
@@ -44,6 +44,8 @@
   - `Workspace.Monde.Ville.Rues.Part (≈20956 studs², Y=14.3)`
   - `Workspace.Monde.Ville.Rues.Part (≈20956 studs², Y=14.3)`
 - ℹ️ **[Rétention] PAS_DE_BADGES** — Aucun badge : les badges donnent des objectifs à long terme aux joueurs.
+- ℹ️ **[Organisation] PIECES_A_LA_RACINE** — 1 pièce(s) directement dans Workspace (pas rangées dans un dossier).
+  - `Workspace.A_lire`
 
 ---
 _Rapport généré automatiquement par `pipeline/validate.luau`. L'accessibilité est une estimation géométrique (voir pipeline/README.md) : un « inaccessible » doit être confirmé en jeu._

@@ -101,9 +101,14 @@ local CONSEILS = {
 	},
 }
 task.spawn(function()
-	local k = math.random(#CONSEILS)
+	local k, debut = math.random(#CONSEILS), os.clock()
 	while accueil.Visible do
-		conseil.Text = "💡 " .. dire(CONSEILS[k][1], CONSEILS[k][2])
+		conseil.Text = if os.clock() - debut < 60
+			then "💡 " .. dire(CONSEILS[k][1], CONSEILS[k][2])
+			else dire(
+				"C'est plus long que d'habitude… Après 3 minutes, relance le jeu",
+				"This is taking longer than usual… After 3 minutes, restart the game"
+			)
 		k = k % #CONSEILS + 1
 		task.wait(4)
 	end

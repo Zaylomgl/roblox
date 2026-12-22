@@ -658,7 +658,9 @@ function GENRES.nid(o, _, l, monde, def)
 		oeuf.Name = "Oeuf" .. (k + 1)
 		B.souder(oeuf)
 	end
-	local g = B.dinosaure(o * CFrame.new(0, 0, 15), 1.5 + l.rang * 0.28, def.jeu.dinos[l.rang], rang.couleur)
+	local g = B.dinosaure(o * CFrame.new(0, 0, 15), 1.5 + l.rang * 0.28, def.jeu.dinos[l.rang], rang.couleur, nil, {
+		motif = (l.rang - 1) % 3 + 1,
+	})
 	g.Name = "Gardienne"
 	B.souder(g)
 end
@@ -963,6 +965,13 @@ function vie(R, s, monde, game)
 					haut = c,
 					bas = B.nuance(c, 0.5),
 					cheveux = CHEVEUX[(k * 3) % #CHEVEUX + 1],
+					coiffure = k % 4 + 1,
+					carrure = 0.92 + (k * 7 % 5) * 0.04,
+					chemise = if k % 3 == 0 then { 236, 230, 216 } else nil,
+					tablier = if k % 3 == 1 then { 222, 206, 176 } else nil,
+					chapeau = if k % 5 == 2 then { 206, 178, 116 } else nil,
+					bonnet = if k % 5 == 4 then B.nuance(c, 1.25) else nil,
+					manches = if k % 4 == 1 then "courtes" else nil,
 				})
 				B.dans(m)
 				-- point d'exclamation au-dessus de la tête : on repère de loin qui peut parler
@@ -1241,7 +1250,16 @@ end
 -- Trois espèces par paysage : commune, peu commune, très rare (`rare` 0, 1, 2).
 local FAUNE = {
 	fjord = {
-		{ nom = "cerf", fr = "Cerf élaphe", en = "Red deer", couleur = { 122, 88, 62 }, bois = 2.6, haut = 4 },
+		{
+			nom = "cerf",
+			fr = "Cerf élaphe",
+			en = "Red deer",
+			couleur = { 122, 88, 62 },
+			bois = 2.6,
+			haut = 4,
+			sabots = 1,
+			cou = 0.5,
+		},
 		{
 			nom = "macareux",
 			fr = "Macareux moine",
@@ -1250,7 +1268,9 @@ local FAUNE = {
 			oiseau = {
 				haut = 1.3,
 				corps = 0.9,
-				cou = 0.35,
+				cou = 0.25,
+				grosseTete = 1.3,
+				crochu = 0.25,
 				longBec = 0.5,
 				couleur = { 34, 34, 40 },
 				ventre = { 240, 240, 240 },
@@ -1263,6 +1283,14 @@ local FAUNE = {
 			nom = "renard_polaire",
 			fr = "Renard polaire",
 			en = "Arctic fox",
+			face = 0.62,
+			touffue = 1,
+			leve = -0.4,
+			oreilles = 0.26,
+			fin = 0.13,
+			museau = 0.3,
+			nez = { 40, 38, 42 },
+			pattes = { 224, 226, 232 },
 			rare = 2,
 			couleur = { 236, 238, 244 },
 			haut = 1.6,
@@ -1272,7 +1300,17 @@ local FAUNE = {
 		},
 	},
 	canyon = {
-		{ nom = "antilope", fr = "Antilope", en = "Pronghorn", couleur = { 186, 138, 92 }, bois = 1.5, haut = 3.4 },
+		{
+			nom = "antilope",
+			fr = "Antilope",
+			en = "Pronghorn",
+			couleur = { 186, 138, 92 },
+			ventre = { 240, 232, 214 },
+			cornes = 1,
+			haut = 3.4,
+			sabots = 1,
+			cou = 0.48,
+		},
 		{
 			nom = "geocoucou",
 			fr = "Grand géocoucou",
@@ -1294,6 +1332,14 @@ local FAUNE = {
 			nom = "coyote",
 			fr = "Coyote",
 			en = "Coyote",
+			face = 0.7,
+			touffue = 1,
+			leve = -0.6,
+			oreilles = 0.5,
+			fin = 0.13,
+			museau = 0.3,
+			ventre = { 226, 208, 182 },
+			bout = { 48, 40, 36 },
 			rare = 2,
 			couleur = { 160, 130, 98 },
 			haut = 2.2,
@@ -1303,7 +1349,21 @@ local FAUNE = {
 		},
 	},
 	jungle = {
-		{ nom = "tapir", fr = "Tapir", en = "Tapir", couleur = { 72, 66, 66 }, haut = 2.4, large = 0.52 },
+		{
+			nom = "tapir",
+			fr = "Tapir",
+			en = "Tapir",
+			face = 0.95,
+			museau = 0.6,
+			fin = 0.17,
+			epais = 1.35,
+			grosses = 1.25,
+			oreilles = 0.28,
+			ventre = { 150, 142, 138 },
+			couleur = { 72, 66, 66 },
+			haut = 2.4,
+			large = 0.52,
+		},
 		{
 			nom = "flamant",
 			fr = "Flamant rose",
@@ -1314,6 +1374,7 @@ local FAUNE = {
 				corps = 1,
 				cou = 2.2,
 				longBec = 0.7,
+				crochu = 0.5,
 				couleur = { 246, 150, 160 },
 				aile = { 236, 112, 132 },
 				bec = { 40, 36, 38 },
@@ -1324,6 +1385,17 @@ local FAUNE = {
 			nom = "jaguar",
 			fr = "Jaguar",
 			en = "Jaguar",
+			face = 0.4,
+			taches = { 44, 30, 24 },
+			ventre = { 246, 232, 204 },
+			griffes = 1,
+			fin = 0.22,
+			museau = 0.22,
+			epais = 1.35,
+			grosses = 1.2,
+			oreilles = 0.2,
+			iris = { 226, 190, 70 },
+			leve = -0.5,
 			rare = 2,
 			couleur = { 206, 148, 70 },
 			haut = 2.3,
@@ -1335,11 +1407,30 @@ local FAUNE = {
 		},
 	},
 	automne = {
-		{ nom = "biche", fr = "Biche sika", en = "Sika deer", couleur = { 164, 108, 68 }, haut = 3.4 },
+		{
+			nom = "biche",
+			fr = "Biche sika",
+			en = "Sika deer",
+			taches = { 236, 214, 184 },
+			ventre = { 238, 222, 200 },
+			sabots = 1,
+			cou = 0.5,
+			couleur = { 164, 108, 68 },
+			haut = 3.4,
+		},
 		{
 			nom = "tanuki",
 			fr = "Tanuki",
 			en = "Raccoon dog",
+			face = 0.5,
+			touffue = 1,
+			leve = -0.3,
+			oreilles = 0.2,
+			fin = 0.13,
+			museau = 0.3,
+			epais = 1.4,
+			pattes = { 42, 34, 32 },
+			nez = { 30, 26, 26 },
 			rare = 1,
 			couleur = { 112, 92, 74 },
 			haut = 1.5,
@@ -1357,6 +1448,7 @@ local FAUNE = {
 				haut = 3.2,
 				corps = 1.1,
 				cou = 2,
+				colCou = { 40, 38, 42 },
 				longBec = 1,
 				couleur = { 244, 244, 242 },
 				queue = { 30, 30, 34 },
@@ -1371,6 +1463,13 @@ local FAUNE = {
 			nom = "mouton",
 			fr = "Mouton islandais",
 			en = "Icelandic sheep",
+			face = 0.75,
+			laine = 1,
+			epais = 1.5,
+			oreilles = 0.3,
+			pattes = { 60, 52, 50 },
+			sabots = 1,
+			cornes = 0.5,
 			couleur = { 226, 220, 206 },
 			haut = 2.2,
 			large = 0.56,
@@ -1379,6 +1478,9 @@ local FAUNE = {
 			nom = "poney",
 			fr = "Poney sauvage",
 			en = "Wild pony",
+			criniere = { 226, 200, 150 },
+			sabots = 1,
+			epais = 1.15,
 			rare = 1,
 			couleur = { 150, 96, 56 },
 			haut = 3.3,
@@ -1393,7 +1495,11 @@ local FAUNE = {
 			oiseau = {
 				haut = 1.3,
 				corps = 1.1,
-				cou = 0.4,
+				cou = 0.1,
+				grosseTete = 1.7,
+				chouette = 1,
+				crochu = 0.5,
+				iris = { 250, 206, 60 },
 				longBec = 0.3,
 				couleur = { 246, 246, 250 },
 				bec = { 50, 48, 50 },
@@ -1660,7 +1766,7 @@ function D.modeles(game, def)
 	elseif def.monture == "dino" then
 		for k, r in def.jeu.rangs do -- un par espèce, sellé
 			local e = 0.62 + k * 0.03
-			local m = B.dinosaure(o, e, r.couleur, r.tache, prets)
+			local m = B.dinosaure(o, e, r.couleur, r.tache, prets, { motif = (k - 1) % 3 + 1, selle = 1 })
 			m.Name = "selle" .. k
 			B.dans(m)
 			local cuir = { 118, 74, 46 }
@@ -1675,11 +1781,18 @@ function D.modeles(game, def)
 		end
 	elseif def.monture then
 		local c = def.robe
-		local m = B.quadrupede(
-			o,
-			{ long = 5.6, haut = 4.6, large = 2.1, cou = 2.6, tete = 1.7, queue = 3.4, couleur = c },
-			prets
-		)
+		local m = B.quadrupede(o, {
+			long = 5.6,
+			haut = 4.6,
+			large = 2.1,
+			cou = 2.6,
+			tete = 1.7,
+			queue = 3.4,
+			couleur = c,
+			sabots = 1,
+			criniere = B.nuance(c, if c[1] + c[2] + c[3] > 420 then 1.25 else 0.35),
+			oreilles = 0.55,
+		}, prets)
 		m.Name = "cheval"
 		B.dans(m)
 		B.piece({ 2.4, 0.5, 2.6 }, o * CFrame.new(0, 5.8, 0), def.style.accent, "Leather", { solide = false })
@@ -1689,10 +1802,56 @@ function D.modeles(game, def)
 	local petits = dossier("Compagnons", game:GetService("ReplicatedStorage"))
 	for nom, c in
 		{
-			lapin = { haut = 1.1, couleur = { 226, 214, 200 }, queue = 0.3, oreilles = 1 },
-			chat = { haut = 1.2, couleur = { 74, 70, 76 }, queue = 1.3, oreilles = 0.4 },
-			renard = { haut = 1.4, couleur = { 214, 112, 46 }, queue = 1.5, oreilles = 0.5 },
-			loup = { haut = 2.1, couleur = { 132, 138, 150 }, queue = 1.3, oreilles = 0.5 },
+			lapin = {
+				face = 0.42,
+				haut = 1.1,
+				couleur = { 226, 214, 200 },
+				queue = 0.3,
+				oreilles = 1,
+				fin = 0.2,
+				touffue = 1,
+				leve = 0.2,
+			},
+			chat = {
+				face = 0.4,
+				haut = 1.2,
+				couleur = { 74, 70, 76 },
+				queue = 1.3,
+				oreilles = 0.24,
+				fin = 0.2,
+				museau = 0.2,
+				iris = { 170, 214, 90 },
+				leve = 0.5,
+			},
+			renard = {
+				face = 0.65,
+				haut = 1.4,
+				couleur = { 214, 112, 46 },
+				ventre = { 246, 236, 222 },
+				queue = 1.5,
+				oreilles = 0.36,
+				fin = 0.12,
+				museau = 0.3,
+				touffue = 1,
+				bout = { 248, 244, 236 },
+				leve = -0.35,
+				pattes = { 50, 36, 32 },
+			},
+			loup = {
+				face = 0.7,
+				haut = 2.1,
+				couleur = { 132, 138, 150 },
+				ventre = { 214, 216, 220 },
+				queue = 1.3,
+				oreilles = 0.4,
+				fin = 0.15,
+				museau = 0.3,
+				touffue = 1,
+				leve = -0.6,
+				epais = 1.3,
+				griffes = 1,
+				iris = { 236, 190, 80 },
+			},
 		}
 	do
 		local m = B.quadrupede(o, {
@@ -1703,12 +1862,30 @@ function D.modeles(game, def)
 			tete = c.haut * 0.5,
 			queue = c.queue,
 			couleur = c.couleur,
+			ventre = c.ventre,
+			oreilles = c.oreilles,
+			pattes = c.pattes,
+			touffue = c.touffue,
+			bout = c.bout,
+			leve = c.leve,
+			fin = c.fin,
+			face = c.face,
+			museau = c.museau,
+			epais = c.epais,
+			griffes = c.griffes,
+			iris = c.iris,
 		}, petits)
 		m.Name = nom
 		B.dans(m)
 		for _, x in { -1, 1 } do -- oreilles
 			local tete = CFrame.new(x * c.haut * 0.14, c.haut * 1.42 + c.oreilles * 0.3, -c.haut * 0.8)
-			B.piece({ 0.16, c.oreilles, 0.22 }, o * tete, B.nuance(c.couleur, 0.85), "Fabric", { solide = false })
+			B.piece(
+				{ 0.16, c.oreilles, 0.22 },
+				o * tete,
+				B.nuance(c.couleur, 0.85),
+				"Fabric",
+				{ solide = false, attributs = { Chair = true } }
+			)
 		end
 		B.souder(m)
 	end
@@ -1719,7 +1896,7 @@ function D.modeles(game, def)
 			dragonnet = { corps = { 86, 168, 122 }, aile = { 236, 128, 72 }, bec = { 250, 226, 150 }, taille = 1.15 },
 		}
 	do
-		B.souder(B.modele(nom, function()
+		local m = B.modele(nom, function()
 			local t = c.taille
 			local corps = B.boule(t * 0.75, o * CFrame.new(0, 1, 0), c.corps, "Fabric")
 			B.boule(t * 0.55, o * CFrame.new(0, 1 + t * 0.95, -t * 0.25), c.corps, "Fabric")
@@ -1735,7 +1912,26 @@ function D.modeles(game, def)
 			end
 			B.piece({ 0.24, 0.2, t * 1.1 }, o * CFrame.new(0, 0.8, t * 1), c.aile, "Fabric")
 			return corps
-		end))
+		end)
+		local t = c.taille
+		B.chair(m, o, {
+			g = "oiseau",
+			corps = t * 0.75,
+			haut = 1,
+			cou = t * 0.1,
+			grosseTete = 1.75,
+			longBec = t * 0.35,
+			crochu = if nom == "hibou" then 0.5 else 0.1,
+			couleur = c.corps,
+			ventre = B.nuance(c.corps, 1.4),
+			aile = c.aile,
+			bec = c.bec,
+			ouvertes = 1,
+			chouette = if nom == "hibou" then 1 else nil,
+			aigrettes = 1,
+			iris = { 250, 200, 60 },
+		})
+		B.souder(m)
 	end
 	B.dans(prets)
 	D.tenues(o)
@@ -1781,8 +1977,26 @@ function D.modeles(game, def)
 					tete = f.haut * (f.tete or 0.32),
 					queue = f.queue or 0.8,
 					bois = f.bois,
+					cornes = f.cornes,
 					couleur = f.couleur,
 					ventre = f.ventre,
+					oreilles = f.oreilles,
+					pattes = f.pattes,
+					taches = f.taches,
+					criniere = f.criniere,
+					sabots = f.sabots,
+					griffes = f.griffes,
+					touffue = f.touffue,
+					bout = f.bout,
+					leve = f.leve,
+					fin = f.fin,
+					museau = f.museau,
+					epais = f.epais,
+					grosses = f.grosses,
+					nez = f.nez,
+					iris = f.iris,
+					laine = f.laine,
+					face = f.face,
 				}, animaux)
 			end
 			m.Name = f.nom
@@ -1808,6 +2022,9 @@ function D.modeles(game, def)
 				haut = c,
 				bas = B.nuance(c, 0.45),
 				cheveux = CHEVEUX[k],
+				coiffure = k,
+				manches = if k % 2 == 0 then "courtes" else nil,
+				chemise = if k == 3 then { 240, 236, 226 } else nil,
 			}))
 		end
 	end
@@ -1837,6 +2054,13 @@ function D.modeles(game, def)
 			bois = 5,
 			couleur = { 30, 26, 28 },
 			yeux = { 255, 46, 30 },
+			griffes = 1,
+			fin = 0.16,
+			face = 0.85,
+			museau = 0.3,
+			epais = 1.2,
+			queue = 2.6,
+			ventre = { 52, 44, 46 },
 		}, prets)
 		m.Name = "bete"
 		B.souder(m)
@@ -1848,6 +2072,8 @@ function D.modeles(game, def)
 				haut = hauts[k],
 				bas = { 62, 66, 80 },
 				cheveux = { 58, 42, 34 },
+				coiffure = k,
+				bonnet = if k == 2 then { 206, 76, 58 } else nil,
 			}))
 		end
 	elseif def.mode == "peche" then
@@ -1862,7 +2088,7 @@ function D.modeles(game, def)
 		end))
 		for k, c in { { 150, 170, 180 }, { 92, 190, 120 }, { 70, 140, 236 }, { 178, 96, 226 }, { 250, 184, 60 } } do
 			B.dans(prets)
-			B.souder(B.modele("poisson" .. k, function()
+			local m = B.modele("poisson" .. k, function()
 				local corps = B.piece({ 0.62, 1.15, 1.7 }, o, c, "SmoothPlastic", { reflet = 0.15 })
 				local clair, rare = B.nuance(c, 1.25), k >= 4
 				B.piece({ 0.5, 0.8, 0.7 }, o * CFrame.new(0, 0, -1.05), clair, "SmoothPlastic")
@@ -1890,10 +2116,16 @@ function D.modeles(game, def)
 					B.boule(0.13, o * CFrame.new(x * 0.26, 0.14, -1.15), { 20, 20, 24 }, "SmoothPlastic")
 				end
 				return corps
-			end))
+			end)
+			B.chair(m, o, {
+				g = "poisson",
+				couleur = c,
+				raie = if k >= 3 then ({ { 250, 226, 100 }, { 255, 170, 220 }, { 255, 96, 50 } })[k - 2] else nil,
+			})
+			B.souder(m)
 		end
 		B.dans(prets)
-		B.souder(B.modele("monstre", function() -- à moitié sorti de l'eau, regard vers -Z
+		local monstre = B.modele("monstre", function() -- à moitié sorti de l'eau, regard vers -Z
 			local c, v = { 122, 58, 116 }, { 226, 150, 172 }
 			local tete = B.boule(6.4, o * CFrame.new(0, 3.4, 0), c, "Leather")
 			B.boule(5.6, o * CFrame.new(0, 8.4, 1.4), B.nuance(c, 1.08), "Leather")
@@ -1928,7 +2160,12 @@ function D.modeles(game, def)
 				end
 			end
 			return tete
-		end))
+		end)
+		for _, p in monstre:GetChildren() do -- les yeux aussi font partie de la peau
+			p.Material = roblox.Enum.Material.Leather
+		end
+		B.chair(monstre, o, { g = "pieuvre", couleur = { 122, 58, 116 } })
+		B.souder(monstre)
 	elseif def.mode == "mine" then
 		B.dans(prets)
 		local acier, manche = { 190, 194, 204 }, { 104, 74, 50 }
@@ -1937,11 +2174,14 @@ function D.modeles(game, def)
 			haut = { 196, 142, 62 },
 			bas = { 74, 66, 62 },
 			cheveux = CHEVEUX[1],
+			casque = { 236, 196, 70 },
+			poseBras = 1.25,
+			carrure = 1.25,
 		})
 		B.dans(apprenti)
-		B.colonne(0.86, 0.5, o * CFrame.new(0, 5.2, 0), { 236, 196, 70 }, "Metal") -- casque et lampe
-		B.boule(0.24, o * CFrame.new(0, 5.35, -0.86), { 255, 244, 200 }, "Neon")
-		local outilA = o * CFrame.new(1.5, 3.9, -1.9) * CFrame.Angles(-0.7, 0, 0)
+		B.colonne(0.86, 0.5, o * CFrame.new(0, 5.2, 0), { 236, 196, 70 }, "Metal", { attributs = { Chair = true } }) -- casque et lampe
+		B.boule(0.12, o * CFrame.new(0, 5.36, -0.56), { 255, 244, 200 }, "Neon")
+		local outilA = o * CFrame.new(1.15, 3.6, -1.75) * CFrame.Angles(-0.7, 0, 0)
 		B.piece({ 0.26, 3.4, 0.26 }, outilA, manche, "Wood")
 		B.piece({ 0.3, 0.4, 2.8 }, outilA * CFrame.new(0, 1.6, 0), acier, "Metal")
 		B.dans(prets)
@@ -1990,17 +2230,18 @@ function D.modeles(game, def)
 				{ peau = { 214, 168, 132 }, haut = { 122, 168, 190 }, bas = { 74, 84, 110 }, cheveux = { 96, 64, 42 } }
 			)
 		)
-		B.souder(
-			B.personnage(
-				"voleur",
-				o,
-				{ peau = { 206, 160, 128 }, haut = { 40, 42, 48 }, bas = { 40, 42, 48 }, cheveux = { 24, 24, 28 } }
-			)
-		)
+		B.souder(B.personnage("voleur", o, {
+			peau = { 206, 160, 128 },
+			haut = { 40, 42, 48 },
+			bas = { 40, 42, 48 },
+			cheveux = { 24, 24, 28 },
+			masque = 1,
+			bonnet = { 40, 42, 48 },
+		}))
 	elseif def.mode == "oeufs" then
 		B.dans(prets)
 		for k, r in def.jeu.rangs do
-			local m = B.dinosaure(o, 0.34 * r.taille, r.couleur, r.tache, prets)
+			local m = B.dinosaure(o, 0.34 * r.taille, r.couleur, r.tache, prets, { motif = (k - 1) % 3 + 1 })
 			m.Name = "petit" .. k
 			B.souder(m)
 			local e = B.oeuf(o, 1.5, r.couleur, r.tache)

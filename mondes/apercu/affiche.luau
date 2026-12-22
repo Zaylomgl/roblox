@@ -15,6 +15,7 @@ local serde = require("@lune/serde")
 local assembler = require("../lib/assembler")
 local batir = require("../lib/batir")
 local monde = require("../lib/monde")
+local peaux = require("../lib/peaux")
 
 local AFFICHES = {
 	dinos = {
@@ -129,14 +130,14 @@ batir.personnage("heros", roblox.CFrame.new(), {
 	cheveux = { 92, 54, 32 },
 	haut = { 214, 84, 52 },
 	bas = { 54, 66, 96 },
+	echarpe = { 250, 206, 78 },
 })
 -- écharpe et sac : on le reconnaît même en tout petit
 local sac = roblox.Instance.new("Model")
 sac.Name = "Sac"
 sac.Parent = reserve.heros
 batir.dans(sac)
-batir.piece({ 1.7, 1.8, 0.9 }, roblox.CFrame.new(0, 3.2, 0.95), { 122, 84, 50 }, "Leather")
-batir.piece({ 1.5, 0.5, 1.3 }, roblox.CFrame.new(0, 3.95, 0), { 250, 206, 78 }, "Fabric")
+batir.piece({ 1.25, 1.5, 0.6 }, roblox.CFrame.new(0, 3.15, 0.68), { 122, 84, 50 }, "Leather")
 
 local remplacees, caches = monde.remplacees(R.def), {}
 for _, a in M.Arbres:GetChildren() do
@@ -157,9 +158,9 @@ for _, a in M:GetDescendants() do -- arbres de rue
 	end
 end
 
-local liste = {}
+local liste, chairs = {}, peaux.liste(M)
 local function ajouter(p, place)
-	if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] then
+	if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] or p:GetAttribute("Chair") then
 		return
 	end
 	local forme = if p.ClassName == "WedgePart"
@@ -192,7 +193,11 @@ for _, s in affiche.sujets do
 	for _, p in reserve[s[1]]:GetDescendants() do
 		ajouter(p, place)
 	end
+	for _, q in peaux.liste(reserve[s[1]], place) do
+		table.insert(chairs, q)
+	end
 end
 fs.writeDir("build/mondes")
 fs.writeFile(`build/mondes/{nom}-{vue}.json`, serde.encode("json", liste))
+fs.writeFile(`build/mondes/{nom}-{vue}-peaux.json`, serde.encode("json", chairs))
 print(table.concat(c, ","))

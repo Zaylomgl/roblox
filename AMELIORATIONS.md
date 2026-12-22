@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Deux séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Cinq séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -282,3 +282,63 @@ montagnes trop pointues et trop lisses. Une case n'est cochée qu'une fois l'ima
 Trouvé en regardant de près : toute barre parfaitement verticale recevait une orientation vide et
 disparaissait (poteaux des étals, des puits, des ponts et des clôtures, dans les dix mondes). Corrigé
 et testé.
+
+# Cinquième série
+
+## Des animaux et des habitants enfin vivants
+- [x] 201. Peau lisse calculée pour chaque créature, à la place des cubes
+- [x] 202. Dinosaures : gueule, dents, crête, griffes, et un motif différent selon la rareté
+- [x] 203. Chevaux et poneys : encolure, crinière, sabots, robe
+- [x] 204. Cerfs, biches, antilopes : bois ramifiés, cornes annelées, robe tachetée
+- [x] 205. Renards, loups, coyotes, jaguars : museau, queue touffue, taches, griffes
+- [x] 206. Mouton et sa laine, tapir, tanuki
+- [x] 207. Oiseaux : flamant, grue, macareux, harfang, géocoucou, chacun sa silhouette
+- [x] 208. Compagnons redessinés : lapin, chat, renard, loup, hibou, dragonnet
+- [x] 209. Poissons : écailles nuancées, nageoires, rayures des plus rares
+- [x] 210. Monstre marin : huit tentacules à ventouses
+- [x] 211. Habitants : visage, mains, coiffures, vêtements variés
+- [x] 212. Costumes : marchand au long manteau, mineur casqué, voleur masqué, passants
+- [x] 213. Les pattes marchent à la vitesse réelle de l'animal
+- [x] 214. Respiration, queue qui balance, ailes qui battent
+- [x] 215. La tête se tourne vers le joueur quand il s'approche
+- [x] 216. Dinosaures arc-en-ciel, cosmiques, dorés et géants : la peau entière change
+- [x] 217. La Bête de la forêt redessinée
+- [x] 218. Si l'appareil refuse, les formes simples restent : jamais d'animal invisible
+
+## Premier lancement dans le vrai Roblox
+- [x] 219. Un morceau de sol qui échoue n'arrête plus la création du monde
+- [x] 220. Un jeu en panne au démarrage laisse quand même entrer les joueurs
+- [x] 221. L'arrivée d'un joueur survit à une panne
+- [x] 222. Réapparaître après une chute ou une mort, même si une règle du jeu plante
+- [x] 223. Personnage redemandé trois fois si Roblox ne le donne pas
+- [x] 224. Commandes abandonnées par Roblox remplacées par les actuelles
+- [x] 225. Contrôle automatique : chaque commande, propriété et événement existe chez Roblox
+- [x] 226. Bilan d'essai dans Studio : une fiche, une photo
+- [x] 227. Les erreurs s'y lisent en clair
+- [x] 228. Fluidité et mémoire mesurées pendant l'essai
+- [x] 229. Le bilan dit si Roblox a accepté les arbres et les animaux détaillés
+- [x] 230. Grand panneau « Cliquez sur Play » à l'ouverture du fichier
+- [x] 231. Caméra placée devant ce panneau
+- [x] 232. Message rassurant si le chargement dépasse une minute
+- [x] 233. L'écran s'affiche même quand un compteur est en panne
+- [x] 234. Premier lancement joué avec des refus de Roblox, dans les dix mondes
+
+## Fluidité
+- [x] 235. Les fleurs, rideaux et petits objets ne comptent plus dans les calculs de rayons
+- [x] 236. Chaque sorte d'animal est fabriquée une fois, puis copiée
+- [x] 237. Animaux éloignés animés une image sur quatre
+- [x] 238. Modèles plus légers sur téléphone
+- [x] 239. Portée des animaux réduite toute seule quand l'appareil peine
+- [x] 240. Très loin, les formes simples suffisent
+- [x] 241. Plafond de triangles par créature, contrôlé
+- [x] 242. Pas d'ombre pour les petits membres
+- [x] 243. Fabrication en petites tranches, sans figer l'image
+
+## Contrôles et images
+- [x] 244. Chaque créature vérifiée : faces, taille, limites de Roblox, pieds au sol
+- [x] 245. Aperçus des mondes avec les vrais animaux et habitants
+- [x] 246. Affiches et icônes redessinées
+- [x] 247. Planche de toutes les créatures
+- [x] 248. Animation vérifiée : les pattes bougent quand l'animal avance
+- [x] 249. Guide du premier essai mis à jour avec le bilan
+- [x] 250. Lancer un seul contrôle sur tous les mondes, par son nom

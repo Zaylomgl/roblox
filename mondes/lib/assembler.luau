@@ -4,6 +4,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
+local affiche = require("./affiche")
 local carte = require("./carte")
 local decor = require("./decor")
 local injection = require("../../pipeline/lib/injection")
@@ -22,11 +23,13 @@ local CLIENTS = {
 	{ "Aventure", "Aventure" },
 	{ "Ambiance", "Ambiance" },
 	{ "Faune", "Faune" },
+	{ "Betes", "Betes" },
 	{ "Carte", "Carte" },
 	{ "Ensemble", "Ensemble" },
 	{ "Voyage", "Voyage" },
 	{ "Merveilles", "Merveilles" },
 	{ "Retour", "Retour" },
+	{ "Bilan", "Bilan" },
 }
 
 local function rvb(c)
@@ -154,7 +157,9 @@ function A.place(nom: string)
 		)
 	end
 	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
-	script("ModuleScript", "Nature", fs.readFile("mondes/moteur/Nature.luau"), nature)
+	for _, n in { "Nature", "Maille", "Chair" } do
+		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), nature)
+	end
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), nature)
 	local remotes = dossier("MondeMessages", game:GetService("ReplicatedStorage"))
 	for _, n in { "VersJoueur", "VersServeur", "Foret" } do
@@ -176,6 +181,8 @@ function A.place(nom: string)
 	depart.Parent = M
 	M:SetAttribute("Empreinte", R.empreinte())
 	M:SetAttribute("Titre", def.titre)
+
+	affiche.poser(game, depart.CFrame, def)
 
 	-- 3. Réglages
 	ws.Gravity = 196.2

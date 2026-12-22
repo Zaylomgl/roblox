@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Nature = require(dossier:WaitForChild("Nature"))
+local Maille = require(dossier:WaitForChild("Maille"))
 local Definition = require(dossier:WaitForChild("Definition"))
 local message = ReplicatedStorage:WaitForChild("MondeMessages"):WaitForChild("Foret")
 local monde = workspace:WaitForChild("Monde")
@@ -81,61 +82,6 @@ local function apparence(nom, t)
 	return apparences[nom]
 end
 
--- Maillage de Nature → MeshPart. Les sommets sont recentrés : la pièce est posée par son centre.
-local function piece(m, options)
-	local ax, ay, az, bx, by, bz = math.huge, math.huge, math.huge, -math.huge, -math.huge, -math.huge
-	for k = 1, #m.p, 3 do
-		local x, y, z = m.p[k], m.p[k + 1], m.p[k + 2]
-		ax, ay, az = math.min(ax, x), math.min(ay, y), math.min(az, z)
-		bx, by, bz = math.max(bx, x), math.max(by, y), math.max(bz, z)
-	end
-	local cx, cy, cz = (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2
-	local e = AssetService:CreateEditableMesh()
-	assert(e, "mémoire des maillages épuisée")
-	local sommets, normales, uvs, teintes = {}, {}, {}, {}
-	local clartes = {}
-	for k = 1, m.nb do
-		local a, b = k * 3, k * 2
-		sommets[k] = e:AddVertex(Vector3.new(m.p[a - 2] - cx, m.p[a - 1] - cy, m.p[a] - cz))
-		normales[k] = e:AddNormal(Vector3.new(m.n[a - 2], m.n[a - 1], m.n[a]))
-		uvs[k] = e:AddUV(Vector2.new(m.u[b - 1], m.u[b]))
-		local c = math.clamp(math.floor(m.c[k] * 12 + 0.5) / 12, 0, 1) -- douze teintes suffisent
-		clartes[c] = clartes[c] or e:AddColor(Color3.new(c, c, c), 1)
-		teintes[k] = clartes[c]
-		if k % 200 == 0 then
-			souffler()
-		end
-	end
-	for k = 1, #m.t, 3 do
-		local a, b, c = m.t[k], m.t[k + 1], m.t[k + 2]
-		local f = e:AddTriangle(sommets[a], sommets[b], sommets[c])
-		e:SetFaceNormals(f, { normales[a], normales[b], normales[c] })
-		e:SetFaceUVs(f, { uvs[a], uvs[b], uvs[c] })
-		e:SetFaceColors(f, { teintes[a], teintes[b], teintes[c] })
-		if k % 300 == 1 then
-			souffler()
-		end
-	end
-	-- Version figée : elle ne compte plus dans la mémoire limitée des maillages modifiables.
-	local contenu, fige = Content.fromObject(e), false
-	pcall(function()
-		local resultat, c = AssetService:CreateDataModelContentAsync(contenu)
-		if resultat == Enum.CreateContentResult.Success then
-			contenu, fige = c, true
-		end
-	end)
-	local p = AssetService:CreateMeshPartAsync(contenu, {
-		CollisionFidelity = options.collision or Enum.CollisionFidelity.Box,
-		RenderFidelity = Enum.RenderFidelity.Precise,
-	})
-	if fige then
-		e:Destroy()
-	end
-	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
-	p.Color = Color3.new(1, 1, 1)
-	return p, Vector3.new(cx, cy, cz)
-end
-
 local catalogue = Nature.catalogue(Definition)
 local modeles = {} -- [nom] = { [détail] = { { piece, centre, taille, feuillage } } }
 
@@ -144,7 +90,8 @@ local function fabriquer(nom, detail)
 	local parties = {}
 	for _, maille in Nature.modele(m, detail) do
 		local roche = m.essence.port == "rocher"
-		local p, centre = piece(maille, { collision = if roche then Enum.CollisionFidelity.Hull else nil })
+		local p, centre =
+			Maille.piece(maille, { collision = if roche then Enum.CollisionFidelity.Hull else nil }, souffler)
 		p.Name = nom
 		p.CastShadow = detail < 3
 		apparence(maille.texture, catalogue.textures[maille.texture]):Clone().Parent = p
@@ -476,6 +423,7 @@ message.OnClientEvent:Connect(function(tampon, noms)
 				case.objets, case.detail = {}, nil
 			end
 			simple = next(modeles) == nil
+			monde:SetAttribute("NatureEchec", string.sub(tostring(erreur), 1, 120))
 		end
 		monde:SetAttribute("NaturePrete", if simple then "simple" else "3d")
 	end)

@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-22 — Version 10 : des créatures vivantes, un premier lancement plus sûr
+- `AMELIORATIONS.md`, 201 à 250 : faits et cochés.
+- Animaux, dinosaures, poissons et habitants en peau lisse (`mondes/moteur/Chair.luau`), posés et animés chez chaque joueur (`Betes.client.luau`). Les pièces simples restent en secours.
+- Le premier lancement tient même si Roblox refuse un morceau de sol, un personnage ou les modèles 3D ; joué dans les dix mondes (« premier lancement »).
+- Bilan d'essai dans Studio seulement (bouton 📋) : sol, arbres, animaux, fluidité, mémoire, erreurs.
+- `pipeline/test conformite` : chaque méthode, propriété, événement et énumération existe chez Roblox. Il a trouvé deux méthodes abandonnées, remplacées : `LoadCharacter`, `GetProductInfo`.
+- Quatre tests de plus par monde : créatures bien formées, créatures animées, premier lancement, bilan.
+- Non vérifié : tout cela dans le vrai moteur Roblox, en particulier l'affichage des couleurs par sommet, la mémoire et la vue d'ouverture dans Studio.
+
 ## 2026-12-22 — Version 9 : le réalisme, de près et de loin
 - `AMELIORATIONS.md`, 151 à 200 : faits et cochés.
 - Maisons et monuments refaits (`mondes/lib/details.luau`) : toits en vraies tuiles, lucarnes, gouttières, colombages, lierre, jardins, flèche d'église, moulin, pagode.

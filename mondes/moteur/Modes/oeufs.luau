@@ -117,6 +117,11 @@ end
 
 -- Donne à un modèle l'allure de sa mutation.
 local function muter(copie, cle)
+	if cle == "geant" then
+		copie:SetAttribute("Echelle", 1.5)
+	else
+		copie:SetAttribute("Robe", cle)
+	end
 	local rang = 0
 	for _, p in copie:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -169,6 +174,7 @@ end
 -- La monture porte les couleurs de son dinosaure (doré, arc-en-ciel, cosmique).
 function M.enSelle(_, s)
 	local d, rang = s.selle, 0
+	s.monture:SetAttribute("Robe", if d.m == "arc" or d.m == "cosmique" then d.m elseif d.d then "dore" else nil)
 	for _, p in s.monture:GetDescendants() do
 		if p:IsA("BasePart") and p.Name ~= "Selle" then
 			rang += 1
@@ -213,6 +219,7 @@ local function dessiner(ctx, s)
 		local copie = ctx.montures[(if eclos then "petit" else "oeuf") .. d.r]:Clone()
 		copie.PrimaryPart.Anchored = true
 		if d.d then
+			copie:SetAttribute("Robe", "dore")
 			for _, p in copie:GetDescendants() do
 				if p:IsA("BasePart") then
 					p.Color, p.Reflectance = Color3.fromRGB(255, 205, 70), 0.25
@@ -230,9 +237,11 @@ local function dessiner(ctx, s)
 end
 
 function M.demarrer(ctx)
+	for k = 1, 8 do -- d'abord les places : sans elles, personne n'entre
+		libres[k] = ctx.jeu.Enclos["Enclos" .. k]
+	end
 	for k = 1, 8 do
-		local e = ctx.jeu.Enclos["Enclos" .. k]
-		libres[k] = e
+		local e = libres[k]
 		for place = 1, PLACES do
 			ctx.invite(e["Socle" .. place], {
 				fr = "Chiper",

@@ -45,14 +45,16 @@ const mot = (x, y, t, c = "#24303c", s = 12) => `<text x="${x}" y="${y}" font-si
 const ETAPES = [
   ["Enregistrez le fichier du monde", "Choisissez d'abord <b>01-dinos.rbxl</b>. Le fichier arrive dans le dossier « Téléchargements » de l'ordinateur.",
     schema(fenetre(`<rect x="130" y="62" width="60" height="66" rx="5" fill="#4c8bf5"/>${mot(160, 101, "rbxl", "#fff", 15)}${mot(160, 148, "01-dinos.rbxl")}${mot(70, 32, "Téléchargements", "#fff")}`), "Un fichier nommé 01-dinos.rbxl dans le dossier Téléchargements")],
-  ["Ouvrez-le avec un double clic", "Roblox Studio démarre. C'est le logiciel gratuit de création de Roblox ; s'il manque, l'ordinateur vous demande avec quoi ouvrir le fichier : dites-le-moi. Le sol paraît <b>vide</b> : c'est normal, il se dessine au lancement.",
+  ["Ouvrez-le avec un double clic", "Roblox Studio démarre. C'est le logiciel gratuit de création de Roblox ; s'il manque, l'ordinateur vous demande avec quoi ouvrir le fichier : dites-le-moi. Un grand panneau « Cliquez sur Play » flotte au-dessus d'un sol <b>vide</b> : c'est normal, le sol se dessine au lancement.",
     schema(fenetre(`${mot(66, 32, "Roblox Studio", "#fff")}<rect x="24" y="48" width="272" height="110" fill="#bcd9ee"/><rect x="24" y="118" width="272" height="40" fill="#cfd6dc"/>${mot(160, 142, "sol vide, c'est normal")}`), "La fenêtre de Roblox Studio avec un sol vide")],
   ["Cliquez sur Play", "C'est le triangle, dans la barre du haut. Choisissez « Play », pas « Play Here ».",
     schema(fenetre(`${mot(66, 32, "Roblox Studio", "#fff")}<rect x="24" y="46" width="272" height="34" fill="#dfe5ea"/><path d="M152 53 l18 10 l-18 10z" fill="#2f9e44"/>${mot(160, 104, "Play")}${main(160, 63)}`), "Le bouton Play, un triangle vert dans la barre du haut")],
   ["Attendez la fin de « Création du monde… »", "Comptez jusqu'à une minute. Votre personnage apparaît ensuite au village.",
     schema(`<rect x="14" y="14" width="292" height="152" rx="6" fill="#1b222b"/>${mot(160, 84, "Création du monde…", "#fff", 17)}<rect x="80" y="102" width="160" height="10" rx="5" fill="#3b4754"/><rect x="80" y="102" width="96" height="10" rx="5" fill="#69d391"/>`, "Un écran sombre avec une barre qui avance")],
   ["Jouez dix minutes sans rien chercher à vérifier", "Suivez la petite fiche « Premiers pas », à gauche. Voici à peu près ce que vous verrez :", null],
-  ["Prenez une photo de l'écran", "Sur Windows : touches Windows + Maj + S. Sur Mac : Cmd + Maj + 4. Prenez aussi tout message écrit en rouge.",
+  ["Ouvrez le bilan d'essai", "Avant d'arrêter, cliquez sur le bouton <b>📋</b>, à droite. Une fiche dit ce qui marche et ce qui ne marche pas. Ce bouton n'existe que dans Roblox Studio : les joueurs ne le verront jamais.",
+    schema(`<rect x="14" y="14" width="292" height="152" rx="6" fill="#bcd9ee"/><rect x="40" y="34" width="196" height="112" rx="8" fill="#1b222b"/>${mot(138, 56, "Bilan d'essai", "#ffce5c", 14)}${mot(138, 80, "✅ Sol : complet", "#fff")}${mot(138, 100, "✅ Arbres : modèles détaillés", "#fff")}${mot(138, 120, "✅ Aucune erreur", "#fff")}<rect x="258" y="74" width="32" height="32" rx="8" fill="#3b4754"/>${mot(274, 97, "📋", "#fff", 17)}${main(274, 90)}`, "Une fiche de bilan ouverte, et le bouton qui l'ouvre à droite")],
+  ["Prenez une photo de cette fiche", "Sur Windows : touches Windows + Maj + S. Sur Mac : Cmd + Maj + 4. Prenez-en une deuxième du paysage qui vous plaît le plus.",
     schema(fenetre(`<rect x="60" y="56" width="200" height="86" fill="none" stroke="#d9480f" stroke-width="3" stroke-dasharray="8 6"/>${mot(160, 104, "la partie à photographier")}`), "Un cadre en pointillés autour de la partie à photographier")],
   ["Arrêtez avec le carré rouge, puis envoyez-moi vos notes", "Trois phrases suffisent : ce qui vous a plu, ce qui vous a gêné, le moment où vous avez voulu arrêter.",
     schema(fenetre(`${mot(66, 32, "Roblox Studio", "#fff")}<rect x="24" y="46" width="272" height="34" fill="#dfe5ea"/><rect x="152" y="54" width="17" height="17" fill="#e03131"/>${mot(160, 104, "Stop")}${main(160, 63)}`), "Le bouton Stop, un carré rouge")],
@@ -95,6 +97,7 @@ article{background:var(--carte);border:1px solid var(--trait);border-radius:12px
 <p>Les dix mondes passent les contrôles automatiques. Aucun n'a encore été ouvert dans le vrai Roblox : c'est la prochaine étape, et elle prend une dizaine de minutes.</p>
 <p class="note">Les paysages, les écrans et les schémas de cette page sont des dessins faits hors de Roblox. Le vrai rendu sera différent. Les durées viennent d'un robot qui joue sans se tromper : un vrai joueur met plus de temps.</p>
 <h2>Le premier essai, pas à pas</h2><p>Il faut un ordinateur. Un téléphone ne suffit pas pour cette étape.</p><ol class="guide">${guide}</ol>
+${fs.existsSync("build/creatures.jpg") ? `<h2>Les animaux et les habitants</h2><p>Un exemple de chaque sorte. Ils marchent, respirent et tournent la tête vers le joueur.</p><img src="${donnees("build/creatures.jpg")}" alt="Dinosaures, poissons, animaux et personnages des dix mondes">` : ""}
 <h2>Les dix mondes</h2><div class="grille">${cartes}</div></main></body></html>`;
 // espace insécable devant la ponctuation double
 fs.writeFileSync("build/tableau.html", html.replace(/ ([:?!;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"));
