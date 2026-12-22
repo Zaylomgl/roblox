@@ -181,7 +181,7 @@ local function ajouter(nom, f)
 end
 
 local function peupler()
-	if Definition.nom ~= "nuits" and Definition.nom ~= "mine" then
+	if Definition.mode ~= "nuits" and Definition.mode ~= "mine" then
 		for k = 1, 3 do
 			local r = Definition.taille * (0.14 + 0.09 * k)
 			local a0, haut = k * 2.3, 250 + k * 45

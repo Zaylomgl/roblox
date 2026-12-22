@@ -12,7 +12,7 @@ end
 function M.demarrer(ctx)
 	local dossier = ctx.monde:FindFirstChild("Habitants")
 	local Paroles = ctx.Paroles
-	local prenoms = Paroles.PRENOMS[ctx.def.nom]
+	local prenoms = ctx.def.prenoms or Paroles.PRENOMS[ctx.def.nom]
 	for k, l in ctx.def.lieux do
 		local modele = dossier and dossier:FindFirstChild("Habitant_" .. l.cle)
 		local genre = Paroles.GENRES[l.genre]

@@ -182,7 +182,7 @@ local function chanter(ctx, s, n)
 end
 
 function M.demarrer(ctx)
-	M.especes = require(script.Parent.Parent:WaitForChild("Histoires")).PLANTES[ctx.def.nom]
+	M.especes = require(script.Parent.Parent:WaitForChild("Histoires")).plantes(ctx.def)
 	local cercle = ctx.monde:FindFirstChild("Pierres")
 	if not cercle then
 		return

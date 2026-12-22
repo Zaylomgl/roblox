@@ -1560,7 +1560,13 @@ function D.tenues(o)
 		return p
 	end)
 	for cle, c in
-		{ rouge = { 176, 40, 44 }, foret = { 58, 98, 62 }, ocean = { 44, 98, 160 }, royale = { 104, 52, 150 } }
+		{
+			rouge = { 176, 40, 44 },
+			foret = { 58, 98, 62 },
+			ocean = { 44, 98, 160 },
+			royale = { 104, 52, 150 },
+			etoilee = { 24, 30, 70 },
+		}
 	do
 		B.souder(
 			B.modele("cape_" .. cle, function()
@@ -1572,6 +1578,20 @@ function D.tenues(o)
 						B.nuance(c, 1 - k * 0.05),
 						"Fabric"
 					)
+					for n = 1, if cle == "etoilee" then 3 else 0 do -- étoiles dorées sur la nuit
+						B.piece(
+							{ 0.13, 0.13, 0.06 },
+							o
+								* CFrame.new(
+									(n - 2) * 0.58 + (k % 2) * 0.24 - 0.1,
+									0.3 - k * 0.88 + n * 0.16 - 0.3,
+									0.69 + k * 0.17
+								)
+								* CFrame.Angles(-0.19, 0, math.pi / 4),
+							OR,
+							"Neon"
+						)
+					end
 				end
 				return haut
 			end),
@@ -1708,7 +1728,7 @@ function D.modeles(game, def)
 	B.souder(aile, false)
 	if def.mode == "exploration" then
 		B.dans(animaux)
-		for _, f in FAUNE[def.nom] or {} do
+		for _, f in def.faune or FAUNE[def.nom] or {} do
 			local m
 			if f.oiseau then
 				m = B.echassier(o, f.oiseau, animaux)

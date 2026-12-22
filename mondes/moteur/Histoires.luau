@@ -530,9 +530,10 @@ local RECITS = {
 	},
 }
 
-function H.chapitres(nom: string)
+-- Un monde fabriqué (mondes/fabrique/) porte son récit et ses plantes dans sa définition.
+function H.chapitres(def)
 	local r = {}
-	for k, c in RECITS[nom] do
+	for k, c in def.recit or RECITS[def.nom] do
 		r[k] = {
 			fr = c[1],
 			en = c[2],
@@ -610,6 +611,10 @@ H.PLANTES = {
 		{ "Trèfle à quatre feuilles", "Four-Leaf Clover", { 80, 190, 80 } },
 	},
 }
+
+function H.plantes(def)
+	return def.plantes or H.PLANTES[def.nom]
+end
 
 H.DUREE_PLAT = 300
 -- besoin = { plante 1, 2, 3, 4 }

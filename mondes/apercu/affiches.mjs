@@ -16,6 +16,12 @@ const lance = (cmd, ...a) => execFileSync(cmd, a, { encoding: "utf8", maxBuffer:
 const definition = await readFile(`mondes/definitions/${nom}.luau`, "utf8");
 const titre = definition.match(/^\ttitre = "(.+)"/m)[1];
 
+// Un monde fabriqué (mondes/fabrique/) écrit les siennes : titres = { "#ffffff", "#ff7fb0" }.
+function couleursDuTitre(texte) {
+	const [, haut, bas] = texte.match(/titres = \{ "(#\w{6})", "(#\w{6})" \}/);
+	return [haut, bas, ""];
+}
+
 // Deux couleurs du titre, et l'ambiance de l'image.
 const STYLE = {
 	dinos: ["#fff36b", "#ff9d2e", ""],
@@ -28,7 +34,7 @@ const STYLE = {
 	jungle: ["#eaffb0", "#43d66b", ""],
 	automne: ["#fff0b8", "#ff6a3a", ""],
 	volcan: ["#ffe2a0", "#ff4d2a", ""],
-}[nom];
+}[nom] ?? couleursDuTitre(definition);
 
 const police = (await readFile("fabrique/apercu/node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2")).toString("base64");
 await mkdir("mondes/affiches", { recursive: true });

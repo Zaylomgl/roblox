@@ -23,6 +23,11 @@ local function retenu(nom: string): boolean
 	return not choix or table.find(string.split(choix, ","), nom) ~= nil
 end
 
+local MODES = {} -- [nom du monde] = son mode de jeu
+for _, nom in monde.noms() do
+	MODES[nom] = monde.definition(nom).mode
+end
+
 --------------------------------------------------------------------------------
 -- Relief
 --------------------------------------------------------------------------------
@@ -78,7 +83,7 @@ for _, nom in monde.noms() do
 			local R = monde.relief(nom)
 			local relies = { depart = true }
 			for _, chemin in R.def.chemins do
-				local touche = nom == "ville" -- les rues relient tout
+				local touche = MODES[nom] == "ville" -- les rues relient tout
 				for _, p in ipairs(chemin) do
 					touche = touche or relies[p] == true
 				end
@@ -192,7 +197,7 @@ local function partie(nom: string, donnees, reglages)
 	m.sol = R.hauteur
 	m.modeles3d = reglages and reglages.modeles3d
 	if donnees then
-		m:_datastore("Joueurs_v1").donnees["joueur_1"] = donnees
+		m:_datastore(`Monde_{nom}_v1`).donnees["joueur_1"] = donnees
 	end
 	m:demarrerServeur()
 	local p = {
@@ -327,10 +332,11 @@ local function vitesse(joueur)
 	return joueur.Character.Humanoid.WalkSpeed
 end
 
+-- Une partie par mode de jeu, jouée dans chaque monde de ce mode : JEUX[mode](t, nom du monde).
 local JEUX = {}
 
-for _, nom in { "fjord", "canyon", "jungle", "automne", "volcan" } do
-	JEUX[nom] = function(t)
+do
+	JEUX.exploration = function(t, nom)
 		local p = partie(nom)
 		local a = p.arrive("Lina", 1)
 		p.sansErreur()
@@ -385,8 +391,8 @@ for _, nom in { "fjord", "canyon", "jungle", "automne", "volcan" } do
 	end
 end
 
-function JEUX.dinos(t)
-	local p = partie("dinos")
+function JEUX.oeufs(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	p.sansErreur()
 	local def = p.R.def
@@ -445,8 +451,8 @@ function JEUX.dinos(t)
 	p.sansErreur()
 end
 
-function JEUX.mine(t)
-	local p = partie("mine")
+function JEUX.mine(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2, "en-us")
 	p.sansErreur()
 	local filon = p.jeu.Filons1:GetChildren()[1]
@@ -487,8 +493,8 @@ function JEUX.mine(t)
 	p.sansErreur()
 end
 
-function JEUX.peche(t)
-	local p = partie("peche")
+function JEUX.peche(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	p.sansErreur()
 	-- au milieu de l'île : pas d'eau devant
@@ -542,8 +548,8 @@ function JEUX.peche(t)
 	p.sansErreur()
 end
 
-function JEUX.nuits(t)
-	local p = partie("nuits")
+function JEUX.nuits(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	p.sansErreur()
 	local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
@@ -590,8 +596,8 @@ function JEUX.nuits(t)
 	p.sansErreur()
 end
 
-function JEUX.ville(t)
-	local p = partie("ville")
+function JEUX.ville(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	p.sansErreur()
 	local ville = p.monde.Ville
@@ -672,7 +678,7 @@ end
 -- Nature en modèles 3D
 --------------------------------------------------------------------------------
 
-for nom in JEUX do
+for nom in MODES do
 	if retenu(nom) then
 		M[`{nom} : maillages et textures valides`] = function(t)
 			local Nature = monde.Nature
@@ -806,8 +812,8 @@ end
 
 local PROFONDEUR = {}
 
-function PROFONDEUR.dinos(t)
-	local p = partie("dinos")
+function PROFONDEUR.oeufs(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	local mode = leMode(p)
 	-- tirage des mutations : bornes et proportions
@@ -923,8 +929,8 @@ function PROFONDEUR.dinos(t)
 	renaitre(t, p, a, 150000)
 end
 
-function PROFONDEUR.mine(t)
-	local p = partie("mine")
+function PROFONDEUR.mine(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	local d, mode = p.profil(a), leMode(p)
 	-- porter une pièce : elle quitte le sac, donne son bonus, se voit, et n'est pas vendue
@@ -1013,8 +1019,8 @@ function PROFONDEUR.mine(t)
 	t.egal(d.equipe["3"].r, 2)
 end
 
-function PROFONDEUR.peche(t)
-	local p = partie("peche")
+function PROFONDEUR.peche(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	local d, mode = p.profil(a), leMode(p)
 	local depart = p.R.lieux.depart
@@ -1116,8 +1122,8 @@ function PROFONDEUR.peche(t)
 	renaitre(t, p, a, 100000)
 end
 
-function PROFONDEUR.nuits(t)
-	local p = partie("nuits")
+function PROFONDEUR.nuits(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	local mode = leMode(p)
 	local E = mode.etat
@@ -1229,8 +1235,8 @@ function PROFONDEUR.nuits(t)
 	renaitre(t, p, a, 3000)
 end
 
-function PROFONDEUR.ville(t)
-	local p = partie("ville")
+function PROFONDEUR.ville(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	local d, mode = p.profil(a), leMode(p)
 	local maisons = p.monde.Ville.Maisons
@@ -1282,9 +1288,11 @@ function PROFONDEUR.ville(t)
 	p.sansErreur()
 end
 
-for nom, f in PROFONDEUR do
-	if retenu(nom) then
-		M[`{nom} : collections, défis et renaissance`] = f
+for nom, mode in MODES do
+	if retenu(nom) and PROFONDEUR[mode] then
+		M[`{nom} : collections, défis et renaissance`] = function(t)
+			PROFONDEUR[mode](t, nom)
+		end
 	end
 end
 
@@ -1305,7 +1313,7 @@ local function merveilles(nom)
 			p.poser(a, CFrame.new(o.x, o.y + (dy or 3), o.z))
 			p.m:avancer(0.6)
 		end
-		if nom == "nuits" then
+		if MODES[nom] == "nuits" then
 			local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 			mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 9000, 100
 		end
@@ -1421,7 +1429,7 @@ local function merveilles(nom)
 		aller(places.sommets[1])
 		p.demander(a, "photo")
 		t.vrai(d.photos.sommet)
-		t.vrai(d.photos.coucher or nom == "nuits") -- là-bas, le jeu règle lui-même l'heure
+		t.vrai(d.photos.coucher or MODES[nom] == "nuits") -- là-bas, le jeu règle lui-même l'heure
 		t.egal(d.photos.eau, nil)
 		p.demander(a, "photo") -- trop vite, et déjà faits
 		local b = p.arrive("Bob", 2, "en-us")
@@ -1978,7 +1986,7 @@ local function aventure(nom)
 		for _, l in p.R.def.lieux do
 			nombre += if habitants.liste[l.cle] then 1 else 0
 		end
-		t.vrai(nombre >= (if nom == "nuits" or nom == "dinos" then 1 else #p.R.def.lieux - 1))
+		t.vrai(nombre >= (if MODES[nom] == "nuits" or MODES[nom] == "oeufs" then 1 else #p.R.def.lieux - 1))
 		p.m:actionner(habitants.liste.depart.piece, a)
 		local dit = p.messages("dialogue")
 		t.vrai(#dit == 1 and #dit[1].fr > 0 and #dit[1].en > 0 and dit[1].offreFr ~= nil)
@@ -2024,12 +2032,12 @@ local function aventure(nom)
 		for _, genre in { "etoiles", "doree", "esprit" } do -- les autres : voir « défis à plusieurs »
 			evenements.actuel = nil
 			evenements.attente = 0
-			if nom == "peche" then -- le concours de pêche a priorité : ici, il est loin
+			if MODES[nom] == "peche" then -- le concours de pêche a priorité : ici, il est loin
 				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 				t.vrai(mode.sansEvenement() == (mode.concours.attente < 100))
 				mode.concours.attente = 1e6
 			end
-			if nom == "nuits" then -- jamais d'événement la nuit : on se place le matin
+			if MODES[nom] == "nuits" then -- jamais d'événement la nuit : on se place le matin
 				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 				mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 900, 100
 				p.m:avancer(8)
@@ -2091,7 +2099,7 @@ local function aventure(nom)
 
 		-- météo : annoncée, visible par les écrans, et les fenêtres s'allument le soir
 		local ciel = systeme(p, "Ciel")
-		for temps in ciel.CLIMATS[nom] do
+		for temps in ciel.climat(p.R.def) do
 			t.vrai(ciel.NOMS[temps] ~= nil)
 			ciel.changer({ monde = p.monde }, temps)
 			p.m:avancer(1)
@@ -2151,14 +2159,16 @@ local function aventure(nom)
 	end
 end
 
-for nom, jeu in JEUX do
+for nom, mode in MODES do
 	if retenu(nom) then
 		M[`{nom} : aventure commune`] = aventure(nom)
 		M[`{nom} : merveilles et histoire`] = merveilles(nom)
 		M[`{nom} : défis à plusieurs`] = defis(nom)
 		M[`{nom} : budget de performance et parcours du débutant`] = budget(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
-		M[`{nom} : partie jouée`] = jeu
+		M[`{nom} : partie jouée`] = function(t)
+			JEUX[mode](t, nom) -- un mode sans partie écrite échoue : aucun monde n'échappe aux tests
+		end
 	end
 end
 

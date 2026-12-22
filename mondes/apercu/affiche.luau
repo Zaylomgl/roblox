@@ -118,7 +118,8 @@ local AFFICHES = {
 }
 
 local nom, vue = process.args[1], process.args[2]
-local affiche = AFFICHES[nom][vue]
+-- Un monde fabriqué (mondes/fabrique/) porte ses cadrages dans sa définition.
+local affiche = (monde.definition(nom).affiche or AFFICHES[nom])[vue]
 local game, R = assembler.place(nom)
 local M = game:GetService("Workspace").Monde
 local reserve = game:GetService("ServerStorage").Montures

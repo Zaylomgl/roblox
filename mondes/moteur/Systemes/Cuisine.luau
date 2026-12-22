@@ -83,7 +83,7 @@ end
 
 function M.etat(ctx, s, message)
 	local plantes, liste = {}, {}
-	for k, e in Histoires.PLANTES[ctx.def.nom] do
+	for k, e in Histoires.plantes(ctx.def) do
 		plantes[k] = { fr = e[1], en = e[2], n = s.donnees.plantes[tostring(k)] or 0 }
 	end
 	for k, p in Histoires.PLATS do

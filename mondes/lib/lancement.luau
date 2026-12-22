@@ -107,9 +107,11 @@ end
 
 function L.page(nom)
 	local def = monde.definition(nom)
-	local l, n = L.PAGES[nom], nombres(def)
+	local l, n = def.page or L.PAGES[nom], nombres(def)
 	local function texte(langue)
-		local s = string.gsub(l[langue], "{(%a+)}", function(cle)
+		-- `paysage` : page d'un monde fabriqué, complétée comme celles des mondes d'exploration
+		local brut = l[langue] .. (if l.paysage then PAYSAGE[langue] else "")
+		local s = string.gsub(brut, "{(%a+)}", function(cle)
 			return tostring(assert(n[cle], `{nom} : nombre inconnu « {cle} »`))
 		end)
 		return s .. "\n\n" .. COMMUN[langue]
