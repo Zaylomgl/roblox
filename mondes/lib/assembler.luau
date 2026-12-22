@@ -26,6 +26,7 @@ local CLIENTS = {
 	{ "Ensemble", "Ensemble" },
 	{ "Voyage", "Voyage" },
 	{ "Merveilles", "Merveilles" },
+	{ "Retour", "Retour" },
 }
 
 local function rvb(c)

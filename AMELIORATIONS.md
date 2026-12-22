@@ -171,14 +171,14 @@ pour mesurer le rythme, et bombarder les serveurs de messages absurdes. Même r�
 - [ ] 120. Un but à la fois : le jeu propose toujours l'étape suivante
 
 ## L'envie de revenir
-- [ ] 121. « Bon retour ! » : ce qui s'est passé et ce qui t'attend
-- [ ] 122. Repos : après une absence, les gains sont doublés un moment
-- [ ] 123. Week-end doré : gains augmentés du vendredi soir au dimanche soir
-- [ ] 124. Mission de la semaine, avec une grande récompense
-- [ ] 125. Un jour manqué ne casse plus la série de cadeaux
-- [ ] 126. Paysages : cinq éclats du jour, ailleurs chaque jour
-- [ ] 127. Paysages : une balise s'éteint chaque nuit, à rallumer
-- [ ] 128. Anniversaire de la première visite
+- [x] 121. « Bon retour ! » : ce qui s'est passé et ce qui t'attend
+- [x] 122. Repos : après une absence, les gains sont doublés un moment
+- [x] 123. Week-end doré : gains augmentés du vendredi soir au dimanche soir
+- [x] 124. Mission de la semaine, avec une grande récompense
+- [x] 125. Un jour manqué ne casse plus la série de cadeaux
+- [x] 126. Paysages : cinq éclats du jour, ailleurs chaque jour
+- [x] 127. Paysages : une balise s'éteint chaque nuit, à rallumer
+- [x] 128. Anniversaire de la première visite
 
 ## Le plaisir du geste
 - [ ] 129. Mine : coups critiques

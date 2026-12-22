@@ -12,6 +12,9 @@ local RecompenseQuotidienne = {}
 
 local SECONDES_PAR_JOUR = 86400
 
+-- Jours manqués d'affilée qui ne cassent pas la série : une journée sans jouer n'est pas une faute.
+RecompenseQuotidienne.JOURS_PARDONNES = 1
+
 function RecompenseQuotidienne.jour(horodatage: number): number
 	return math.floor(horodatage / SECONDES_PAR_JOUR)
 end
@@ -27,10 +30,10 @@ function RecompenseQuotidienne.etat(etat, maintenant: number, recompenses: { num
 	local serie
 	if not disponible then
 		serie = etat.serie
-	elseif aujourdhui == etat.dernierJour + 1 then
-		serie = etat.serie + 1 -- série continue
+	elseif aujourdhui <= etat.dernierJour + 1 + RecompenseQuotidienne.JOURS_PARDONNES and etat.serie > 0 then
+		serie = etat.serie + 1 -- série continue, même avec un jour manqué
 	else
-		serie = 1 -- première fois, ou série cassée
+		serie = 1 -- première fois, ou trop de jours manqués
 	end
 	local indice = ((serie - 1) % #recompenses) + 1
 	return {

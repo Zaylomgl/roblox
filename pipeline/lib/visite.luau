@@ -19,7 +19,9 @@ return function(m, game, joueur, vue)
 	local function ranger()
 		O.fermerAutres(nil)
 		for _, f in gui.FenetresNoyau:GetChildren() do
-			f.Visible = false
+			if f:IsA("Frame") then
+				f.Visible = false
+			end
 		end
 		m:avancer(0.2)
 	end
@@ -86,6 +88,31 @@ return function(m, game, joueur, vue)
 	gui.Merveilles.Chapitre.Recit.Text = string.rep("Le vent porte encore leur voix jusqu'au village. ", 5)
 	gui.Merveilles.Chapitre.Visible = true
 	vue("chapitre")
+	ranger()
+	recevoir({
+		type = "retour",
+		nom = "Aventurier_du_38",
+		lignes = {
+			{
+				fr = "😴 Bien reposé : gains doublés pendant 30 min",
+				en = "😴 Well rested: double earnings for 30 min",
+			},
+			{
+				fr = "✨ Week-end doré : gains +25 % pour tous",
+				en = "✨ Golden weekend: +25% earnings for everyone",
+			},
+			{ fr = "🌟 5 nouveaux éclats du jour sont apparus", en = "🌟 5 new daily shards have appeared" },
+			{
+				fr = "📜 De nouvelles missions du jour t'attendent",
+				en = "📜 New daily missions are waiting",
+			},
+			{
+				fr = "👉 Suis le sentier : 3/10 lieux découverts",
+				en = "👉 Follow the trail: 3/10 places found",
+			},
+		},
+	})
+	vue("bon retour")
 	ranger()
 	for _, b in gui.InterfaceNoyau.Barre:GetChildren() do
 		if b:IsA("TextButton") then

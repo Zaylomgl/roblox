@@ -476,6 +476,18 @@ boutonBoutique.Activated:Connect(function()
 	cadreBoutique.Visible = not cadreBoutique.Visible
 end)
 
+-- Les mondes ont leur propre fenêtre d'accueil : elle range celle du cadeau, puis la rouvre.
+if COMPACTE then
+	for nom, montrer in { OuvrirCadeau = true, RangerCadeau = false } do
+		local e = Instance.new("BindableEvent")
+		e.Name = nom
+		e.Event:Connect(function()
+			cadreCadeau.Visible = montrer and etat ~= nil and etat.recompense.disponible
+		end)
+		e.Parent = cadreCadeau.Parent
+	end
+end
+
 -- État initial (le profil peut mettre quelques secondes à charger).
 task.spawn(function()
 	for _ = 1, 30 do
@@ -485,7 +497,9 @@ task.spawn(function()
 		if ok and e then
 			appliquer(e)
 			-- à la toute première visite, on laisse d'abord découvrir le jeu : la pastille suffit
-			if e.recompense.disponible and not (COMPACTE and e.premiereFois) then
+			local retour = joueur.PlayerGui:FindFirstChild("Retour") -- « Bon retour ! » passe avant
+			local occupe = COMPACTE and (e.premiereFois or (retour and retour.Fenetre.Visible))
+			if e.recompense.disponible and not occupe then
 				cadreCadeau.Visible = true -- on montre le cadeau dès l'arrivée s'il est disponible
 			end
 			return

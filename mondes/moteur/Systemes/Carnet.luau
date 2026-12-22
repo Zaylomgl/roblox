@@ -45,6 +45,17 @@ local function missions(s)
 	return s.missions
 end
 
+-- Semaine du lundi au dimanche : le 1er janvier 1970 était un jeudi.
+local function semaine(s)
+	local a, n = s.donnees.aventure, (os.time() // 86400 + 3) // 7
+	if type(a.semaine) ~= "table" or a.semaine.n ~= n then
+		a.semaine = { n = n, fait = 0, pris = false }
+		s.semaine = nil
+	end
+	s.semaine = s.semaine or Contenu.semaine(ctx.def.mode, n, possible)
+	return s.semaine, a.semaine
+end
+
 local function defaut(t, cle, valeur)
 	if type(t[cle]) ~= type(valeur) then
 		t[cle] = valeur
@@ -161,6 +172,19 @@ function M.evenement(_, s, fait, n)
 			end
 		end
 	end
+	local grande, suivi = semaine(s)
+	if grande.fait == fait then
+		local avant = tonumber(suivi.fait) or 0
+		suivi.fait = math.min(grande.n, avant + n)
+		if avant < grande.n and suivi.fait >= grande.n then
+			ctx.noter(
+				s,
+				"🗓️ Mission de la semaine finie ! Ouvre ton carnet",
+				"🗓️ Weekly mission done! Open your journal",
+				"rare"
+			)
+		end
+	end
 	-- succès
 	for _, su in M.succes do
 		if su.fait == fait then
@@ -216,6 +240,16 @@ function M.action(_, s, action, argument)
 					"rare"
 				)
 			end
+			s.carnet = true
+		end
+	elseif action == "semaine" then
+		local grande, suivi = semaine(s)
+		if suivi.pris ~= true and suivi.fait >= grande.n then
+			suivi.pris = true
+			local gain = ctx.gagner(s, ctx.echelle(s) * 5, "mission_de_la_semaine")
+			ctx.noter(s, `🗓️ Mission de la semaine +{gain}`, `🗓️ Weekly mission +{gain}`, "rare")
+			ctx.signaler(s, "missions", 1)
+			experience(s, Contenu.XP.mission * 5)
 			s.carnet = true
 		end
 	elseif action == "cadeau" then
@@ -295,6 +329,7 @@ local function envoyer(s)
 		titres[k] = { fr = t.fr, en = t.en, niveau = t.niveau, porte = a.titre == k }
 	end
 	local etape = M.guide[a.guide]
+	local grande, suivi = semaine(s)
 	ctx.envoyer(s, {
 		type = "carnet",
 		niveau = s.niveau,
@@ -309,6 +344,7 @@ local function envoyer(s)
 			but = etape.n,
 		},
 		missions = liste,
+		semaine = { fr = grande.fr, en = grande.en, n = grande.n, fait = suivi.fait, pris = suivi.pris == true },
 		succes = succes,
 		titres = titres,
 		cadeaux = M.CADEAUX,

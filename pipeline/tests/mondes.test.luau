@@ -191,7 +191,7 @@ local function partie(nom: string, donnees, reglages)
 	local game, R = assembler.place(nom)
 	local ws = game:GetService("Workspace")
 	ws.Monde:SetAttribute("RayonRelief", 170) -- relief réduit autour du départ : le reste a ses propres tests
-	local m = Moteur.nouveau(game)
+	local m = Moteur.nouveau(game, { debut = reglages and reglages.debut })
 	m.sol = R.hauteur
 	m.modeles3d = reglages and reglages.modeles3d
 	if donnees then
@@ -2165,6 +2165,118 @@ local function aventure(nom)
 	end
 end
 
+-- Envie de revenir : absence récompensée, week-end, jour, semaine, anniversaire, lanterne.
+local function retour(nom)
+	return function(t)
+		local JOUR = 86400
+		local samedi = 1_760_000_000 // JOUR * JOUR + 2 * JOUR + 10 * 3600 -- le 9 octobre 2025 était un jeudi
+		local p = partie(nom, {
+			donnees = {
+				version = 1,
+				monnaie = 0,
+				stats = { visites = 4 },
+				jeu = {
+					lieux = {},
+					retour = { vu = samedi - 10 * 3600, premier = samedi - 366 * JOUR, repos = "x" },
+				},
+			},
+		}, { debut = samedi })
+		local a = p.arrive("Lina", 1)
+		p.m:avancer(4)
+		p.sansErreur()
+		local d = p.profil(a)
+		-- dix heures d'absence : 12 min 30 de gains doublés, annoncées avec le week-end
+		t.vrai(d.retour.repos > 700 and d.retour.repos <= 750)
+		local fenetre = a.PlayerGui.Retour.Fenetre
+		t.vrai(fenetre.Visible)
+		t.vrai(string.find(fenetre.Lignes.Text, "gains doublés pendant 13 min", 1, true) ~= nil)
+		t.vrai(string.find(fenetre.Lignes.Text, "Week-end doré", 1, true) ~= nil)
+		t.vrai(p.note("🎂 1 an que tu es venu"))
+		-- le cadeau du jour laisse la place, puis revient
+		local cadeau = nil
+		for _, f in a.PlayerGui.FenetresNoyau:GetChildren() do
+			if f:IsA("Frame") and f.Visible then
+				cadeau = f
+			end
+		end
+		t.egal(cadeau, nil)
+		p.m:cliquer(fenetre.Continuer)
+		t.faux(fenetre.Visible)
+		for _, f in a.PlayerGui.FenetresNoyau:GetChildren() do
+			if f:IsA("Frame") and f.Visible then
+				cadeau = f
+			end
+		end
+		t.vrai(cadeau ~= nil)
+		cadeau.Visible = false
+		-- mission de la semaine : comptée, payée une seule fois
+		local Contenu = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Contenu)
+		local carnets = p.messages("carnet")
+		local semaine = carnets[#carnets].semaine
+		t.vrai(semaine.n >= 12 and semaine.fait == 0)
+		p.demander(a, "semaine")
+		t.faux(p.note("Mission de la semaine +"))
+		d.aventure.semaine.fait = semaine.n
+		p.demander(a, "semaine")
+		p.demander(a, "semaine")
+		local payes = 0
+		for _, n in p.messages("note") do
+			payes += if string.find(n.fr, "Mission de la semaine +", 1, true) then 1 else 0
+		end
+		t.egal(payes, 1)
+		t.vrai(d.aventure.semaine.pris)
+		t.vrai(#Contenu.semaine(p.R.def.mode, 3).fr > 0)
+		-- éclats du jour : seulement dans les paysages, au sec, une fois chacun
+		local eclats = p.messages("eclats_jour")
+		if p.R.def.mode == "exploration" then
+			local points = eclats[1].points
+			t.egal(#points, 5)
+			for _, q in points do
+				local eau = p.R.niveauEau(q.X, q.Z)
+				t.vrai(not eau or q.Y > eau)
+			end
+			for k = 1, 5 do
+				p.aller(a, points[k].X, points[k].Y, points[k].Z)
+			end
+			t.vrai(p.note("Les 5 éclats du jour"))
+			t.egal(#p.messages("eclat_jour"), 5)
+			-- la nuit, une lanterne près d'un lieu connu s'éteint ; on la rallume
+			local cle = p.R.def.lieux[2].cle
+			d.lieux[cle] = true
+			p.game:GetService("Lighting").ClockTime = 22
+			p.m:avancer(2)
+			local l = p.jeu.Lanterne
+			t.faux(l.PointLight.Enabled)
+			local q = l.CFrame.Position
+			p.aller(a, q.X, q.Y - 2, q.Z)
+			p.m:actionner(l, a)
+			t.vrai(l.PointLight.Enabled)
+			t.vrai(p.note("a rallumé la lanterne"))
+			p.game:GetService("Lighting").ClockTime = 9
+			p.m:avancer(2)
+			t.vrai(p.jeu:FindFirstChild("Lanterne") == nil)
+		else
+			t.egal(#eclats, 0)
+		end
+		-- règles pures
+		local Retour = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Retour)
+		t.egal(Retour.repos(3 * 3600), 0)
+		t.egal(Retour.repos(90 * JOUR), Retour.REPOS_MAX)
+		local lundi = samedi - 10 * 3600 + 2 * JOUR
+		t.faux(Retour.estWeekend(lundi))
+		t.faux(Retour.estWeekend(lundi + 4 * JOUR + 16 * 3600))
+		t.vrai(Retour.estWeekend(lundi + 4 * JOUR + 17 * 3600))
+		t.vrai(Retour.estWeekend(lundi + 6 * JOUR + 21 * 3600))
+		t.faux(Retour.estWeekend(lundi + 6 * JOUR + 22 * 3600))
+		t.egal(Retour.anniversaire(0, 300 * JOUR), nil)
+		-- un joueur tout neuf n'a pas de fenêtre de retour
+		local b = p.arrive("Tom", 2)
+		p.m:avancer(4)
+		t.faux(b.PlayerGui.Retour.Fenetre.Visible)
+		p.sansErreur()
+	end
+end
+
 -- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
 local function ecrans(nom, langue)
 	return function(_)
@@ -2325,6 +2437,7 @@ for nom, jeu in JEUX do
 		M[`{nom} : écrans lisibles à toutes les tailles, en français`] = ecrans(nom, "fr-fr")
 		M[`{nom} : écrans lisibles à toutes les tailles, en anglais`] = ecrans(nom, "en-us")
 		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
+		M[`{nom} : envie de revenir`] = retour(nom)
 	end
 end
 

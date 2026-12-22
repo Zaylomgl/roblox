@@ -290,6 +290,44 @@ O.onglet(1, "missions", "📜", "Missions du jour", "Daily missions", function(l
 				else nil,
 		})
 	end
+	local g = e.semaine
+	local finie = g.fait >= g.n
+	l(5, {
+		nom = "Semaine",
+		haut = `🗓️ {dire(g.fr, g.en)}`,
+		bas = dire(`Mission de la semaine · {g.fait}/{g.n}`, `Weekly mission · {g.fait}/{g.n}`),
+		part = g.fait / g.n,
+		couleur = O.OR,
+		action = if g.pris then "✓" elseif finie then dire("Réclamer", "Claim") else "🎁",
+		f = if finie and not g.pris
+			then function()
+				versServeur:FireServer("semaine")
+			end
+			else nil,
+	})
+	local x = O.etat -- dernier état du jeu : bonus en cours et éclats du jour
+	if x and x.eclatsJour then
+		l(6, {
+			nom = "EclatsDuJour",
+			haut = dire("🌟 Éclats du jour", "🌟 Daily shards"),
+			bas = dire(
+				`{x.eclatsJour.fait}/{x.eclatsJour.n} · dorés, ailleurs chaque jour`,
+				`{x.eclatsJour.fait}/{x.eclatsJour.n} · golden, somewhere new every day`
+			),
+			part = x.eclatsJour.fait / x.eclatsJour.n,
+		})
+	end
+	if x and x.bonus and #x.bonus > 0 then
+		local noms = {}
+		for k, b in x.bonus do
+			noms[k] = dire(b.fr, b.en)
+		end
+		l(0, {
+			nom = "Bonus",
+			haut = dire("Gains augmentés en ce moment", "Boosted earnings right now"),
+			bas = table.concat(noms, "  ·  "),
+		})
+	end
 	local minutes = e.cadeaux[e.cadeau + 1]
 	local pret = minutes ~= nil and e.temps >= minutes * 60
 	l(10, {
@@ -521,7 +559,7 @@ messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 		guideTitre.Text = dire(`Premiers pas {g.k}/{g.n}`, `First steps {g.k}/{g.n}`)
 		guideTexte.Text = dire(g.fr, g.en) .. (if g.but > 1 then ` ({g.fait}/{g.but})` else "")
 	end
-	local attend = false
+	local attend = m.semaine.fait >= m.semaine.n and not m.semaine.pris
 	for _, x in m.missions do
 		attend = attend or (x.fait >= x.n and not x.pris)
 	end
