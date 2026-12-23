@@ -13,6 +13,7 @@
 - **Deux mondes** : `savane-refuge` et `oasis-refuge`, avec page, affiches et boutique. Quatre paysages peuvent en recevoir un. Jouables aussi dans la visite du navigateur.
 - **Code commun** : le terrain d'un joueur (`Systemes/Terrains`) et les robes rares (`Systemes/Robes`) ne sont plus écrits deux fois dans les modes œufs et jardin.
 - Vérifié : tous les tests des deux mondes, partie jouée et joueur imprévisible compris ; robots de la visite. **Pas encore vu dans le vrai Roblox** : le lancer, les animaux qui marchent et qui suivent, la jauge au-dessus de leur tête.
+
 ## 2026-12-23 — Version 40 : sentiers dégagés au bord de la mer et dans la neige
 - Remarque de l'agent dans Roblox, confirmée par la mesure : 129 plantes de mer poussaient sur les sentiers de
   `volcan` et 8 sur ceux de `peche` ; dans `boreal-oeufs`, 13 plantes de neige. Il n'y en a plus aucune.
