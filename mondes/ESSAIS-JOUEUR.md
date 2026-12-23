@@ -15,7 +15,7 @@ Trois sortes d'essais. **Robot du jeu** : le vrai code du jeu, dans un Roblox si
 | Insister sur les boutons une fois mort | ✔ | sans objet | à essayer |
 | Partir en plein geste et revenir | ✔ | ✔ (page rouverte) | à essayer |
 | Acheter sans argent, avec trop d'argent | ✔ | ✔ | à essayer |
-| Voler un œuf : fuir, hésiter, se faire rattraper | ✔ | ✔ | volé, rapporté et éclos le 23/12 dans `oasis-oeufs`, `lavande-oeufs` et `boreal-oeufs`. Se faire rattraper : à essayer |
+| Voler un œuf : fuir, hésiter, se faire rattraper | ✔ | ✔ | rapporté le 23/12 dans `oasis-oeufs` ; volé, rapporté et éclos dans `lavande-oeufs` et `boreal-oeufs`. Se faire rattraper : à essayer |
 | Tricher : demandes absurdes, rafales, déplacements impossibles | ✔ | sans objet | non |
 | Jouer à deux au même endroit, voler son voisin | ✔ | sans objet | à essayer (deux joueurs) |
 | Jouer au téléphone : boutons assez grands, rien ne se chevauche | ✔ (mise en page calculée) | ✔ | à essayer (émulateur) |
