@@ -823,6 +823,7 @@ return function(Chair)
 	end)
 
 	-- Flèche de clocher : jupe carrée qui se resserre en huit pans, rangs d'écailles, boule et croix dorées.
+	-- `rond` : toit d'abside, rond du bas en haut, avec un simple épi au sommet.
 	ajouter("fleche", function(plan)
 		local tuiles, dore = chose(plan.matiere or "Slate"), chose("Metal", 0.2)
 		local H, R = plan.haut, plan.rayon
@@ -834,7 +835,7 @@ return function(Chair)
 				else R * 0.42 * (1 - (t - 0.26) / 0.74) + 0.05
 		end
 		local function bord(a, t) -- du carré au rond
-			local carre = 1 / math.max(abs(cos(a)), abs(sin(a)))
+			local carre = if plan.rond then 1 else 1 / math.max(abs(cos(a)), abs(sin(a)))
 			local rond = 1 / cos((a + pi / 8) % (pi / 4) - pi / 8)
 			return rayon(t) * (rond + (carre - rond) * (1 - lisse(0, 0.3, t)))
 		end
@@ -869,6 +870,16 @@ return function(Chair)
 					ici(a0, bas + 0.2 / rangs, 0.16)
 				)
 			end
+		end
+		if plan.rond then
+			peau(
+				tuiles,
+				{ { 0, -0.3, 0, R, R }, { 0, 0.05, 0, R, R } },
+				{ couleur = nuance(c, 0.6), cotes = 24, pas = 1, bout = 0.02, droit = true }
+			)
+			tube(dore, { { 0, H - 0.2, 0 }, { 0, H + 1.1, 0 } }, 0.12, plan.dore, 8, 0.4)
+			boule(dore, 0, H + 0.25, 0, 0.32, 0.32, 0.32, plan.dore, 10)
+			return { tuiles, dore }
 		end
 		boite(tuiles, 0, -0.15, 0, R * 2.04, 0.3, R * 2.04, nuance(c, 0.6), 0.03)
 		boule(dore, 0, H + 0.3, 0, 0.5, 0.5, 0.5, plan.dore, 14)

@@ -1624,6 +1624,7 @@ function D.batir(game, R)
 	end
 	Places.garnir(R, s, monde, evites)
 	monde:SetAttribute("Emprises", table.concat(B.emprises, ";"))
+	monde:SetAttribute("Sentiers", Mondes.Nature.sentiers(R))
 	return monde
 end
 

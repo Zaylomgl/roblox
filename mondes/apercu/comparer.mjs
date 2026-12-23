@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const noms = args.filter((a) => !a.startsWith("--"));
 const ref = args.find((a) => a.startsWith("--avant="))?.slice(8) ?? "HEAD";
 const DOSSIER = "build/avant-apres";
-const CHANGE = 0.02; // part de la vue qui doit bouger pour qu'on en parle
+const CHANGE = 0.003; // part de la vue qui doit bouger pour qu'on en parle (un monument vu de loin : 0,5 %)
 
 if (args.includes("--classement")) {
 	const vues = [];
@@ -107,7 +107,7 @@ for (const nom of noms) {
 		if (b[k].vide > a[k].vide + 0.05) torts.push(`plus vide (${a[k].vide.toFixed(2)} → ${b[k].vide.toFixed(2)})`);
 		if (b[k].couleur < a[k].couleur * 0.85) torts.push(`plus terne (${a[k].couleur.toFixed(2)} → ${b[k].couleur.toFixed(2)})`);
 		if (b[k].contraste < a[k].contraste * 0.85) torts.push(`plus plate (${a[k].contraste.toFixed(2)} → ${b[k].contraste.toFixed(2)})`);
-		console.log(`${torts.length ? "⚠" : "·"} ${nom} vue ${k + 1} : ${Math.round(part * 100)} % a bougé${torts.length ? `, ${torts.join(", ")}` : ""}`);
+		console.log(`${torts.length ? "⚠" : "·"} ${nom} vue ${k + 1} : ${(part * 100).toFixed(1).replace(".", ",")} % a bougé${torts.length ? `, ${torts.join(", ")}` : ""}`);
 	});
 	if (planche) {
 		const sortie = `${DOSSIER}/${nom}.jpg`;

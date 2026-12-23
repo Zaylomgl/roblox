@@ -5107,7 +5107,7 @@ M["fabrique : monuments sculptés"] = function(t)
 	end
 	local eglise = bati("eglise", "fjord")
 	t.egal(#eglise.ecailles, 3)
-	t.egal(#eglise.fleche, 1)
+	t.egal(#eglise.fleche, 2) -- clocher et abside
 	t.egal(#eglise.rosace, 2)
 	-- une maison par sorte de toit : tuile, planches et neige, chaume, ardoise à trous
 	for _, nom in { "automne", "boreal-oeufs", "jungle", "landes-nuits" } do
@@ -5249,6 +5249,27 @@ local function plantes(nom)
 			end
 			for cle, combien in poses do
 				assert(combien >= 3, `{cle} : {combien} dans tout le monde`)
+			end
+		end
+		-- ni algue, ni oyat, ni congère en travers d'un sentier (vu en relisant : 129 dans le volcan)
+		if def.nature and (def.nature.rivage or def.nature.hiver) then
+			local sentiers = N.emprises(nil, N.sentiers(R))
+			local surveillees = { varech = 0, coquillages = 0, etoile = 0, oyat = 0, boisflotte = 0 }
+			surveillees.congere, surveillees.cornouiller, surveillees.pousse = 0, 0, 0
+			def.emprises = sentiers
+			local faits = {}
+			for _, points in R.chemins do
+				for k = 1, #points - 1 do
+					local a, b = points[k], points[k + 1]
+					local ci, cj = a.x // 32, a.z // 32
+					if not (a.pont and b.pont) and not faits[`{ci},{cj}`] then
+						faits[`{ci},{cj}`] = true
+						for _, p in N.semis(def, cat, ci, cj, R.surface) do
+							local sur = surveillees[p.modele] and R.surSentier(p.x, p.z)
+							assert(not sur, `{p.modele} sur un sentier ({p.x // 1}, {p.z // 1})`)
+						end
+					end
+				end
 			end
 		end
 		if not (def.nature and def.nature.rivage) then

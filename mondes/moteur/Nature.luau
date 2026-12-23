@@ -2725,10 +2725,11 @@ local function niveauEau(def, x, z)
 	return def.mer
 end
 
--- Maisons du monde (attribut « Emprises ») : { x, z, cos, sin, demi-longueur, avant, arrière }.
-function Nature.emprises(texte: string?)
+-- Maisons du monde (attribut « Emprises ») et sentiers à garder nets (« Sentiers ») :
+-- { x, z, cos, sin, demi-longueur, avant, arrière }.
+function Nature.emprises(texte: string?, sentiers: string?)
 	local liste = {}
-	for _, e in string.split(texte or "", ";") do
+	for _, e in string.split(`{texte or ""};{sentiers or ""}`, ";") do
 		local v = {}
 		for _, n in string.split(e, ",") do
 			table.insert(v, tonumber(n))
@@ -2740,7 +2741,49 @@ function Nature.emprises(texte: string?)
 	return liste
 end
 
--- Un objet de rayon r posé en (x, z) mordrait-il sur une maison ?
+-- Sentiers du bord de mer et de la neige, au format des emprises : leur sol y ressemble à la grève,
+-- donc algues, oyats et congères y pousseraient en plein passage. Même texte que l'attribut « Sentiers ».
+function Nature.sentiers(R): string
+	local def, liste = R.def, {}
+	local nat = def.nature or {}
+	if not nat.rivage and not nat.hiver then
+		return ""
+	end
+	local function enneige(a, vx, vz, cote) -- de la neige sur le sentier ou contre ses bords
+		for bout = 0, 1, 0.25 do
+			for bord = -1, 1 do
+				local x, z = a.x + vx * bout + vz * cote * bord, a.z + vz * bout - vx * cote * bord
+				local _, _, _, _, matiere = R.surface(x, z)
+				if matiere == "Snow" then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	for _, points in R.chemins do
+		for k = 1, #points - 1 do
+			local a, b = points[k], points[k + 1]
+			local vx, vz = b.x - a.x, b.z - a.z
+			local long = sqrt(vx * vx + vz * vz)
+			if long > 0.1 and not (a.pont and b.pont) then
+				local x, z = (a.x + b.x) / 2, (a.z + b.z) / 2
+				local cote = points.largeur * 1.4 / long
+				local plage = nat.rivage and def.mer and math.min(a.y, b.y) - def.mer < 9
+				if plage or nat.hiver and enneige(a, vx, vz, cote) then
+					local demi, bout = points.largeur * 0.9, long / 2 + 1
+					table.insert(
+						liste,
+						string.format("%.1f,%.1f,%.3f,%.1f,%.1f,%.1f", x, z, math.atan2(vx, vz), demi, bout, bout)
+					)
+				end
+			end
+		end
+	end
+	return table.concat(liste, ";")
+end
+
+-- Un objet de rayon r posé en (x, z) mordrait-il sur une maison ou un sentier gardé net ?
 function Nature.occupe(emprises, x, z, r): boolean
 	for _, e in emprises or {} do
 		local dx, dz = x - e[1], z - e[2]

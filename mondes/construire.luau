@@ -31,7 +31,7 @@ if table.find(process.args, "--pieces") then
 	fs.writeFile(`build/mondes/{nom}-pieces.json`, serde.encode("json", liste))
 	fs.writeFile(`build/mondes/{nom}-pieces-peaux.json`, serde.encode("json", peaux.liste(M)))
 	fs.writeFile(`build/mondes/{nom}-rue.json`, serde.encode("json", rue))
-	fs.writeFile(`build/mondes/{nom}-emprises.txt`, M:GetAttribute("Emprises"))
+	fs.writeFile(`build/mondes/{nom}-emprises.txt`, `{M:GetAttribute("Emprises")};{M:GetAttribute("Sentiers")}`)
 end
 print(
 	`✔ build/{nom}.rbxl — {R.def.titre} : {nombre} pièces, {#monde.noms()} mondes connus, {string.format(
