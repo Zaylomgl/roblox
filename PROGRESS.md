@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-23 — Version 37 : de vraies plages
+- **Bord de mer** (jungle, pêche, dinos, fjord, volcan) : des roseaux et des nénuphars, plantes d'étang, poussaient
+  dans l'eau salée, parfois posés sur le sable. À leur place : varech, coquillages, étoiles de mer et galets au ras
+  de l'eau ; oyats par bouquets et bois flotté plus haut. Les lacs gardent leurs plantes d'eau douce.
+- Une ligne suffit pour un nouveau monde de la fabrique : `nature.rivage = "Sand"` (matière de sa grève).
+- Images des cinq mondes refaites.
+- Vérifié : tous les tests des cinq mondes, avec un nouveau contrôle du rivage. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 36 : bois fendu, terrasse servie, nid de paille
 - **Billot** : de vrais quartiers de bûche (faces claires, cernes, écorce) et des éclats, au lieu de briques de bois.
 - **Terrasse** : tasses, carafe, baleines du parasol ; les chaises ne perdent plus leurs pieds vues de loin.

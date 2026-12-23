@@ -55,7 +55,8 @@ return {
 			{ "bananier", { LeafyGrass = 0.03, Grass = 0.009 } },
 			{ "mousse", { Limestone = 0.04, Slate = 0.05, LeafyGrass = 0.015 } },
 		},
-		nenuphars = true,
+		nenuphars = true, -- dans les étangs seulement
+		rivage = "Sand",
 		champignons = { 230, 150, 60 },
 		herbe = {
 			couleurs = { { 82, 112, 46 }, { 66, 96, 40 }, { 106, 128, 56 } },

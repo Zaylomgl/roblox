@@ -999,6 +999,12 @@ function Relief.nouveau(def)
 			and abs(z - (terrains.z + 82 - rang * 56)) < 25
 	end
 
+	-- Bord de mer : la matière de sa grève remplace la vase des étangs (def.nature.rivage).
+	local rivage = def.nature and def.nature.rivage
+	local function salee(eau)
+		return eau == mer and rivage or nil
+	end
+
 	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
 	local function matiereDuSol(x, z, h, pente, distance, troncon, case, px, pz)
 		if terrains and sousUneDalle(x, z) then
@@ -1010,7 +1016,7 @@ function Relief.nouveau(def)
 			if surface == "Ground" then -- sentier de terre : l'herbe revient par plaques, la boue près de l'eau
 				local eau = R.niveauEau(x, z)
 				local usure = N.bruit(x, z, 21, 60)
-				if eau and h < eau + 3.5 then
+				if eau and h < eau + 3.5 and not salee(eau) then
 					surface = "Mud"
 				elseif pente > 0.5 and usure > 0 then
 					surface = "Slate" -- marches de pierre dans les raidillons
@@ -1024,7 +1030,7 @@ function Relief.nouveau(def)
 				local eau = R.niveauEau(x, z)
 				local limon = N.bruit(x, z, 26, 61)
 				if eau and h < eau + 1.6 + limon * 1.8 then
-					surface = if limon > 0.05 then "Slate" else "Mud"
+					surface = if limon > 0.05 then "Slate" else salee(eau) or "Mud"
 				end
 			end
 		end
@@ -1043,7 +1049,7 @@ function Relief.nouveau(def)
 			local eau = R.niveauEau(x, z)
 			local limon = N.bruit(x, z, 26, 61)
 			if eau and h < eau + 1.8 + limon * 1.6 then
-				surface = if limon > 0.05 then "Slate" else "Mud"
+				surface = if limon > 0.05 then "Slate" else salee(eau) or "Mud"
 			end
 		end
 		return surface

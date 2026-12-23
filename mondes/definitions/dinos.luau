@@ -49,6 +49,7 @@ return {
 
 	mailleArbres = 30,
 	nature = {
+		rivage = "Sand",
 		flore = {
 			{ "bananier", { Grass = 0.006, LeafyGrass = 0.012 } },
 			{ "mousse", { Grass = 0.004, LeafyGrass = 0.008, Rock = 0.02 } },

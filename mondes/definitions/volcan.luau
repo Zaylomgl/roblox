@@ -69,6 +69,7 @@ return {
 
 	mailleArbres = 40,
 	nature = {
+		rivage = "Asphalt",
 		flore = {
 			{ "mousse", { Basalt = 0.035, Grass = 0.012 }, { couleur = { 122, 134, 58 } } },
 		},

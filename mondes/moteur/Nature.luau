@@ -1567,6 +1567,176 @@ function PORTS.massette(e, detail, h)
 	return { lames, epis }
 end
 
+-- Laisse de mer : ce que la marée dépose sur la grève (def.nature.rivage).
+-- Varech : lanières brunes emmêlées, couchées sur le sable.
+function PORTS.varech(e, detail, h)
+	local m = maillage("varech")
+	local pas = if detail == 1 then 9 elseif detail == 2 then 5 else 3
+	for k = 0, if detail == 1 then 17 elseif detail == 2 then 10 else 5 do
+		local a, d = k * 2.39996, e.R * h(0, 0.75)
+		local x, z, cap, large = cos(a) * d, sin(a) * d, h(0, 6.28), h(0.1, 0.2)
+		local long, vire = e.R * h(0.9, 1.7) / pas, h(-0.45, 0.45)
+		local teinte, avant = h(0.6, 1), nil
+		for q = 0, pas do
+			local t = q / pas
+			local l = large * min(1, (1 - t) * 4 + 0.15) * (0.8 + 0.3 * sin(q * 2.1 + k))
+			local y = 0.13 + k * 0.009 + 0.08 * sin(q * 1.7 + k) ^ 2
+			local ici = {}
+			for cote = 1, 2 do
+				local c = if cote == 1 then -1 else 1
+				ici[cote] = sommet(
+					m,
+					x - sin(cap) * l * c,
+					y + 0.04 * c * sin(q * 2.6 + k),
+					z + cos(cap) * l * c,
+					cos(cap) * 0.3 * cos(q * 1.7),
+					1,
+					sin(cap) * 0.3 * cos(q * 1.7),
+					0.5 + 0.45 * c,
+					t,
+					teinte * (0.85 + 0.15 * sin(q * 3.3))
+				)
+			end
+			if avant then
+				triangle(m, avant[1], avant[2], ici[2])
+				triangle(m, avant[1], ici[2], ici[1])
+			end
+			avant = ici
+			cap += vire + 0.35 * sin(q * 1.9 + k * 1.3)
+			x += cos(cap) * long
+			z += sin(cap) * long
+		end
+	end
+	return { m }
+end
+
+-- Coquillages : deux coquilles Saint-Jacques côtelées et un bulot en spirale.
+function PORTS.coquillages(e, detail, h)
+	local clair, rose = maillage("nacre"), maillage("coquille")
+	for k = 0, if detail == 1 then 2 else 1 do
+		local a = k * 2.2 + h(-0.4, 0.4)
+		local x, z, r, tour = cos(a) * e.R, sin(a) * e.R, h(0.34, 0.52), h(0, 6)
+		if k == 1 then
+			local points, rangs = {}, if detail == 1 then 12 else 5
+			for q = 0, rangs do
+				local t = q / rangs
+				points[q + 1] = {
+					x + cos(tour) * r * 2.4 * (t - 0.4),
+					r * 0.62 * (1 - 0.55 * t),
+					z + sin(tour) * r * 2.4 * (t - 0.4),
+					if q == 0 then 0.03 else r * (1 - t) * (0.72 + 0.12 * (q % 2)) + 0.02, -- tours de spire
+					0.75 + 0.25 * (q % 2),
+				}
+			end
+			tube(clair, points, if detail == 1 then 9 else 5, { pas = 1 })
+		else
+			local m = if k == 0 then rose else clair
+			local cotes = if detail == 1 then 18 else 8
+			local avant = nil
+			for q = 0, 3 do -- éventail bombé : charnière au bout, côtes qui rayonnent
+				local t, rang = q / 3, {}
+				for n = 0, cotes do
+					local b = tour + (n / cotes - 0.5) * 2.5
+					local cote = if n % 2 == 0 then 1 else 0.95
+					local d = r * 2 * t * (0.86 + 0.14 * cos((n / cotes - 0.5) * 2.5)) * cote
+					local y = r * (if q == 3 then 0 else 0.2 + 0.6 * sin(pi * (0.1 + 0.82 * t))) * cote
+					rang[n] = sommet(
+						m,
+						x + cos(b) * d,
+						y,
+						z + sin(b) * d,
+						cos(b) * (t - 0.4),
+						1,
+						sin(b) * (t - 0.4),
+						n / cotes,
+						t,
+						(if n % 2 == 0 then 0.92 else 0.5) - 0.12 * (q % 2)
+					)
+				end
+				if avant then
+					for n = 0, cotes - 1 do
+						triangle(m, avant[n], rang[n + 1], rang[n])
+						triangle(m, avant[n], avant[n + 1], rang[n + 1])
+					end
+				end
+				avant = rang
+			end
+		end
+	end
+	return { clair, rose }
+end
+
+-- Étoile de mer : cinq bras bombés qui s'effilent.
+function PORTS.etoile(e, detail)
+	local m = maillage("etoile")
+	local cotes = if detail == 1 then 40 else 10
+	local avant = nil
+	for q, t in { 1, 0.85, 0.65, 0.4, 0.2, 0 } do
+		local ici, haut = {}, q / 6
+		for k = 0, cotes do
+			local b = k / cotes * 2 * pi
+			local bras = 0.36 + 0.64 * ((1 + cos(b * 5)) / 2) ^ 1.3
+			local d = e.R * t * (bras + (1 - bras) * (1 - t))
+			local y = e.H * (1 - t ^ 2.4) + if q == 1 then -0.12 else 0.06
+			ici[k] = sommet(
+				m,
+				cos(b) * d,
+				y,
+				sin(b) * d,
+				cos(b) * t * 0.7,
+				1,
+				sin(b) * t * 0.7,
+				k / cotes * 3,
+				t * 1.5,
+				0.72 + 0.28 * haut
+			)
+		end
+		if avant then
+			for k = 0, cotes - 1 do
+				triangle(m, avant[k], ici[k + 1], avant[k + 1])
+				triangle(m, avant[k], ici[k], ici[k + 1])
+			end
+		end
+		avant = ici
+	end
+	return { m }
+end
+
+-- Bois flotté : tronc blanchi par le sel, tordu, avec ses moignons de branches.
+function PORTS.boisflotte(e, detail, h)
+	local m = maillage("ecorce")
+	local L, r, cotes = e.H, e.R, if detail == 1 then 10 else 5
+	local points = { { -L / 2 - 0.05, r * 0.7, 0, 0.03, 0.7 } }
+	for k = 0, 8 do
+		local t = k / 8
+		points[k + 2] = {
+			(t - 0.5) * L,
+			r * (0.7 + 0.5 * t * t),
+			sin(t * 3.4) * r * 1.6,
+			r * (1.05 - 0.72 * t) * (1 + 0.1 * sin(k * 2.7)),
+			0.8 + 0.2 * (k % 2),
+		}
+	end
+	table.insert(points, { L / 2 + 0.2, r * 1.25, points[10][3], 0.02, 0.9 })
+	tube(m, points, cotes, {
+		tours = 2,
+		pas = 3,
+		profil = function(b, i)
+			return 1 + 0.12 * sin(b * 3 + i * 0.5)
+		end,
+	})
+	for k = 0, if detail == 3 then 0 else 2 do
+		local p = points[4 + k * 2]
+		local cote = if k % 2 == 0 then 1 else -1
+		tube(m, {
+			{ p[1], p[2], p[3], p[4] * 0.62, 0.85 },
+			{ p[1] + 0.5, p[2] + r * 1.1, p[3] + cote * r * 1.7, p[4] * 0.42, 0.95 },
+			{ p[1] + 1.1, p[2] + r * h(1.2, 2.2), p[3] + cote * r * 3.2, 0.015, 1 },
+		}, if detail == 1 then 7 else 4, { pas = 3 })
+	end
+	return { m }
+end
+
 -- Coussin de mousse, ou petit dôme de bruyère : bas, bosselé, posé au ras du sol.
 function PORTS.coussin(e, detail, h)
 	local m = maillage("mousse")
@@ -2149,6 +2319,41 @@ function Nature.catalogue(def)
 		modeles.nenuphar =
 			{ essence = { port = "nenuphar", H = 0.2, R = 3.4 }, graine = 14, textures = { feuille = "nenuphar" } }
 	end
+	if nat.rivage then -- bord de mer : laisse de marée et oyats
+		local function matiere(genre, couleur, seconde, relief)
+			return {
+				genre = "matiere",
+				o = { genre = genre, couleur = couleur, seconde = seconde, relief = relief },
+				cote = 64,
+			}
+		end
+		textures.varech = matiere("feuille", { 96, 84, 40 }, { 70, 58, 30 }, 0.5)
+		textures.nacre = matiere("petale", { 214, 198, 176 }, { 186, 158, 132 }, 0.3)
+		textures.coquille = matiere("petale", { 206, 128, 104 }, { 222, 176, 150 }, 0.3)
+		textures.etoile = matiere("mousse", { 226, 112, 62 }, nil, 0.9)
+		textures.flotte = matiere("sillons", { 168, 154, 136 }, nil, 0.4)
+		textures.oyat = {
+			genre = "feuillage",
+			o = {
+				genre = "herbe",
+				graine = 27,
+				couleurs = { { 156, 164, 104 }, { 176, 174, 116 }, { 132, 146, 94 } },
+				tige = { 170, 156, 104 },
+				epis = { 208, 188, 134 },
+			},
+		}
+		modeles.varech = { essence = { port = "varech", R = 1.7 }, graine = 24, textures = { varech = "varech" } }
+		modeles.coquillages = {
+			essence = { port = "coquillages", R = 0.95 },
+			graine = 25,
+			textures = { nacre = "nacre", coquille = "coquille" },
+		}
+		modeles.etoile =
+			{ essence = { port = "etoile", R = 0.95, H = 0.34 }, graine = 26, textures = { etoile = "etoile" } }
+		modeles.boisflotte =
+			{ essence = { port = "boisflotte", R = 0.42, H = 8 }, graine = 28, textures = { ecorce = "flotte" } }
+		modeles.oyat = { essence = { port = "touffe", H = 2.8, R = 1.3 }, graine = 29, textures = { herbe = "oyat" } }
+	end
 	if nat.champignons ~= false then
 		textures.pied =
 			{ genre = "matiere", o = { genre = "roche", couleur = { 226, 214, 190 }, relief = 0.3 }, cote = 128 }
@@ -2313,6 +2518,16 @@ local TONDUES = { massif = true, touffe = true, fleurs = true }
 -- Berge : roseaux par bouquets et galets, à la place de l'herbe ordinaire.
 local BERGE = { { "roseau", 0.46 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
 
+--[[
+	Bord de mer (def.nature.rivage = matière de la grève) : pas de plantes d'étang dans l'eau salée. Au ras de l'eau,
+	ce que la marée dépose ; plus haut sur le sable, des oyats par bouquets et du bois flotté.
+]]
+local LAISSE = { { "varech", 0.1 }, { "coquillages", 0.05 }, { "etoile", 0.014 }, { "rocher", 0.05, 0 } }
+local DUNE = { { "oyat", 0.2 }, { "boisflotte", 0.008 }, { "coquillages", 0.02 }, { "rocher", 0.02, 0 } }
+local ESTRAN = { { "varech", 0.1 }, { "rocher", 0.09 } } -- rochers de la côte
+local COTE = { Slate = ESTRAN, Rock = ESTRAN, Basalt = ESTRAN, Limestone = ESTRAN }
+local SEMIS_EGAL = { [BERGE] = true, [MASSIF] = true, [LAISSE] = true, [DUNE] = true, [ESTRAN] = true }
+
 -- Niveau de l'eau la plus proche d'un point (lac ou mer), ou nil.
 local function niveauEau(def, x, z)
 	for _, lac in def.lacs or {} do
@@ -2364,7 +2579,7 @@ local function contreLaNeige(sol, x, z)
 	return false
 end
 
-local LARGEUR = { rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fougere = 1.2 } -- pour échelle 1
+local LARGEUR = { boisflotte = 4, rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fougere = 1.2 } -- pour échelle 1
 
 --[[
 	Plantes et rochers d'un carreau de 32 × 32 studs. `sol(x, z)` renvoie hauteur, normale
@@ -2395,7 +2610,15 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 				local choix = y and (if matiere == tapis then MASSIF else sols[matiere])
 				local eau = niveauEau(def, x, z)
 				local dense = 1
-				if y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
+				local salee = nat.rivage and eau == def.mer
+				if salee then
+					if y and matiere == nat.rivage and y - eau < 6 then
+						choix = if y - eau < 1.7 then LAISSE else DUNE
+						dense = clamp(math.noise(x / 24, z / 24, g + 0.5) * 6, 0.1, 1.8) -- les oyats, par bouquets
+					elseif y and y - eau < 2.8 and COTE[matiere] then
+						choix = COTE[matiere]
+					end
+				elseif y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
 					choix = BERGE
 					dense = if math.noise(x / 34, z / 34, g + 0.5) > 0.02 then 1.3 else 0.12
 				elseif not y and eau and cat.modeles.nenuphar and tirage < 0.05 then
@@ -2414,7 +2637,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 						})
 					end
 				end
-				if y and matiere and choix ~= BERGE then -- plante propre au paysage : elle prend la place de l'herbe
+				if y and matiere and not (SEMIS_EGAL[choix] and choix ~= MASSIF) then -- plante propre au paysage : elle prend la place de l'herbe
 					local de = grain(ci, cj, g + 9)
 					for rang, f in cat.flore[matiere] or {} do
 						local dens = f[2]
@@ -2434,8 +2657,8 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 					local plaque = clamp(0.75 + math.noise(x / 26 + g, z / 26, 0.5) * 1.5, 0.12, 1.25)
 					local cumul = 0
 					for _, q in choix do
-						local nom, dens = q[1], q[2] * (if choix == BERGE then dense else 1)
-						local regulier = nom == "rocher" or nom == "souche" or choix == BERGE or choix == MASSIF
+						local nom, dens = q[1], q[2] * (if choix == BERGE or nom == "oyat" then dense else 1)
+						local regulier = nom == "rocher" or nom == "souche" or SEMIS_EGAL[choix]
 						cumul += if regulier then dens else dens * plaque
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)

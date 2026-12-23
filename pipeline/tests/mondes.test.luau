@@ -4989,6 +4989,26 @@ local function plantes(nom)
 			assert(total < 215000, `{l.cle} : {total // 1000} k triangles de plantes autour du joueur`)
 		end
 		t.vrai(vus >= 5) -- les plantes du paysage se voient près des lieux
+		if not (def.nature and def.nature.rivage) then
+			return
+		end
+		-- bord de mer : ni roseaux ni nénuphars dans l'eau salée, mais une laisse de marée
+		local depots, n = 0, R.demi // 32
+		for i = -n, n - 1, 4 do
+			for j = -n, n - 1, 4 do
+				for _, p in N.semis(def, cat, i, j, R.surface) do
+					local lac = false
+					for _, l in def.lacs or {} do
+						lac = lac or (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2 < (l.r * 1.4) ^ 2
+					end
+					if not lac and (p.modele == "roseau" or p.modele == "nenuphar") then
+						error(`{p.modele} au bord de la mer ({p.x // 1}, {p.z // 1})`)
+					end
+					depots += if p.modele == "varech" or p.modele == "coquillages" then 1 else 0
+				end
+			end
+		end
+		t.vrai(depots >= 5)
 	end
 end
 
