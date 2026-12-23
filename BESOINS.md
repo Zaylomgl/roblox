@@ -135,7 +135,7 @@ ont été relues sur les pages entières. Rien à faire de plus.
 | Besoin | À quoi ça sert | Remarque |
 |---|---|---|
 | Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les maquettes de `mondes/affiches/` montrent le cadrage, pas le vrai rendu. Textes à recopier : `mondes/lancement/` |
-| Badges | Objectifs à long terme (le validateur signale leur absence) | Gratuit jusqu'à 5 badges par jour et par jeu, puis 100 Robux pièce ([documentation](https://create.roblox.com/docs/production/publishing/badges)). S'en tenir à 5 par jour |
+| Badges d'un monde | Se voient sur le profil des joueurs ; donnent des buts à long terme | Le jeu sait déjà les donner. À créer à la main sur le Creator Hub (cinq par jour et par jeu sont gratuits, puis 100 Robux pièce : s'en tenir à cinq). Noms, descriptions et images : fiche du monde dans `mondes/lancement/`, partie « Badges » |
 | Produit « passer l'étape » et passes, par expérience | Revenus | Les identifiants actuels de la boutique appartiennent à l'expérience des Îles Célestes |
 | Boutique d'un monde | Revenus | Une seule commande, `opencloud.py boutique --jeu <nom>`, une fois la page créée et la clé en place. Avant, la boutique et son bouton restent cachés, et le jeu marche sans elle |
 | Avatars « R15 Only » | Taux de reversement plus élevé pour les joueurs américains majeurs | Dans Studio, fenêtre Avatar Settings. Détails et source dans [`recherche/rapport-revenus-et-decors.md`](recherche/rapport-revenus-et-decors.md) |

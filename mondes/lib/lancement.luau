@@ -132,6 +132,15 @@ local function vente(def): (string, string)
 			else "**Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance."
 end
 
+-- Les badges à créer : ce qu'on recopie est en anglais, comme la page.
+local function badges(def): string
+	local lignes = { "| Nom | Description | Quand le joueur le reçoit |", "|---|---|---|" }
+	for _, b in boutique.Contenu.badges(def.mode) do
+		table.insert(lignes, `| {b.en} | {b.detailEn} | {b.icone} {b.detailFr} |`)
+	end
+	return table.concat(lignes, "\n")
+end
+
 local function nombres(def)
 	local jeu = def.jeu or {}
 	local r = { lieux = #def.lieux, eclats = def.reliques, campeurs = 4 }
@@ -198,6 +207,7 @@ function L.page(nom)
 		pourquoi = l.pourquoi or "le monde est immense : assez de monde pour se croiser, assez peu pour rester fluide",
 		contenu = l.contenu or "Exploration paisible, animaux, courses amicales. Aucun combat.",
 		articles = articles,
+		badges = badges(def),
 		tirage = tirage,
 	}
 end
@@ -255,6 +265,27 @@ python3 pipeline/opencloud.py boutique --jeu {nom}
 ```
 
 {tirage}
+
+## Badges
+
+Cinq, comme Roblox en offre par jour et par jeu ; au-delà, chacun coûte 100 Robux. Ils ne font rien gagner : ils se voient sur le profil des joueurs. Sur le Creator Hub, page du jeu, **Badges**, créer ceux-ci en recopiant le nom exact :
+
+{badges}
+
+Images prêtes à envoyer (512 × 512), écrites dans `build/badges/` :
+
+```bash
+node mondes/apercu/badges.mjs {nom}
+```
+
+Puis relier les badges au jeu, d'après leur nom, et reconstruire la place :
+
+```bash
+python3 pipeline/opencloud.py badges --jeu {nom}
+./mondes/verifier.sh {nom}
+```
+
+Sans badge créé, le jeu marche pareil : il n'en parle pas.
 
 ## Images
 

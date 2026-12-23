@@ -76,6 +76,33 @@ python3 pipeline/opencloud.py boutique --jeu oasis-refuge
 
 **Tirage au sort** : la robe d'un animal sauvage, quand il arrive dans un pré, visible de tous avant de le nourrir. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu, qui s'achète aussi en Robux, aide à apprivoiser plus vite mais ne change pas ces chances. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
+## Badges
+
+Cinq, comme Roblox en offre par jour et par jeu ; au-delà, chacun coûte 100 Robux. Ils ne font rien gagner : ils se voient sur le profil des joueurs. Sur le Creator Hub, page du jeu, **Badges**, créer ceux-ci en recopiant le nom exact :
+
+| Nom | Description | Quand le joueur le reçoit |
+|---|---|---|
+| Welcome! | Finish the first steps | 🎓 Finir les premiers pas |
+| Animal Friend I | Tame 5 animals | 🥉 Apprivoiser 5 animaux |
+| Animal Friend II | Tame 60 animals | 🥈 Apprivoiser 60 animaux |
+| Animal Friend III | Tame 500 animals | 🥇 Apprivoiser 500 animaux |
+| World Tour | Discover every place | 🗺️ Découvrir tous les lieux |
+
+Images prêtes à envoyer (512 × 512), écrites dans `build/badges/` :
+
+```bash
+node mondes/apercu/badges.mjs oasis-refuge
+```
+
+Puis relier les badges au jeu, d'après leur nom, et reconstruire la place :
+
+```bash
+python3 pipeline/opencloud.py badges --jeu oasis-refuge
+./mondes/verifier.sh oasis-refuge
+```
+
+Sans badge créé, le jeu marche pareil : il n'en parle pas.
+
 ## Images
 
 | Fichier | Taille | |

@@ -199,6 +199,18 @@ O.onglet(5.5, "ensemble", "👥", "Ensemble", "Together", function(l)
 			end,
 		})
 	end
+	for k, m in etat and etat.mondes or {} do -- nos autres jeux publiés
+		l(100 + k, {
+			nom = "Monde" .. k,
+			haut = `🌍 {m.titre}`,
+			bas = dire(m.fr, m.en),
+			action = dire("Y aller", "Go"),
+			fond = O.VERT,
+			f = function()
+				versServeur:FireServer("autre_monde", k)
+			end,
+		})
+	end
 	-- un joueur touché ouvre ses actions juste en dessous
 	for k, j in e and e.joueurs or {} do
 		local ouvert = choisi == j.id

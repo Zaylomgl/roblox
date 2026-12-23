@@ -88,8 +88,8 @@ local function dossier(nom, parent)
 	return f
 end
 
--- `options.boutique` : identifiants d'articles pour les tests, à la place de ceux d'experience.json.
-function A.place(nom: string, options: { boutique: { [string]: number }? }?)
+-- Pour les tests, à la place d'experience.json : `options.boutique`, identifiants d'articles ; `options.jeux`, pages Roblox.
+function A.place(nom: string, options: { boutique: { [string]: number }?, jeux: any }?)
 	local R = monde.relief(nom)
 	local def = R.def
 	local _, game = rbxenv.creer({ silencieux = true })
@@ -103,7 +103,7 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	-- 1. Scripts communs (sauvegarde, boutique, récompense du jour), puis ceux du monde
 	injection.injecter(game, "src")
 	game:GetService("ReplicatedStorage").Partage.Configuration.Source =
-		boutique.source(def, options and options.boutique)
+		boutique.source(def, options and options.boutique, options and options.jeux)
 	game:GetService("StarterGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor -- téléphones
 	local serveur = dossier("Monde", game:GetService("ServerScriptService"))
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)

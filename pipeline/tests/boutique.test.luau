@@ -149,8 +149,8 @@ end
 local ACCORDE = roblox.Enum.ProductPurchaseDecision.PurchaseGranted
 local PAS_ENCORE = roblox.Enum.ProductPurchaseDecision.NotProcessedYet
 
-local function partie(nom, ids)
-	local game, R = assembler.place(nom, { boutique = ids })
+local function partie(nom, ids, jeux)
+	local game, R = assembler.place(nom, { boutique = ids, jeux = jeux })
 	local ws = game:GetService("Workspace")
 	ws.Monde:SetAttribute("RayonRelief", 170)
 	local m = Moteur.nouveau(game)
@@ -217,6 +217,86 @@ M["monde sans page Roblox : pas de bouton boutique, rien de réservé aux pass n
 			end
 		end
 	end
+	p.sansErreur()
+end
+
+--------------------------------------------------------------------------------
+-- Badges et autres mondes
+--------------------------------------------------------------------------------
+
+M["badges : cinq par mode, noms distincts, dans les deux langues, et chacun peut être gagné"] = function(t)
+	for mode in PAR_MODE do
+		local vus, liste = {}, boutique.Contenu.badges(mode)
+		t.egal(#liste, 5) -- au-delà, Roblox les fait payer
+		for _, b in liste do
+			t.faux(vus[b.cle] or vus[b.en] or vus[b.fr])
+			vus[b.cle], vus[b.en], vus[b.fr] = true, true, true
+			t.vrai(#b.en <= 50 and #b.detailFr > 5 and #b.detailEn > 5 and b.detailFr ~= b.detailEn)
+			t.faux(string.find(b.detailFr .. b.detailEn, "%", 1, true) ~= nil)
+		end
+	end
+end
+
+M["badges : donnés une fois, redemandés après une panne, et jamais sans page Roblox"] = function(t)
+	local sans = partie("fjord", {}, {})
+	sans.API.donneesJeu(sans.arrive("Lina", 1)).compte.marche = 1e6
+	sans.m:avancer(30)
+	t.egal(sans.m.badgesDemandes, 0)
+	local ids = { Bienvenue = 11, Palier1 = 12, Palier2 = 13, Palier3 = 14, Explorateur = 15 }
+	local p = partie("dinos", {}, { dinos = { placeId = 1, badges = ids } })
+	local a = p.arrive("Lina", 1)
+	local d = p.API.donneesJeu(a)
+	p.m:avancer(12)
+	t.egal(p.m.badgesDemandes, 0) -- rien n'est encore mérité
+	p.m.badgesEnPanne = 1
+	d.compte.oeuf = 10
+	p.m:avancer(11)
+	t.egal(p.m.badgesDemandes, 1)
+	t.egal(d.badges.Palier1, nil) -- pas noté tant que Roblox n'a pas confirmé
+	p.m:avancer(66)
+	t.egal(d.badges.Palier1, true)
+	t.vrai(p.m.badges[1][12])
+	d.compte.oeuf = 120
+	for _, l in p.R.def.lieux do
+		d.lieux[l.cle] = true
+	end
+	p.m:avancer(20)
+	t.vrai(p.m.badges[1][13] and p.m.badges[1][15])
+	t.faux(p.m.badges[1][14] or p.m.badges[1][11])
+	-- déjà eu, mais oublié par la sauvegarde : redemandé une fois, puis retenu
+	local avant = p.m.badgesDemandes
+	d.badges.Palier1 = nil
+	p.m:avancer(40)
+	t.egal(d.badges.Palier1, true)
+	t.egal(p.m.badgesDemandes, avant + 1)
+	p.sansErreur()
+end
+
+M["autres mondes : proposés s'ils ont leur page, avec un vrai départ et sans rafale"] = function(t)
+	local seul = partie("fjord", {}, { fjord = { placeId = 7 } }) -- le seul publié : rien à proposer
+	t.egal(#seul.m:requerir(seul.game:GetService("ReplicatedStorage").Partage.Configuration).MONDES, 0)
+	local jeux = { fjord = { placeId = 7 }, dinos = { placeId = 8 }, ["tour-volcan"] = { placeId = 9 } }
+	local p = partie("fjord", {}, jeux)
+	local a = p.arrive("Lina", 1)
+	local liste
+	for _, e in p.m.evenementsClient do
+		local x = e.args[1]
+		liste = if type(x) == "table" and x.mondes then x.mondes else liste
+	end
+	t.egal(#liste, 1)
+	t.vrai(string.find(liste[1].titre, monde.definition("dinos").titre, 1, true) ~= nil)
+	for _, absurde in { 0, 2, "x", -1, 1.5 } do
+		p.demander(a, "autre_monde", absurde)
+	end
+	t.egal(#p.m.departs, 0)
+	p.demander(a, "autre_monde", 1)
+	p.demander(a, "autre_monde", 1)
+	t.egal(#p.m.departs, 1)
+	t.egal(p.m.departs[1].place, 8)
+	t.egal(p.m.departs[1].joueur, a)
+	p.m:signal(p.game:GetService("TeleportService"), "TeleportInitFailed"):Fire(a)
+	p.m:avancer(0.5)
+	t.vrai(p.note("Voyage impossible", a))
 	p.sansErreur()
 end
 

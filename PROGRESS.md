@@ -1,5 +1,11 @@
 # Travail accompli
 
+## 2026-12-23 — Badges Roblox, et d'un monde à l'autre
+- **Badges** : cinq par monde, donnés d'après la sauvegarde, donc aussi aux anciens joueurs. Images dessinées par une commande (`mondes/apercu/badges.mjs`), textes dans chaque fiche de lancement, identifiants retrouvés d'après le nom (`opencloud.py badges`).
+- **Nos autres mondes** : dès que deux mondes ont leur page Roblox, le carnet propose d'aller dans l'autre.
+- Rien n'est montré ni demandé à Roblox tant que ces pages et ces badges n'existent pas.
+- Vérifié dans le moteur d'essai : donnés une seule fois, redemandés après une panne, départ vers le bon jeu. **Non vérifié** : le vrai service de badges, le vrai voyage entre deux jeux et la liste publique des badges, faute de page Roblox.
+
 ## 2026-12-23 — Mode Refuge : nourrir, apprivoiser, faire grandir, monter
 - **Le jeu** : on lance à manger à un animal sauvage jusqu'à ce qu'il nous suive ; il mange aussi sur le chemin du retour, il faut donc garder des provisions. Chez soi, chaque repas le fait grandir (dix niveaux, visibles) ; à partir du niveau 5, il se monte.
 - **Cinq espèces par monde**, de plus en plus rares et lointaines, et des robes rares (géante, dorée, arc-en-ciel, cosmique) que tout le monde voit dans le pré avant de les nourrir.

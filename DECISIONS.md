@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-23 — Cinq badges par monde, créés à la main
+Roblox en offre cinq par jour et par jeu, puis les fait payer ; son interface automatique demande d'ailleurs une clé autorisée à dépenser des Robux. L'outil ne fait donc que relier les badges déjà créés. Choix de Claude.
+
 ## 2026-12-23 — Un mode « refuge » : nourrir, apprivoiser, faire grandir
 « Throw Food For Animals » est la nouveauté la plus jouée de nos relevés (280 000 joueurs le 13/11/2026), et aucun de nos modes n'y répondait, alors que les animaux sont notre point fort. Choix de Claude, à valider. Rien ne s'y bat et rien ne s'y vole : c'est le pendant paisible des jeux d'œufs. L'idée générale seulement est reprise.
 

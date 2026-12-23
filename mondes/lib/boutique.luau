@@ -12,18 +12,38 @@ local monde = require("./monde")
 local B = {}
 
 B.Boutique = monde.module("mondes/moteur/Boutique.luau")
+B.Contenu = monde.module("mondes/moteur/Contenu.luau")
+
+-- Les jeux qui ont leur page Roblox : { [nom] = { placeId, boutique, badges } }.
+local function pages()
+	return serde.decode("json", fs.readFile("pipeline/experience.json")).jeux or {}
+end
 
 -- Identifiants Roblox des articles d'un monde : { [clé] = id }, vides tant qu'il n'a pas sa page.
 function B.identifiants(nom: string): { [string]: number }
-	local experience = serde.decode("json", fs.readFile("pipeline/experience.json"))
-	local propre = experience.jeux and experience.jeux[nom]
+	local propre = pages()[nom]
 	return propre and propre.boutique or {}
 end
 
--- `ids` remplace les identifiants de pipeline/experience.json (tests).
-function B.configuration(def, ids: { [string]: number }?)
+-- Les autres mondes que l'on peut proposer à un joueur : ceux qui ont leur page Roblox.
+function B.autres(nom: string, jeux)
+	local r = {}
+	for _, autre in monde.noms() do
+		local page = jeux[autre]
+		if autre ~= nom and page and (page.placeId or 0) ~= 0 then
+			local def = monde.definition(autre)
+			local g = { en = B.Contenu.guide(def.mode)[2].en, fr = B.Contenu.guide(def.mode)[2].fr }
+			table.insert(r, { placeId = page.placeId, titre = def.titre, emoji = def.emoji, fr = g.fr, en = g.en })
+		end
+	end
+	return r
+end
+
+-- `ids` et `jeux` remplacent ce que contient pipeline/experience.json (tests).
+function B.configuration(def, ids: { [string]: number }?, jeux)
 	local articles = B.Boutique.articles(def, monde.mode(def.mode))
 	local numeros = ids or B.identifiants(def.nom)
+	local publies = jeux or pages()
 	for _, liste in { articles.PASSES, articles.PRODUITS } do
 		for _, a in liste do
 			a.id = numeros[a.cle] or 0 -- à 0 : ni montré, ni vendable
@@ -40,6 +60,8 @@ function B.configuration(def, ids: { [string]: number }?)
 		INTERFACE_COMPACTE = true, -- compteur et boutons sur une ligne : la place est à l'écran du monde
 		PASSES = articles.PASSES,
 		PRODUITS = articles.PRODUITS,
+		BADGES = publies[def.nom] and publies[def.nom].badges or {},
+		MONDES = B.autres(def.nom, publies),
 	}
 end
 
@@ -82,9 +104,9 @@ local function ecrire(v, marge: string): string
 end
 B.ecrire = ecrire
 
-function B.source(def, ids: { [string]: number }?): string
+function B.source(def, ids: { [string]: number }?, jeux): string
 	return "-- Écrit par mondes/lib/boutique.luau : ne pas modifier ici.\nreturn "
-		.. ecrire(B.configuration(def, ids), "")
+		.. ecrire(B.configuration(def, ids, jeux), "")
 		.. "\n"
 end
 

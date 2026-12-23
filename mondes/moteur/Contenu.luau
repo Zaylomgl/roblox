@@ -351,6 +351,45 @@ function C.succes(mode: string, possible: ((string) -> boolean)?)
 	return r
 end
 
+-- Cinq badges Roblox par monde, du premier quart d'heure au long terme : les premiers pas, les trois paliers du
+-- grand succès du jeu, et tous les lieux découverts. `fait` et `n` : ce que Systemes/Badges vérifie.
+function C.badges(mode: string)
+	local grand = PAR_MODE[mode].succes[1]
+	local r = {
+		{
+			cle = "Bienvenue",
+			icone = "🎓",
+			fait = "guide",
+			fr = "Bienvenue !",
+			en = "Welcome!",
+			detailFr = "Finir les premiers pas",
+			detailEn = "Finish the first steps",
+		},
+	}
+	for k, n in grand[2] do
+		r[k + 1] = {
+			cle = "Palier" .. k,
+			icone = ({ "🥉", "🥈", "🥇" })[k],
+			fait = grand[1],
+			n = n,
+			fr = `{grand[3]} {string.rep("I", k)}`,
+			en = `{grand[4]} {string.rep("I", k)}`,
+			detailFr = string.format(grand[5], n),
+			detailEn = string.format(grand[6], n),
+		}
+	end
+	table.insert(r, {
+		cle = "Explorateur",
+		icone = "🗺️",
+		fait = "lieux",
+		fr = "Tour du monde",
+		en = "World Tour",
+		detailFr = "Découvrir tous les lieux",
+		detailEn = "Discover every place",
+	})
+	return r
+end
+
 -- Trois missions pour un jour donné : une ou deux propres au jeu, le reste commun, sans doublon.
 function C.missions(mode: string, jour: number, possible: ((string) -> boolean)?)
 	local propres, communes = {}, {}

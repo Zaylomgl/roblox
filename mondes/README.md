@@ -101,6 +101,19 @@ python3 pipeline/opencloud.py boutique --jeu <nom>
 
 Puis reconstruire la place : `./mondes/verifier.sh <nom>`.
 
+## Badges, et d'un monde à l'autre
+
+Chaque monde sait donner cinq badges Roblox : les premiers pas, trois paliers du grand succès du jeu, et tous les lieux
+découverts. Ils se créent à la main sur le Creator Hub ; noms, descriptions et images sont dans la partie « Badges » de
+`lancement/<nom>.md`. Une commande les relie ensuite, sans jamais en créer (au-delà de cinq par jour, Roblox les fait payer) :
+
+```bash
+python3 pipeline/opencloud.py badges --jeu <nom>
+```
+
+Dès que deux mondes ont leur page Roblox (`opencloud.py relier`), chacun propose l'autre dans le carnet, onglet
+« Ensemble ». Reconstruire les deux places après avoir relié la seconde.
+
 ## Tableau de bord et guide du premier essai
 
 Une seule page, images comprises : l'état des mondes, leurs écrans sur téléphone et le premier
