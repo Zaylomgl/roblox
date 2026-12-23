@@ -3,7 +3,8 @@
 ## 2026-12-23 — Version 18 : la PR 9 réunie avec la fabrique, et premier essai dans Roblox
 - **Visite dans le navigateur ouverte aux mondes de la fabrique** (`./mondes/visite/visite.sh <nom>`) : créatures animées, jeux courts, météo et prénoms compris. Un monde neuf se juge sur un téléphone, sans Roblox.
 - Défaut trouvé en visitant : le joueur apparaissait dans un étal (mine), une tente (nuits), un banc (ville) ou un lampadaire (cerisiers). `mondes/lib/depart.luau` choisit la place libre la plus proche ; un contrôle le vérifie dans chaque monde.
-- Premier nid : la gardienne va un peu moins vite (17,5 au lieu de 19). Un arbre sur le chemin suffisait à perdre le premier œuf ; un test garde 12 studs de marge.
+- Premier nid : la gardienne va un peu moins vite (17,5 au lieu de 19). Il ne restait qu'environ 4 studs d'avance à un débutant ; un test en garde 12.
+- Défaut de la visite corrigé : chaque touffe de lavande y arrêtait le joueur comme un arbre. On ne pouvait pas atteindre le « Mas des Oies », et l'œuf se perdait en route. Le vrai jeu n'avait pas ce défaut.
 - **Premier essai dans le vrai Roblox** (`oasis-oeufs`, par l'agent relié à Studio) : le monde se charge, l'interface s'affiche. Une erreur trouvée et corrigée : Roblox démarre les scripts d'écran dans un ordre libre, et cinq d'entre eux pouvaient ajouter leur onglet avant que le carnet existe. Un test démarre maintenant chaque monde dans sept ordres différents et compare les écrans.
 - Vu sur la même capture : le nom sur l'enseigne de l'enclos était minuscule (une vraie taille est maintenant écrite sur chaque panneau, `mondes/lib/textes.luau`) et l'enseigne bouchait la première image du monde (le joueur apparaît face à une vue dégagée).
 - Non vérifié dans Roblox : ces trois corrections, les déplacements, le vol d'œuf, les autres mondes.
