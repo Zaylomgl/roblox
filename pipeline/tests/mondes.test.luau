@@ -5071,6 +5071,25 @@ local function plantes(nom)
 		end
 		-- (un grain de neige isolé, plus petit que la maille du guetteur, peut échapper)
 		assert(enneigees <= ordinaires * 0.0005, `{enneigees} plantes sur {ordinaires} contre la neige, dont {exemple}`)
+		-- téléphone (moitié des plantes) : guetter la neige ne coûte pas plus de quatre lectures du sol par plante
+		if cat.neige then
+			local function lectures(guet)
+				local mobile, n, plantes = N.catalogue(def), 0, 0
+				mobile.neige = guet
+				for i = -4, 3 do
+					for j = -4, 3 do
+						plantes += #N.semis(def, mobile, i, j, function(x, z)
+							n += 1
+							return R.surface(x, z)
+						end, 0.5)
+					end
+				end
+				return n, plantes
+			end
+			local avec, sans = lectures(true), lectures(false)
+			local _, plantes = lectures(false)
+			assert(avec - sans <= plantes * 4, `{avec - sans} lectures du sol pour {plantes} plantes`)
+		end
 		t.vrai(vus >= 5) -- les plantes du paysage se voient près des lieux
 		if def.nature and def.nature.hiver then -- neige habillée : congères, tiges rouges et jeunes sapins, là seulement
 			local poses, n = { congere = 0, cornouiller = 0, pousse = 0 }, R.demi // 32

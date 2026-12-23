@@ -2608,7 +2608,7 @@ function Nature.catalogue(def)
 	end
 	-- monde à neiges : rien de vert contre la neige, sauf les plantes faites pour elle (essence.hiver)
 	local neige = (def.couleurs or {}).Snow ~= nil
-	return { textures = textures, modeles = modeles, flore = flore, neige = neige }
+	return { textures = textures, modeles = modeles, flore = flore, neige = neige, froid = {}, froids = 0 }
 end
 
 function Nature.texture(t)
@@ -2801,27 +2801,41 @@ end
 local FROID = { Snow = true, Glacier = true, Ice = true }
 -- Feuillage le plus large de chaque sorte, à l'échelle 1 (les autres tiennent dans 2,7 studs).
 local ETALE = { buisson = 4, souche = 9, roseau = 4.7, bananier = 7 }
-local MAILLE_FROID = 2.5
 --[[
 	Dit si une plante toucherait la neige. Le sol est lu aux nœuds d'une grille, une seule fois par
-	nœud pour tout le carreau : aucune plaque ne passe entre deux sondes, et le téléphone lit moins
-	de sol qu'avec quatre sondes par plante.
+	nœud : `cat.froid` les garde d'un carreau à l'autre (chaque lecture est un rayon sur l'écran du
+	joueur). Un sol pas encore arrivé n'y est jamais noté : il sera relu au carreau suivant.
 ]]
-local function guetteurDeNeige(sol)
-	local lus = {}
+local MEMOIRE_FROID = 30000 -- nœuds gardés, puis on repart de zéro
+local function guetteurDeNeige(cat, sol, maille)
+	local absents = {}
+	if cat.maille ~= maille then -- une autre grille : ses nœuds ne sont pas au même endroit
+		cat.froid, cat.froids, cat.maille = {}, 0, maille
+	end
 	return function(x, z, nom, echelle)
 		local large = ETALE[string.match(nom, "^flore%d+_(%a+)") or string.match(nom, "^%a+")] or 2.7
-		local r = max(3.5, large * echelle + 1.2 * MAILLE_FROID) -- jusqu'aux nœuds qui entourent le feuillage
-		for a = math.ceil((x - r) / MAILLE_FROID), floor((x + r) / MAILLE_FROID) do
-			for b = math.ceil((z - r) / MAILLE_FROID), floor((z + r) / MAILLE_FROID) do
-				local px, pz = a * MAILLE_FROID, b * MAILLE_FROID
+		local r = max(3.5, large * echelle + 3) -- jusqu'aux nœuds qui entourent le feuillage
+		for a = math.ceil((x - r) / maille), floor((x + r) / maille) do
+			for b = math.ceil((z - r) / maille), floor((z + r) / maille) do
+				local px, pz = a * maille, b * maille
 				if (px - x) ^ 2 + (pz - z) ^ 2 <= r * r then
 					local cle = a * 65536 + b
-					if lus[cle] == nil then
+					local froid = cat.froid[cle]
+					if froid == nil and not absents[cle] then
 						local _, _, _, _, matiere = sol(px, pz)
-						lus[cle] = FROID[matiere] or false
+						if matiere then
+							if cat.froids >= MEMOIRE_FROID then
+								table.clear(cat.froid)
+								cat.froids = 0
+							end
+							froid = FROID[matiere] or false
+							cat.froid[cle] = froid
+							cat.froids += 1
+						else
+							absents[cle] = true
+						end
 					end
-					if lus[cle] then
+					if froid then
 						return true
 					end
 				end
@@ -2860,7 +2874,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 	local pas = nat.pas or 3.4
 	local nb = floor(Nature.CARREAU / pas)
 	pas = Nature.CARREAU / nb
-	local contreLaNeige = guetteurDeNeige(sol)
+	local contreLaNeige = guetteurDeNeige(cat, sol, if part and part < 1 then 4 else 2.5) -- téléphone : grille large
 	local liste = {}
 	for a = 0, nb - 1 do
 		for b = 0, nb - 1 do
