@@ -147,6 +147,7 @@ function E.composer(ctx)
 		lieux = lieux,
 		largeurChemin = 9,
 		chemins = ouvrir(chemins, depart)(parCle),
+		climat = c.climat,
 		jeu = { cultures = cultures },
 		reliques = 12,
 		monnaie = { nom = "Pétales", nomEn = "Petals", icone = "🌼" },

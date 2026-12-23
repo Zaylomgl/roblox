@@ -28,7 +28,7 @@ rampe, pad de saut, zone mortelle, etc.
 
 Le vérificateur du langage de Roblox (Luau) lit tous les scripts avec la description officielle du moteur,
 et signale ce qui échouerait au premier lancement : propriété absente de cet objet, valeur du mauvais type,
-écriture interdite, méthode mal nommée, arguments en trop.
+écriture interdite, méthode mal nommée ou abandonnée par Roblox, arguments en trop.
 
 - Il commence par se contrôler lui-même : `types/essai.luau` contient des fautes volontaires.
 - Ce qui vient de nos propres tables, ou d'un objet cherché par son nom, reste libre : une ligne affichée

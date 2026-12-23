@@ -2,6 +2,7 @@
 	Mode Jardin : ce qui change d'un paysage à l'autre.
 	  marche    le village des potagers ; serres : les quatre serres oubliées, de la plus proche à la plus
 	            lointaine { nom, name }
+	  climat    poids de chaque temps (Systemes/Ciel) : chaque temps cité par la page doit y être
 	  feuille   couleur des feuilles, sauf si une culture donne la sienne
 	  cultures  dix plantes, dans l'ordre des prix de modes/jardin.luau :
 	            { nom, name, forme (moteur/Cultures.luau), couleur, feuille?, seconde couleur? }
@@ -19,6 +20,7 @@ return {
 			{ "Orangerie perdue", "Lost Orangery" },
 			{ "Serre du Mistral", "Mistral Greenhouse" },
 		},
+		climat = { clair = 7, nuageux = 1, pluie = 2, orage = 1 },
 		feuille = { 112, 148, 74 },
 		cultures = {
 			{ "Radis rose", "Pink Radish", "racine", { 232, 72, 110 } },
@@ -66,7 +68,7 @@ return {
 			{
 				"L'arrosoir du voisin",
 				"The Neighbor's Watering Can",
-				"Au village, on n'arrose jamais que chez soi. C'est la règle la plus ancienne, et la plus jolie.",
+				"Au village, personne n'arrose seulement son propre jardin. C'est la règle la plus ancienne, et la plus jolie.",
 				"In the village, nobody waters only their own garden. It is the oldest rule, and the nicest.",
 				"service",
 				2,
@@ -100,6 +102,7 @@ return {
 			{ "Serre de la lune", "Moon Greenhouse" },
 			{ "Serre du dragon", "Dragon Greenhouse" },
 		},
+		climat = { clair = 6, nuageux = 1, pluie = 2, brume = 2 },
 		feuille = { 104, 150, 82 },
 		cultures = {
 			{ "Navet blanc", "White Turnip", "racine", { 244, 238, 246 } },
@@ -181,6 +184,7 @@ return {
 			{ "Serre des étoiles", "Star Greenhouse" },
 			{ "Serre de l'arc-en-ciel", "Rainbow Greenhouse" },
 		},
+		climat = { clair = 7, nuageux = 1, pluie = 2, orage = 1, brume = 1 },
 		feuille = { 116, 214, 178 },
 		cultures = {
 			{ "Radis bonbon", "Candy Radish", "racine", { 255, 130, 180 } },
@@ -262,6 +266,7 @@ return {
 			{ "Serre du vieux train", "Old Train Greenhouse" },
 			{ "Serre du premier soleil", "First Sun Greenhouse" },
 		},
+		climat = { clair = 7, nuageux = 1, pluie = 2, orage = 1 },
 		feuille = { 132, 156, 70 },
 		cultures = {
 			{ "Patate douce", "Sweet Potato", "racine", { 214, 104, 66 } },

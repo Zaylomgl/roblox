@@ -640,15 +640,23 @@ function JEUX.jardin(t, nom)
 	p.demander(a, "choisir", 99)
 	p.demander(a, "choisir", "3")
 	t.egal(d.choix, 3)
-	-- sans argent, rien n'est semé ; avec, la graine est payée
+	-- trop chère, la graine choisie est remplacée par la meilleure que l'on peut payer ; jamais bloqué
 	p.m:requerir(p.game:GetService("ServerScriptService").Noyau.API).depenserMonnaie(a, bourse.Value, "test")
 	d.semis["1"] = nil
 	p.m:actionner(mien.Carre1, a)
-	t.egal(d.semis["1"], nil)
+	t.egal(d.semis["1"].c, 1)
+	t.egal(d.choix, 3)
+	t.egal(bourse.Value, 0)
+	d.semis["1"] = nil
+	p.donner(a, cultures[2].prix)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 2)
+	d.semis["1"] = nil
 	p.donner(a, 100)
+	local avantGraine = bourse.Value
 	p.m:actionner(mien.Carre1, a)
 	t.egal(d.semis["1"].c, 3)
-	t.vrai(bourse.Value <= 100 - cultures[3].prix)
+	t.egal(bourse.Value, avantGraine - cultures[3].prix)
 	-- la pluie arrose tout, l'orage fait muter ; une mutation plus précieuse remplace, jamais l'inverse
 	for _, m in mode.MUTATIONS do
 		m.chance = if m.temps == "orage" or m.temps == "pluie" then 100 else 0
@@ -699,13 +707,14 @@ function JEUX.jardin(t, nom)
 	t.egal(mien:FindFirstChild("culture3"), nil)
 	p.sansErreur()
 
-	local plantes = { ["1"] = { c = 1, d = 1, f = 2 }, ["2"] = { c = 77, d = 1, f = 2 } }
+	local plantes = { ["1"] = { c = 1, d = 1, f = 2 }, ["2"] = { c = 77, d = 1, f = 2 }, y = { c = 1, d = 1, f = 2 } }
 	local jeu = { semis = plantes, recoltes = { { c = 88 }, { c = 2, m = "doree" }, 5 }, choix = 9 }
 	local retour = partie(nom, { donnees = { version = 1, monnaie = 0, jeu = jeu } })
 	local c = retour.arrive("Lina", 1)
 	retour.m:avancer(4)
 	t.vrai(retour.note("Pendant ton absence, 1 plante a mûri"))
 	t.egal(retour.profil(c).semis["2"], nil) -- culture disparue du jeu
+	t.egal(retour.profil(c).semis.y, nil) -- place qui n'existe pas
 	t.egal(#retour.profil(c).recoltes, 1) -- le panier revient, sans la culture disparue
 	t.egal(retour.profil(c).recoltes[1].m, "doree")
 	t.egal(retour.profil(c).choix, 1) -- graine jamais trouvée
@@ -1262,6 +1271,122 @@ function PROFONDEUR.oeufs(t, nom)
 	t.vrai(apres >= avant)
 	da.dinos = {} -- plus de revenus : le prix de la renaissance se lit mieux
 	renaitre(t, p, a, leMode(p).renaissance)
+end
+
+function PROFONDEUR.jardin(t, nom)
+	local p = partie(nom)
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
+	local d, mode = p.profil(a), leMode(p)
+	local cultures = p.R.def.jeu.cultures
+	local ctx = {
+		def = p.R.def,
+		systemes = { Ciel = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Ciel) },
+	}
+	local function carre(prenom, k)
+		for _, q in p.jeu.Potagers:GetChildren() do
+			for _, x in q.Enseigne:GetDescendants() do
+				if x.Name == "Nom" and x.Text == prenom then
+					return q["Carre" .. k]
+				end
+			end
+		end
+		error("potager introuvable")
+	end
+	local function semis(c, reste) -- une pousse posée à la main, mûre dans `reste` secondes
+		local t0 = p.m:maintenant()
+		return { c = c, d = t0 - 10, f = t0 + reste }
+	end
+	-- mutations possibles : celles du climat, plus la nuit et la chance
+	local chances, possibles = {}, {}
+	for _, m in mode.possibles(ctx) do
+		possibles[m.cle] = true
+		t.vrai(m.temps == nil or m.temps == "nuit" or p.R.def.climat[m.temps] ~= nil)
+	end
+	t.vrai(possibles.geante and possibles.lunaire and possibles.perlee)
+	t.faux(possibles.givree) -- il ne neige dans aucun des jardins
+	for k, m in mode.MUTATIONS do
+		chances[k], m.chance = m.chance, 0
+	end
+	local function toujours(cle)
+		for _, m in mode.MUTATIONS do
+			m.chance = if m.cle == cle then 100 else 0
+		end
+	end
+	-- la pluie seule arrose, et peut perler ; la nuit seule rend lunaire
+	p.monde:SetAttribute("Meteo", "pluie")
+	d.semis = { ["1"] = semis(5, 500) }
+	toujours("perlee")
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.vrai(d.semis["1"].a)
+	t.egal(d.semis["1"].m, "perlee")
+	p.monde:SetAttribute("Meteo", "clair")
+	d.semis = { ["1"] = semis(5, 500) }
+	toujours("lunaire")
+	p.game:GetService("Lighting").ClockTime = 12
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.egal(d.semis["1"].m, nil)
+	p.game:GetService("Lighting").ClockTime = 23
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.egal(d.semis["1"].m, "lunaire")
+	t.egal(d.semis["1"].a, nil)
+	-- récoltée à l'instant où elle mûrit, avant le passage du jeu : la surprise n'est pas perdue
+	toujours("geante")
+	d.recoltes, d.semis = {}, { ["1"] = semis(1, -1) }
+	p.m:actionner(carre("Lina", 1), a)
+	t.egal(d.recoltes[1].m, "geante")
+	toujours(nil)
+	-- un voisin moins bien équipé n'abîme pas l'arrosage, et son merci reste à sa mesure
+	d.niveaux.arrosoir = 8
+	d.semis = { ["1"] = semis(10, 10000) }
+	p.m:avancer(1.5) -- le bouton du carré suit
+	local bouton = carre("Lina", 1):FindFirstChildOfClass("ProximityPrompt")
+	t.egal(bouton:GetAttribute("VoisinFr"), "Arroser")
+	t.egal(bouton:GetAttribute("Maitre"), 1)
+	local avant = b.leaderstats:GetChildren()[1].Value
+	p.m:actionner(carre("Lina", 1), b)
+	t.vrai(d.semis["1"].f - p.m:maintenant() <= 4000)
+	local merci = b.leaderstats:GetChildren()[1].Value - avant
+	t.vrai(merci >= 2 and merci < 30)
+	t.vrai(string.find(bouton:GetAttribute("VoisinFr"), "Chez", 1, true) ~= nil)
+	-- renaître : graines et herbier gardés, plantes et panier partis comme annoncé, et jamais bloqué
+	d.graines, d.choix, d.niveaux.terrain = { ["2"] = true, ["5"] = true }, 10, 8
+	d.semis = { ["1"] = semis(10, 500), ["12"] = semis(1, 500) }
+	d.recoltes = { { c = 1 } }
+	local herbier = 0
+	for _ in d.index do
+		herbier += 1
+	end
+	p.donner(a, mode.renaissance * 2)
+	p.m:avancer(1)
+	local ligne
+	for _, l in p.etat(a).jeu.lignes do
+		ligne = if l.cle == "Renaissance" then l else ligne
+	end
+	t.vrai(string.find(ligne.basFr, "plantes et panier", 1, true) ~= nil)
+	t.vrai(string.find(ligne.basEn, "plants and basket", 1, true) ~= nil)
+	p.demander(a, "renaissance")
+	t.egal(d.renaissances, 1)
+	t.egal(next(d.semis), nil)
+	t.egal(#d.recoltes, 0)
+	t.vrai(d.graines["5"])
+	local apres = 0
+	for _ in d.index do
+		apres += 1
+	end
+	t.egal(apres, herbier)
+	local porte = carre("Lina", 1).Parent:GetAttribute("Porte")
+	p.aller(a, porte.X, porte.Y + 3, porte.Z)
+	p.demander(a, "jardiner")
+	t.vrai(d.semis["1"] ~= nil and d.semis["4"] ~= nil)
+	t.egal(d.semis["5"], nil)
+	t.vrai(cultures[d.semis["4"].c].prix <= cultures[10].prix)
+	for k, m in mode.MUTATIONS do
+		m.chance = chances[k]
+	end
+	p.sansErreur()
 end
 
 function PROFONDEUR.mine(t, nom)
@@ -3705,14 +3830,14 @@ local function aPied(nom)
 		-- monuments : leur belle version, jamais un tas de cylindres
 		local compte = {}
 		for _, o in place:GetDescendants() do
-			if o:IsA("Model") and o:GetAttribute("Chair") then
+			if o:IsA("Model") and o:GetAttribute("Chair") or o.Name == "LampeDeGuet" then
 				compte[o.Name] = (compte[o.Name] or 0) + 1
 			end
 		end
 		local ATTENDUS = {
 			ruines = { Colonne = 13, Pierre = 11 },
 			pierres = { Menhir = 9, Pierre = 3 },
-			phare = if R.def.style.tour then {} else { Phare = 1 }, -- certains paysages ont une tour de guet
+			phare = if R.def.style.tour then { LampeDeGuet = 1 } else { Phare = 1 }, -- phare, ou tour de guet
 			station = { Solaire = 4 },
 			eglise = { Tombe = 9, Dragon = 2 },
 			belvedere = { LongueVue = 1 },

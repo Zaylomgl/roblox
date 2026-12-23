@@ -28,6 +28,8 @@ Players.PlayerAdded:Connect(function(joueur)
 	joueur:Kick("trop", "de", "raisons") -- FAUTE : un seul argument attendu
 end)
 
+bloc.Velocity = Vector3.yAxis -- FAUTE : abandonnée par Roblox, voir AssemblyLinearVelocity
+
 local function animer(objet, but)
 	TweenService:Create(objet, TweenInfo.new(1), but):Jouer() -- FAUTE : la méthode s'appelle Play
 end

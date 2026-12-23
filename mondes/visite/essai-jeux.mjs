@@ -42,7 +42,10 @@ for (const nom of ["lavande-jardin", "pastel-jardin"]) if (veut(nom)) {
 	await jouer(nom, "une plante mûre se récolte, le panier se vend", () => { const { P, m } = R; for (const s of Object.values(m.e.semis)) { s.d -= 60000; s.f -= 60000; } R.tour(1.2); for (let k = 0; k < 4; k++) { R.poser(m.J.carres[k], 1); R.agir("Récolter"); } if (m.e.recoltes.length !== 4) return m.e.recoltes; const a = P.e.bourse; R.poser(m.J.marchand); R.agir("Tout vendre"); return P.e.bourse >= a + 16 && !m.e.recoltes.length || [a, P.e.bourse]; });
 	await jouer(nom, "les graines d'une serre changent ce que l'on sème", () => { const { P, m } = R; P.e.bourse = 500; R.poser(m.J.serres[0].p, 9); R.agir("graines"); R.poser(m.J.carres[0], 1); R.agir("Semer"); return m.e.graines.includes(2) && m.culture(m.e.semis[0].c).rang === 2 && P.e.bourse < 500 || [m.e.graines, m.e.semis]; });
 	await jouer(nom, "l'orage arrose et foudroie", () => { const { P, m } = R; m.J.mutations.find((x) => x.cle === "foudre").chance = 100; P.meteo.changer("orage"); m.saison = 999; R.tour(1.2); return m.e.semis[0].a && m.e.semis[0].m === "foudre" || m.e.semis[0]; });
-	await jouer(nom, "partir, puis retrouver ses plantes mûres", () => { const { P, m } = R; m.e.semis[0].f = Date.now() - 1; P.sauver(); const e = P.garder(P.cle); return e.semis[0].f <= Date.now() && e.graines.includes(2); });
+	await jouer(nom, "partir, puis retrouver ses plantes mûres", () => { const { P, m } = R; m.e.semis[0].f = Date.now() - 1; P.sauver(); return P.garder(P.cle).graines.includes(2); });
+	await p.reload(); await p.waitForFunction(() => globalThis.visite); await p.evaluate(robot);
+	await jouer(nom, "la page rouverte annonce et rend la récolte", () => { const { m } = R; if (!document.getElementById("notes").textContent.includes("Pendant ton absence")) return "pas d'annonce"; R.poser(m.J.carres[0], 1); R.agir("Récolter"); return m.e.recoltes.length === 1 && m.e.recoltes[0].m === "foudre"; });
+	await jouer(nom, "choisir sa graine, même la plus lente", () => { const { P, m } = R; m.e.graines = [1, 2, 3, 4, 5]; P.e.bourse = 1e5; m.choix().liste.at(-1).faire(); R.poser(m.J.carres[1], 1); R.agir("Semer"); if (m.e.semis[1].c !== 10) return m.e.semis[1]; P.e.bourse = 0; R.poser(m.J.carres[2], 1); R.agir("Semer"); return m.e.semis[2].c === 1; });
 }
 if (veut("mine")) {
 	await entrer("mine");

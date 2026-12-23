@@ -11,13 +11,14 @@ local M = {
 	pasVitesse = 1.5,
 	gainLieu = 25,
 	renaissance = 250000,
+	perte = { "plantes et panier", "plants and basket" }, -- ce que la renaissance emporte en plus
 	bouton = { fr = "🌱 Jardiner", en = "🌱 Garden", action = "jardiner" },
 }
 
 local CARRES, DEPART = 12, 4 -- carrés de terre d'un potager, et combien sont ouverts au début
 local PORTEE = 34 -- le bouton agit depuis n'importe où dans son potager
 local ETAPES = { 0.22, 0.45, 0.72, 1 } -- taille de la plante, de la pousse au fruit mûr
-local ENTRAIDE = 0.1 -- part de la récolte offerte à qui arrose chez les autres
+local ENTRAIDE = 0.1 -- part de la récolte offerte à qui arrose chez les autres, plafonnée
 local DEMANDE, PRIX_DEMANDE = 240, 2 -- secondes entre deux envies du marché, et prix payé
 local SAISON = 45 -- secondes entre deux tirages de mutation, quand le temps s'y prête
 
@@ -110,6 +111,17 @@ M.ameliorations = {
 		end,
 	},
 }
+
+-- Les mutations que le climat de ce monde permet : jamais de « givrée » promise où il ne neige pas.
+function M.possibles(ctx)
+	local climat, liste = ctx.systemes.Ciel.climat(ctx.def), {}
+	for _, m in M.MUTATIONS do
+		if m.temps == nil or m.temps == "nuit" or climat[m.temps] then
+			table.insert(liste, m)
+		end
+	end
+	return liste
+end
 
 local libres = {} -- [numéro] = potager sans jardinier
 local marche = { reste = 60 } -- { culture demandée, reste avant la suivante }
@@ -212,6 +224,10 @@ local function dessiner(ctx, s, k)
 	invite.ActionText = en
 	invite:SetAttribute("Fr", fr)
 	invite:SetAttribute("En", en)
+	local soif = p ~= nil and not p.a and etape < #ETAPES -- ce que lit un voisin : arroser, ou rien à faire
+	invite:SetAttribute("VoisinFr", if soif then "Arroser" else `Chez {s.joueur.DisplayName}`)
+	invite:SetAttribute("VoisinEn", if soif then "Water" else `{s.joueur.DisplayName}'s garden`)
+	invite:SetAttribute("Maitre", s.joueur.UserId)
 end
 
 local function redessiner(ctx, s)
@@ -232,13 +248,38 @@ end
 -- Jardiner
 --------------------------------------------------------------------------------
 
+-- La graine choisie ou, si elle est trop chère, la plus précieuse à la portée du joueur. La première
+-- ne coûte rien : même ruiné, ou à peine rené, on peut toujours semer.
+local function semable(ctx, s)
+	local solde, choix = ctx.systemes.Fiche.solde(s), s.donnees.choix
+	if cultures(ctx)[choix].prix <= solde then
+		return choix
+	end
+	local mieux = 1
+	for k, c in cultures(ctx) do
+		if c.prix <= solde and c.prix > cultures(ctx)[mieux].prix and M.connue(ctx, s, k) then
+			mieux = k
+		end
+	end
+	return mieux
+end
+
 -- Chaque geste rend vrai s'il a servi, ou faux et la raison (français, anglais) s'il est impossible.
 local function semer(ctx, s, k)
-	local c = s.donnees.choix
+	local c = semable(ctx, s)
 	local culture = cultures(ctx)[c]
 	if culture.prix > 0 and not ctx.API.depenserMonnaie(s.joueur, culture.prix, "graine") then
 		return false, `Il te faut {culture.prix} pour cette graine`, `You need {culture.prix} for this seed`
 	end
+	if c ~= s.donnees.choix and s.remplace ~= c then -- dit une fois, pas à chaque carré
+		local voulue = cultures(ctx)[s.donnees.choix]
+		ctx.noter(
+			s,
+			`{voulue.nom} : {voulue.prix} la graine. En attendant, {culture.nom}`,
+			`{voulue.nomEn}: {voulue.prix} per seed. {culture.nomEn} for now`
+		)
+	end
+	s.remplace = if c ~= s.donnees.choix then c else nil
 	local maintenant = os.time()
 	s.donnees.semis[tostring(k)] = { c = c, d = maintenant, f = maintenant + culture.duree }
 	ctx.signaler(s, "semis", 1)
@@ -261,12 +302,36 @@ local function part(ctx, s)
 	return 0.2 + 0.05 * ctx.niveau(s, "arrosoir")
 end
 
+-- Tire au sort une mutation parmi celles que `possible` accepte, et la garde si elle vaut mieux que l'actuelle.
+local function muter(ctx, p, possible)
+	local avant = MUTATION[p.m]
+	for _, m in M.MUTATIONS do
+		if possible(m) and ctx.hasard:NextNumber() * 100 < m.chance and (not avant or m.fois > avant.fois) then
+			avant = m
+		end
+	end
+	local change = avant ~= nil and avant.cle ~= p.m
+	p.m = avant and avant.cle
+	return change
+end
+
+-- Une plante mûre découvre sa surprise, une seule fois ; même récoltée à la seconde où elle mûrit.
+local function murir(ctx, p)
+	if not p.r then
+		p.r = true
+		muter(ctx, p, function(m)
+			return m.temps == nil
+		end)
+	end
+end
+
 local function recolter(ctx, s, k)
 	local panier = s.donnees.recoltes
 	if #panier >= M.capacite(ctx, s) then
 		return false, "🧺 Panier plein ! Va au marché", "🧺 Basket full! Go to the market"
 	end
 	local p = s.donnees.semis[tostring(k)]
+	murir(ctx, p)
 	s.donnees.semis[tostring(k)] = nil
 	local o = { c = p.c, m = p.m }
 	table.insert(panier, o)
@@ -330,11 +395,13 @@ function M.toucher(ctx, s, potager, k)
 		return
 	end
 	local p = v.donnees.semis[tostring(k)]
-	if not p or not arroser(v, p, part(ctx, s)) then
+	if not p or not arroser(v, p, math.max(part(ctx, v), part(ctx, s))) then
 		return ctx.noter(s, "Rien à arroser ici", "Nothing to water here", "mal")
 	end
 	dessiner(ctx, v, k)
-	local gain = ctx.gagner(s, math.max(2, cultures(ctx)[p.c].valeur * ENTRAIDE), "entraide")
+	-- à la mesure du visiteur : arroser chez un ancien ne rend pas un débutant riche d'un coup
+	local merci = math.min(cultures(ctx)[p.c].valeur, ctx.echelle(s)) * ENTRAIDE
+	local gain = ctx.gagner(s, math.max(2, merci), "entraide")
 	ctx.signaler(s, "entraide", 1)
 	ctx.noter(
 		s,
@@ -475,7 +542,13 @@ function M.entrer(ctx, s)
 	s.modeles, s.vus, s.terre = {}, {}, s.potager:GetAttribute("Terre")
 	d.semis, d.recoltes, d.index, d.graines = d.semis or {}, d.recoltes or {}, d.index or {}, d.graines or {}
 	for k, p in d.semis do -- une culture retirée du jeu ne bloque pas un carré
-		local entiere = type(p) == "table" and cultures(ctx)[p.c] and type(p.d) == "number" and type(p.f) == "number"
+		local rang = tonumber(k)
+		local place = rang and rang % 1 == 0 and rang >= 1 and rang <= CARRES
+		local entiere = place
+			and type(p) == "table"
+			and cultures(ctx)[p.c]
+			and type(p.d) == "number"
+			and type(p.f) == "number"
 		if not entiere then
 			d.semis[k] = nil
 		end
@@ -555,19 +628,6 @@ function M.temps(ctx)
 	return { [meteo or "clair"] = true, nuit = h > 19.5 or h < 5 }
 end
 
--- Tire au sort une mutation parmi `possibles`, et la garde si elle vaut mieux que l'actuelle.
-local function muter(ctx, p, possible)
-	local avant = MUTATION[p.m]
-	for _, m in M.MUTATIONS do
-		if possible(m) and ctx.hasard:NextNumber() * 100 < m.chance and (not avant or m.fois > avant.fois) then
-			avant = m
-		end
-	end
-	local change = avant ~= nil and avant.cle ~= p.m
-	p.m = avant and avant.cle
-	return change
-end
-
 local function pousser(ctx, s, temps, tirage)
 	local maintenant = os.time()
 	for k = 1, CARRES do
@@ -582,11 +642,8 @@ local function pousser(ctx, s, temps, tirage)
 						return temps[m.temps]
 					end)
 				end
-			elseif not p.r then -- mûre : la surprise se découvre maintenant, une seule fois
-				p.r = true
-				muter(ctx, p, function(m)
-					return m.temps == nil
-				end)
+			elseif not p.r then
+				murir(ctx, p)
 				s.change = true
 			end
 			dessiner(ctx, s, k)
@@ -684,14 +741,15 @@ function M.fiche(ctx, s)
 			basEn = if connue
 				then `{prixEn}  ·  worth {c.valeur}  ·  {M.duree(c.duree)}`
 				else `Find it at: {M.serre(ctx, c.rang).nomEn}`,
-			boutonFr = if connue and not choisie then "Semer" else nil,
-			boutonEn = if connue and not choisie then "Plant" else nil,
+			boutonFr = if connue and not choisie then "Choisir" else nil,
+			boutonEn = if connue and not choisie then "Choose" else nil,
 			action = if connue and not choisie then "choisir" else nil,
 			argument = k,
 			couleur = c.couleur,
 		})
 	end
-	local total, n = #cultures(ctx) * (#M.MUTATIONS + 1), ctx.compter(s.donnees.index)
+	local possibles = M.possibles(ctx)
+	local total, n = #cultures(ctx) * (#possibles + 1), ctx.compter(s.donnees.index)
 	table.insert(lignes, {
 		cle = "Herbier",
 		fr = `📖 Herbier {n}/{total}  ·  récoltes +{n * 2} %`,
@@ -701,7 +759,7 @@ function M.fiche(ctx, s)
 		part = n / total,
 	})
 	local chances = {}
-	for k, m in M.MUTATIONS do
+	for k, m in possibles do
 		chances[k] = m.chance / 100
 	end
 	table.insert(
@@ -709,7 +767,7 @@ function M.fiche(ctx, s)
 		ctx.Contenu.ligneChances(
 			`🎲 Mutations : à maturité, ou toutes les {SAISON} s selon le temps`,
 			`🎲 Mutations: when ripe, or every {SAISON}s in the right weather`,
-			M.MUTATIONS,
+			possibles,
 			chances
 		)
 	)

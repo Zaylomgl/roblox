@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Contrôle de types de tous les scripts du jeu, avec le vérificateur du langage de Roblox (Luau) et
 # la description officielle de son API : propriété absente de cet objet, valeur du mauvais type,
-# écriture interdite, mauvais nombre d'arguments.
+# écriture interdite, mauvais nombre d'arguments, fonction abandonnée par Roblox.
 #   ./pipeline/types/controler.sh             tous les scripts
 #   ./pipeline/types/controler.sh a.luau …    ceux-là
 # Demande cargo, un compilateur C++ et Node.js. La première fois, l'outil se compile (2 à 3 minutes).
@@ -35,6 +35,8 @@ if [ "$#" -eq 0 ]; then
 		dossier="build/$(basename "$map" .lua)/scripts"
 		if [ -d "$dossier" ]; then scripts+=("$dossier"/*.luau); fi
 	done
+	absentes=$(for map in maps/*.lua; do [ -d "build/$(basename "$map" .lua)/scripts" ] || echo x; done | wc -l)
+	if [ "$absentes" -gt 0 ]; then echo "  ($absentes petits jeux non construits, donc non lus : ./pipeline/run.sh les construit)"; fi
 	set -- "${scripts[@]}"
 fi
 if ! printf '%s\0' "$@" | xargs -0 -P 4 -n 12 "$outil" "$api"; then

@@ -16,6 +16,9 @@ const K = ts.SyntaxKind;
 const MOTS = new Set(["and", "break", "do", "else", "elseif", "end", "false", "for", "function", "if", "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while"]);
 // Constructeurs et types de données gardés avec leurs membres ; les autres interfaces valent `any`.
 const DONNEES = ["Axes", "BrickColor", "CatalogSearchParams", "CFrame", "Color3", "ColorSequence", "ColorSequenceKeypoint", "Content", "DateTime", "Faces", "FloatCurveKey", "Font", "NumberRange", "NumberSequence", "NumberSequenceKeypoint", "OverlapParams", "PathWaypoint", "PhysicalProperties", "Random", "Ray", "RaycastParams", "RaycastResult", "RBXScriptConnection", "Rect", "Region3", "Region3int16", "TweenInfo", "UDim", "UDim2", "Vector2", "Vector2int16", "Vector3", "Vector3int16"];
+// Ce que Roblox déclare abandonné n'existe pas ici, donc se signale. Exception : l'ancien filtre de
+// RaycastParams, encore accepté ; son remplaçant (IncludeInstances) est trop récent pour s'y fier sans essai.
+const TOLEREES = new Set(["FilterType", "FilterDescendantsInstances"]);
 const OPERATIONS = {
 	Vector3: { add: "Vector3", sub: "Vector3", mul: "Vector3 | number", div: "Vector3 | number", idiv: "Vector3 | number", unm: "" },
 	Vector2: { add: "Vector2", sub: "Vector2", mul: "Vector2 | number", div: "Vector2 | number", idiv: "Vector2 | number", unm: "" },
@@ -120,7 +123,7 @@ function membres(liste) {
 	const lignes = [];
 	for (const m of liste) {
 		const nom = m.name?.getText().replace(/^"|"$/g, "");
-		if (!nom || nom.startsWith("_nominal") || !/^\w+$/.test(nom)) continue;
+		if (!nom || (ts.getJSDocDeprecatedTag(m) && !TOLEREES.has(nom)) || nom.startsWith("_nominal") || !/^\w+$/.test(nom)) continue;
 		const lecture = m.modifiers?.some((x) => x.kind === K.ReadonlyKeyword);
 		if (m.kind === K.MethodSignature || m.type?.kind === K.FunctionType) {
 			const f = m.type?.kind === K.FunctionType ? m.type : m;

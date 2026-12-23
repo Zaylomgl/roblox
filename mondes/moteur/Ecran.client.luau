@@ -800,6 +800,12 @@ ProximityPromptService.PromptShown:Connect(function(p)
 	if fr and p:GetAttribute("Fr") then
 		p.ActionText, p.ObjectText = p:GetAttribute("Fr"), p:GetAttribute("ObjetFr") or ""
 	end
+	local maitre = p:GetAttribute("Maitre") -- chez quelqu'un d'autre, le même bouton dit autre chose
+	if maitre and maitre ~= joueur.UserId then
+		p.ActionText = dire(p:GetAttribute("VoisinFr"), p:GetAttribute("VoisinEn"))
+	elseif maitre then
+		p.ActionText = dire(p:GetAttribute("Fr"), p:GetAttribute("En"))
+	end
 	local outil, voulu = p:GetAttribute("Outil"), p:GetAttribute("Niveau")
 	if outil and etat then -- pas encore assez fort : on dit ce qu'il manque au lieu de laisser essayer
 		for _, a in etat.ameliorations do

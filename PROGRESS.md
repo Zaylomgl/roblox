@@ -6,7 +6,7 @@
 - **Fabrique** : sixième mode, 33 mélanges. Deux mondes gardés : `lavande-jardin` et `pastel-jardin`, avec images et page Roblox. Première renaissance vers 34 minutes de jeu parfait, d'après le robot de rythme.
 - **Visite dans le navigateur** : les deux jardins y sont jouables, et les plantes y poussent aussi page fermée.
 - **Contrôle de types** (`pipeline/types/controler.sh`, étape 6 du pipeline) : tous les scripts confrontés à l'API officielle. Aucune faute trouvée dans le jeu ; une page de fautes volontaires vérifie l'outil à chaque lancement.
-- **PR 7 et 8 réunies** : chacune passait seule, ensemble elles cassaient quatre mondes. Un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon.
+- **PR 7 et 8 réunies** : chacune passait seule, ensemble quatre mondes échouaient à leurs contrôles. Dans deux d'entre eux, un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon. Dans les deux autres, un test attendait une maison ou un phare que ces mondes n'ont pas.
 - Non vérifié : tout cela dans le vrai moteur Roblox.
 
 ## 2026-12-22 — Version 15 : des mondes en continu, avec leur boutique

@@ -376,7 +376,7 @@ return {
 	monture = "cheval",
 	robe = { 250, 236, 246 },
 	monnaie = { nom = "Pétales", nomEn = "Petals", icone = "🌼" },
-	climat = { brume = 1, clair = 8, nuageux = 1 },
+	climat = { brume = 1, clair = 7, nuageux = 1, orage = 1, pluie = 2 },
 	prenoms = { "Lumi", "Nuage", "Berlingot", "Luna", "Pistache", "Céleste", "Bulle", "Aurore", "Praline", "Étoile" },
 	plantes = {
 		{ "Baie sucrée", "Sugar Berry", { 255, 120, 170 } },

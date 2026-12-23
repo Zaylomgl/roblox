@@ -79,9 +79,9 @@ local GAINS = {
 		end
 		return mieux
 	end,
-	jardin = function(def, Mode, n, e, dt)
-		-- une serre de plus à chaque première fois que sa graine devient abordable ; puis des tournées :
-		-- semer, arroser, attendre, récolter, vendre. On ne reste pas plus de dix minutes sur une pousse.
+	jardin = function(def, _, n, e, dt)
+		-- des tournées : semer, arroser, attendre, récolter, vendre ; et une serre trouvée de temps en temps.
+		-- Les pousses de plus de dix minutes sont ignorées : elles servent aux joueurs qui s'en vont.
 		local carres, part = 4 + n.terrain, 0.2 + 0.05 * n.arrosoir
 		local place = 10 + 5 * n.sac
 		local mieux = 0
@@ -95,7 +95,7 @@ local GAINS = {
 				mieux = math.max(mieux, plants * (c.valeur * (1 + 0.15 * n.engrais) * 1.25 - c.prix) / tour)
 			end
 		end
-		if Mode and e.rang < 5 and e.temps > 240 * e.rang then -- le voyage occupe un temps d'attente
+		if e.rang < 5 and e.temps > 240 * e.rang then -- chercher une serre occupe un temps d'attente
 			e.rang += 1
 		end
 		return mieux
@@ -159,7 +159,9 @@ function M.jouer(nom: string, heures: number)
 			n[a.cle] = 0
 		end
 		solde = 0
+		local rang = e.rang
 		table.clear(e)
+		e.rang = rang -- les graines trouvées se gardent en renaissant
 	end
 	zero()
 	local function prix(a)

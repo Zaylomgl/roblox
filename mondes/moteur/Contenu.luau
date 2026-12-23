@@ -200,7 +200,7 @@ local PAR_MODE = {
 		missions = {
 			{ "recolte", 12, "Récolte %d plantes", "Harvest %d plants" },
 			{ "mutation", 1, "Récolte %d plante mutée", "Harvest %d mutated plant" },
-			{ "entraide", 2, "Arrose %d plantes chez tes voisins", "Water %d plants in other gardens" },
+			{ "semis", 15, "Sème %d graines", "Plant %d seeds" },
 			{ "vente", 3, "Vends %d paniers au marché", "Sell %d baskets at the market" },
 		},
 		guide = {

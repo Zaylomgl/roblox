@@ -1133,8 +1133,13 @@ function B.tourGuet(o, s)
 			{ solide = false }
 		)
 	end
-	local lampe =
-		B.boule(1.1, o * CFrame.new(0, h + 8.4, 0), s.lumiere or { 255, 214, 140 }, "Neon", { solide = false })
+	local lampe = B.boule(
+		1.1,
+		o * CFrame.new(0, h + 8.4, 0),
+		s.lumiere or { 255, 214, 140 },
+		"Neon",
+		{ solide = false, nom = "LampeDeGuet" }
+	)
 	B.lumiere(lampe, s.lumiere or { 255, 214, 140 }, 60, 2.4)
 end
 

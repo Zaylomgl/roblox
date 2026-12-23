@@ -372,7 +372,7 @@ return {
 	monture = "cheval",
 	robe = { 240, 236, 226 },
 	monnaie = { nom = "Pétales", nomEn = "Petals", icone = "🌼" },
-	climat = { clair = 8, nuageux = 2, orage = 1, pluie = 1 },
+	climat = { clair = 7, nuageux = 1, orage = 1, pluie = 2 },
 	prenoms = {
 		"Magali",
 		"Aurèle",
@@ -456,7 +456,7 @@ return {
 		{
 			"L'arrosoir du voisin",
 			"The Neighbor's Watering Can",
-			"Au village, on n'arrose jamais que chez soi. C'est la règle la plus ancienne, et la plus jolie.",
+			"Au village, personne n'arrose seulement son propre jardin. C'est la règle la plus ancienne, et la plus jolie.",
 			"In the village, nobody waters only their own garden. It is the oldest rule, and the nicest.",
 			"service",
 			2,

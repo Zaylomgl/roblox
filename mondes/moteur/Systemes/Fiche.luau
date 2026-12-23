@@ -72,13 +72,14 @@ function M.etat(ctx, s, message)
 	local fiche = ctx.Mode.fiche(ctx, s)
 	if ctx.Mode.renaissance then
 		local n, prix = s.donnees.renaissances, M.prix(ctx, s)
+		local perte = ctx.Mode.perte
 		local pret = n < M.MAX and M.solde(s) >= prix
 		table.insert(fiche.lignes, {
 			cle = "Renaissance",
 			fr = `🌅 Renaissance {n}  ·  gains +{n * M.BONUS * 100} %`,
 			en = `🌅 Rebirth {n}  ·  earnings +{n * M.BONUS * 100}%`,
-			basFr = `Remet argent et améliorations à zéro, garde les collections. +{M.BONUS * 100} % à vie`,
-			basEn = `Resets money and upgrades, keeps collections. +{M.BONUS * 100}% forever`,
+			basFr = `Remet {if perte then `argent, améliorations, {perte[1]}` else "argent et améliorations"} à zéro, garde les collections. +{M.BONUS * 100} % à vie`,
+			basEn = `Resets {if perte then `money, upgrades, {perte[2]}` else "money and upgrades"}, keeps collections. +{M.BONUS * 100}% forever`,
 			part = math.min(1, M.solde(s) / math.max(1, prix)),
 			boutonFr = if pret then "Renaître" else tostring(prix),
 			boutonEn = if pret then "Rebirth" else tostring(prix),

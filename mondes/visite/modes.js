@@ -373,8 +373,15 @@ class Jardin extends Mode {
 	valeur(o) { return recolte(this.J, o.c, this.p.niveau("engrais"), this.e.index.length, o.m); }
 	nom(o) { const m = this.J.mutations.find((x) => x.cle === o.m); return `${m ? `${m.icone} ` : ""}${this.culture(o.c).nom}${m ? ` ${m.nom.toLowerCase()}` : ""}`; }
 	etape(s) { return etape(this.J, (s.f - s.d) / 1000, (Date.now() - s.d) / 1000); }
-	// La graine proposée : la plus intéressante de celles que l'on connaît et que l'on peut payer.
-	graine() { let mieux = 1, note = 0; for (const [k, c] of this.J.cultures.entries()) { const n = (c.valeur - c.prix) / (c.duree + 20); if (this.e.graines.includes(c.rang) && c.prix <= this.e.bourse && c.duree <= 420 && n > note) { mieux = k + 1; note = n; } } return mieux; }
+	// La graine choisie dans « Ma partie », ou la plus intéressante que l'on connaît et que l'on peut payer.
+	graine() {
+		const C = this.J.cultures, voulue = C[(this.e.choix ?? 0) - 1]; if (voulue && voulue.prix <= this.e.bourse) return this.e.choix;
+		let mieux = 1, note = 0; for (const [k, c] of C.entries()) { const n = (c.valeur - c.prix) / (c.duree + 20); if (this.e.graines.includes(c.rang) && c.prix <= this.e.bourse && n > note) { mieux = k + 1; note = n; } } return mieux;
+	}
+	choix() {
+		const connues = [...this.J.cultures.entries()].filter(([, c]) => this.e.graines.includes(c.rang)), temps = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
+		return { titre: "Ma graine", liste: [{ nom: "La plus intéressante", detail: "Choisie pour vous selon votre bourse", pris: !this.e.choix, faire: () => { this.e.choix = 0; } }, ...connues.map(([k, c]) => ({ nom: c.nom, detail: `${c.prix ? `graine ${nombre(c.prix)}` : "graine offerte"} · vaut ${nombre(c.valeur)} · ${temps(c.duree)}`, pris: this.e.choix === k + 1, faire: () => { this.e.choix = k + 1; } }))] };
+	}
 	dessiner(k) {
 		const s = this.e.semis[k], n = s ? this.etape(s) : 0, vu = s ? `${s.c}${n}${s.m}` : ""; if ((this.vus[k]?.vu ?? "") === vu) return;
 		if (this.vus[k]) { const { x } = this.vus[k]; this.p.retirer(x); this.p.figurants.splice(this.p.figurants.indexOf(x), 1); delete this.vus[k]; }

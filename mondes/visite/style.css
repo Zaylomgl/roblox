@@ -72,8 +72,8 @@ progress::-webkit-progress-bar { background: rgb(255 255 255 / .25); } progress:
 #panneau button { background: var(--fond); color: var(--papier); }
 #panneau button[aria-pressed="true"], #panneau #avis-noter, #panneau #avis-copier { background: var(--corail); color: var(--fonce); }
 #carte { width: 100%; aspect-ratio: 1; height: auto; border-radius: 14px; background: var(--mousse); touch-action: manipulation; cursor: pointer; }
-#lieux, #vivants, #achats { display: grid; gap: 8px; } #lieux button, #vivants button, #achats button { text-align: left; }
-#achats b, #achats span { display: block; } #achats span { font-weight: 500; font-size: 15px; margin-top: 2px; } #panneau #achats .possible { background: #ffd45e; color: var(--fonce); }
+#lieux, #vivants, :is(#achats, #choix) { display: grid; gap: 8px; } #lieux button, #vivants button, :is(#achats, #choix) button { text-align: left; }
+:is(#achats, #choix) b, :is(#achats, #choix) span { display: block; } :is(#achats, #choix) span { font-weight: 500; font-size: 15px; margin-top: 2px; } #panneau :is(#achats, #choix) .possible { background: #ffd45e; color: var(--fonce); }
 #sac, #defis { list-style: none; padding: 0; margin: 0 0 14px; } #sac li, #defis li { padding: 5px 0; } #partie-bourse { font-weight: 800; } #partie-etat:empty { display: none; } #partie-zero { width: 100%; margin-top: 8px; }
 #lieux .vu::after { content: " · visité"; font-weight: 500; }
 fieldset { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; } legend { font-weight: 800; margin-bottom: 6px; }
