@@ -67,7 +67,7 @@ end
 
 M["la série reste variée, avec des noms et des titres tous différents"] = function(t)
 	local possibles = composer.possibles()
-	t.vrai(#possibles >= 29)
+	t.vrai(#possibles >= 33)
 	-- avec une demande très inégale, puis sans aucun classement
 	local inegale = demande.parts({
 		oeufs = { nombre = 32 },
@@ -75,6 +75,7 @@ M["la série reste variée, avec des noms et des titres tous différents"] = fun
 		peche = { nombre = 3 },
 		mine = { nombre = 1 },
 		exploration = { nombre = 0 },
+		jardin = { nombre = 6 },
 	})
 	for _, parts in { inegale, false } do
 		local connus, noms, titres, compte = {}, {}, {}, {}
@@ -208,7 +209,17 @@ end
 
 -- Sans ce test, un seul mot de travers ferait refuser tous les essais du travail hebdomadaire.
 M["la page Roblox de chaque mélange est prête à recopier"] = function(t)
-	local nombres = { lieux = 10, eclats = 30, campeurs = 4, minerais = 5, eaux = 5, especes = 25, nids = 5 }
+	local nombres = {
+		lieux = 10,
+		eclats = 30,
+		campeurs = 4,
+		minerais = 5,
+		eaux = 5,
+		especes = 25,
+		nids = 5,
+		cultures = 10,
+		serres = 4,
+	}
 	for _, p in composer.possibles() do
 		local mode, accroche = composer.mode(p.mode), composer.paysage(p.paysage).accroche
 		local l = if mode.contenus

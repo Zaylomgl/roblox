@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 // lieu montré, angle ajouté à celui de la visite guidée, distance et hauteur (1 : comme la visite)
-const VUES = { "lavande-jardin": [0, 0, 0.7, 0.45], "pastel-jardin": [0, 0, 0.7, 0.45], automne: [4, 0, 0.8, 0.5], dinos: [4, 0, 0.62, 0.3], mine: [4, 0, 0.9, 0.7], peche: [2, 0, 0.9, 0.7], nuits: [0, 0, 0.8, 0.6], ville: [0, 0, 1, 1], fjord: [0, 0, 0.9, 0.7], canyon: [3, 0, 0.8, 0.5], jungle: [1, 0, 1, 0.8], volcan: [0, 0, 0.9, 0.6] };
+const VUES = { "lavande-jardin": [0, 0.35, 0.75, 0.6], "pastel-jardin": [0, 0, 0.7, 0.45], automne: [4, 0, 0.8, 0.5], dinos: [4, 0, 0.62, 0.3], mine: [4, 0, 0.9, 0.7], peche: [2, 0, 0.9, 0.7], nuits: [0, 0, 0.8, 0.6], ville: [0, 0, 1, 1], fjord: [0, 0, 0.9, 0.7], canyon: [3, 0, 0.8, 0.5], jungle: [1, 0, 1, 0.8], volcan: [0, 0, 0.9, 0.6] };
 const TYPES = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", webp: "image/webp" };
 const serveur = createServer(async (q, r) => {
 	try { const f = q.url.split("?")[0].slice(1) || "index.html"; r.setHeader("content-type", TYPES[f.split(".").pop()] ?? "application/octet-stream"); r.end(await readFile(`build/visite/site/${f}`)); } catch { r.statusCode = 404; r.end(); }
