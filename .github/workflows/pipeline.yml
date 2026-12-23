@@ -31,6 +31,12 @@ jobs:
           cargo install --locked selene@${SELENE_VERSION}
           cargo install --locked stylua@${STYLUA_VERSION} --features luau
 
+      - name: Cache du contrôle de types
+        uses: actions/cache@v4
+        with:
+          path: build/types/outil
+          key: types-${{ runner.os }}-${{ hashFiles('pipeline/types/Cargo.lock', 'pipeline/types/src/main.rs') }}
+
       - name: Lancer le pipeline
         run: ./pipeline/run.sh
 

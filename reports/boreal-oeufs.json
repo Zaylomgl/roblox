@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 954
+    "surfacesMarchables": 998
   },
   "ambiance": {
     "Atmosphere": true,
@@ -27,24 +27,6 @@
       "code": "PEU_DE_COLLECTIBLES",
       "gravite": "avertissement",
       "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
-    },
-    {
-      "categorie": "Performance",
-      "code": "PIECES_NON_ANCREES",
-      "gravite": "avertissement",
-      "message": "262 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
-      "objets": [
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part"
-      ]
     },
     {
       "categorie": "Accessibilité",
@@ -81,7 +63,7 @@
     }
   ],
   "resume": {
-    "avertissement": 2,
+    "avertissement": 1,
     "erreur": 0,
     "info": 3
   },
@@ -91,12 +73,12 @@
     "lumieres": 33,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 4517,
+    "objets": 4604,
     "padsDeSaut": 0,
     "particulesParSeconde": 87,
-    "pieces": 3151,
+    "pieces": 3207,
     "piecesNonAncrees": 968,
-    "scripts": 66,
+    "scripts": 69,
     "sons": 0,
     "spawns": 1
   },
