@@ -1776,6 +1776,33 @@ function B.eglise(o, s) -- église en bois debout
 		piece({ 0.3, 4, 0.3 }, bas * CFrame.new(0, 48, 0), dore, "Metal")
 		piece({ 0.3, 0.3, 2 }, bas * CFrame.new(0, 48.6, 0), dore, "Metal")
 	end)
+	-- abside ronde au chevet, comme à Borgund : murs de planches, trois fenêtres, toit pointu
+	local abside = bas * CFrame.new(-13.4, 0, 0)
+	B.colonne(5.4, 3, abside * CFrame.new(0, -3, 0), s.pierre, s.pierreM)
+	B.colonne(4.4, 5, abside, s.mur, s.murM)
+	for _, h in { 0, 4.6 } do
+		B.colonne(4.62, 0.4, abside * CFrame.new(0, h, 0), s.bois, "Wood", { solide = false })
+	end
+	for n = -3, 3 do -- montants, une fenêtre un intervalle sur deux
+		local q = abside * CFrame.Angles(0, math.pi / 2 + n * 0.46, 0) * CFrame.new(0, 2.5, -4.42)
+		if n % 2 == 0 then
+			Details.fenetre(q, 1.1, 2.4, s)
+		else
+			piece({ 0.45, 4.6, 0.45 }, q, s.bois, "Wood", { solide = false })
+		end
+	end
+	local toit = abside * CFrame.new(0, 5.2, 0)
+	B.objet("ToitAbside", toit, {
+		g = "fleche",
+		rond = true,
+		haut = 6,
+		rayon = 5.3,
+		couleur = s.toit,
+		dore = dore,
+		matiere = ecailles,
+	}, function()
+		B.pyramide(toit, 3.8, 6, s.toit, s.toitM or "Slate")
+	end)
 	-- rosace au-dessus de l'entrée, et une plus petite derrière
 	for _, v in { { 10.15, 1 }, { -10.15, -1 } } do
 		local q = bas * CFrame.new(v[1], 16.6, 0) * CFrame.Angles(0, -v[2] * math.pi / 2, 0)

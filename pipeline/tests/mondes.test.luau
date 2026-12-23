@@ -4867,7 +4867,7 @@ M["fabrique : monuments sculptés"] = function(t)
 	end
 	local eglise = bati("eglise", "fjord")
 	t.egal(#eglise.ecailles, 3)
-	t.egal(#eglise.fleche, 1)
+	t.egal(#eglise.fleche, 2) -- clocher et abside
 	t.egal(#eglise.rosace, 2)
 	-- une maison par sorte de toit : tuile, planches et neige, chaume, ardoise à trous
 	for _, nom in { "automne", "boreal-oeufs", "jungle", "landes-nuits" } do

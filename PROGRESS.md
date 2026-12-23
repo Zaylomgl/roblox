@@ -1,5 +1,11 @@
 # Travail accompli
 
+## 2026-12-23 — Version 39 : l'église en bois debout belle de tous les côtés
+- **Église** (fjord, landes-nuits) : son arrière était un mur nu. Il porte maintenant une abside ronde à trois
+  fenêtres et toit d'écailles pointu, dans l'esprit des églises norvégiennes en bois debout.
+- **Avant/après** : l'outil ignorait un changement plus petit que 2 % de la vue, donc un monument entier. Seuil à 0,3 %.
+- Vérifié : tous les tests des deux mondes. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — L'aventure de la visite réunie avec les versions 17 à 38
 - Le travail de l'autre session, arrêté en cours, est repris ici : aucune des deux versions n'est perdue.
 - Adapté aux huit mondes de la fabrique (leur récit et leurs plantes viennent de leur définition).
