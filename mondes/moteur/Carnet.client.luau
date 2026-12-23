@@ -16,7 +16,7 @@ local MEDAILLES = { "🥉", "🥈", "🥇" }
 local ecran = O.ecran("Carnet", 10)
 local etat = nil
 local onglet = "menu"
-local onglets = {} -- { cle, icone, fr, en, dessiner }
+local onglets = O.onglets -- { ordre, cle, icone, fr, en, dessiner }, remplie par O.onglet (Outils)
 
 --------------------------------------------------------------------------------
 -- Niveau et premiers pas (en haut à gauche, sous la barre de Roblox)
@@ -236,11 +236,6 @@ local function dessiner()
 	end
 end
 
--- Ajoute un onglet ; d'autres scripts s'en servent aussi (carte, compagnons, classement…).
-function O.onglet(ordre, cle, icone, fr, en, f)
-	table.insert(onglets, { ordre = ordre, cle = cle, icone = icone, fr = fr, en = en, dessiner = f })
-	dessiner()
-end
 O.dessinerCarnet = dessiner
 
 function O.ouvrirCarnet(cle)

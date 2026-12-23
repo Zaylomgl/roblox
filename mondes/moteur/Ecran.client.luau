@@ -796,9 +796,15 @@ end)
 -- Boutons d'action du monde, dans la langue du joueur
 --------------------------------------------------------------------------------
 
-ProximityPromptService.PromptShown:Connect(function(p)
+local function ecrireGeste(p)
 	if fr and p:GetAttribute("Fr") then
 		p.ActionText, p.ObjectText = p:GetAttribute("Fr"), p:GetAttribute("ObjetFr") or ""
+	end
+	local maitre = p:GetAttribute("Maitre") -- chez quelqu'un d'autre, le même bouton dit autre chose
+	if maitre and maitre ~= joueur.UserId then
+		p.ActionText = dire(p:GetAttribute("VoisinFr"), p:GetAttribute("VoisinEn"))
+	elseif maitre then
+		p.ActionText = dire(p:GetAttribute("Fr"), p:GetAttribute("En"))
 	end
 	local outil, voulu = p:GetAttribute("Outil"), p:GetAttribute("Niveau")
 	if outil and etat then -- pas encore assez fort : on dit ce qu'il manque au lieu de laisser essayer
@@ -808,6 +814,26 @@ ProximityPromptService.PromptShown:Connect(function(p)
 				p.ActionText = if dur
 					then `🔒 {dire(a.fr, a.en)} {dire("niveau", "level")} {voulu}`
 					else dire(p:GetAttribute("Fr"), p:GetAttribute("En") or p.ActionText)
+			end
+		end
+	end
+end
+
+local montres = {} -- boutons à l'écran : le serveur peut en changer le geste pendant qu'on les regarde
+ProximityPromptService.PromptShown:Connect(function(p)
+	montres[p] = true
+	ecrireGeste(p)
+end)
+ProximityPromptService.PromptHidden:Connect(function(p)
+	montres[p] = nil
+end)
+task.spawn(function()
+	while task.wait(0.3) do
+		for p in montres do
+			if p.Parent then
+				ecrireGeste(p)
+			else
+				montres[p] = nil
 			end
 		end
 	end

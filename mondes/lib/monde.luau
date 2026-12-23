@@ -22,6 +22,7 @@ M.module("mondes/moteur/Objets.luau")(M.Chair)
 M.module("mondes/moteur/Places.luau")(M.Chair)
 M.module("mondes/moteur/Monuments.luau")(M.Chair)
 M.module("mondes/moteur/Bestiaire.luau")(M.Chair)
+M.module("mondes/moteur/Cultures.luau")(M.Chair)
 M.Parcours = M.module("mondes/moteur/Parcours.luau")
 M.Paroles = M.module("mondes/moteur/Paroles.luau")
 

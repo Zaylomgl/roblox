@@ -297,6 +297,15 @@ local function nouveau(joueur)
 		end
 	end
 	O.attentes = {} -- [onglet du carnet] = true : une récompense à prendre
+	-- Onglets du carnet. La liste vit ici, pas dans Carnet.client : Roblox démarre les scripts d'écran
+	-- dans l'ordre qu'il veut, et un onglet peut donc arriver avant le carnet qui le dessine.
+	O.onglets = {}
+	function O.onglet(ordre, cle, icone, fr, en, f)
+		table.insert(O.onglets, { ordre = ordre, cle = cle, icone = icone, fr = fr, en = en, dessiner = f })
+		if O.dessinerCarnet then
+			O.dessinerCarnet()
+		end
+	end
 	function O.appareil() -- ce que le joueur a dans les mains : "doigt", "clavier" ou "manette"
 		if string.find(tostring(UserInputService:GetLastInputType()), "Gamepad") then
 			return "manette"

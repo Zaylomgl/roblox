@@ -131,6 +131,8 @@ C.GENRES = {
 	belvedere = { r = 30, haut = { 24, 260 }, cime = 1 },
 	epave = { r = 36, haut = { 3, 14 }, eau = { 0, 64 } },
 	hameau = { r = 60, haut = { 8, 90 } },
+	potager = { r = 150, haut = { 8, 60 } },
+	serre = { r = 40, haut = { 8, 140 } },
 }
 
 local function bosses(c, x, z, r)

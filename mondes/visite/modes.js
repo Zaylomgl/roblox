@@ -1,7 +1,7 @@
 // Les jeux de la visite, un par sorte de monde. Chacun dit quoi faire (`objectif`), ce qu'on peut
 // toucher (`proches`), ce qui se passe avec le temps (`avancer`) et ce qu'on transporte (`sac`).
 import * as THREE from "three";
-import { curseur, ferrage, genreDeNuit, mutation, piece, qualite, rarete, tempsVif } from "./regles.js";
+import { curseur, etape, ferrage, genreDeNuit, mutation, piece, qualite, rarete, recolte, tempsVif } from "./regles.js";
 
 const alea = (a, b) => a + Math.random() * (b - a), au = (l) => l[Math.floor(Math.random() * l.length)];
 const nombre = (n) => Math.floor(n).toLocaleString("fr-FR");
@@ -357,4 +357,85 @@ class Ville extends Mode {
 	sac() { return [this.metier ? `${this.metier.icone} Métier : ${this.metier.nom.toLowerCase()}` : "Pas encore de métier", this.e.maison ? `🏠 Maison ${this.e.maison}` : "Pas encore de maison", `✅ ${this.e.n.mission ?? 0} missions finies`]; }
 }
 
-export const MODES = { exploration: Exploration, oeufs: Oeufs, mine: Mine, peche: Peche, nuits: Nuits, ville: Ville };
+// ---------------------------------------------------------------- jardin
+const EAU = [150, 210, 250], EMOIS = { geante: [120, 220, 110], perlee: [150, 220, 255], lunaire: [190, 190, 255], brumeuse: [214, 220, 226], givree: [196, 236, 255], doree: [255, 205, 70], foudre: [255, 240, 90] };
+class Jardin extends Mode {
+	static CLE = "terrain";
+	static DEFIS = [["Sème quatre graines", "semis", 4], ["Récolte dix plantes", "recolte", 10], ["Récolte une plante mutée", "mutation", 1], ["Trouve les graines d'une serre", "graine", 1], ["Trouve les quatre serres", "graine", 4], ["Améliore trois fois", "achat", 3]];
+	constructor(p) {
+		super(p); const { e } = this; e.semis ??= {}; e.recoltes ??= []; e.graines ??= [1]; e.index ??= []; this.seconde = 0; this.saison = 0; this.vus = {};
+		const mures = Object.values(e.semis).filter((s) => s.f <= Date.now()).length; if (mures) p.noter(`🌻 Pendant ton absence, ${pluriel(mures, "plante")} ${mures > 1 ? "ont" : "a"} mûri !`, "rare");
+		for (const k of this.J.carres.keys()) this.dessiner(k);
+	}
+	get ouverts() { return this.J.ouverts + this.p.niveau("terrain"); }
+	get place() { return 10 + 5 * this.p.niveau("sac"); }
+	culture(c) { return this.J.cultures[c - 1]; }
+	valeur(o) { return recolte(this.J, o.c, this.p.niveau("engrais"), this.e.index.length, o.m); }
+	nom(o) { const m = this.J.mutations.find((x) => x.cle === o.m); return `${m ? `${m.icone} ` : ""}${this.culture(o.c).nom}${m ? ` ${m.nom.toLowerCase()}` : ""}`; }
+	etape(s) { return etape(this.J, (s.f - s.d) / 1000, (Date.now() - s.d) / 1000); }
+	// La graine choisie dans « Ma partie », ou la plus intéressante que l'on connaît et que l'on peut payer.
+	graine() {
+		const C = this.J.cultures, voulue = C[(this.e.choix ?? 0) - 1]; if (voulue && voulue.prix <= this.e.bourse) return this.e.choix;
+		let mieux = 1, note = 0; for (const [k, c] of C.entries()) { const n = (c.valeur - c.prix) / (c.duree + 20); if (this.e.graines.includes(c.rang) && c.prix <= this.e.bourse && n > note) { mieux = k + 1; note = n; } } return mieux;
+	}
+	choix() {
+		const connues = [...this.J.cultures.entries()].filter(([, c]) => this.e.graines.includes(c.rang)), temps = (s) => (s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`);
+		return { titre: "Ma graine", liste: [{ nom: "La plus intéressante", detail: "Choisie pour vous selon votre bourse", pris: !this.e.choix, faire: () => { this.e.choix = 0; } }, ...connues.map(([k, c]) => ({ nom: c.nom, detail: `${c.prix ? `graine ${nombre(c.prix)}` : "graine offerte"} · vaut ${nombre(c.valeur)} · ${temps(c.duree)}`, pris: this.e.choix === k + 1, faire: () => { this.e.choix = k + 1; } }))] };
+	}
+	dessiner(k) {
+		const s = this.e.semis[k], n = s ? this.etape(s) : 0, vu = s ? `${s.c}${n}${s.m}` : ""; if ((this.vus[k]?.vu ?? "") === vu) return;
+		if (this.vus[k]) { const { x } = this.vus[k]; this.p.retirer(x); this.p.figurants.splice(this.p.figurants.indexOf(x), 1); delete this.vus[k]; }
+		if (!s) return;
+		const g = this.J.etapes[n - 1] * (s.m === "geante" ? 1.45 : 1), r = this.p.reserve(`${n < 3 ? "jeune" : "culture"}${s.c}`), x = this.jeu.vie.creer({ ...r, e: r.e * g, haut: r.haut * g }), q = this.J.carres[k];
+		x.poser(...q); x.avant.set(...q); x.cap = k * 1.9; this.p.figurants.push(x); this.vus[k] = { x, vu };
+	}
+	proches() {
+		const l = [{ p: this.J.marchand, d: 13, nom: `🧺 Tout vendre (${this.e.recoltes.length})`, faire: () => this.vendre(), si: () => this.e.recoltes.length > 0 }];
+		for (const s of this.J.serres) if (!this.e.graines.includes(s.rang)) l.push({ p: s.p, d: 14, nom: "🌰 Prendre des graines", faire: () => this.trouver(s) });
+		let k = -1, m = 8; for (const [i, q] of this.J.carres.entries()) if (i < this.ouverts) { const d = this.p.loin(q); if (d < m) { m = d; k = i; } }
+		if (k < 0) return l;
+		const s = this.e.semis[k], q = this.J.carres[k], geste = (nom, faire) => l.push({ p: q, d: 9, avant: 3, nom, faire });
+		if (!s) { const c = this.graine(), C = this.culture(c); geste(`🌱 Semer : ${C.nom.toLowerCase()}${C.prix ? ` (${C.prix})` : ""}`, () => this.semer(k, c)); }
+		else if (this.etape(s) === this.J.etapes.length) geste(`🌻 Récolter : ${this.nom(s).toLowerCase()}`, () => this.recolter(k));
+		else if (!s.a) geste("💧 Arroser", () => { this.arroser(k); this.p.sons.jouer("plouf"); });
+		return l;
+	}
+	semer(k, c) { const C = this.culture(c), d = Date.now(); if (C.prix > this.e.bourse) return; this.e.bourse -= C.prix; this.e.semis[k] = { c, d, f: d + C.duree * 1000, m: "" }; this.p.sons.jouer("ramasse"); this.p.signaler("semis"); this.p.afficher(); this.dessiner(k); }
+	arroser(k) { const s = this.e.semis[k], reste = s.f - Date.now(); if (s.a || reste <= 0) return; s.a = true; s.f = Date.now() + reste * (1 - 0.2 - 0.05 * this.p.niveau("arrosoir")); const [x, y, z] = this.J.carres[k]; this.p.gerbes.jaillir(x, y + 3, z, EAU, 14, 4); }
+	recolter(k) {
+		const { p, e } = this, s = e.semis[k]; if (e.recoltes.length >= this.place) return p.noter("Panier plein : va vendre au marché", "mal");
+		delete e.semis[k]; const o = { c: s.c, m: s.m }, cle = `${o.c}-${o.m}`; e.recoltes.push(o); p.sons.jouer("ramasse"); this.dessiner(k); p.signaler("recolte"); if (o.m) p.signaler("mutation");
+		if (!e.index.includes(cle)) { e.index.push(cle); p.noter(`📖 Herbier : ${this.nom(o)} +${p.gagner(this.valeur(o), true)}`, o.m ? "rare" : "bien"); }
+		else if (o.m) p.noter(`${this.nom(o)} : vaut ×${this.J.mutations.find((x) => x.cle === o.m).fois} !`, "rare");
+	}
+	vendre() { const L = this.e.recoltes.splice(0), g = this.p.gagner(L.reduce((s, o) => s + this.valeur(o), 0)); this.p.noter(`🧺 ${pluriel(L.length, "récolte")} : +${nombre(g)}`); this.p.signaler("vente"); }
+	trouver(s) { this.e.graines.push(s.rang); this.p.sons.jouer("niveau"); this.p.noter(`🌰 Nouvelles graines : ${this.J.cultures.filter((c) => c.rang === s.rang).map((c) => c.nom.toLowerCase()).join(", ")} !`, "rare"); this.p.signaler("graine"); }
+	// Tire une mutation parmi celles que permet `si`, et garde la plus précieuse.
+	muter(s, si) { let a = this.J.mutations.find((x) => x.cle === s.m); for (const m of this.J.mutations) if (si(m) && Math.random() * 100 < m.chance && (!a || m.fois > a.fois)) a = m; const neuf = a && a.cle !== s.m; s.m = a?.cle ?? ""; return neuf; }
+	avancer(dt) {
+		this.seconde += dt; this.saison += dt; if (this.seconde < 1) return; this.seconde = 0;
+		const { p } = this, tirage = this.saison >= this.J.saison, ciel = p.meteo.nom, nuit = p.monde.U.nuit.value > 0.5; if (tirage) this.saison = 0;
+		for (const [k, s] of Object.entries(this.e.semis)) {
+			const mure = s.f <= Date.now(); let neuf = false;
+			if (!mure && (ciel === "pluie" || ciel === "orage")) this.arroser(k);
+			if (!mure && tirage) neuf = this.muter(s, (m) => m.temps === ciel || (m.temps === "nuit" && nuit));
+			if (mure && !s.r) { s.r = true; neuf = this.muter(s, (m) => !m.temps); }
+			if (neuf) p.sons.jouer("eclat");
+			if (s.m && (neuf || Math.random() < 0.4)) { const [x, y, z] = this.J.carres[k]; p.gerbes.jaillir(x, y + 3, z, EMOIS[s.m] ?? EAU, neuf ? 26 : 5, 3); }
+			this.dessiner(k);
+		}
+	}
+	objectif() {
+		const { e } = this, S = Object.entries(e.semis), mure = S.find(([, s]) => this.etape(s) === this.J.etapes.length), vide = [...Array(this.ouverts).keys()].find((k) => !e.semis[k]);
+		if (e.recoltes.length >= this.place) return { texte: "Panier plein : vends au marché 🧺", p: this.J.marchand };
+		if (mure) return { texte: `Récolte ce qui est mûr 🌻`, p: this.J.carres[mure[0]] };
+		const c = this.conseil(); if (c) return c;
+		if (vide !== undefined) return { texte: "Sème dans un carré vide 🌱", p: this.J.carres[vide] };
+		if (e.recoltes.length) return { texte: "Vends ta récolte au marché 🧺", p: this.J.marchand };
+		const s = this.J.serres.find((x) => !e.graines.includes(x.rang)), soif = S.find(([, x]) => !x.a); if (soif) return { texte: "Arrose tes plantes 💧", p: this.J.carres[soif[0]] };
+		return s ? { texte: `Cherche des graines : ${this.p.E.lieux.find((l) => l.cle === s.lieu).nom} 🌰`, p: s.p } : { texte: "Tout pousse ! Reviens dans un moment 🌱" };
+	}
+	sac() { const S = Object.values(this.e.semis); return [`🧺 Panier : ${this.e.recoltes.length} sur ${this.place}`, `📖 Herbier : ${pluriel(this.e.index.length, "plante")}`, ...S.map((s) => { const reste = Math.ceil((s.f - Date.now()) / 1000); return reste > 0 ? `🌱 ${this.nom(s)} : ${reste < 90 ? `${reste} s` : `${Math.ceil(reste / 60)} min`}` : `🌻 ${this.nom(s)} : à récolter`; })]; }
+}
+
+export const MODES = { jardin: Jardin, exploration: Exploration, oeufs: Oeufs, mine: Mine, peche: Peche, nuits: Nuits, ville: Ville };

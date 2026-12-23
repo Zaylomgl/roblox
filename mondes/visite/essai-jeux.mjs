@@ -26,7 +26,12 @@ const robot = () => {
 	R.immobile(); return dernier.x;
 };
 const jouer = async (nom, quoi, f) => { try { const r = await p.evaluate(f); vrai(`${nom} : ${quoi}`, r === true, JSON.stringify(r)); } catch (e) { vrai(`${nom} : ${quoi}`, false, e.message.split("\n")[0]); } };
-const entrer = async (nom) => { await ouvrir(p, nom); await p.evaluate(robot); };
+// Les messages s'effacent en quatre secondes : on les note tous, même sur une machine lente.
+await p.addInitScript(() => addEventListener("DOMContentLoaded", () => new MutationObserver((l) => { globalThis.lus = (globalThis.lus ?? "") + l.flatMap((m) => [...m.addedNodes].map((n) => n.textContent)).join(" "); }).observe(document.getElementById("notes"), { childList: true })));
+const entrer = async (nom) => {
+	await ouvrir(p, nom); await p.evaluate(robot); await p.evaluate(() => R.P.sons.reveiller());
+	await jouer(nom, "un air, sans casser la partie", async () => { const { P, v } = R, S = P.sons; for (let k = 0; k < 50 && !S.pret; k++) await new Promise((f) => setTimeout(f, 100)); if (!S.pret) return "son refusé"; S.air = { quand: S.c.currentTime, k: 0, note: 0 }; S.mesure(v.fiche.nom, false); return S.air.k === 1; });
+};
 
 for (const nom of de("oeufs")) {
 	await entrer(nom);
@@ -42,6 +47,17 @@ for (const nom of de("oeufs")) {
 	await jouer(nom, "monter sa bête", () => { const { P, v } = R; P.monter(); R.tour(0.5); const ok = !!P.monture && P.vitesse(1) >= 40 && v.moi.assis; P.descendre(); return ok; });
 	await jouer(nom, "la gardienne rapide rattrape le voleur", () => { const { P, m, v } = R, n = m.nids[4]; R.poser(P.E.poses[n.oeufs[0] - 1].c); R.agir("œuf"); R.vers(m.J.enclos.centre, 20, 40, () => !m.porte); const [x, , z] = m.J.enclos.porte; return !m.porte && m.e.dinos.length === 1 && Math.hypot(v.x - x, v.z - z) < 40; });
 	await jouer(nom, "l'œuf perdu repousse et la gardienne rentre", () => { const { m } = R, n = m.nids[4]; R.tour(16, 0.1); return n.pris.every((t) => !t) && Math.hypot(n.g.x - n.repos[0], n.g.z - n.repos[2]) < 2; });
+}
+for (const nom of de("jardin")) {
+	await entrer(nom);
+	await jouer(nom, "semer quatre graines et les arroser", () => { const { P, m } = R; for (let k = 0; k < 4; k++) { R.poser(m.J.carres[k], 1); R.agir("Semer"); R.agir("Arroser"); } return Object.keys(m.e.semis).length === 4 && m.e.semis[3].a && !m.e.semis[4] && P.e.n.semis === 4 || m.e.semis; });
+	await jouer(nom, "une plante mûre se récolte, le panier se vend", () => { const { P, m } = R; for (const s of Object.values(m.e.semis)) { s.d -= 60000; s.f -= 60000; } R.tour(1.2); for (let k = 0; k < 4; k++) { R.poser(m.J.carres[k], 1); R.agir("Récolter"); } if (m.e.recoltes.length !== 4) return m.e.recoltes; const a = P.e.bourse; R.poser(m.J.marchand); R.agir("Tout vendre"); return P.e.bourse >= a + 16 && !m.e.recoltes.length || [a, P.e.bourse]; });
+	await jouer(nom, "les graines d'une serre changent ce que l'on sème", () => { const { P, m } = R; P.e.bourse = 500; R.poser(m.J.serres[0].p, 9); R.agir("graines"); R.poser(m.J.carres[0], 1); R.agir("Semer"); return m.e.graines.includes(2) && m.culture(m.e.semis[0].c).rang === 2 && P.e.bourse < 500 || [m.e.graines, m.e.semis]; });
+	await jouer(nom, "l'orage arrose et foudroie", () => { const { P, m } = R; m.J.mutations.find((x) => x.cle === "foudre").chance = 100; P.meteo.changer("orage"); m.saison = 999; R.tour(1.2); return m.e.semis[0].a && m.e.semis[0].m === "foudre" || m.e.semis[0]; });
+	await jouer(nom, "partir, puis retrouver ses plantes mûres", () => { const { P, m } = R; m.e.semis[0].f = Date.now() - 1; P.sauver(); return P.garder(P.cle).graines.includes(2); });
+	await p.reload(); await p.waitForFunction(() => globalThis.visite); await p.evaluate(robot);
+	await jouer(nom, "la page rouverte annonce et rend la récolte", () => { const { m } = R; if (!globalThis.lus?.includes("Pendant ton absence")) return "pas d'annonce"; R.poser(m.J.carres[0], 1); R.agir("Récolter"); return m.e.recoltes.length === 1 && m.e.recoltes[0].m === "foudre"; });
+	await jouer(nom, "choisir sa graine, même la plus lente", () => { const { P, m } = R; m.e.graines = [1, 2, 3, 4, 5]; P.e.bourse = 1e5; m.choix().liste.at(-1).faire(); R.poser(m.J.carres[1], 1); R.agir("Semer"); if (m.e.semis[1].c !== 10) return m.e.semis[1]; P.e.bourse = 0; R.poser(m.J.carres[2], 1); R.agir("Semer"); return m.e.semis[2].c === 1; });
 }
 for (const nom of de("mine")) {
 	await entrer(nom);

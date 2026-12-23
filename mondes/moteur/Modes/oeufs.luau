@@ -123,33 +123,22 @@ local function nommer(ctx, d)
 end
 
 -- Donne à un modèle l'allure de sa mutation.
-local function muter(copie, cle)
+local function muter(ctx, copie, cle)
 	if cle == "geant" then
-		copie:SetAttribute("Echelle", 1.5 * (copie:GetAttribute("Echelle") or 1))
-	else
-		copie:SetAttribute("Robe", cle)
+		return ctx.agrandir(copie, 1.5)
 	end
+	copie:SetAttribute("Robe", cle)
 	local rang = 0
 	for _, p in copie:GetDescendants() do
 		if p:IsA("BasePart") then
 			rang += 1
-			if cle == "geant" then
-				p.Size *= 1.5
-				local w = p:FindFirstChildOfClass("Weld")
-				if w then
-					w.C0 = CFrame.new(w.C0.Position * 1.5) * w.C0.Rotation
-				end
-			elseif cle == "arc" then
+			if cle == "arc" then
 				p.Color = Color3.fromHSV((rang * 0.13) % 1, 0.65, 1)
 			elseif cle == "cosmique" then
 				p.Color = if rang % 3 == 0 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(58, 30, 110)
 				p.Material = if rang % 3 == 0 then Enum.Material.Neon else Enum.Material.Glass
 			end
 		end
-	end
-	if cle == "geant" then
-		local c = copie.PrimaryPart.CFrame
-		copie.PrimaryPart.CFrame = CFrame.new(c.X, c.Y * 1.5, c.Z) * c.Rotation
 	end
 end
 
@@ -234,7 +223,7 @@ local function dessiner(ctx, s)
 			end
 		end
 		if eclos and MUTATION[d.m] then
-			muter(copie, d.m)
+			muter(ctx, copie, d.m)
 		end
 		local base = CFrame.new(socle.CFrame.Position + Vector3.new(0, 0.4, 0)) * s.enclos:GetPivot().Rotation
 		copie.PrimaryPart.CFrame = base * copie.PrimaryPart.CFrame

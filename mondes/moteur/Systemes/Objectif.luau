@@ -27,6 +27,10 @@ local BUTS = {
 		{ "oeuf", 6, "Rapportez %d œufs", "Bring back %d eggs" },
 		{ "marche", 2500, "Parcourez %d mètres", "Travel %d meters" },
 	},
+	jardin = {
+		{ "recolte", 15, "Récoltez %d plantes", "Harvest %d plants" },
+		{ "marche", 2000, "Parcourez %d mètres", "Travel %d meters" },
+	},
 	nuits = {
 		{ "buche", 14, "Ramassez %d bûches", "Collect %d logs" },
 		{ "coffre", 2, "Ouvrez %d coffres", "Open %d chests" },

@@ -245,6 +245,27 @@ P.GENRES = {
 		},
 		{ "À deux sur le même filon, vous êtes payés tous les deux.", "Two people on one vein both get paid." },
 	},
+	potager = {
+		"Maraîchère",
+		"Market Gardener",
+		{
+			"Les plantes poussent même quand tu dors. Moi, je ne m'en remets toujours pas.",
+			"Plants keep growing while you sleep. I still can't get over it.",
+		},
+		{
+			"Surveille le ciel : selon le temps qu'il fait, une plante peut valoir une petite fortune.",
+			"Watch the sky: with the right weather, a plant can be worth a small fortune.",
+		},
+	},
+	serre = {
+		"Botaniste",
+		"Botanist",
+		{
+			"Personne n'entretient cette serre. Et pourtant, elle n'a jamais été aussi belle.",
+			"Nobody looks after this greenhouse. And yet it has never looked better.",
+		},
+		{ "Prends des graines, il y en a pour tout le monde.", "Take some seeds, there's plenty for everyone." },
+	},
 	enclos = {
 		"Soigneuse",
 		"Keeper",
@@ -295,6 +316,14 @@ P.SERVICES = {
 	mine = { { "minerai", 8, "Il me manque huit minerais. Tu creuses ?", "I'm eight ores short. Will you dig?" } },
 	oeufs = {
 		{ "oeuf", 2, "La couveuse est vide : rapporte deux œufs.", "The incubator is empty: bring back two eggs." },
+	},
+	jardin = {
+		{
+			"recolte",
+			6,
+			"Il me faut six récoltes pour la soupe du village.",
+			"I need six crops for the village soup.",
+		},
 	},
 	nuits = { { "buche", 6, "Il nous faut six bûches avant ce soir.", "We need six logs before tonight." } },
 	ville = {

@@ -1,0 +1,12 @@
+# Contrôle de types : le vérificateur de Luau (paquet luau-analyze, licence MIT) et l'API de Roblox.
+[package]
+name = "controle-types"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+luau-analyze = "=0.0.1"
+
+[profile.release]
+debug = false

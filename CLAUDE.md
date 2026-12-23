@@ -35,6 +35,15 @@ propriétaire : y ajouter tout nouveau besoin, ne pas en créer un autre.
 - Outils : `cargo install --locked lune@0.11.1 selene@0.31.0`, puis
   `cargo install --locked stylua@2.6.0 --features luau` (l'option est obligatoire).
 
+## Essais dans le vrai Roblox
+
+Une autre conversation Claude, reliée au PC de Théo et à Roblox Studio, essaie les mondes. Elle écrit
+dans le dépôt `claude-amelioration`, branche `claude/structure-initiale`, dossier `projets/roblox/agent/`.
+- Relire ce dossier avant chaque nouvelle série d'améliorations, et traiter la section la plus récente.
+- Confirmer la cause d'une erreur avant de la corriger, pousser, puis écrire sous la section
+  « Corrigé : commit … », la branche et le monde à retester.
+- Ce que la session de code veut voir essayer dans Studio s'écrit aussi là, dans « À essayer ».
+
 ## Règles
 
 - Ne pas modifier `maps/<jeu>.lua` à la main pour un jeu de la Fabrique : modifier

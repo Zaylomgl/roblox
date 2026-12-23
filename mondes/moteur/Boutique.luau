@@ -30,8 +30,9 @@ local PACKS = {
 	{ cle = "PackGrand", part = 0.4, prix = 299, nom = "Coffre", nomEn = "Chest" },
 }
 
--- Modes où une amélioration payée en monnaie du jeu change une chance.
-local CHANCES = { mine = true, peche = true }
+-- Modes où la monnaie du jeu paie une chance : par une amélioration (canne, marteau), ou parce que ce
+-- qu'elle achète peut changer au hasard (une graine, dont la plante mute parfois).
+local CHANCES = { mine = true, peche = true, jardin = true }
 
 function B.vendMonnaie(mode: string): boolean
 	return mode ~= "nuits" and not CHANCES[mode]
@@ -78,6 +79,16 @@ local CONFORTS = {
 		nomEn = "Giant basket",
 		description = "Ton panier porte 2 fois plus de poissons, pour toujours.",
 		descriptionEn = "Your basket holds 2x more fish, forever.",
+	},
+	jardin = {
+		cle = "PanierGeant",
+		effet = "sac",
+		fois = 2,
+		prix = 149,
+		nom = "Panier géant",
+		nomEn = "Giant basket",
+		description = "Ton panier porte 2 fois plus de récoltes, pour toujours.",
+		descriptionEn = "Your basket holds 2x more crops, forever.",
 	},
 	ville = {
 		cle = "DoubleSalaire",

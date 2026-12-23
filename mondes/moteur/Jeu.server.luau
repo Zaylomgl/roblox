@@ -249,6 +249,22 @@ function ctx.accrocher(s, nom, decalage, partie: string?)
 	return copie
 end
 
+-- Agrandit un modèle soudé, bâti autour de l'origine, avant de le poser. Sa peau suit (« Echelle »).
+function ctx.agrandir(modele, fois: number)
+	modele:SetAttribute("Echelle", fois * (modele:GetAttribute("Echelle") or 1))
+	for _, p in modele:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Size *= fois
+			local w = p:FindFirstChildOfClass("Weld")
+			if w then
+				w.C0 = CFrame.new(w.C0.Position * fois) * w.C0.Rotation
+			end
+		end
+	end
+	local c = modele.PrimaryPart.CFrame
+	modele.PrimaryPart.CFrame = CFrame.new(c.Position * fois) * c.Rotation
+end
+
 function ctx.ajusterVitesse(s)
 	local perso = s.joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")

@@ -16,6 +16,9 @@ export function mutation(J, v) {
 	for (const m of J.mutations) { seuil -= m.chance; if (seuil < 0) return m.cle; }
 	return "";
 }
+// Jardin : ce que vaut une récolte (engrais, taille de l'herbier, mutation), et l'âge d'une plante.
+export const recolte = (J, c, engrais, index, m) => J.cultures[c - 1].valeur * (1 + 0.15 * engrais) * (1 + 0.02 * index) * (J.mutations.find((x) => x.cle === m)?.fois ?? 1);
+export const etape = (J, duree, age) => (age >= duree ? J.etapes.length : 1 + Math.floor((age / Math.max(1, duree)) * (J.etapes.length - 1)));
 export const genreDeNuit = (n) => (n % 5 === 0 ? "rouge" : n % 5 === 3 ? "brume" : n % 5 === 4 ? "etoiles" : "calme");
 // En dessous de ce temps, le client laisse un pourboire.
 export function tempsVif(J, metier, trajet) { const m = J.missions[metier]; return 7 + trajet / 26 + m.duree + (m.suite ? (m.suite.fois ?? 1) * m.suite.duree : 0); }
@@ -30,6 +33,6 @@ export function echelle(jeu, niveaux) {
 	return Math.max(jeu.gainLieu, bas === Infinity ? haut : bas);
 }
 
-const CALCULS = { qualite: (J, t) => qualite(J, t.n, t.v), piece: (J, t) => piece(J, t.n, t.v), rarete: (J, t) => rarete(J, t.n, t.v), mutation: (J, t) => mutation(J, t.v), vif: (J, t) => tempsVif(J, t.n, t.v), nuit: (_, t) => genreDeNuit(t.n) };
+const CALCULS = { recolte: (J, t) => recolte(J, t.n, t.v, t.index, t.m), etape: (J, t) => etape(J, t.n, t.v), qualite: (J, t) => qualite(J, t.n, t.v), piece: (J, t) => piece(J, t.n, t.v), rarete: (J, t) => rarete(J, t.n, t.v), mutation: (J, t) => mutation(J, t.v), vif: (J, t) => tempsVif(J, t.n, t.v), nuit: (_, t) => genreDeNuit(t.n) };
 // → le premier calcul qui diffère du jeu, ou null
 export const ecartAvecLeJeu = (J, temoins) => temoins.find((t) => { const r = CALCULS[t.quoi](J, t); return typeof r === "number" ? Math.abs(r - t.r) > 1e-6 : r !== t.r; }) ?? null;

@@ -1,11 +1,12 @@
 // Sons de la visite, fabriqués par le navigateur : aucun fichier à télécharger.
 // Le téléphone n'autorise le son qu'après un premier toucher : voir `reveiller`.
 const alea = (a, b) => a + Math.random() * (b - a);
-const GAMMES = { // notes d'une gamme de cinq sons, note de base, durée d'un temps : un air calme par monde
+export const GAMMES = { // notes d'une gamme de cinq sons, note de base, durée d'un temps : un air calme par monde
 	fjord: [[0, 2, 3, 7, 10], 196, 0.62], canyon: [[0, 3, 5, 7, 10], 165, 0.56], jungle: [[0, 2, 4, 7, 9], 220, 0.42], automne: [[0, 2, 5, 7, 9], 233, 0.6], volcan: [[0, 1, 5, 7, 8], 147, 0.6],
 	dinos: [[0, 2, 4, 7, 9], 196, 0.38], mine: [[0, 3, 5, 7, 10], 147, 0.46], peche: [[0, 2, 4, 7, 9], 247, 0.5], nuits: [[0, 2, 3, 7, 8], 131, 0.72], ville: [[0, 2, 4, 7, 9], 262, 0.36],
+	"lavande-jardin": [[0, 2, 4, 7, 9], 208, 0.52], "pastel-jardin": [[0, 2, 4, 6, 9], 247, 0.58],
 };
-const PAR_NOM = { oeufs: "dinos", mine: "mine", peche: "peche", nuits: "nuits" }; // mondes de la fabrique : `lavande-oeufs`…
+const PAR_NOM = { oeufs: "dinos", mine: "mine", peche: "peche", nuits: "nuits", jardin: "lavande-jardin" }; // mondes de la fabrique : `lavande-oeufs`…
 // [forme, note de départ, note d'arrivée, durée, force, retard]
 const EFFETS = {
 	piece: [["triangle", 990, 990, 0.07, 0.3], ["triangle", 1480, 1480, 0.2, 0.3, 0.07]],

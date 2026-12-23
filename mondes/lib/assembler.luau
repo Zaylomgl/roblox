@@ -8,6 +8,7 @@ local boutique = require("./boutique")
 local carte = require("./carte")
 local decor = require("./decor")
 local depart = require("./depart")
+local textes = require("./textes")
 local injection = require("../../pipeline/lib/injection")
 local monde = require("./monde")
 local rbxenv = require("../../pipeline/lib/rbxenv")
@@ -133,7 +134,9 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 		)
 	end
 	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
-	for _, n in { "Nature", "Maille", "Chair", "Gens", "Pelages", "Objets", "Places", "Monuments", "Bestiaire" } do
+	for _, n in
+		{ "Nature", "Maille", "Chair", "Gens", "Pelages", "Objets", "Places", "Monuments", "Bestiaire", "Cultures" }
+	do
 		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), nature)
 	end
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), nature)
@@ -152,6 +155,7 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	M:SetAttribute("Titre", def.titre)
 
 	affiche.poser(game, apparition.CFrame, def)
+	textes.preparer(ws)
 
 	-- 3. Réglages
 	ws.Gravity = 196.2

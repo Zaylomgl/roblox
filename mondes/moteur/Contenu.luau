@@ -196,6 +196,27 @@ local PAR_MODE = {
 			{ "larcin", { 1, 15, 100 }, "Main leste", "Light Fingers", "%d larcins réussis", "%d successful raids" },
 		},
 	},
+	jardin = {
+		missions = {
+			{ "recolte", 12, "Récolte %d plantes", "Harvest %d plants" },
+			{ "mutation", 1, "Récolte %d plante mutée", "Harvest %d mutated plant" },
+			{ "semis", 15, "Sème %d graines", "Plant %d seeds" },
+			{ "vente", 3, "Vends %d paniers au marché", "Sell %d baskets at the market" },
+		},
+		guide = {
+			{ "semis", 1, "Sème ta première graine 🌱", "Plant your first seed 🌱" },
+			{ "semis", 4, "Remplis tes quatre carrés", "Fill your four beds" },
+			{ "recolte", 1, "Récolte quand c'est mûr 🌻", "Harvest when it's ripe 🌻" },
+			{ "vente", 1, "Vends au marché, au milieu de l'allée 🧺", "Sell at the market in the middle 🧺" },
+			{ "amelioration", 1, "Achète une amélioration ⬆️", "Buy an upgrade ⬆️" },
+		},
+		succes = {
+			{ "recolte", { 30, 500, 5000 }, "Jardinier", "Gardener", "Récolter %d plantes", "Harvest %d plants" },
+			{ "mutation", { 1, 25, 250 }, "Botaniste", "Botanist", "%d plantes mutées", "%d mutated plants" },
+			{ "graine", { 1, 2, 4 }, "Chasseur de graines", "Seed Hunter", "%d serres trouvées", "%d greenhouses" },
+			{ "entraide", { 5, 60, 500 }, "Bon voisin", "Good Neighbor", "Arroser %d fois", "Water %d times" },
+		},
+	},
 	nuits = {
 		missions = {
 			{ "buche", 15, "Ramasse %d bûches", "Collect %d logs" },

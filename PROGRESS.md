@@ -1,6 +1,27 @@
 # Travail accompli
 
-## 2026-12-22 — Version 17 : des mondes en continu, avec leur boutique
+## 2026-12-23 — Version 18 : la PR 9 réunie avec la fabrique, et premier essai dans Roblox
+- **Visite dans le navigateur ouverte aux mondes de la fabrique** (`./mondes/visite/visite.sh <nom>`) : créatures animées, jeux courts, météo et prénoms compris. Un monde neuf se juge sur un téléphone, sans Roblox.
+- Défaut trouvé en visitant : le joueur apparaissait dans un étal (mine), une tente (nuits), un banc (ville) ou un lampadaire (cerisiers). `mondes/lib/depart.luau` choisit la place libre la plus proche ; un contrôle le vérifie dans chaque monde.
+- Premier nid : la gardienne va un peu moins vite (17,5 au lieu de 19). Un arbre sur le chemin suffisait à perdre le premier œuf ; un test garde 12 studs de marge.
+- **Premier essai dans le vrai Roblox** (`oasis-oeufs`, par l'agent relié à Studio) : le monde se charge, l'interface s'affiche. Une erreur trouvée et corrigée : Roblox démarre les scripts d'écran dans un ordre libre, et cinq d'entre eux pouvaient ajouter leur onglet avant que le carnet existe. Un test démarre maintenant chaque monde dans sept ordres différents et compare les écrans.
+- Vu sur la même capture : le nom sur l'enseigne de l'enclos était minuscule (une vraie taille est maintenant écrite sur chaque panneau, `mondes/lib/textes.luau`) et l'enseigne bouchait la première image du monde (le joueur apparaît face à une vue dégagée).
+- Non vérifié dans Roblox : ces trois corrections, les déplacements, le vol d'œuf, les autres mondes.
+
+## 2026-12-23 — Version 17 : les jardins, un contrôle de types, et tout réuni
+- **Mode Jardin** (`mondes/moteur/Modes/jardin.luau`) : huit potagers autour d'un marché, dix plantes qui poussent même en l'absence du joueur, quatre serres oubliées où trouver les graines rares, entraide entre voisins, marché qui réclame une plante, sept mutations selon le temps qu'il fait.
+- **Plantes en peau lisse** (`mondes/moteur/Cultures.luau`) : sept silhouettes ; pièces simples gardées en secours (`mondes/lib/potager.luau`).
+- **Fabrique** : sixième mode, 33 mélanges. Deux mondes gardés : `lavande-jardin` et `pastel-jardin`, avec images et page Roblox. Première renaissance vers 34 minutes de jeu parfait, d'après le robot de rythme.
+- **Visite dans le navigateur** : les deux jardins y sont jouables, et les plantes y poussent aussi page fermée.
+- **Contrôle de types** (`pipeline/types/controler.sh`, étape 6 du pipeline) : tous les scripts confrontés à l'API officielle. Aucune faute trouvée dans le jeu ; une page de fautes volontaires vérifie l'outil à chaque lancement.
+- **PR 7 et 8 réunies** : chacune passait seule, ensemble quatre mondes échouaient à leurs contrôles. Dans deux d'entre eux, un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon. Dans les deux autres, un test attendait une maison ou un phare que ces mondes n'ont pas.
+- **Essai dans Studio plus court** : le bilan 📋 dit quoi essayer ensuite, et son bouton ⏩ montre la suite sans attendre (plantes mûres, monnaie). Studio seulement, avec un test qui le vérifie. Les fichiers à ouvrir se téléchargent à part sur GitHub (« jeux »).
+- **Visite réparée** : la réunion des PR avait laissé des gestes de côté : trois mondes ne s'y préparaient plus, et les œufs de `dinos` ne se prenaient plus. Le pipeline compare maintenant la visite au jeu, pour tous les mondes (`mondes/visite/gestes.sh`), et un robot y joue sur GitHub à chaque pull request qui touche aux mondes. Dès son premier passage, il a trouvé que la musique, absente pour les deux jardins, y arrêtait la partie : corrigé.
+- **Fuite dégagée** : dans les mondes à œufs, un rocher simple du sentier pouvait barrer la route tout droit entre un nid et les enclos. Plus aucun, avec un test. Cela touchait la visite et les appareils où Roblox refuse les modèles 3D.
+- **Terrains des joueurs dégagés** : dans les cinq mondes à terrains (œufs, dinosaures, jardins), le classement, le moulin ou un feu de camp pouvaient tomber dans l'enclos ou le potager d'un joueur. Corrigé, avec un test. Plantes mûres moitié plus grandes : elles se perdaient dans leur carré.
+- Non vérifié : tout cela dans le vrai moteur Roblox.
+
+## 2026-12-22 — Version 15 : des mondes en continu, avec leur boutique
 - **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
 - **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
 - **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
@@ -16,9 +37,6 @@
 - **Relecture indépendante** (agent `relecteur`), défauts trouvés et corrigés : refaire un monde par son nom pouvait en changer l'idée ; les chances affichées à la forge ignoraient le marteau porté ; la monnaie vendue améliorait des chances à la pêche et à la mine ; le bouton de la boutique restait visible quand rien n'était en vente ; une page promettait de cuisiner ses poissons ; le travail du jeudi finissait en vert même si GitHub refusait la pull request.
 - Défaut plus ancien, dans le noyau commun : un achat dont le reçu revenait pendant la sauvegarde était accordé avant d'être enregistré. Corrigé, avec un test (`src/ServerScriptService/Noyau/Achats.luau`).
 - Un test relance la commande écrite en tête de chaque monde fabriqué et compare : le même monde, à la lettre près.
-- **Visite dans le navigateur ouverte aux mondes de la fabrique** (`./mondes/visite/visite.sh <nom>`) : créatures animées, jeux courts, météo et prénoms compris. Un monde neuf se juge sur un téléphone, sans Roblox.
-- Défaut trouvé en visitant : le joueur apparaissait dans un étal (mine), une tente (nuits), un banc (ville) ou un lampadaire (cerisiers). `mondes/lib/depart.luau` choisit la place libre la plus proche ; un contrôle le vérifie dans chaque monde.
-- Défaut trouvé en réunissant deux versions : la tête de dragon des églises et le dragon à œufs portaient le même nom. Corrigé, avec un test qui refuse deux formes du même nom.
 - Les montagnes, maisons, prix, créatures et objets des versions 8 à 16 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.

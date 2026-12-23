@@ -69,11 +69,23 @@ function D.poser(R, monde)
 		end
 		return true
 	end
-	local function chercher(x, z, large, recul, rayon)
+	-- rien de grand devant le joueur : c'est la première image qu'il voit du monde
+	local function vue(x, z, jusqua)
+		local y = sol(x, z)
+		for loin = 9, jusqua, 7 do
+			for a = -0.75, 0.75, 0.25 do
+				if D.vide(pieces, x + math.sin(a) * loin, y + 4, z - math.cos(a) * loin, 2) < 2 then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function chercher(x, z, large, recul, rayon, degage)
 		for k = 0, 240 do -- spirale : la place libre la plus proche
 			local e, a = math.sqrt(k / 240) * rayon, k * 2.39996
 			local px, pz = x + math.cos(a) * e, z + math.sin(a) * e
-			if libre(px, pz, large, recul) then
+			if libre(px, pz, large, recul) and (not degage or vue(px, pz, degage)) then
 				return px, pz
 			end
 		end
@@ -81,10 +93,11 @@ function D.poser(R, monde)
 	end
 
 	local x, z = d.x + voulu[1], d.z + voulu[2]
-	for _, essai in { { 6, true }, { 6, false }, { 4, false } } do
-		local a, b = chercher(x, z, essai[1], essai[2], math.min(d.r, 40))
+	for _, essai in { { 6, true, 23 }, { 6, true, 16 }, { 6, true, 9 }, { 6, true }, { 6, false }, { 4, false } } do
+		local a, b = chercher(x, z, essai[1], essai[2], math.min(d.r, 40), essai[3])
 		if a then
 			x, z = a, b
+			monde:SetAttribute("PremiereVue", essai[3] or 0) -- studs sans rien de grand devant : lu par les tests
 			break
 		end
 	end

@@ -7,6 +7,7 @@ local Monstres = require("./monstres")
 local Mondes = require("./monde")
 local V = require("./voyage")
 local Places = require("./places")
+local Potager = require("./potager")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
@@ -18,6 +19,21 @@ local function dossier(nom, parent)
 	f.Name = nom
 	f.Parent = parent
 	return f
+end
+
+-- Distance à la ligne de fuite la plus proche : d'un nid tout droit vers les enclos, tant que la gardienne
+-- poursuit (150 studs). Un rocher posé là ferait attraper un débutant à son premier œuf.
+function D.horsFuite(R, x: number, z: number): number
+	local d, pres = R.lieux.depart, math.huge
+	for _, l in R.def.lieux do
+		if l.genre == "nid" then
+			local vers = Vector3.new(d.x - l.x, 0, d.z - l.z).Unit
+			local dx, dz = x - l.x, z - l.z
+			local le = math.clamp(dx * vers.X + dz * vers.Z, 0, 150)
+			pres = math.min(pres, math.sqrt((dx - vers.X * le) ^ 2 + (dz - vers.Z * le) ^ 2))
+		end
+	end
+	return pres
 end
 
 -- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
@@ -725,6 +741,51 @@ function GENRES.enclos(_, s, l, monde, def)
 	B.puits(CFrame.new(l.x, l.y, l.z + 122), s)
 end
 
+-- Huit potagers de part et d'autre d'une allée, le marché au bout.
+function GENRES.potager(_, s, l, monde, def)
+	local dossierPotagers = dossier("Potagers", monde.Jeu)
+	local teintes = {}
+	for k = 0, 7 do
+		local cote, rang = if k % 2 == 0 then -1 else 1, k // 2
+		teintes[k + 1] = def.jeu.cultures[k + 1].couleur
+		B.dans(dossierPotagers)
+		local q = CFrame.new(l.x + cote * 62, l.y, l.z + 82 - rang * 56) * CFrame.Angles(0, cote * math.pi / 2, 0)
+		Potager.potager(q, s, teintes[k + 1]).Name = "Potager" .. (k + 1)
+	end
+	B.dans(monde.Lieux[l.cle])
+	local feuille = def.jeu.cultures[1].feuille
+	for rang = 0, 4 do
+		local z = l.z + 110 - rang * 56
+		local g, d = CFrame.new(l.x - 31, l.y, z), CFrame.new(l.x + 31, l.y, z)
+		for _, c in { g, d } do
+			B.colonne(0.5, 15, c * CFrame.new(0, -0.5, 0), s.bois, "Wood")
+			B.bac(c * CFrame.new(0, 0, 5) * CFrame.Angles(0, math.pi / 2, 0), teintes, feuille, s)
+		end
+		B.guirlande((g * CFrame.new(0, 14, 0)).Position, (d * CFrame.new(0, 14, 0)).Position, teintes, s)
+	end
+	B.puits(CFrame.new(l.x + 24, l.y, l.z + 122), s)
+	-- le marché au milieu : un étal de chaque côté, et le tapis où l'on vend tout
+	local m = CFrame.new(l.x, l.y, l.z - 2)
+	for _, x in { -16, 16 } do
+		local etal = m * CFrame.new(x, 0, 0) * CFrame.Angles(0, if x < 0 then -math.pi / 2 else math.pi / 2, 0)
+		B.etal(etal, s, teintes[if x < 0 then 3 else 5])
+	end
+	local options = { nom = "Marchand", solide = false, transparence = 0.3 }
+	local tapis = B.colonne(3, 0.3, m * CFrame.new(0, 0.1, 0), { 255, 205, 90 }, "Neon", options)
+	tapis.Parent = monde.Jeu
+end
+
+function GENRES.serre(o, s, l, monde, def)
+	for _, c in def.jeu.cultures do
+		if c.rang == l.rang then
+			local graine = Potager.serre(o, s, c)
+			graine.Name = "Graine" .. l.rang
+			graine.Parent = monde.Jeu
+			return
+		end
+	end
+end
+
 function GENRES.nid(o, s, l, monde, def)
 	local rang = def.jeu.rangs[l.rang]
 	B.nid(o, rang.couleur, { 150, 116, 70 }, s.pierre)
@@ -1009,6 +1070,12 @@ local function placeLibre(R, l, cap, dossierLieu, marge, evites)
 			end
 		end
 	end
+	for _, o in dossierLieu.Parent.Parent.Jeu:GetDescendants() do -- le terrain d'un joueur n'est jamais libre
+		if o.Name == "Dalle" then
+			local cote = math.max(o.Size.X, o.Size.Z) / 2 + marge
+			table.insert(boites, { o.CFrame.Position.X, o.CFrame.Position.Z, cote, cote })
+		end
+	end
 	for _, e in evites do
 		table.insert(boites, { e.X, e.Z, marge + 3, marge + 3 })
 	end
@@ -1115,6 +1182,9 @@ local function silhouette(def, k, plus)
 	if k % 3 == 2 then
 		local quoi = g.tetes[k % #g.tetes + 1]
 		p[quoi] = if quoi == "chapeau" then { 206, 178, 116 } else COULEURS[k * 2 % #COULEURS + 1]
+	end
+	if p.chapeau then -- avec une barbe ou des lunettes en plus, trop de détails sur une seule tête
+		p.lunettes, p.barbe = nil, nil
 	end
 	for cle, v in plus or {} do
 		p[cle] = if v == false then nil else v
@@ -1448,7 +1518,11 @@ function D.batir(game, R)
 				local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(q.x, 0, q.z))
 					* CFrame.new(cote * (points.largeur + B.hasard(4, 11)), 0, 0)
 				local h = R.hauteur(o.X, o.Z)
-				if R.degagement(o.X, o.Z) > 2 and (not def.mer or h > def.mer + 1) then
+				if
+					R.degagement(o.X, o.Z) > 2
+					and (not def.mer or h > def.mer + 1)
+					and D.horsFuite(R, o.X, o.Z) > 12
+				then
 					B.rocher(CFrame.new(o.X, h, o.Z), B.hasard(1.6, 4.4), (def.couleurs.Rock or s.pierre), "Slate")
 				end
 			end
@@ -2481,6 +2555,11 @@ function D.modeles(game, def)
 			masque = 1,
 			bonnet = { 40, 42, 48 },
 		}))
+	elseif def.mode == "jardin" then
+		for k, c in def.jeu.cultures do
+			B.dans(prets)
+			B.souder(Potager.plante("culture" .. k, o, c))
+		end
 	elseif def.mode == "oeufs" then
 		B.dans(prets)
 		for k, r in def.jeu.rangs do

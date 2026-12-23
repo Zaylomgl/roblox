@@ -13,13 +13,16 @@ StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Action
 le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **Tant que ce
 premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
 
-**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md), cinq
-minutes par monde : d'abord `lavande-oeufs`, un monde de la fabrique (les jeux d'œufs sont les plus
-demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
-avec une capture d'écran si possible.
+**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md) (où télécharger
+les fichiers y est écrit), cinq minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
+les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
+avec une photo du bilan (bouton 📋 dans le jeu).
 
 **Avant de publier un monde** : autoriser les modèles 3D fabriqués par le jeu (« Allow Mesh /
 Image APIs »), sinon les arbres restent simples. Marche à suivre dans `mondes/README.md`.
+
+**Sans ordinateur** : la page privée « Visite des mondes » contient une version courte de chaque jeu, à ouvrir
+sur un téléphone. Elle dit si l'idée plaît, pas si le jeu marche dans Roblox.
 
 ## 0 bis. Essayer dix minutes le premier jeu « évolution »
 
@@ -98,6 +101,7 @@ est déjà écrit dans `mondes/lancement/<nom>.md`.
 | Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, les agents poussent bien leur branche, mais vous devrez ouvrir la pull request à la main. Celui du jeudi finit alors en rouge, pour que cela se voie, et s'arrête au troisième monde en attente |
 | Dans chaque pull request ouverte par un agent : bouton « Approve workflows to run » | En bas de la pull request | GitHub ne lance pas seul les contrôles d'une pull request ouverte par un robot ([documentation](https://docs.github.com/en/actions/concepts/security/github_token)). L'agent des mondes a déjà fait les mêmes avant de l'ouvrir |
 | Fermer la pull request 5, « Photos des classements » | La pull request | Ses relevés sont déjà inclus dans la 6 |
+| Fermer la pull request 9, « jardins » | La pull request | Tout son contenu est réuni dans la 8 |
 
 **Fusionner sans rien perdre.** La 7 vise la branche de la 6, et la 8 celle de la 7. Fusionnées telles
 quelles, elles n'arriveraient jamais sur la branche par défaut, `claude/roblox-fable5-map-prompt-d7gma9`.
@@ -110,6 +114,14 @@ quelles, elles n'arriveraient jamais sur la branche par défaut, `claude/roblox-
 4. Onglet **Actions** : « Mondes — nouveau monde » apparaît dans la liste, avec un bouton « Run workflow ».
 
 Ou demander à Claude de le faire : un « oui, fusionne » suffit.
+
+## 4 bis. Laisser Claude lire la documentation de Roblox
+
+**Pourquoi.** L'environnement de travail en ligne bloque `create.roblox.com` et `devforum.roblox.com` : les règles
+citées dans ce dépôt viennent d'extraits de recherche, jamais des pages entières.
+
+**Comment.** Dans les réglages de l'environnement Claude Code en ligne, partie réseau : autoriser ces deux
+adresses ([documentation](https://code.claude.com/docs/en/claude-code-on-the-web)). Gratuit.
 
 ## 5. Des décisions
 

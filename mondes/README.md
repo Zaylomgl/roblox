@@ -39,6 +39,8 @@ pour planer, le jour et la nuit, des animaux.
 | Blossom Lake Fishing (`cerisiers-peche`) | Pêcher, puis remonter un dragon à plusieurs | Lac bordé de cerisiers | [aperçu](apercus/cerisiers-peche.jpg) · [page](lancement/cerisiers-peche.md) |
 | Jade Dragon Forge (`karst-mine`) | Descendre dans la mine et forger | Pitons de jade | [aperçu](apercus/karst-mine.jpg) · [page](lancement/karst-mine.md) |
 | Survive The Misty Moor (`landes-nuits`) | Survivre à un géant de pierre | Landes de bruyère | [aperçu](apercus/landes-nuits.jpg) · [page](lancement/landes-nuits.md) |
+| My Lavender Garden (`lavande-jardin`) | Semer, arroser, récolter ; les plantes poussent même en l'absence du joueur | Champs de lavande | [aperçu](apercus/lavande-jardin.jpg) · [page](lancement/lavande-jardin.md) |
+| Pastel Garden Dreams (`pastel-jardin`) | Un jardin de bonbons, avec les mêmes règles | Rêve pastel | [aperçu](apercus/pastel-jardin.jpg) · [page](lancement/pastel-jardin.md) |
 | Steal A Goose Egg (`lavande-oeufs`) | Voler un œuf d'oie en colère | Champs de lavande | [aperçu](apercus/lavande-oeufs.jpg) · [page](lancement/lavande-oeufs.md) |
 | Survive The Ember Lion (`savane-nuits`) | Survivre à un lion de braise | Savane au couchant | [aperçu](apercus/savane-nuits.jpg) · [page](lancement/savane-nuits.md) |
 
@@ -54,14 +56,23 @@ Les aperçus sont dessinés **hors de Roblox** : l'image réelle aura d'autres t
 
 ## Essayer un monde
 
+**Trouver les fichiers** : sur GitHub, onglet [Actions](https://github.com/Zaylomgl/roblox/actions/workflows/pipeline.yml),
+ouvrir le dernier passage ✔ **de la branche voulue** (son nom est écrit à droite ; une branche plus ancienne n'a pas
+les jeux récents), puis télécharger « jeux » tout en bas (il faut être connecté). L'archive contient tous les jeux,
+déjà vérifiés. Tant que les jardins ne sont pas fusionnés : [passages de `claude/nuit-2026-12-23`](https://github.com/Zaylomgl/roblox/actions/workflows/pipeline.yml?query=branch%3Aclaude%2Fnuit-2026-12-23).
+
 1. Double-cliquer sur `<nom>.rbxl` : Roblox Studio s'ouvre. Le sol est **vide**, c'est normal.
 2. Cliquer sur **Play**. Le jeu dessine le relief, un écran affiche « Création du monde… ».
 3. Le personnage apparaît quand le sol est prêt autour de lui.
+4. Le bouton 📋 ouvre le **bilan d'essai** : ce qui marche, les erreurs, quoi essayer ensuite. Son bouton ⏩ donne de
+   quoi voir la suite du jeu sans attendre. À la fin, une photo de cette fiche suffit pour savoir quoi réparer.
+   Rien de cela n'existe dans le jeu publié. Sur une place déjà publiée, ce que donne ⏩ peut rester dans votre propre
+   sauvegarde.
 
 Commandes : boutons à droite de l'écran (⬆️ améliorer, 🗺️ voyager, 🐎 ou 🚗). Au clavier : E pour
 agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
-`dinos` a huit enclos : régler le nombre de joueurs par serveur sur **8** à la publication.
+`dinos` a huit enclos, et chaque jardin huit potagers : régler le nombre de joueurs par serveur sur **8** à la publication.
 
 ## La boutique
 
@@ -72,7 +83,7 @@ mode de jeu ; le détail et les prix proposés sont dans la page de chaque monde
 - Elle reste **cachée**, bouton compris, tant que ses articles n'existent pas sur Roblox : le jeu marche
   sans elle.
 - Rien de payant n'est tiré au sort ni n'augmente une chance. À la pêche et à la mine, la monnaie améliore
-  la canne ou le marteau : elle ne s'y vend donc pas ([règle de Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items)).
+  la canne ou le marteau : elle ne s'y vend donc pas ; dans un jardin non plus, car une graine donne parfois une plante mutée ([règle de Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items)).
 - Dans un jeu de survie, l'argent n'achète que du style.
 - Les prix du dépôt ne servent qu'à créer les articles. Le jeu affiche le prix réel, lu sur Roblox.
 
@@ -141,6 +152,8 @@ NODE_PATH=$(npm root -g) node mondes/visite/essai.mjs
 NODE_PATH=$(npm root -g) node mondes/visite/essai-jeux.mjs
 ```
 
+Ce dernier robot joue aussi sur GitHub à chaque pull request qui touche aux mondes (`.github/workflows/visite.yml`).
+
 ```bash
 NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 ```
@@ -148,7 +161,7 @@ NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 | Fichier | Rôle |
 |---|---|
 | `exporter.luau`, `images.py`, `emballer.mjs` | Sortent un monde construit et le rangent dans un seul fichier |
-| `verifier.mjs` | Compare les gestes et les règles de la page à ceux du jeu |
+| `verifier.mjs`, `gestes.sh` | Comparent les gestes et les règles de la page à ceux du jeu ; dans le pipeline, pour tous les mondes |
 | `regles.luau`, `regles.js` | Règles sorties du jeu, puis les mêmes calculs dans la page |
 | `jouer.js`, `modes.js` | La partie (bourse, améliorations, défis), puis chaque sorte de jeu |
 | `sons.js`, `effets.js` | Sons fabriqués par le navigateur ; météo et étincelles |
@@ -228,7 +241,7 @@ lune run mondes/cadrer fjord
 | `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, stèles, longue-vue |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
-| `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |
+| `moteur/Bilan.client.luau` | Fiche « Bilan d'essai » et bouton ⏩, dans Roblox Studio seulement |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune à tous les mondes (événements, courses, amis, marchand…), chargé tout seul |

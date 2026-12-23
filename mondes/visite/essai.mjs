@@ -64,7 +64,7 @@ for (const nom of voulus.length ? voulus : presents) {
 		const V = globalThis.visite, L = []; V.fini = true; V.commande = () => [0, 1, 1];
 		for (const l of V.E.lieux) {
 			V.visiter(l); let min = 1e9, bute = 1; // un côté puis l'autre, de plus en plus loin
-			for (let k = 0; k < 300 && min > 8; k++) { V.lacet = Math.atan2(V.x - l.x, V.z - l.z); const x = V.x, z = V.z; V.marcher(0.05); if (Math.hypot(V.x - x, V.z - z) < 0.1) { V.lacet += bute % 2 ? 1.2 : -1.2; for (let q = 0; q < 6 + bute; q++) V.marcher(0.05); if (++bute > 24) bute = 0; } min = Math.min(min, Math.hypot(V.x - l.x, V.z - l.z)); if (!Number.isFinite(V.y) || V.y < V.E.y0) L.push(`${l.nom} : tombé`); }
+			for (let k = 0; k < 300 && min > 8; k++) { V.lacet = Math.atan2(V.x - l.x, V.z - l.z); const x = V.x, z = V.z; V.marcher(0.05); if (Math.hypot(V.x - x, V.z - z) < 0.1) { if (V.auSol && bute % 3 === 0) V.sauter(); V.lacet += bute % 2 ? 1.2 : -1.2; for (let q = 0; q < 6 + bute; q++) V.marcher(0.05); if (++bute > 24) bute = 0; } min = Math.min(min, Math.hypot(V.x - l.x, V.z - l.z)); if (!Number.isFinite(V.y) || V.y < V.E.y0) L.push(`${l.nom} : tombé`); }
 			if (min > 20) L.push(l.nom);
 		}
 		return L;

@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 1415
+    "surfacesMarchables": 1445
   },
   "ambiance": {
     "Atmosphere": true,
@@ -30,44 +30,26 @@
     },
     {
       "categorie": "Performance",
-      "code": "PIECES_NON_ANCREES",
-      "gravite": "avertissement",
-      "message": "342 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
-      "objets": [
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part",
-        "Workspace.Monde.Habitants.Habitant_depart.Part"
-      ]
-    },
-    {
-      "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "5728 pièces (seuil interne mobile : 4000)."
+      "message": "6096 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "36 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "35 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
-        "Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
-        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos5.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos3.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos2.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos4.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos8.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos1.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos6.Part (≈1971 studs², Y=18.2)",
+        "Workspace.Monde.Jeu.Enclos.Enclos7.Part (≈1971 studs², Y=18.2)",
         "Workspace.Monde.Jeu.Enclos.Enclos8.Dalle (≈1840 studs², Y=18.6)",
-        "Workspace.Monde.Jeu.Enclos.Enclos7.Dalle (≈1840 studs², Y=18.6)"
+        "Workspace.Monde.Jeu.Enclos.Enclos5.Dalle (≈1840 studs², Y=18.6)"
       ]
     },
     {
@@ -87,22 +69,22 @@
     }
   ],
   "resume": {
-    "avertissement": 3,
+    "avertissement": 2,
     "erreur": 0,
     "info": 3
   },
   "statistiques": {
     "collectibles": 0,
-    "emetteursParticules": 4,
-    "lumieres": 29,
+    "emetteursParticules": 5,
+    "lumieres": 30,
     "lumieresAvecOmbres": 2,
     "meshParts": 0,
-    "objets": 7451,
+    "objets": 7842,
     "padsDeSaut": 0,
-    "particulesParSeconde": 78,
-    "pieces": 5728,
-    "piecesNonAncrees": 1191,
-    "scripts": 68,
+    "particulesParSeconde": 87,
+    "pieces": 6096,
+    "piecesNonAncrees": 1208,
+    "scripts": 71,
     "sons": 0,
     "spawns": 1
   },

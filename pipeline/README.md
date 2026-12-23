@@ -24,6 +24,19 @@ Le validateur lui-même est testé (`pipeline/tests/`) sur des places artificiel
 dont on connaît la réponse : saut faisable, vide trop large, marche trop haute,
 rampe, pad de saut, zone mortelle, etc.
 
+## Contrôle de types (`./pipeline/types/controler.sh`)
+
+Le vérificateur du langage de Roblox (Luau) lit tous les scripts avec la description officielle du moteur,
+et signale ce qui échouerait au premier lancement : propriété absente de cet objet, valeur du mauvais type,
+écriture interdite, méthode mal nommée ou abandonnée par Roblox, arguments en trop.
+
+- Il commence par se contrôler lui-même : `types/essai.luau` contient des fautes volontaires.
+- Ce qui vient de nos propres tables, ou d'un objet cherché par son nom, reste libre : une ligne affichée
+  est une vraie contradiction.
+- Outils : cargo, un compilateur C++ et Node.js. La première fois, 2 à 3 minutes de compilation ; ensuite,
+  quelques secondes. Pour suivre une nouvelle version de Roblox : changer `@rbxts/types` dans `types/package.json`.
+- Limite : ni la physique, ni l'image, ni les droits du compte. L'essai dans Studio reste nécessaire.
+
 ## Tests du jeu (`lune run pipeline/test`)
 
 | Fichier | Ce qui est testé |

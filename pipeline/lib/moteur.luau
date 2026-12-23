@@ -336,7 +336,7 @@ local EVENEMENTS = {
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
 	ProximityPrompt = { "Triggered" },
-	ProximityPromptService = { "PromptShown" },
+	ProximityPromptService = { "PromptShown", "PromptHidden" },
 	UserInputService = { "JumpRequest", "InputBegan", "InputEnded", "InputChanged" },
 	Humanoid = { "Died" },
 	Instance = { "DescendantAdded", "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
@@ -876,12 +876,19 @@ function Moteur:ajouterJoueur(nom: string, userId: number, langue: string?)
 	players.LocalPlayer = joueur
 	local starter = self.game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
 	if starter then
+		local scripts = {}
 		for _, s in starter:GetDescendants() do
 			if s.ClassName == "LocalScript" then
-				self._client = joueur
-				self:executer(s)
-				self._client = nil
+				table.insert(scripts, s)
 			end
+		end
+		if self.ordreEcrans then -- Roblox ne garantit aucun ordre : un essai peut en imposer un autre
+			self.ordreEcrans(scripts)
+		end
+		for _, s in scripts do
+			self._client = joueur
+			self:executer(s)
+			self._client = nil
 		end
 	end
 	self:avancer(0.5)

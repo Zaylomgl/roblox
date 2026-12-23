@@ -18,7 +18,7 @@ on:
       mode:
         description: "Mode de jeu (vide = choisi d'après les classements)"
         type: choice
-        options: ["", "exploration", "oeufs", "peche", "mine", "nuits"]
+        options: ["", "exploration", "oeufs", "peche", "mine", "nuits", "jardin"]
         default: ""
       paysage:
         description: "Paysage (vide = choisi par la fabrique)"
@@ -124,7 +124,7 @@ jobs:
           options=()
           if [[ "$AILLEURS" =~ ^[a-z0-9,-]+$ ]]; then options+=("--ailleurs=$AILLEURS"); fi
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then options+=(--photo); fi
-          case "$MODE" in exploration|oeufs|peche|mine|nuits) options+=("--mode=$MODE") ;; esac
+          case "$MODE" in exploration|oeufs|peche|mine|nuits|jardin) options+=("--mode=$MODE") ;; esac
           case "$PAYSAGE" in boreal|cerisiers|karst|landes|lavande|oasis|pastel|savane) options+=("--paysage=$PAYSAGE") ;; esac
           ./mondes/nouveau-monde.sh "${options[@]}" | tee "$RUNNER_TEMP/monde.log"
           nom="$(sed -n 's/^NOM=//p' "$RUNNER_TEMP/monde.log" | tail -n 1)"
