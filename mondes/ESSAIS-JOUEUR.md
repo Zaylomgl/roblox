@@ -25,7 +25,7 @@ Relancer : `MONDES=pastel-jardin lune run pipeline/test mondes "imprévisible"`,
 
 ## Le même essai dans le vrai Roblox
 
-`mondes/studio/essai-joueur.luau` refait ces gestes avec la vraie physique, en deux à trois minutes.
+`mondes/studio/essai-joueur.luau` refait ces gestes avec la vraie physique, en trois à quatre minutes.
 
 1. Ouvrir le monde dans Studio et lancer un essai (Play).
 2. Attendre l'arrivée du personnage, puis exécuter le fichier entier côté client.

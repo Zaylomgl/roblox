@@ -2,15 +2,20 @@
 	Essai d'un joueur imprévisible, dans le VRAI Roblox Studio. À exécuter côté CLIENT pendant un essai
 	(Play), dans n'importe quel monde ouvert, une fois le personnage arrivé. Il ne fait pas partie du jeu.
 
-	Pendant deux à trois minutes, le personnage fait ce que font les robots du dépôt, mais avec la
+	Pendant trois à quatre minutes, le personnage fait ce que font les robots du dépôt, mais avec la
 	vraie physique : marcher dans les quatre sens, sauter, monter et descendre vite, tourner en selle,
 	ouvrir l'aile, actionner ce qui est à portée, mourir en selle, insister une fois mort, repartir.
 	Chaque ligne commence par [Essai] ; la dernière donne le total. Ne rien toucher pendant l'essai.
+
+	Les contrôles du joueur (PlayerModule) redonnent leur ordre de marche à chaque image, « ne bouge
+	pas » si aucune touche n'est enfoncée. L'essai donne donc le sien juste après eux, dans la même image.
+	Il marche jusqu'aux boutons au lieu de s'y téléporter : la garde du serveur le ramènerait.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
 local versServeur = ReplicatedStorage:WaitForChild("MondeMessages"):WaitForChild("VersServeur") :: RemoteEvent
@@ -85,22 +90,62 @@ local function sain(quand: string)
 	)
 end
 
+-- Ordre en cours, redonné à chaque image après les contrôles du joueur.
+local ordre: Vector3?, saute = nil, false
+RunService:BindToRenderStep("EssaiJoueur", Enum.RenderPriority.Input.Value + 50, function()
+	local _, h = corps()
+	if h and h.Health > 0 then
+		if ordre then
+			h:Move(ordre, false)
+		end
+		if saute then
+			h.Jump = true
+		end
+	end
+end)
+
+local function sauter()
+	saute = true
+	task.wait(0.25)
+	saute = false
+end
+
 -- Marche `duree` secondes dans une direction ; renvoie la distance parcourue et le demi-tour manqué.
 local function marcher(sens: Vector3, duree: number): (number, number)
-	local _, h, r = corps()
-	if not h or not r then
+	local _, _, r = corps()
+	if not r then
 		return 0, 180
 	end
-	local depart, fin = r.CFrame.Position, os.clock() + duree
-	while os.clock() < fin do
-		h:Move(sens, false)
-		task.wait()
-	end
+	local depart = r.CFrame.Position
+	ordre = sens
+	task.wait(duree)
 	local trajet = (r.CFrame.Position - depart) * Vector3.new(1, 0, 1)
 	local face = r.CFrame.LookVector * Vector3.new(1, 0, 1)
-	h:Move(Vector3.zero, false)
+	ordre = nil
 	local angle = if trajet.Magnitude > 2 then math.deg(trajet:Angle(face)) else 0
 	return trajet.Magnitude, angle
+end
+
+-- Le cheval regarde-t-il là où va son cavalier ? Ses morceaux les plus hauts sont ceux de la tête.
+local function chevalDevant(): (boolean?, string)
+	local m, _, _, r = monture(), corps()
+	if not m or not r or m.Name ~= "Accroche_cheval" then
+		return nil, ""
+	end
+	local tete: BasePart? = nil
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") and p.Name == "Peau" then
+			if not tete or p.CFrame.Position.Y > tete.CFrame.Position.Y then
+				tete = p
+			end
+		end
+	end
+	if not tete then
+		return nil, "" -- pas encore dessiné
+	end
+	local ecart = (r :: BasePart).CFrame:PointToObjectSpace((tete :: BasePart).CFrame.Position)
+	return ecart.Z < -1 and math.abs(ecart.X) < 1.5,
+		`tête à {math.floor(-ecart.Z * 10) / 10} studs devant, {math.floor(math.abs(ecart.X) * 10) / 10} de côté`
 end
 
 local QUATRE = { Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(-1, 0, 0) }
@@ -125,6 +170,56 @@ local function tourner(quand: string)
 		end
 	end
 	dire(mieux > 8, `{quand} : avance dans au moins un sens`, `{math.floor(mieux)} studs au mieux`)
+end
+
+-- Va à pied jusqu'à `but`, en sautant quand quelque chose bloque ; vrai si c'est atteint.
+local function rejoindre(but: Vector3, pres: number): boolean
+	local fin, avant = os.clock() + 14, nil :: Vector3?
+	local arrive = false
+	while os.clock() < fin and not arrive do
+		local _, h, r = corps()
+		if not h or not r or h.Health <= 0 then
+			break
+		end
+		local ici = r.CFrame.Position
+		local reste = (but - ici) * Vector3.new(1, 0, 1)
+		arrive = reste.Magnitude < pres
+		if not arrive then
+			ordre = reste.Unit
+			if avant and (ici - avant).Magnitude < 1.5 then
+				sauter()
+			end
+			avant = ici
+			task.wait(0.4)
+		end
+	end
+	ordre = nil
+	return arrive
+end
+
+-- Les boutons d'action les plus proches, un seul de chaque sorte.
+local function proches(rayon: number, combien: number): { ProximityPrompt }
+	local _, _, r = corps()
+	local liste = {}
+	for _, p in if r then workspace:GetDescendants() else {} do
+		if p:IsA("ProximityPrompt") and p.Enabled and p.Parent and p.Parent:IsA("BasePart") then
+			local d = (p.Parent.CFrame.Position - (r :: BasePart).CFrame.Position).Magnitude
+			if d < rayon then
+				table.insert(liste, { p = p, d = d })
+			end
+		end
+	end
+	table.sort(liste, function(a, b)
+		return a.d < b.d
+	end)
+	local choisis, vus = {}, {}
+	for _, x in liste do
+		if not vus[x.p.ActionText] and #choisis < combien then
+			vus[x.p.ActionText] = true
+			table.insert(choisis, x.p)
+		end
+	end
+	return choisis
 end
 
 local function attendreCorps(): boolean
@@ -152,10 +247,7 @@ end)
 print("[Essai] début : ne rien toucher")
 sain("au départ")
 tourner("à pied")
-local _, h0 = corps()
-if h0 then
-	h0.Jump = true
-end
+sauter()
 task.wait(1)
 sain("après un saut")
 
@@ -164,15 +256,20 @@ versServeur:FireServer("monter")
 task.wait(1.2)
 if monture() then
 	sain("en selle")
+	local droit, ou = chevalDevant()
+	if droit ~= nil then
+		dire(droit, "le cheval regarde devant lui, à l'arrêt", ou)
+	end
 	print("[Essai] 📸 capture maintenant : monture et cavalier, de côté (6 secondes)")
 	task.wait(6)
 	tourner("en selle")
+	droit, ou = chevalDevant()
+	if droit ~= nil then
+		dire(droit, "le cheval regarde devant lui, après la course", ou)
+	end
 	print("[Essai] 📸 capture maintenant : juste après une course (3 secondes)")
 	task.wait(3)
-	local _, h = corps()
-	if h then
-		h.Jump = true
-	end
+	sauter()
 	versServeur:FireServer("planer", true)
 	task.wait(1)
 	sain("saut et aile demandée en selle")
@@ -204,10 +301,21 @@ sain("après la mort")
 dire(#accroches() == 0, "plus rien d'accroché après la mort", table.concat(accroches(), ", "))
 tourner("après la mort")
 
--- actionner ce qui est à portée, deux fois chacun
+-- marcher jusqu'à ce qui s'actionne, puis insister deux fois
 local essais = 0
-for p in table.clone(montres) do
-	if essais < 6 and p.Enabled then
+for _, p in proches(140, 5) do
+	local support = p.Parent
+	local venu = false
+	if support and support:IsA("BasePart") then
+		venu = rejoindre((support :: BasePart).CFrame.Position, 6)
+	end
+	task.wait(0.5)
+	if not venu then
+		print(`[Essai] « {p.ActionText} » pas atteint en ligne droite : à essayer à la main`)
+	elseif p.Enabled and next(montres) == nil then
+		dire(false, `le bouton « {p.ActionText} » se montre de près`)
+	elseif p.Enabled then
+		p = if montres[p] then p else next(montres) :: ProximityPrompt -- un voisin est plus proche
 		essais += 1
 		for _ = 1, 2 do
 			p:InputHoldBegin()
@@ -219,7 +327,7 @@ for p in table.clone(montres) do
 	end
 end
 if essais == 0 then
-	print("[Essai] aucun bouton d'action à portée : relancer près d'un objet du mode")
+	print("[Essai] aucun bouton d'action actionné : relancer près d'un objet du mode")
 end
 
 -- demandes sans queue ni tête : rien ne doit changer
@@ -233,4 +341,5 @@ sain("après des demandes absurdes")
 
 e1:Disconnect()
 e2:Disconnect()
+RunService:UnbindFromRenderStep("EssaiJoueur")
 print(`[Essai] FIN : {faits - fautes} ✔, {fautes} ✖`)
