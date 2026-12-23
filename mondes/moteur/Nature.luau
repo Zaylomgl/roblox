@@ -2178,7 +2178,9 @@ function Nature.catalogue(def)
 			table.insert(flore[sol], { nom, densite, ess.iles or 0 })
 		end
 	end
-	return { textures = textures, modeles = modeles, flore = flore }
+	-- monde à neiges : rien de vert contre la neige (sauf là où elle a ses propres plantes)
+	local neige = (def.couleurs or {}).Snow ~= nil and not flore.Snow
+	return { textures = textures, modeles = modeles, flore = flore, neige = neige }
 end
 
 function Nature.texture(t)
@@ -2311,6 +2313,18 @@ function Nature.occupe(emprises, x, z, r): boolean
 	return false
 end
 
+local FROID = { Snow = true, Glacier = true, Ice = true }
+local VOISINS = { { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } }
+local function contreLaNeige(sol, x, z)
+	for _, v in VOISINS do
+		local _, _, _, _, matiere = sol(x + v[1], z + v[2])
+		if FROID[matiere] then
+			return true
+		end
+	end
+	return false
+end
+
 local LARGEUR = { rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fougere = 1.2 } -- pour échelle 1
 
 --[[
@@ -2415,6 +2429,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 									(cat.modeles[nom].essence.large or LARGEUR[string.match(nom, "^%a+")] or 0.3)
 										* echelle
 								)
+								and (string.sub(nom, 1, 6) == "rocher" or not cat.neige or not contreLaNeige(sol, x, z))
 							then
 								table.insert(liste, {
 									modele = nom,

@@ -4887,6 +4887,12 @@ local function plantes(nom)
 						if (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2 < 118 ^ 2 then
 							total += poids[p.modele]
 							vus += if string.find(p.modele, "^flore") then 1 else 0
+							if cat.neige and not string.find(p.modele, "^rocher") and p.modele ~= "nenuphar" then
+								for _, d in { { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } } do
+									local _, _, _, _, m = R.surface(p.x + d[1], p.z + d[2])
+									assert(m ~= "Snow" and m ~= "Glacier", `{l.cle} : {p.modele} contre la neige`)
+								end
+							end
 						end
 					end
 				end
