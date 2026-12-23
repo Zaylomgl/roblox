@@ -106,6 +106,9 @@ La boutique (passes et produits payants pour les joueurs) reste masquée tant qu
 pas créée pour ce jeu avec `opencloud.py boutique --jeu <nom>`. Elle peut attendre : un
 premier jour sans boutique est très bien.
 
+Pour un monde ouvert, les cinq **badges** se créent au même moment : noms, textes et images dans
+`mondes/lancement/<nom>.md`, partie « Badges ». Gratuit jusqu'à cinq par jour.
+
 Avant d'ouvrir, acheter chaque article une fois dans Studio, **en commençant par le moins cher**.
 Roblox [annonçait des achats simulés](https://devforum.roblox.com/t/mock-purchases-in-studio/26974) dans Studio, mais un
 [bug a déjà débité un vrai compte](https://devforum.roblox.com/t/bought-gamepass-in-studio-and-still-got-charged-on-roblox/4749186) : vérifier le

@@ -9,12 +9,11 @@ StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Action
 
 ## 0. Essayer les mondes ouverts
 
-**Pourquoi.** Ils passent tous les tests hors de Roblox, mais aucun n'a encore été vu dans
-le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **Tant que ce
-premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
+**Pourquoi.** L'agent relié à Studio en a essayé plusieurs le 23/12/2026 : ils se chargent et se jouent. Mais lui ne
+peut pas dire s'ils sont amusants. Votre œil dira lesquels valent la peine d'être poursuivis.
 
 **Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md) (où télécharger
-les fichiers y est écrit), cinq minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
+les fichiers y est écrit), cinq minutes par monde : d'abord `savane-refuge`, le jeu le plus récent (nourrir et apprivoiser des animaux), puis `lavande-jardin`, puis `lavande-oeufs` (les jeux d'œufs sont
 les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
 avec une photo du bilan (bouton 📋 dans le jeu).
 
@@ -136,7 +135,7 @@ ont été relues sur les pages entières. Rien à faire de plus.
 | Besoin | À quoi ça sert | Remarque |
 |---|---|---|
 | Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les maquettes de `mondes/affiches/` montrent le cadrage, pas le vrai rendu. Textes à recopier : `mondes/lancement/` |
-| Badges | Objectifs à long terme (le validateur signale leur absence) | Gratuit jusqu'à 5 badges par jour et par jeu, puis 100 Robux pièce ([documentation](https://create.roblox.com/docs/production/publishing/badges)). S'en tenir à 5 par jour |
+| Badges d'un monde | Se voient sur le profil des joueurs ; donnent des buts à long terme | Le jeu sait déjà les donner. À créer à la main sur le Creator Hub (cinq par jour et par jeu sont gratuits, puis 100 Robux pièce : s'en tenir à cinq). Noms, descriptions et images : fiche du monde dans `mondes/lancement/`, partie « Badges » |
 | Produit « passer l'étape » et passes, par expérience | Revenus | Les identifiants actuels de la boutique appartiennent à l'expérience des Îles Célestes |
 | Boutique d'un monde | Revenus | Une seule commande, `opencloud.py boutique --jeu <nom>`, une fois la page créée et la clé en place. Avant, la boutique et son bouton restent cachés, et le jeu marche sans elle |
 | Avatars « R15 Only » | Taux de reversement plus élevé pour les joueurs américains majeurs | Dans Studio, fenêtre Avatar Settings. Détails et source dans [`recherche/rapport-revenus-et-decors.md`](recherche/rapport-revenus-et-decors.md) |

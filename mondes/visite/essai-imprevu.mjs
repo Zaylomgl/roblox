@@ -30,12 +30,13 @@ for (const { nom, mode } of site.filter((m) => !voulus.length || voulus.includes
 			argent() { P.e.bourse += 10 ** hasard(5); },
 			nager() { const T = v.monde.terrain; for (let k = 0; k < 60; k++) { const x = hasard(1600) - 800, z = hasard(1600) - 800, e = v.monde.niveauEau(x, z), f = T.sol(x, z, 5000, v.s).y; if (Number.isFinite(e) && f > -1e4 && f < e - 6) { v.aller(x, z, e - 3, 0); v.commande = () => [0, 1, 0]; tour(1.5); v.commande = () => [0, 0, 0]; if (v.y < v.monde.niveauEau(v.x, v.z) - 1) vus.nage++; return "dans l'eau"; } } },
 			action() { // tout ce que le mode propose autour d'un de ses objets
-				const J = m.J ?? {}, q = [...(J.marchands ?? []), ...(J.carres ?? []), ...(m.nids ?? []).flatMap((n) => n.oeufs.map((o) => P.E.poses[o - 1].c)), ...(m.filons ?? []).map((f) => f.p), ...(J.maisons ?? []), ...(m.buches ?? []).map((b) => b.p)];
+				const J = m.J ?? {}, q = [...(J.marchands ?? []), ...(J.carres ?? []), ...(m.nids ?? []).flatMap((n) => n.oeufs.map((o) => P.E.poses[o - 1].c)), ...(m.filons ?? []).map((f) => f.p), ...(m.sauvages ?? []).map((b) => [b.g.x, b.g.y, b.g.z]), ...(m.sauvages ? m.J.enclos.socles : []), ...(J.maisons ?? []), ...(m.buches ?? []).map((b) => b.p)];
 				if (!q.length) return; const c = q[hasard(q.length)]; v.aller(c[0] + 4, c[2], c[1] + 3, 0); P.lent = 0; tour(0.1); return G.agir();
 			},
 		};
 		if (mode === "oeufs") m.e.dinos = [{ r: 3, e: true }]; // de quoi monter dès le début
-		G.retour = () => { if (m.porte) { const [x, y, z] = m.J.enclos.centre; v.aller(x, z, y + 3, 0); tour(0.5); } };
+		if (mode === "refuge") { m.e.betes = [{ r: 3, n: 6, x: 0, m: "" }]; m.dessiner(); }
+		G.retour = () => { if (m.porte || m.suit) { const [x, y, z] = m.J.enclos.centre; v.aller(x, z, y + 3, 0); tour(0.5); } };
 		const noms = [...Object.keys(G), "bouton", "bouton", "agir", "action", "action"], journal = [], vus = { nage: 0, monture: 0, aile: 0, porte: 0, panneau: 0 };
 		const sain = () => {
 			const dit = (ok, quoi) => { if (!ok) throw new Error(quoi); };
@@ -43,10 +44,10 @@ for (const { nom, mode } of site.filter((m) => !voulus.length || voulus.includes
 			dit(v.y > (P.E.sol?.bas ?? -400), `sous le monde : ${v.y}`);
 			dit(Number.isInteger(P.e.bourse) && P.e.bourse >= 0, `bourse ${P.e.bourse}`);
 			dit(!(P.monture && P.aile), "en selle ET sous l'aile");
-			dit(!(P.monture && m.porte), "en selle avec un œuf dans les bras");
+			dit(!(P.monture && (m.porte || m.suit)), "en selle avec un œuf dans les bras, ou un animal qui suit");
 			dit(!!P.monture === !!v.moi.assis, `assis = ${v.moi.assis}, monture = ${!!P.monture}`);
 			dit([...document.querySelectorAll("#panneau > div:not(.tete)")].filter((d) => !d.hidden).length <= 1, "deux menus ouverts");
-			vus.monture += !!P.monture; vus.aile += !!P.aile; vus.porte += !!m.porte; vus.panneau += !$("panneau").hidden;
+			vus.monture += !!P.monture; vus.aile += !!P.aile; vus.porte += !!(m.porte || m.suit); vus.panneau += !$("panneau").hidden;
 		};
 		try { for (let k = 0; k < gestes; k++) { const g = noms[hasard(noms.length)]; journal.push(`${k} ${g}`); const d = G[g](); if (d) journal[journal.length - 1] += ` ${d}`; tour(0.2); sain(); } } catch (e) { return { faute: e.message, journal: journal.slice(-8), pile: e.stack?.split("\n")[1] }; }
 		// La monture regarde là où elle va (elle avançait de côté le 23/12/2026).
@@ -63,7 +64,7 @@ for (const { nom, mode } of site.filter((m) => !voulus.length || voulus.includes
 		return { vus, sens, cas };
 	}, { graine, gestes, mode }).catch((e) => ({ faute: e.message }));
 	vrai(`${nom} : ${gestes} gestes dans le désordre`, !r.faute, JSON.stringify(r)); if (r.vus) console.log(`  vécu : ${JSON.stringify(r.vus)}`);
-	if (!r.faute) vrai(`${nom} : la monture regarde là où elle va`, r.sens === "à pied" ? !["oeufs", "jardin", "ville", "exploration"].includes(mode) : r.cas >= 2 && r.sens > 0.95, JSON.stringify([r.sens, r.cas]));
+	if (!r.faute) vrai(`${nom} : la monture regarde là où elle va`, r.sens === "à pied" ? !["oeufs", "refuge", "jardin", "ville", "exploration"].includes(mode) : r.cas >= 2 && r.sens > 0.95, JSON.stringify([r.sens, r.cas]));
 	vrai(`${nom} : page sans erreur`, !erreurs.length, erreurs.slice(0, 3).join(" | ")); erreurs.length = 0;
 }
 await finir();

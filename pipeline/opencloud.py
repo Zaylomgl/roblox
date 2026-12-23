@@ -20,6 +20,10 @@ Usage :
         déjà présent sur Roblox est réutilisé. Avec --jeu : dans l'expérience de
         ce jeu, avec les articles de son mode pour un monde (mondes/moteur/Boutique.luau),
         noms en anglais, identifiants écrits dans pipeline/experience.json.
+    python3 pipeline/opencloud.py badges --jeu dinos
+        Retrouve par leur nom les badges créés à la main sur le Creator Hub et écrit leurs
+        identifiants dans pipeline/experience.json. N'en crée jamais : au-delà de cinq par
+        jour et par jeu, un badge coûte des Robux.
     python3 pipeline/opencloud.py publier build/iles-celestes.rbxl [--brouillon]
         Publie la place (version « Published », visible des joueurs). Avec
         --brouillon : version « Saved », enregistrée mais PAS publiée, pour la
@@ -71,6 +75,7 @@ DERNIERE_PUBLICATION = RACINE / "build" / "derniere-publication.json"
 RAPPORTS = RACINE / "reports"
 
 API = "https://apis.roblox.com"
+BADGES = "https://badges.roblox.com"  # liste publique des badges ; non essayée depuis ce dépôt
 
 # Droits nécessaires (noms exacts renvoyés par api-keys/v1/introspect).
 DROITS = {
@@ -239,7 +244,12 @@ def commande_relier(args) -> int:
     meme = int(ancien.get("placeId") or 0) == place
     enregistrer_experience(
         args.jeu,
-        {"universeId": int(univers), "placeId": place, "boutique": (ancien.get("boutique") or {}) if meme else {}},
+        {
+            "universeId": int(univers),
+            "placeId": place,
+            "boutique": (ancien.get("boutique") or {}) if meme else {},
+            "badges": (ancien.get("badges") or {}) if meme else {},
+        },
     )
     print(f"✔ {args.jeu} → place {place}, univers {univers} (pipeline/experience.json)")
     print("  Reconstruire le jeu ensuite : sa boutique reste masquée tant qu'elle n'est pas créée.")
@@ -308,6 +318,40 @@ def commande_boutique(args) -> int:
     fichier = EXPERIENCE if args.jeu else CONFIGURATION
     print(f"✔ Boutique à jour, identifiants écrits dans {fichier.relative_to(RACINE)}")
     return 0
+
+
+def badges_publics(univers: int) -> list[dict]:
+    """Badges visibles d'une expérience : { id, name, enabled }. Lecture publique, sans clé."""
+    trouves, curseur = [], ""
+    while True:
+        url = f"{BADGES}/v1/universes/{univers}/badges?limit=100&sortOrder=Asc" + (f"&cursor={curseur}" if curseur else "")
+        page = requete("GET", url, avec_cle=False) or {}
+        trouves += page.get("data") or []
+        curseur = page.get("nextPageCursor")
+        if not curseur:
+            return trouves
+
+
+def commande_badges(args) -> int:
+    """Relie les badges créés sur le Creator Hub à un monde, d'après leur nom. N'en crée jamais : cela peut coûter des Robux."""
+    if not est_monde(args.jeu):
+        sys.exit(f"✖ « {args.jeu} » n'est pas dans mondes/definitions/.")
+    if not a_son_experience(args.jeu):
+        sys.exit(f"✖ « {args.jeu} » n'a pas encore son expérience : commande `relier` d'abord.")
+    crees = {b["name"].strip().casefold(): b for b in badges_publics(experience(args.jeu)["universeId"])}
+    relies, manquants = {}, 0
+    for voulu in lire_configuration(args.jeu)["BADGES_A_CREER"]:
+        badge = crees.get(voulu["en"].casefold())
+        if badge is None:
+            manquants += 1
+            print(f"  ✖ « {voulu['en']} » : à créer sur le Creator Hub ({voulu['detailEn']})")
+            continue
+        relies[voulu["cle"]] = int(badge["id"])
+        etat = "" if badge.get("enabled", True) else " — désactivé sur le Creator Hub, donc jamais donné"
+        print(f"  ✔ « {voulu['en']} » : id {badge['id']}{etat}")
+    enregistrer_experience(args.jeu, {"badges": relies})
+    print(f"✔ {len(relies)} badge(s) reliés (pipeline/experience.json). Reconstruire le jeu ensuite.")
+    return 1 if manquants else 0
 
 
 def commande_publier(args) -> int:
@@ -537,6 +581,9 @@ def main() -> int:
     b = sous.add_parser("boutique")
     b.add_argument("--jeu", help="jeu de la Fabrique ou monde relié à sa propre expérience")
     b.set_defaults(fonction=commande_boutique)
+    g = sous.add_parser("badges")
+    g.add_argument("--jeu", required=True, help="monde relié à sa propre expérience")
+    g.set_defaults(fonction=commande_badges)
     p = sous.add_parser("publier")
     p.add_argument("fichier")
     p.add_argument("--brouillon", action="store_true", help="version Saved (non publiée)")

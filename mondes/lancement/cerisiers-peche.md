@@ -73,6 +73,33 @@ python3 pipeline/opencloud.py boutique --jeu cerisiers-peche
 
 **Tirage au sort** : l'espèce et la rareté de chaque prise. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu améliore ces chances (niveau de la canne) : dans ce monde, elle ne s'achète donc pas en Robux. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
+## Badges
+
+Cinq, comme Roblox en offre par jour et par jeu ; au-delà, chacun coûte 100 Robux. Ils ne font rien gagner : ils se voient sur le profil des joueurs. Sur le Creator Hub, page du jeu, **Badges**, créer ceux-ci en recopiant le nom exact :
+
+| Nom | Description | Quand le joueur le reçoit |
+|---|---|---|
+| Welcome! | Finish the first steps | 🎓 Finir les premiers pas |
+| Angler I | Catch 25 fish | 🥉 Pêcher 25 poissons |
+| Angler II | Catch 300 fish | 🥈 Pêcher 300 poissons |
+| Angler III | Catch 2000 fish | 🥇 Pêcher 2000 poissons |
+| World Tour | Discover every place | 🗺️ Découvrir tous les lieux |
+
+Images prêtes à envoyer (512 × 512), écrites dans `build/badges/` :
+
+```bash
+node mondes/apercu/badges.mjs cerisiers-peche
+```
+
+Puis relier les badges au jeu, d'après leur nom, et reconstruire la place :
+
+```bash
+python3 pipeline/opencloud.py badges --jeu cerisiers-peche
+./mondes/verifier.sh cerisiers-peche
+```
+
+Sans badge créé, le jeu marche pareil : il n'en parle pas.
+
 ## Images
 
 | Fichier | Taille | |

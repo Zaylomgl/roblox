@@ -579,6 +579,119 @@ function JEUX.oeufs(t, nom)
 	p.sansErreur()
 end
 
+-- Se place à `loin` studs d'un animal du pré et lui lance à manger, au plus `max` fois.
+local function nourrir(p, joueur, b, loin, max)
+	local n = 0
+	while b.modele and n < max do
+		local q = b.p
+		p.poser(joueur, CFrame.lookAt(Vector3.new(q.X + loin, p.R.hauteur(q.X + loin, q.Z) + 3, q.Z), q))
+		p.demander(joueur, "nourrir")
+		n += 1
+	end
+	return n
+end
+
+function JEUX.refuge(t, nom)
+	local p = partie(nom)
+	local a = p.arrive("Lina", 1)
+	p.sansErreur()
+	local def, mode, d = p.R.def, p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode), p.profil(a)
+	local function sac()
+		return p.etat(a).jauges[1].valeur
+	end
+	-- loin de tout, puis chez soi sans animal : le bouton dit quoi faire, sans rien dépenser
+	p.demander(a, "nourrir")
+	t.vrai(p.note("Approche-toi d'un animal"))
+	p.poser(a, CFrame.new(p.jeu.Enclos.Enclos1.Socle1.CFrame.Position + Vector3.new(0, 3, -8)))
+	p.demander(a, "nourrir")
+	t.vrai(p.note("Va d'abord apprivoiser"))
+	t.egal(sac(), 12)
+	-- un débutant apprivoise le premier animal avec ce qu'il a, et garde de quoi rentrer
+	local pre = mode.patures[1]
+	local b = pre.betes[1]
+	b.m = nil
+	local lances = nourrir(p, a, b, 12, 12)
+	t.egal(lances, 4)
+	t.vrai(p.note("te suit"))
+	t.vrai(#p.messages("lancer") >= 4)
+	t.vrai(12 - lances >= mode.provisions(def, 1, 18))
+	-- il suit pour de vrai : à pied, à sa vitesse, jamais à plus de vingt studs, posé au sol
+	local suivi = nil
+	for _, m in p.jeu:GetChildren() do
+		suivi = if m.Name == "Bete" then m else suivi
+	end
+	t.vrai(suivi ~= nil and suivi:GetAttribute("Chair") ~= nil)
+	p.demander(a, "monter")
+	t.egal(a.Character:FindFirstChild("Accroche_selle1"), nil)
+	local but = p.jeu.Enclos.Enclos1.Dalle.CFrame.Position
+	local temps = 0
+	while #d.betes == 0 and temps < 90 do
+		local ici = a.Character.HumanoidRootPart.CFrame.Position
+		local vers = Vector3.new(but.X - ici.X, 0, but.Z - ici.Z)
+		local q = ici + vers.Unit * math.min(vers.Magnitude, vitesse(a) * 0.25)
+		p.poser(a, CFrame.new(q.X, p.R.hauteur(q.X, q.Z) + 3, q.Z))
+		p.m:avancer(0.25)
+		temps += 0.25
+		if suivi.Parent and temps > 2 then
+			local o = suivi.PrimaryPart.CFrame.Position
+			assert((o - q).Magnitude < 20, `l'animal est à {(o - q).Magnitude} studs après {temps} s`)
+			assert(math.abs(o.Y - p.R.hauteur(o.X, o.Z)) < 6, "l'animal ne touche plus le sol")
+		end
+	end
+	t.egal(#d.betes, 1)
+	t.egal(d.betes[1].r, 1)
+	t.egal(d.compte.apprivoise, 1)
+	t.vrai(sac() > 0)
+	t.vrai(p.note("Collection"))
+	-- au refuge, le sac se remplit et l'animal grandit à vue d'œil
+	p.m:avancer(3)
+	t.egal(sac(), 12)
+	local function taille()
+		return p.jeu.Enclos.Enclos1.petit1:GetAttribute("Echelle") or 1
+	end
+	local avant, revenu = taille(), mode.valeur({ def = def }, d.betes[1])
+	p.poser(a, CFrame.new(p.jeu.Enclos.Enclos1.Socle1.CFrame.Position + Vector3.new(0, 3, -8)))
+	for _ = 1, 9 do
+		p.demander(a, "nourrir")
+	end
+	t.vrai(d.betes[1].n >= 2)
+	t.vrai(taille() > avant and mode.valeur({ def = def }, d.betes[1]) > revenu)
+	-- trop jeune pour être monté, puis assez grand
+	p.demander(a, "monter")
+	t.vrai(p.note("jusqu'au niveau 5"))
+	d.betes[1].n = mode.MONTABLE
+	local pied = vitesse(a)
+	p.demander(a, "monter")
+	t.vrai(a.Character:FindFirstChild("Accroche_selle1") ~= nil and vitesse(a) > pied * 1.8)
+	p.libre(a)
+	p.demander(a, "monter")
+	-- le pré ne reste pas vide, et chaque pré a ses quatre animaux
+	p.m:avancer(22)
+	for rang, r in def.jeu.rangs do
+		t.egal(#mode.patures[rang].betes, 4)
+		for _, o in mode.patures[rang].betes do
+			assert(o.modele and o.modele.Parent, `pré {rang} : un animal manque`)
+		end
+		-- ouvert un par un : de la recette pour les rassasier, un sac pour les ramener
+		if rang > 1 then
+			t.vrai(r.faim / mode.force(0) > 12)
+		end
+		t.vrai(r.faim / mode.force(16) <= 12)
+		t.vrai(mode.provisions(def, rang, 18) <= 12 + 4 * 10)
+	end
+	t.vrai(mode.provisions(def, 5, 18) > 12)
+	-- neuf joueurs : le neuvième est prévenu et renvoyé, rien ne casse
+	for k = 2, 9 do
+		p.m:ajouterJoueur("J" .. k, k)
+	end
+	p.m:avancer(2)
+	t.vrai(p.m.expulses[9] ~= nil)
+	p.m:retirerJoueur(a)
+	p.m:avancer(3)
+	t.egal(p.jeu.Enclos.Enclos1:FindFirstChild("petit1"), nil)
+	p.sansErreur()
+end
+
 function JEUX.jardin(t, nom)
 	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2, "en-us")
@@ -1341,6 +1454,133 @@ function PROFONDEUR.oeufs(t, nom)
 	t.vrai(apres >= avant)
 	da.dinos = {} -- plus de revenus : le prix de la renaissance se lit mieux
 	renaitre(t, p, a, leMode(p).renaissance)
+end
+
+function PROFONDEUR.refuge(t, nom)
+	local p = partie(nom)
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
+	local mode, da, db = leMode(p), p.profil(a), p.profil(b)
+	local ctx = { def = p.R.def }
+	-- robes : bornes et proportions
+	t.egal(mode.mutation(0), "cosmique")
+	t.egal(mode.mutation(0.9999), nil)
+	-- à deux : celui qui a le plus donné repart avec lui, l'autre est remercié
+	local o = mode.patures[1].betes[2]
+	o.m = "arc"
+	nourrir(p, b, o, 10, 1)
+	local avant = b.leaderstats:GetChildren()[1].Value
+	nourrir(p, a, o, 10, 3)
+	t.vrai(p.note("Il suit Lina") and db.compte.entraide == 1)
+	t.vrai(b.leaderstats:GetChildren()[1].Value > avant)
+	p.vers(a, "depart")
+	local enclos = p.jeu.Enclos
+	local chez = enclos.Enclos1.Dalle.CFrame.Position
+	p.aller(a, chez.X, chez.Y + 3, chez.Z)
+	t.egal(#da.betes, 1)
+	t.egal(da.betes[1].m, "arc")
+	t.vrai(da.index["1-arc"] and da.compte.mutation == 1)
+	t.egal(mode.valeur(ctx, da.betes[1]), p.R.def.jeu.rangs[1].revenu * 5)
+	-- on n'en ramène qu'un à la fois ; sans provisions, il repart
+	o = mode.patures[1].betes[3]
+	o.m = nil
+	nourrir(p, a, o, 10, 4)
+	local autre = mode.patures[1].betes[4]
+	nourrir(p, a, autre, 10, 1)
+	t.vrai(p.note("Ramène d'abord"))
+	t.egal(autre.donne, 0)
+	p.m:avancer(80)
+	t.vrai(p.note("Ton sac est vide") and p.note("Il avait trop faim"))
+	t.egal(#da.betes, 1)
+	p.demander(a, "nourrir")
+	t.vrai(p.note("Sac vide"))
+	-- le buisson du pré remplit le sac
+	p.m:actionner(p.jeu.Pature1.Buisson.PrimaryPart, a)
+	p.m:avancer(1)
+	t.egal(p.etat(a).jauges[1].valeur, 12)
+	-- mourir en route : l'animal repart, il n'arrive pas tout seul au refuge
+	p.m:avancer(25)
+	nourrir(p, a, mode.patures[1].betes[1], 10, 8)
+	t.vrai(p.note("te suit"))
+	p.m:reapparaitre(a)
+	p.m:avancer(3)
+	t.egal(#da.betes, 1)
+	for _, m in p.jeu:GetChildren() do
+		t.faux(m.Name == "Bete")
+	end
+	-- un animal oublié à moitié nourri redevient sauvage
+	autre = mode.patures[1].betes[4]
+	nourrir(p, b, autre, 10, 2)
+	t.vrai(autre.donne > 0)
+	p.m:avancer(20)
+	t.egal(autre.donne, 0)
+	-- nourrir chez un voisin l'aide, et rapporte quand l'animal grandit
+	da.betes = { { r = 1, n = 1, x = 3, m = nil } }
+	local porte = enclos.Enclos1.Socle1.CFrame.Position
+	p.poser(b, CFrame.new(porte + Vector3.new(0, 3, -6)))
+	p.demander(b, "nourrir")
+	t.egal(da.betes[1].n, 2)
+	t.egal(db.compte.entraide, 2)
+	-- refuge plein : le nouveau prend la place de celui qui rapporte le moins, s'il vaut mieux
+	p.donner(a, 1e6)
+	for _ = 1, 16 do
+		p.demander(a, "ameliorer", "recette")
+	end
+	local passe = {}
+	for k = 1, 8 do
+		passe[k] = { r = if k == 5 then 1 else 3, n = 1, x = 0 }
+	end
+	da.betes = passe
+	p.m:avancer(1)
+	o = mode.patures[2].betes[1]
+	o.m = nil
+	nourrir(p, a, o, 10, 3)
+	p.aller(a, chez.X, chez.Y + 3, chez.Z)
+	t.egal(#da.betes, 8)
+	t.egal(da.betes[5].r, 2)
+	t.vrai(p.note("est adopté"))
+	-- l'animal doré : annoncé à tous, sa robe se voit, il n'efface pas un animal que l'on nourrit
+	mode.prochainDore = 0
+	p.m:avancer(0.5)
+	local dores = 0
+	for _, pre in mode.patures do
+		for _, x in pre.betes do
+			dores += if x.m == "dore" and x.modele and x.modele:GetAttribute("Robe") == "dore" then 1 else 0
+		end
+	end
+	t.vrai(dores <= 1)
+	t.vrai(dores == 0 or p.note("Doré"))
+	-- demandes absurdes, sauvegarde abîmée, et renaissance : les animaux restent
+	p.demander(a, "nourrir", {})
+	p.demander(a, "nourrir", 1e9)
+	p.sansErreur()
+	da.niveaux.recette = nil
+	renaitre(t, p, a, mode.renaissance)
+	t.egal(#da.betes, 8)
+	local q = partie(nom, {
+		donnees = {
+			version = 1,
+			monnaie = 0,
+			jeu = {
+				vu = 1,
+				betes = {
+					{ r = 99, n = 1 },
+					{ r = 2, n = 400, x = 0, m = "inconnue" },
+					{ r = 1, n = "x" },
+					7,
+					{ r = 5, n = 2.5, x = "a", m = "dore" },
+				},
+			},
+		},
+	})
+	local c = q.arrive("Lina", 1)
+	q.m:avancer(4)
+	q.sansErreur()
+	local dc = q.profil(c).betes
+	t.egal(#dc, 2)
+	t.egal(dc[1].n, 10)
+	t.egal(dc[1].m, nil)
+	t.egal(dc[2].n, 2)
+	t.vrai(q.note("pendant ton absence"))
 end
 
 function PROFONDEUR.jardin(t, nom)
@@ -3177,13 +3417,13 @@ local NB_GESTES = tonumber(process.env.GESTES or "") or 260
 local GRAINE = tonumber(process.env.GRAINE or "") or 11
 local function imprevisible(nom)
 	return function(t)
-		-- mode œufs : Lina a déjà de quoi monter, sinon aucun robot ne serait jamais en selle
-		local p = partie(
-			nom,
-			MODES[nom] == "oeufs"
-					and { donnees = { version = 1, monnaie = 500, jeu = { dinos = { { r = 3, f = 1, e = true } } } } }
-				or nil
-		)
+		-- œufs et refuge : Lina a déjà de quoi monter, sinon aucun robot ne serait jamais en selle
+		local deja = {
+			oeufs = { dinos = { { r = 3, f = 1, e = true } } },
+			refuge = { betes = { { r = 3, n = 6, x = 0 } } },
+		}
+		local jeu = deja[MODES[nom]]
+		local p = partie(nom, jeu and { donnees = { version = 1, monnaie = 500, jeu = jeu } })
 		local m, R = p.m, p.R
 		local alea = GRAINE
 		local function hasard(n)

@@ -27,7 +27,7 @@ jobs:
       LUNE_VERSION: 0.11.1
       PLAYWRIGHT_VERSION: 1.63.0
       NODE_PATH: ${{ github.workspace }}/fabrique/apercu/node_modules
-      MONDES: dinos mine peche nuits ville automne lavande-jardin pastel-jardin lavande-oeufs
+      MONDES: dinos mine peche nuits ville automne lavande-jardin pastel-jardin lavande-oeufs savane-refuge
     steps:
       - uses: actions/checkout@v4
         with:

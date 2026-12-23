@@ -1,7 +1,7 @@
 // Les jeux de la visite, un par sorte de monde. Chacun dit quoi faire (`objectif`), ce qu'on peut
 // toucher (`proches`), ce qui se passe avec le temps (`avancer`) et ce qu'on transporte (`sac`).
 import * as THREE from "three";
-import { curseur, etape, ferrage, genreDeNuit, mutation, piece, qualite, rarete, recolte, tempsVif } from "./regles.js";
+import { animal, curseur, etape, ferrage, force, genreDeNuit, mutation, piece, qualite, rarete, recolte, repas, tempsVif } from "./regles.js";
 
 const alea = (a, b) => a + Math.random() * (b - a), au = (l) => l[Math.floor(Math.random() * l.length)];
 const nombre = (n) => Math.floor(n).toLocaleString("fr-FR");
@@ -112,6 +112,94 @@ class Oeufs extends Mode {
 		return { texte: `Prends un œuf : ${n.lieu.nom}`, p: [n.lieu.x, n.lieu.y, n.lieu.z] };
 	}
 	sac() { return this.e.dinos.length ? [`Revenu : ${nombre(this.revenu())} par seconde`, ...this.e.dinos.map((d) => (d.e ? `${this.J.bete.icone} ${this.nom(d)} : ${this.valeur(d)} par seconde` : `🥚 ${this.nom(d)} : éclot dans ${Math.ceil(d.f)} s`))] : ["Ton enclos est vide : va chercher un œuf"]; }
+}
+
+// ---------------------------------------------------------------- refuge
+class Refuge extends Mode {
+	static CLE = "recette";
+	static DEFIS = [["Lance quinze repas", "repas", 15], ["Apprivoise trois animaux", "apprivoise", 3], ["Ramène un animal de chaque pré", "espece", 5], ["Fais grandir un animal jusqu'au bout", "grand", 1], ["Monte un de tes animaux", "monture", 1], ["Améliore trois fois", "achat", 3]];
+	constructor(p) {
+		super(p); const { J, e } = this, V = p.monde.vivants; e.betes ??= []; e.index ??= []; this.seconde = 0; this.cadence = 0; this.vivres = this.place;
+		this.pres = J.pres.map((n) => ({ ...n, lieu: p.E.lieux.find((l) => l.cle === n.lieu) }));
+		this.sauvages = this.pres.flatMap((n) => n.betes.map((q) => { const g = p.jeu.vie.fixes[V.indexOf(p.E.poses[q - 1])]; p.jeu.vie.liberer(g); return { g, rang: n.rang, lieu: n.lieu, donne: 0, calme: 9, attente: alea(0, 5), but: [g.x, g.y, g.z], m: mutation(J, Math.random()) }; }));
+		this.dessiner();
+	}
+	get place() { return 12 + 4 * this.p.niveau("sac"); }
+	get force() { return force(this.p.niveau("recette")); }
+	get aPied() { return !!this.suit; }
+	nom(b) { const m = b.m === "dore" ? { icone: "✨", nom: "Doré" } : this.J.mutations.find((x) => x.cle === b.m); return `${m ? `${m.icone} ` : ""}${this.J.rangs[(b.r ?? b.rang) - 1].nom}${m ? ` ${m.nom.toLowerCase()}` : ""}`; }
+	valeur(b) { return animal(this.J, b.r, b.n, b.m); }
+	revenu() { return this.e.betes.reduce((s, b) => s + this.valeur(b), 0) * (1 + 0.2 * this.p.niveau("soins")) * (1 + 0.02 * this.e.index.length); }
+	selle() { const b = this.e.betes.filter((x) => x.n >= this.J.montable).sort((a, c) => this.valeur(c) - this.valeur(a))[0]; return b ? `selle${b.r}` : ""; }
+	chez() { const c = this.J.enclos.centre; return Math.hypot(this.jeu.x - c[0], this.jeu.z - c[2]); }
+	// L'animal du pré à portée, le plus proche ; `max` : jusqu'où l'on lance.
+	proche(max) { let b = null; for (const s of this.sauvages) { const d = Math.hypot(s.g.x - this.jeu.x, s.g.z - this.jeu.z); if (!s.absent && d < max) { max = d; b = s; } } return b; }
+	proches() {
+		const { icone } = this.J.nourriture, l = this.vivres < this.place ? this.pres.map((n) => ({ p: n.buisson, d: 11, nom: `${icone} Remplir le sac`, faire: () => { this.vivres = this.place; this.p.sons.jouer("ramasse"); } })) : [];
+		const offrir = (quoi, point, faire) => l.push({ d: 1, avant: 1, nom: `${icone} Nourrir : ${quoi}`, faire: () => this.lancer(point, faire), p: [this.jeu.x, this.jeu.y + 3, this.jeu.z] });
+		if (this.chez() < 30) {
+			let k = -1, m = 40; for (const [i, b] of this.e.betes.entries()) { const d = this.p.loin(this.J.enclos.socles[i]); if (b.n < this.J.niveaux && d < m) { m = d; k = i; } }
+			if (k >= 0) offrir(`${this.nom(this.e.betes[k])} (niveau ${this.e.betes[k].n})`, this.J.enclos.socles[k], () => this.grandir(k));
+			return l;
+		}
+		const b = this.suit ? null : this.proche(40); if (b) offrir(this.nom(b), [b.g.x, b.g.y, b.g.z], () => this.donner(b));
+		return l;
+	}
+	lancer(point, faire) {
+		const { p, jeu } = this; if (this.cadence > 0) return; if (this.vivres < 1) return p.noter("🎒 Sac vide : cueille au buisson du pré, ou rentre", "mal");
+		this.cadence = 0.35; this.vivres--; p.sons.jouer("ramasse"); p.signaler("repas");
+		p.gerbes.jaillir((jeu.x + point[0]) / 2, jeu.y + 7, (jeu.z + point[2]) / 2, this.J.nourriture.couleur, 5, 2); p.gerbes.jaillir(point[0], point[1] + 3, point[2], this.J.nourriture.couleur, 12, 4); faire();
+	}
+	donner(b) {
+		b.donne += this.force; b.calme = 0; const faim = this.J.rangs[b.rang - 1].faim; if (b.donne < faim) return;
+		b.absent = 20; b.g.groupe.visible = false; const r = this.p.reserve(`petit${b.rang}`), o = this.jeu.vie.creer({ ...r, e: r.e * (b.m === "geant" ? 1.35 : 1) }); o.poser(b.g.x, b.g.y, b.g.z); o.avant.set(b.g.x, b.g.y, b.g.z); this.p.figurants.push(o);
+		this.suit = { r: b.rang, m: b.m, o, reste: this.J.rangs[b.rang - 1].route, patience: 12 }; this.p.descendre(); this.p.sons.jouer("niveau"); this.p.noter(`💛 ${this.nom(this.suit)} te suit ! Ramène-le chez toi`, "rare");
+	}
+	rompre() { if (!this.suit) return; const { o } = this.suit; this.p.retirer(o); this.p.figurants.splice(this.p.figurants.indexOf(o), 1); this.suit = null; }
+	grandir(k) {
+		const b = this.e.betes[k], n = b.n; b.x += this.force; while (b.n < this.J.niveaux && b.x >= repas(this.J, b.r, b.n)) b.x -= repas(this.J, b.r, b.n++);
+		if (b.n === n) return; this.p.sons.jouer("eclot"); this.dessiner(); if (n < this.J.montable && b.n >= this.J.montable) this.p.noter(`🐾 ${this.nom(b)} est assez grand pour te porter !`, "rare"); if (b.n === this.J.niveaux) { this.p.noter(`${this.nom(b)} est géant !`, "rare"); this.p.signaler("grand"); }
+	}
+	rentrer() {
+		const { r, m } = this.suit, b = { r, m, n: 1, x: 0 }, L = this.e.betes, cle = `${r}-${m}`; this.rompre(); this.p.sons.jouer("niveau"); this.p.signaler("apprivoise"); if (!this.e.index.some((c) => c[0] === `${r}`)) this.p.signaler("espece");
+		if (!this.e.index.includes(cle)) { this.e.index.push(cle); this.p.noter(`📖 Collection : ${this.nom(b)} +${this.p.gagner(this.valeur(b) * 15, true)}`, m ? "rare" : "bien"); } else this.p.noter(`🏡 ${this.nom(b)} est chez toi !`);
+		if (L.length < this.J.enclos.socles.length) L.push(b); else { const k = L.reduce((a, x, i) => (this.valeur(x) < this.valeur(L[a]) ? i : a), 0), part = this.valeur(b) > this.valeur(L[k]) ? L.splice(k, 1, b)[0] : b; this.p.noter(`Refuge plein : ${this.nom(part)} est adopté +${this.p.gagner(this.valeur(part) * 25, true)}`); }
+		this.dessiner();
+	}
+	dessiner() { // les animaux du refuge, à leur taille
+		for (const x of this.vus ?? []) { this.p.retirer(x); this.p.figurants.splice(this.p.figurants.indexOf(x), 1); }
+		this.vus = this.e.betes.map((b, k) => { const g = (1 + this.J.croissance * (b.n - 1)) * (b.m === "geant" ? 1.35 : 1), r = this.p.reserve(`petit${b.r}`), x = this.jeu.vie.creer({ ...r, e: r.e * g, haut: r.haut * g }), s = this.J.enclos.socles[k], c = this.J.enclos.centre; x.poser(s[0], s[1] + 0.35, s[2]); x.avant.set(s[0], s[1], s[2]); x.cap = Math.atan2(s[0] - c[0], s[2] - c[2]); this.p.figurants.push(x); return x; });
+	}
+	avancer(dt) {
+		const { p, jeu } = this; this.cadence -= dt;
+		for (const b of this.sauvages) {
+			if (b.absent) { b.absent -= dt; if (b.absent > 0) { b.g.groupe.visible = false; continue; } Object.assign(b, { absent: 0, donne: 0, calme: 9, m: Math.random() < 0.02 ? "dore" : mutation(this.J, Math.random()) }); }
+			if (Math.hypot(b.lieu.x - jeu.x, b.lieu.z - jeu.z) > 320) continue;
+			b.calme += dt; b.attente -= dt; const loin = Math.hypot(b.g.x - jeu.x, b.g.z - jeu.z);
+			if (b.calme < 8) { if (loin > 9) this.suivre(b.g, [jeu.x, jeu.y, jeu.z], Math.min(loin - 9, 9 * dt)); continue; }
+			b.donne = Math.max(0, b.donne - this.J.rangs[b.rang - 1].faim * 0.12 * dt);
+			if (Math.hypot(b.g.x - b.but[0], b.g.z - b.but[2]) > 1) this.suivre(b.g, b.but, 4.5 * dt);
+			else if (b.attente <= 0) { const a = alea(0, 6.28), d = b.lieu.r * alea(0.15, 0.62); b.but = [b.lieu.x + Math.cos(a) * d, 0, b.lieu.z + Math.sin(a) * d]; b.attente = alea(4, 9); }
+		}
+		if (this.chez() < 30) this.vivres = Math.min(this.place, this.vivres + (this.place * dt) / 2);
+		const s = this.suit;
+		if (s) {
+			const loin = Math.hypot(s.o.x - jeu.x, s.o.z - jeu.z), v = Math.max(22, p.vitesse(1) * 1.2);
+			if (loin > 90) s.o.poser(jeu.x + 9, jeu.y, jeu.z); else if (loin > 9) this.suivre(s.o, [jeu.x, jeu.y, jeu.z], Math.min(loin - 9, v * dt));
+			s.reste -= dt; if (this.vivres >= 1) { s.patience = 12; if (s.reste <= 0) { s.reste = this.J.rangs[s.r - 1].route; this.vivres--; } } else s.patience -= dt;
+			if (s.patience <= 0) { this.rompre(); p.noter("Il avait trop faim, il est reparti. Agrandis ton sac 🎒", "mal"); } else if (this.chez() < 24) this.rentrer();
+		}
+		const b = s ? null : this.proche(40), faim = b && this.J.rangs[b.rang - 1].faim; p.jauge(b?.donne > 0 ? b.donne / faim : null);
+		this.seconde += dt; if (this.seconde >= 1) { this.seconde -= 1; const r = this.revenu(); if (r >= 1) p.gagner(r, true); }
+	}
+	objectif() {
+		const { e, J } = this; if (this.suit) return { texte: "Ramène-le chez toi 🏡 Il mange en route", p: J.enclos.centre, urgent: true };
+		const c = this.conseil(); if (c && e.betes.length) return c;
+		const n = [...this.pres].reverse().find((x) => J.rangs[x.rang - 1].faim / this.force <= 12) ?? this.pres[0], neuf = !e.index.some((x) => x[0] === `${n.rang}`), k = e.betes.findIndex((b) => b.n < J.montable);
+		if (k >= 0 && !neuf) return { texte: `Nourris tes animaux, ils grandissent ${J.nourriture.icone}`, p: J.enclos.socles[k] };
+		return { texte: `Apprivoise un animal : ${n.lieu.nom}`, p: [n.lieu.x, n.lieu.y, n.lieu.z] };
+	}
+	sac() { return [`${this.J.nourriture.icone} Sac : ${Math.floor(this.vivres)} sur ${this.place}`, `Revenu : ${nombre(this.revenu())} par seconde`, ...this.e.betes.map((b) => `🐾 ${this.nom(b)} : niveau ${b.n}, ${nombre(this.valeur(b))} par seconde`)]; }
 }
 
 // ---------------------------------------------------------------- mine et forge
@@ -461,4 +549,4 @@ class Jardin extends Mode {
 	sac() { const S = Object.values(this.e.semis); return [`🧺 Panier : ${this.e.recoltes.length} sur ${this.place}`, `📖 Herbier : ${pluriel(this.e.index.length, "plante")}`, ...S.map((s) => { const reste = Math.ceil((s.f - Date.now()) / 1000); return reste > 0 ? `🌱 ${this.nom(s)} : ${reste < 90 ? `${reste} s` : `${Math.ceil(reste / 60)} min`}` : `🌻 ${this.nom(s)} : à récolter`; })]; }
 }
 
-export const MODES = { jardin: Jardin, exploration: Exploration, oeufs: Oeufs, mine: Mine, peche: Peche, nuits: Nuits, ville: Ville };
+export const MODES = { refuge: Refuge, jardin: Jardin, exploration: Exploration, oeufs: Oeufs, mine: Mine, peche: Peche, nuits: Nuits, ville: Ville };

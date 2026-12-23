@@ -104,6 +104,39 @@ local GAINS = {
 		local temps = 420 / ((62 + 7 * n.monture) * 0.55) + 40 / (18 + 1.5 * n.vitesse) + 5 + 3
 		return (28 / temps + 23 / 60) * (1 + 0.25 * n.metier)
 	end,
+	refuge = function(def, Mode, n, e, dt)
+		-- l'animal le plus rare qu'on sait rassasier (douze lancers) et ramener ; chacun reçoit ensuite
+		-- quarante secondes de repas au refuge, deux lancers et demi par seconde
+		local vitesse, force = 18 + Mode.pasVitesse * n.vitesse, Mode.force(n.recette)
+		local mieux, pre = nil, nil
+		for _, l in def.lieux do
+			local r = l.genre == "pature" and def.jeu.rangs[l.rang]
+			if r and r.faim / force <= 12 and Mode.provisions(def, l.rang, vitesse) <= 11 + 4 * n.sac then
+				if not mieux or r.revenu > mieux.revenu then
+					mieux, pre = r, l
+				end
+			end
+		end
+		e.betes, e.temps = e.betes or {}, (e.temps or 0) + dt
+		if mieux and e.temps >= 2 * distance(def, pre) / vitesse + mieux.faim / force * 0.5 + 48 then
+			e.temps = 0
+			local niveau, repas = 1, 100 * force
+			while niveau < Mode.NIVEAUX and repas >= mieux.faim * 0.8 * 1.35 ^ (niveau - 1) do
+				repas -= mieux.faim * 0.8 * 1.35 ^ (niveau - 1)
+				niveau += 1
+			end
+			table.insert(e.betes, mieux.revenu * (1 + 0.25 * (niveau - 1)) * 1.3)
+			table.sort(e.betes, function(a, b)
+				return a > b
+			end)
+			e.betes[9] = nil
+		end
+		local total = 0
+		for _, b in e.betes do
+			total += b
+		end
+		return total * (1 + 0.2 * n.soins)
+	end,
 	oeufs = function(def, Mode, n, e, dt)
 		-- meilleur nid dont on s'échappe, puis un enclos qui se remplit œuf par œuf
 		local vitesse = 18 + 2.4 * n.vitesse

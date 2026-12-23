@@ -48,6 +48,18 @@ for (const nom of de("oeufs")) {
 	await jouer(nom, "la gardienne rapide rattrape le voleur", () => { const { P, m, v } = R, n = m.nids[4]; R.poser(P.E.poses[n.oeufs[0] - 1].c); R.agir("œuf"); R.vers(m.J.enclos.centre, 20, 40, () => !m.porte); const [x, , z] = m.J.enclos.porte; return !m.porte && m.e.dinos.length === 1 && Math.hypot(v.x - x, v.z - z) < 40; });
 	await jouer(nom, "l'œuf perdu repousse et la gardienne rentre", () => { const { m } = R, n = m.nids[4]; R.tour(16, 0.1); return n.pris.every((t) => !t) && Math.hypot(n.g.x - n.repos[0], n.g.z - n.repos[2]) < 2; });
 }
+for (const nom of de("refuge")) {
+	await entrer(nom);
+	await jouer(nom, "apprivoiser un animal et le ramener à pied, sans rien acheter", () => {
+		const { P, m, v } = R, b = m.sauvages.find((x) => x.rang === 1); b.m = ""; R.poser([b.g.x, b.g.y, b.g.z], 10);
+		for (let k = 0; k < 4; k++) { R.agir("Nourrir"); R.tour(0.5); } if (!m.suit || !P.but.urgent || m.vivres !== 8) return [!!m.suit, m.vivres];
+		P.monter(); if (P.monture) return "en selle avec un animal qui suit"; R.vers(m.J.enclos.centre, 20, 200, () => !m.suit);
+		return m.e.betes.length === 1 && P.e.n.apprivoise === 1 && P.e.bourse > 0 || { x: v.x, z: v.z, suit: !!m.suit, vivres: m.vivres };
+	});
+	await jouer(nom, "le nourrir chez soi : il grandit et rapporte plus", () => { const { m } = R, a = m.revenu(), e = m.vus[0].e; R.poser(m.J.enclos.socles[0], 6); R.tour(3); for (let k = 0; k < 9; k++) { R.agir("Nourrir"); R.tour(0.5); } return m.e.betes[0].n >= 2 && m.revenu() > a && m.vus[0].e > e || m.e.betes; });
+	await jouer(nom, "assez grand, il se monte", () => { const { P, m, v } = R; P.monter(); if (P.monture) return "trop jeune"; m.e.betes[0].n = m.J.montable; P.monter(); R.tour(0.5); const ok = !!P.monture && v.moi.assis === "dos"; P.descendre(); return ok; });
+	await jouer(nom, "sans provisions, il repart ; le buisson remplit le sac", () => { const { P, m } = R, b = m.sauvages.find((x) => x.rang === 1 && !x.absent), n = m.e.betes.length; R.poser([b.g.x, b.g.y, b.g.z], 8); P.e.niveaux.recette = 4; R.agir("Nourrir"); if (!m.suit) return "pas suivi"; m.vivres = 0; R.tour(14, 0.1); if (m.suit || m.e.betes.length !== n) return "il est resté"; R.poser(m.pres[0].buisson, 5); m.sauvages.forEach((x) => { x.absent ||= 5; }); R.agir("Remplir"); return m.vivres === m.place; });
+}
 for (const nom of de("jardin")) {
 	await entrer(nom);
 	await jouer(nom, "semer quatre graines et les arroser", () => { const { P, m } = R; for (let k = 0; k < 4; k++) { R.poser(m.J.carres[k], 1); R.agir("Semer"); R.agir("Arroser"); } return Object.keys(m.e.semis).length === 4 && m.e.semis[3].a && !m.e.semis[4] && P.e.n.semis === 4 || m.e.semis; });

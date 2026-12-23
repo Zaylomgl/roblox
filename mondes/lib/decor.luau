@@ -11,7 +11,7 @@ local Potager = require("./potager")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
-local D = {}
+local D = { JEUNE = 0.42 } -- taille d'un animal du mode Refuge à son arrivée
 local vie
 
 local function dossier(nom, parent)
@@ -660,7 +660,17 @@ function GENRES.filons(o, s, l, monde, def)
 	B.lampadaire(o * CFrame.new(-9, 0, -20) * CFrame.Angles(0, 2, 0), s)
 end
 
+-- Un animal du refuge, doré : statue de l'allée et de l'arche.
+local function statue(def, rang: number, o, k: number)
+	local r = def.jeu.rangs[rang]
+	local m = K.batir(r.creature, o, k, { 236, 190, 84 }, { 255, 226, 140 }, nil, { motif = 1 })
+	m.Name = "Statue"
+	m:SetAttribute("Robe", "dore")
+	return m
+end
+
 function GENRES.enclos(_, s, l, monde, def)
+	local repas = def.jeu.nourriture -- mode Refuge : on nourrit, on ne vole pas d'œufs
 	local bases = dossier("Enclos", monde.Jeu)
 	local couleurs = {
 		{ 226, 84, 74 },
@@ -706,7 +716,14 @@ function GENRES.enclos(_, s, l, monde, def)
 			)
 		end
 	end
-	B.fontaineOeuf(CFrame.new(l.x, l.y, l.z + 54), def.jeu.rangs[4].couleur, def.jeu.rangs[4].tache, s)
+	local milieu = CFrame.new(l.x, l.y, l.z + 54)
+	if repas then -- la statue du plus rare, sur son socle
+		B.colonne(6, 1.2, milieu, s.pierre, "Slate")
+		B.colonne(4.4, 2.4, milieu, B.nuance(s.pierre, 1.1), "Slate")
+		B.souder(statue(def, 5, milieu * CFrame.new(0, 2.4, 0), 0.6))
+	else
+		B.fontaineOeuf(milieu, def.jeu.rangs[4].couleur, def.jeu.rangs[4].tache, s)
+	end
 	-- arche d'entrée de la vallée
 	local q = CFrame.new(l.x, l.y, l.z - 128)
 	for _, x in { -17, 17 } do
@@ -714,8 +731,14 @@ function GENRES.enclos(_, s, l, monde, def)
 		B.feu(q * CFrame.new(x, 0, 9), 1)
 	end
 	B.barre((q * CFrame.new(-21, 24, 0)).Position, (q * CFrame.new(21, 24, 0)).Position, 2.6, s.bois, "Wood")
-	B.ecriteau(q * CFrame.new(24, 0, 6) * CFrame.Angles(0, math.pi, 0), "→ 🥚", s)
-	if def.jeu.creature then -- l'œuf le plus rare du monde, posé sur l'arche
+	B.ecriteau(
+		q * CFrame.new(24, 0, 6) * CFrame.Angles(0, math.pi, 0),
+		`→ {if repas then repas.icone else "🥚"}`,
+		s
+	)
+	if repas then
+		B.souder(statue(def, 4, q * CFrame.new(0, 25.3, 0) * CFrame.Angles(0, math.pi, 0), 0.62))
+	elseif def.jeu.creature then -- l'œuf le plus rare du monde, posé sur l'arche
 		local r = def.jeu.rangs[5]
 		B.oeuf(q * CFrame.new(0, 25, 0), 4.2, r.couleur, r.tache, 2)
 	else
@@ -801,6 +824,40 @@ function GENRES.nid(o, s, l, monde, def)
 	)
 	g.Name = "Gardienne"
 	B.souder(g)
+end
+
+GENRES.refuge = GENRES.enclos
+
+-- Un pré : quatre jeunes à nourrir, un grand au fond, le buisson où remplir son sac.
+function GENRES.pature(o, s, l, monde, def)
+	local r, repas = def.jeu.rangs[l.rang], def.jeu.nourriture
+	local f = dossier("Pature" .. l.rang, monde.Jeu)
+	local motif = (l.rang - 1) % 3 + 1
+	for k = 0, 2 do -- clôture au fond : on entre par le sentier sans rien contourner
+		local a, b = 0.9 + k * 0.45, 1.35 + k * 0.45
+		local function bord(t)
+			return (o * CFrame.new(math.cos(t) * l.r * 0.86, 0, math.sin(t) * l.r * 0.86)).Position
+		end
+		B.cloture(bord(a), bord(b), s)
+	end
+	local balise = B.boule(0.6, o * CFrame.new(0, 13, 0), r.couleur, "Neon", { solide = false, transparence = 0.2 })
+	B.lumiere(balise, r.couleur, 40, 1.2)
+	B.dans(f)
+	local grande = K.batir(r.creature, o * CFrame.new(0, 0, l.r * 0.5), 1.1, r.couleur, r.tache, nil, { motif = motif })
+	grande.Name = "Grande"
+	B.souder(grande)
+	for k = 1, 4 do
+		local q = o * CFrame.Angles(0, k * 1.57 + 0.6, 0) * CFrame.new(0, 0, l.r * 0.38)
+		local b = K.batir(r.creature, q, D.JEUNE, r.couleur, r.tache, nil, { motif = motif, petit = 1 })
+		b.Name = "Bete" .. k
+		B.souder(b)
+	end
+	local herbe = def.nature and def.nature.herbe
+	Potager.plante("Buisson", o * CFrame.new(-l.r * 0.55, 0, -l.r * 0.2), {
+		forme = "buisson",
+		couleur = repas.couleur,
+		feuille = herbe and herbe.couleurs[1] or { 96, 140, 70 },
+	}, 2)
 end
 
 function GENRES.feu(o, s, l, monde)
@@ -2148,8 +2205,9 @@ function D.modeles(game, def)
 		for k, r in def.jeu.rangs do -- un par espèce, sellé
 			local e = 0.62 + k * 0.03
 			local motif = (k - 1) % 3 + 1
-			local place = K.place(def.jeu.creature)
-			local m = K.batir(def.jeu.creature, o, e, r.couleur, r.tache, prets, { motif = motif, selle = place })
+			local creature = r.creature or def.jeu.creature
+			local place = K.place(creature)
+			local m = K.batir(creature, o, e, r.couleur, r.tache, prets, { motif = motif, selle = place })
 			m.Name = "selle" .. k
 			m:SetAttribute("Assise", place[1] * e - 1.7) -- le cavalier s'assoit sur la selle, pas dedans
 			m:SetAttribute("Recul", place[2] * e)
@@ -2600,6 +2658,13 @@ function D.modeles(game, def)
 		for k, c in def.jeu.cultures do
 			B.dans(prets)
 			B.souder(Potager.plante("culture" .. k, o, c))
+		end
+	elseif def.mode == "refuge" then
+		for k, r in def.jeu.rangs do
+			local options = { motif = (k - 1) % 3 + 1, petit = 1 }
+			local m = K.batir(r.creature, o, D.JEUNE, r.couleur, r.tache, prets, options)
+			m.Name = "petit" .. k
+			B.souder(m)
 		end
 	elseif def.mode == "oeufs" then
 		B.dans(prets)

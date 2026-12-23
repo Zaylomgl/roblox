@@ -76,6 +76,33 @@ python3 pipeline/opencloud.py boutique --jeu ville
 
 **Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance.
 
+## Badges
+
+Cinq, comme Roblox en offre par jour et par jeu ; au-delà, chacun coûte 100 Robux. Ils ne font rien gagner : ils se voient sur le profil des joueurs. Sur le Creator Hub, page du jeu, **Badges**, créer ceux-ci en recopiant le nom exact :
+
+| Nom | Description | Quand le joueur le reçoit |
+|---|---|---|
+| Welcome! | Finish the first steps | 🎓 Finir les premiers pas |
+| Hard Worker I | 10 tasks done | 🥉 10 missions finies |
+| Hard Worker II | 150 tasks done | 🥈 150 missions finies |
+| Hard Worker III | 1200 tasks done | 🥇 1200 missions finies |
+| World Tour | Discover every place | 🗺️ Découvrir tous les lieux |
+
+Images prêtes à envoyer (512 × 512), écrites dans `build/badges/` :
+
+```bash
+node mondes/apercu/badges.mjs ville
+```
+
+Puis relier les badges au jeu, d'après leur nom, et reconstruire la place :
+
+```bash
+python3 pipeline/opencloud.py badges --jeu ville
+./mondes/verifier.sh ville
+```
+
+Sans badge créé, le jeu marche pareil : il n'en parle pas.
+
 ## Images
 
 | Fichier | Taille | |

@@ -217,6 +217,34 @@ local PAR_MODE = {
 			{ "entraide", { 5, 60, 500 }, "Bon voisin", "Good Neighbor", "Arroser %d fois", "Water %d times" },
 		},
 	},
+	refuge = {
+		missions = {
+			{ "apprivoise", 3, "Apprivoise %d animaux", "Tame %d animals" },
+			{ "repas", 60, "Lance %d repas", "Throw %d snacks" },
+			{ "mutation", 1, "Ramène %d animal à la robe rare", "Bring home %d animal with a rare coat" },
+			{ "entraide", 2, "Aide %d fois un autre joueur", "Help another player %d times" },
+		},
+		guide = {
+			{ "marche", 40, "Passe sous l'arche", "Go through the arch" },
+			{ "repas", 1, "Lance à manger à un animal 🍎", "Throw a snack to an animal 🍎" },
+			{ "apprivoise", 1, "Ramène-le dans ton refuge 🏡", "Lead it to your shelter 🏡" },
+			{ "repas", 20, "Nourris-le chez toi : il grandit", "Feed it at home: it grows" },
+			{ "amelioration", 1, "Achète une amélioration ⬆️", "Buy an upgrade ⬆️" },
+		},
+		succes = {
+			{
+				"apprivoise",
+				{ 5, 60, 500 },
+				"Ami des bêtes",
+				"Animal Friend",
+				"Apprivoiser %d animaux",
+				"Tame %d animals",
+			},
+			{ "repas", { 100, 2000, 20000 }, "Bonne table", "Good Cook", "Lancer %d repas", "Throw %d snacks" },
+			{ "grand", { 1, 10, 60 }, "Éleveur de géants", "Giant Raiser", "%d animaux géants", "%d giant animals" },
+			{ "mutation", { 1, 15, 100 }, "Œil de lynx", "Sharp Eye", "%d robes rares", "%d rare coats" },
+		},
+	},
 	nuits = {
 		missions = {
 			{ "buche", 15, "Ramasse %d bûches", "Collect %d logs" },
@@ -320,6 +348,45 @@ function C.succes(mode: string, possible: ((string) -> boolean)?)
 			end
 		end
 	end
+	return r
+end
+
+-- Cinq badges Roblox par monde, du premier quart d'heure au long terme : les premiers pas, les trois paliers du
+-- grand succès du jeu, et tous les lieux découverts. `fait` et `n` : ce que Systemes/Badges vérifie.
+function C.badges(mode: string)
+	local grand = PAR_MODE[mode].succes[1]
+	local r = {
+		{
+			cle = "Bienvenue",
+			icone = "🎓",
+			fait = "guide",
+			fr = "Bienvenue !",
+			en = "Welcome!",
+			detailFr = "Finir les premiers pas",
+			detailEn = "Finish the first steps",
+		},
+	}
+	for k, n in grand[2] do
+		r[k + 1] = {
+			cle = "Palier" .. k,
+			icone = ({ "🥉", "🥈", "🥇" })[k],
+			fait = grand[1],
+			n = n,
+			fr = `{grand[3]} {string.rep("I", k)}`,
+			en = `{grand[4]} {string.rep("I", k)}`,
+			detailFr = string.format(grand[5], n),
+			detailEn = string.format(grand[6], n),
+		}
+	end
+	table.insert(r, {
+		cle = "Explorateur",
+		icone = "🗺️",
+		fait = "lieux",
+		fr = "Tour du monde",
+		en = "World Tour",
+		detailFr = "Découvrir tous les lieux",
+		detailEn = "Discover every place",
+	})
 	return r
 end
 

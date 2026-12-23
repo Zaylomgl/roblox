@@ -90,6 +90,16 @@ local CONFORTS = {
 		description = "Ton panier porte 2 fois plus de récoltes, pour toujours.",
 		descriptionEn = "Your basket holds 2x more crops, forever.",
 	},
+	refuge = {
+		cle = "SacGeant",
+		effet = "sac",
+		fois = 2,
+		prix = 149,
+		nom = "Sac géant",
+		nomEn = "Giant backpack",
+		description = "Ton sac porte 2 fois plus de provisions, pour toujours.",
+		descriptionEn = "Your backpack holds 2x more snacks, forever.",
+	},
 	ville = {
 		cle = "DoubleSalaire",
 		effet = "salaire",

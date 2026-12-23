@@ -1,5 +1,16 @@
 # Journal des décisions
 
+## 2026-12-23 — Cinq badges par monde, créés à la main
+Roblox en offre cinq par jour et par jeu, puis les fait payer ; son interface automatique demande d'ailleurs une clé autorisée à dépenser des Robux. L'outil ne fait donc que relier les badges déjà créés. Choix de Claude.
+
+## 2026-12-23 — Un mode « refuge » : nourrir, apprivoiser, faire grandir
+« Throw Food For Animals » est la nouveauté la plus jouée de nos relevés (280 000 joueurs le 13/11/2026), et aucun de nos modes n'y répondait, alors que les animaux sont notre point fort. Choix de Claude, à valider. Rien ne s'y bat et rien ne s'y vole : c'est le pendant paisible des jeux d'œufs. L'idée générale seulement est reprise.
+
+## 2026-12-23 — De nouveaux mondes, malgré la pause demandée la nuit dernière
+**Ce qu'on pensait** : ne plus fabriquer de monde tant qu'aucun n'avait été vu dans le vrai Roblox.
+**Pourquoi on a tourné** : l'agent relié à Studio en a essayé plusieurs dans la journée ; ils se chargent, se jouent et tiennent 53 à 60 images par seconde.
+**Ce qui a changé** : deux mondes de plus, seulement parce que leur mode est nouveau. Pas de monde de plus pour un mode déjà servi. Choix de Claude, à valider.
+
 ## 2026-12-23 — Les essais se font dans le vrai Roblox, par l'agent relié à Studio
 Demande du propriétaire : plutôt que de montrer chaque changement dans la visite du navigateur, le faire essayer par l'autre agent. La visite reste dans le dépôt et ses robots tournent sur GitHub, mais la page n'est plus refaite à chaque version. Raison : elle n'avait montré ni les jambes cachées du cavalier, ni les animaux d'aspect tricoté.
 

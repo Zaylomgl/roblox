@@ -73,6 +73,33 @@ python3 pipeline/opencloud.py boutique --jeu pastel-jardin
 
 **Tirage au sort** : la mutation d'une plante, pendant qu'elle pousse et quand elle mûrit. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu paie les graines, donc ces tirages : dans ce monde, elle ne s'achète pas en Robux. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
+## Badges
+
+Cinq, comme Roblox en offre par jour et par jeu ; au-delà, chacun coûte 100 Robux. Ils ne font rien gagner : ils se voient sur le profil des joueurs. Sur le Creator Hub, page du jeu, **Badges**, créer ceux-ci en recopiant le nom exact :
+
+| Nom | Description | Quand le joueur le reçoit |
+|---|---|---|
+| Welcome! | Finish the first steps | 🎓 Finir les premiers pas |
+| Gardener I | Harvest 30 plants | 🥉 Récolter 30 plantes |
+| Gardener II | Harvest 500 plants | 🥈 Récolter 500 plantes |
+| Gardener III | Harvest 5000 plants | 🥇 Récolter 5000 plantes |
+| World Tour | Discover every place | 🗺️ Découvrir tous les lieux |
+
+Images prêtes à envoyer (512 × 512), écrites dans `build/badges/` :
+
+```bash
+node mondes/apercu/badges.mjs pastel-jardin
+```
+
+Puis relier les badges au jeu, d'après leur nom, et reconstruire la place :
+
+```bash
+python3 pipeline/opencloud.py badges --jeu pastel-jardin
+./mondes/verifier.sh pastel-jardin
+```
+
+Sans badge créé, le jeu marche pareil : il n'en parle pas.
+
 ## Images
 
 | Fichier | Taille | |

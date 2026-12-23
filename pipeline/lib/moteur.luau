@@ -116,6 +116,10 @@ function Moteur.nouveau(game, options: Options?)
 		datastores = {},
 		datastoreEnPanne = false,
 		passesPossedes = {}, -- [userId] = { [passId] = true }
+		badges = {}, -- [userId] = { [badge] = true }
+		badgesDemandes = 0,
+		badgesEnPanne = 0, -- prochaines demandes de badge refusées
+		departs = {}, -- { place, joueur } : départs vers un autre jeu
 		passesEnPanne = 0, -- nombre de prochaines questions « a-t-il ce pass ? » qui échoueront
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
@@ -334,6 +338,7 @@ local EVENEMENTS = {
 	BasePart = { "Touched", "TouchEnded" },
 	RunService = { "Heartbeat", "RenderStepped", "Stepped" },
 	LogService = { "MessageOut" },
+	TeleportService = { "TeleportInitFailed" },
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
 	ProximityPrompt = { "Triggered" },
@@ -502,6 +507,25 @@ local function implementer()
 	M("MarketplaceService", "GetProductInfoAsync", function(_, id)
 		return { PriceInRobux = 99, Name = `Article {id}` }
 	end)
+	-- Badges : donnés une seule fois, comme chez Roblox ; `badgesEnPanne` : prochaines demandes refusées.
+	M("BadgeService", "AwardBadgeAsync", function(_, userId, badge)
+		courant.badgesDemandes += 1
+		if courant.badgesEnPanne > 0 then
+			courant.badgesEnPanne -= 1
+			error("Too many requests (panne simulée)")
+		end
+		local eus = courant.badges[userId] or {}
+		courant.badges[userId] = eus
+		local neuf = not eus[badge]
+		eus[badge] = true
+		return neuf
+	end)
+	M("BadgeService", "UserHasBadgeAsync", function(_, userId, badge)
+		return courant.badges[userId] ~= nil and courant.badges[userId][badge] == true
+	end)
+	M("TeleportService", "TeleportAsync", function(_, place, joueurs)
+		table.insert(courant.departs, { place = place, joueur = joueurs[1] })
+	end)
 	M("AnalyticsService", "LogOnboardingFunnelStepEvent", function(_, joueur, etape, nom)
 		table.insert(courant.mesures, { joueur = joueur, etape = etape, nom = nom })
 	end)
@@ -541,7 +565,16 @@ local function implementer()
 		return pivot(modele).CFrame
 	end)
 	M("Model", "PivotTo", function(modele, cf)
-		pivot(modele).CFrame = cf
+		local racine = pivot(modele)
+		if not modele:FindFirstChildOfClass("Humanoid") then -- comme dans Roblox, tout le modèle se déplace
+			local vers = cf * racine.CFrame:Inverse()
+			for _, p in modele:GetDescendants() do
+				if p ~= racine and p:IsA("BasePart") then
+					p.CFrame = vers * p.CFrame
+				end
+			end
+		end
+		racine.CFrame = cf
 	end)
 	M("Player", "LoadCharacterAsync", function(joueur)
 		assert(not (courant.refusePersonnage and courant.refusePersonnage()), "personnage refusé (essai)")

@@ -13,9 +13,9 @@ local serde = require("@lune/serde")
 local D = {}
 
 D.JOURS = 30 -- on ne garde que les classements du dernier mois connu
--- Un mode ne prend jamais plus de deux mondes sur cinq, ni moins d'un sur douze : la série reste
+-- Un mode ne prend jamais plus de deux mondes sur cinq, ni moins d'un sur quatorze : la série reste
 -- variée, et une mode qui passe ne laisse pas tout le catalogue sur la même idée.
-D.MIN, D.MAX = 0.08, 0.4
+D.MIN, D.MAX = 0.07, 0.4
 
 local function jour(fichier: string): number?
 	local a, m, j = string.match(fichier, "^(%d%d%d%d)-(%d%d)-(%d%d)T")

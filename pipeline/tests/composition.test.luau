@@ -76,6 +76,7 @@ M["la série reste variée, avec des noms et des titres tous différents"] = fun
 		mine = { nombre = 1 },
 		exploration = { nombre = 0 },
 		jardin = { nombre = 6 },
+		refuge = { nombre = 1 },
 	})
 	for _, parts in { inegale, false } do
 		local connus, noms, titres, compte = {}, {}, {}, {}
@@ -237,6 +238,7 @@ M["la page Roblox de chaque mélange est prête à recopier"] = function(t)
 		nids = 5,
 		cultures = 10,
 		serres = 4,
+		pres = 5,
 	}
 	for _, p in composer.possibles() do
 		local mode, accroche = composer.mode(p.mode), composer.paysage(p.paysage).accroche
@@ -306,6 +308,12 @@ M["créatures, bêtes de la nuit et monstres marins sont entiers et à la bonne 
 	end
 	for _, contenu in composer.mode("oeufs").contenus do
 		t.vrai(table.find(Creatures.NOMS, contenu.creature) ~= nil)
+	end
+	for _, contenu in composer.mode("refuge").contenus do
+		t.egal(#contenu.betes, 5)
+		for _, b in contenu.betes do
+			t.vrai(table.find(Creatures.NOMS, b[1]) ~= nil)
+		end
 	end
 end
 

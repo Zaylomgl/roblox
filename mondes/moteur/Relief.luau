@@ -993,7 +993,7 @@ function Relief.nouveau(def)
 	-- Sous les dalles des enclos et des potagers : de la terre, car l'herbe de Roblox traverse les pièces.
 	local terrains = nil
 	for _, l in R.lieux do
-		if l.genre == "enclos" or l.genre == "potager" then
+		if l.genre == "enclos" or l.genre == "potager" or l.genre == "refuge" then
 			terrains = l
 		end
 	end

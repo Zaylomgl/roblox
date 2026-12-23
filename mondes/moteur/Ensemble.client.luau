@@ -199,6 +199,18 @@ O.onglet(5.5, "ensemble", "👥", "Ensemble", "Together", function(l)
 			end,
 		})
 	end
+	for k, m in etat and etat.mondes or {} do -- nos autres jeux publiés
+		l(100 + k, {
+			nom = "Monde" .. k,
+			haut = `🌍 {m.titre}`,
+			bas = dire(m.fr, m.en),
+			action = dire("Y aller", "Go"),
+			fond = O.VERT,
+			f = function()
+				versServeur:FireServer("autre_monde", k)
+			end,
+		})
+	end
 	-- un joueur touché ouvre ses actions juste en dessous
 	for k, j in e and e.joueurs or {} do
 		local ouvert = choisi == j.id
@@ -335,6 +347,45 @@ local function fusee(m)
 	end)
 end
 
+-- Nourriture lancée à un animal (mode Refuge) : elle monte, retombe et disparaît en miettes.
+local function lancer(m)
+	local couleur = Color3.fromRGB(m.couleur[1], m.couleur[2], m.couleur[3])
+	local morceau = creer("Part", {
+		Name = "Repas",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(1, 1, 1),
+		CFrame = CFrame.new(m.de + Vector3.new(0, 1.5, 0)),
+		Color = couleur,
+		Material = Enum.Material.SmoothPlastic,
+		Anchored = true,
+		CanCollide = false,
+		CanTouch = false,
+		CanQuery = false,
+		Parent = workspace,
+	})
+	local miettes = creer("ParticleEmitter", {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(couleur),
+		Size = NumberSequence.new(0.5, 0),
+		Lifetime = NumberRange.new(0.4, 0.8),
+		Speed = NumberRange.new(5, 10),
+		SpreadAngle = Vector2.new(70, 70),
+		Acceleration = Vector3.new(0, -24, 0),
+		Enabled = false,
+		Parent = morceau,
+	})
+	local haut = 3 + (m.vers - m.de).Magnitude * 0.16
+	O.glisser(morceau, 0.2, { CFrame = CFrame.new(m.de:Lerp(m.vers, 0.5) + Vector3.new(0, haut, 0)) })
+	task.delay(0.2, function()
+		O.glisser(morceau, 0.18, { CFrame = CFrame.new(m.vers + Vector3.new(0, 1, 0)) })
+	end)
+	task.delay(0.4, function()
+		morceau.Transparency = 1
+		miettes:Emit(({ 4, 8, 12 })[O.reglages.finesse])
+	end)
+	task.delay(1.3, morceau.Destroy, morceau)
+end
+
 -- Confettis : montée de niveau, merci, grande réussite.
 local function confettis(m)
 	if m.moi then
@@ -453,5 +504,7 @@ messages:WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
 		fusee(m)
 	elseif m.type == "meteore" then
 		meteore(m)
+	elseif m.type == "lancer" then
+		lancer(m)
 	end
 end)

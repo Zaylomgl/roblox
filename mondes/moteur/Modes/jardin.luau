@@ -236,14 +236,6 @@ local function redessiner(ctx, s)
 	end
 end
 
-local function nommerPotager(potager, nom)
-	for _, t in potager.Enseigne:GetDescendants() do
-		if t.Name == "Nom" then
-			t.Text = nom
-		end
-	end
-end
-
 --------------------------------------------------------------------------------
 -- Jardiner
 --------------------------------------------------------------------------------
@@ -454,9 +446,7 @@ end
 --------------------------------------------------------------------------------
 
 function M.demarrer(ctx)
-	for k = 1, 8 do -- d'abord les places : sans elles, personne n'entre
-		libres[k] = ctx.jeu.Potagers["Potager" .. k]
-	end
+	libres = ctx.systemes.Terrains.libres(ctx.jeu.Potagers, "Potager") -- d'abord : sans eux, personne n'entre
 	for _, potager in table.clone(libres) do
 		for k = 1, CARRES do
 			local options = { fr = "Arroser", en = "Water", distance = 7 }
@@ -517,13 +507,8 @@ function M.trouver(ctx, s, rang)
 end
 
 function M.entrer(ctx, s)
-	for k, potager in libres do
-		s.potager, s.numero = potager, k
-		libres[k] = nil
-		break
-	end
-	if not s.potager then -- huit potagers : régler « Server Size » sur 8 dans le Creator Hub
-		s.joueur:Kick("Serveur complet (8 joueurs) / Server full (8 players)")
+	s.potager = ctx.systemes.Terrains.attribuer(s, libres)
+	if not s.potager then
 		return false
 	end
 	local d = s.donnees
@@ -549,7 +534,6 @@ function M.entrer(ctx, s)
 	if not M.connue(ctx, s, d.choix) then
 		d.choix = 1
 	end
-	nommerPotager(s.potager, s.joueur.Name)
 	local mures = 0
 	for _, p in d.semis do
 		mures += if p.f <= os.time() then 1 else 0
@@ -568,7 +552,7 @@ function M.entrer(ctx, s)
 	return true
 end
 
-function M.sortir(_, s)
+function M.sortir(ctx, s)
 	if not s.potager then
 		return
 	end
@@ -580,13 +564,11 @@ function M.sortir(_, s)
 		carre.Color, carre.Transparency = s.terre, 0
 		carre:FindFirstChildOfClass("ProximityPrompt").Enabled = false -- plus personne : rien à y faire
 	end
-	nommerPotager(s.potager, "Libre · Open")
-	libres[s.numero] = s.potager
+	ctx.systemes.Terrains.rendre(s, libres, s.potager)
 end
 
-function M.apparition(_, s)
-	return s.potager:GetAttribute("Arrivee")
-		or CFrame.new(s.potager:GetAttribute("Porte") + Vector3.new(0, 4, 0)) * s.potager:GetPivot().Rotation
+function M.apparition(ctx, s)
+	return ctx.systemes.Terrains.arrivee(s.potager)
 end
 
 function M.ameliore(ctx, s, cle)

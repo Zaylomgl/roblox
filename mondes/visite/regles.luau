@@ -66,6 +66,17 @@ local function pose(poses, m)
 	return poses[m] or (m:FindFirstChildOfClass("Model") and poses[m:FindFirstChildOfClass("Model")])
 end
 
+-- L'enclos du visiteur : sa porte, son milieu et ses huit places.
+local function enclos(jeu)
+	local e, socles, milieu = jeu.Enclos.Enclos1, {}, roblox.Vector3.zero
+	for k = 1, 8 do
+		local p = e["Socle" .. k].CFrame.Position
+		socles[k] = point(p)
+		milieu += p / 8
+	end
+	return { porte = point(e:GetAttribute("Porte")), centre = point(milieu), socles = socles }
+end
+
 local PROPRES = {}
 
 function PROPRES.oeufs(def, jeu, Mode, poses)
@@ -87,17 +98,11 @@ function PROPRES.oeufs(def, jeu, Mode, poses)
 			})
 		end
 	end
-	local e, socles, milieu = jeu.Enclos.Enclos1, {}, roblox.Vector3.zero
-	for k = 1, 8 do
-		local p = e["Socle" .. k].CFrame.Position
-		socles[k] = point(p)
-		milieu += p / 8
-	end
 	return {
 		rangs = def.jeu.rangs,
 		bete = def.jeu.bete or Mode.BETE,
 		nids = nids,
-		enclos = { porte = point(e:GetAttribute("Porte")), centre = point(milieu), socles = socles },
+		enclos = enclos(jeu),
 		mutations = Mode.MUTATIONS,
 		territoire = Mode.TERRITOIRE,
 		reveil = { Mode.reveil(1), Mode.reveil(2) }, -- premier nid, puis les autres
@@ -107,6 +112,35 @@ function PROPRES.oeufs(def, jeu, Mode, poses)
 			attente = Mode.DORE,
 			fois = Mode.valeur({ def = def }, { r = 1, d = true }) / Mode.valeur({ def = def }, { r = 1 }),
 		},
+	}
+end
+
+function PROPRES.refuge(def, jeu, Mode, poses)
+	local pres = {}
+	for _, l in def.lieux do
+		if l.genre == "pature" then
+			local d, betes = jeu["Pature" .. l.rang], {}
+			for k = 1, 4 do
+				betes[k] = pose(poses, d["Bete" .. k])
+			end
+			table.insert(pres, {
+				rang = l.rang,
+				lieu = l.cle,
+				betes = betes,
+				buisson = point(d.Buisson.PrimaryPart.CFrame.Position),
+			})
+		end
+	end
+	return {
+		rangs = def.jeu.rangs,
+		bete = def.jeu.bete,
+		nourriture = def.jeu.nourriture,
+		pres = pres,
+		enclos = enclos(jeu),
+		mutations = Mode.MUTATIONS,
+		niveaux = Mode.NIVEAUX,
+		montable = Mode.MONTABLE,
+		croissance = Mode.CROISSANCE,
 	}
 end
 
@@ -298,6 +332,12 @@ function M.temoins(R)
 		elseif def.mode == "peche" then
 			table.insert(liste, { quoi = "rarete", n = n, v = v, r = Mode.rarete(ctx, n, v) })
 		elseif def.mode == "oeufs" then
+			table.insert(liste, { quoi = "mutation", n = n, v = v * v, r = Mode.mutation(v * v) or "" })
+		elseif def.mode == "refuge" then
+			local b = { r = k % 5 + 1, n = k % 10 + 1, m = ({ "geant", "arc", "cosmique", "dore" })[k % 5 + 1] }
+			table.insert(liste, { quoi = "animal", n = b.r, v = b.n, m = b.m or "", r = Mode.valeur(ctx, b) })
+			table.insert(liste, { quoi = "repas", n = b.r, v = b.n, r = Mode.repas(ctx, b) })
+			table.insert(liste, { quoi = "force", n = n, v = 0, r = Mode.force(n) })
 			table.insert(liste, { quoi = "mutation", n = n, v = v * v, r = Mode.mutation(v * v) or "" })
 		elseif def.mode == "jardin" then
 			local c, m = k % 10 + 1, Mode.MUTATIONS[k % 8] -- une fois sur huit, sans mutation

@@ -90,6 +90,27 @@ class UneExperienceParJeu(unittest.TestCase):
         self.lancer(opencloud.commande_boutique, jeu=JEU)  # relancer ne crée pas de doublon
         self.assertEqual(len(self.appels), crees)
 
+    def test_badges_relies_par_leur_nom_sans_jamais_en_creer(self):
+        with self.assertRaisesRegex(SystemExit, "relier"):
+            self.lancer(opencloud.commande_badges, jeu="dinos")
+        self.relier(jeu="dinos")
+        voulus = opencloud.lire_configuration("dinos")["BADGES_A_CREER"]
+        self.assertEqual(len(voulus), 5)
+        pages = [
+            {"data": [{"id": 71, "name": voulus[0]["en"].upper()}, {"id": 9, "name": "Autre"}], "nextPageCursor": "x"},
+            {"data": [{"id": 72, "name": voulus[1]["en"], "enabled": False}], "nextPageCursor": None},
+        ]
+        demandes = []
+        opencloud.requete = lambda methode, url, **_: demandes.append((methode, url)) or pages[len(demandes) - 1]
+        self.assertEqual(self.lancer(opencloud.commande_badges, jeu="dinos"), 1)  # il en manque trois
+        self.assertEqual(opencloud.experience("dinos")["badges"], {voulus[0]["cle"]: 71, voulus[1]["cle"]: 72})
+        self.assertEqual({m for m, _ in demandes}, {"GET"})
+        self.assertIn("/universes/555/badges", demandes[0][1])
+        self.assertIn("cursor=x", demandes[1][1])
+        opencloud.requete = self.repondre
+        self.relier(jeu="dinos")  # la même page : rien n'est oublié
+        self.assertEqual(len(opencloud.experience("dinos")["badges"]), 2)
+
     def test_un_jeu_evolution_n_est_pas_teste_avec_les_tests_des_parcours(self):
         evolution = [j["nom"] for j in json.loads(opencloud.CATALOGUE_FABRIQUE.read_text()) if j["format"] == "evolution"]
         for nom in evolution:

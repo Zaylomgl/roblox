@@ -16,6 +16,9 @@ qui rapportent : agréables à regarder, détaillées, où tout fonctionne.
 Aucun chiffre du projet ne garantit des joueurs ni des revenus ; les tendances
 servent à choisir, pas à promettre.
 
+## Périmètre V8 (livré, à essayer dans Roblox Studio)
+- **Refuges** : nourrir des animaux sauvages, les ramener, les faire grandir, les monter ; deux mondes (`savane-refuge`, `oasis-refuge`), jouables aussi dans la visite du navigateur
+
 ## Périmètre V7 (livré, à essayer dans Roblox Studio)
 - **Jardins** : semer, arroser, récolter, revenir ; deux mondes (`lavande-jardin`, `pastel-jardin`), jouables aussi dans la visite du navigateur
 - **Contrôle de types** : chaque script confronté à la description officielle du moteur Roblox

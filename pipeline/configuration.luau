@@ -15,4 +15,10 @@ local boutique = require("../mondes/lib/boutique")
 local monde = require("../mondes/lib/monde")
 
 local nom = process.args[1]
-print(serde.encode("json", if nom then boutique.configuration(monde.definition(nom)) else Commune))
+local config = Commune
+if nom then
+	local def = monde.definition(nom)
+	config = boutique.configuration(def)
+	config.BADGES_A_CREER = boutique.Contenu.badges(def.mode) -- noms à retrouver sur la page du jeu
+end
+print(serde.encode("json", config))
