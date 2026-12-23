@@ -21,6 +21,21 @@ local function dossier(nom, parent)
 	return f
 end
 
+-- Distance à la ligne de fuite la plus proche : d'un nid tout droit vers les enclos, tant que la gardienne
+-- poursuit (150 studs). Un rocher posé là ferait attraper un débutant à son premier œuf.
+function D.horsFuite(R, x: number, z: number): number
+	local d, pres = R.lieux.depart, math.huge
+	for _, l in R.def.lieux do
+		if l.genre == "nid" then
+			local vers = Vector3.new(d.x - l.x, 0, d.z - l.z).Unit
+			local dx, dz = x - l.x, z - l.z
+			local le = math.clamp(dx * vers.X + dz * vers.Z, 0, 150)
+			pres = math.min(pres, math.sqrt((dx - vers.X * le) ^ 2 + (dz - vers.Z * le) ^ 2))
+		end
+	end
+	return pres
+end
+
 -- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
 function D.capArrivee(R, lieu)
 	local mieux, dx, dz = math.huge, 0, -1
@@ -1503,7 +1518,11 @@ function D.batir(game, R)
 				local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(q.x, 0, q.z))
 					* CFrame.new(cote * (points.largeur + B.hasard(4, 11)), 0, 0)
 				local h = R.hauteur(o.X, o.Z)
-				if R.degagement(o.X, o.Z) > 2 and (not def.mer or h > def.mer + 1) then
+				if
+					R.degagement(o.X, o.Z) > 2
+					and (not def.mer or h > def.mer + 1)
+					and D.horsFuite(R, o.X, o.Z) > 12
+				then
 					B.rocher(CFrame.new(o.X, h, o.Z), B.hasard(1.6, 4.4), (def.couleurs.Rock or s.pierre), "Slate")
 				end
 			end

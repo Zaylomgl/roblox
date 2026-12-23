@@ -14,6 +14,7 @@ local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
 local Creatures = require("../../mondes/lib/creatures")
+local Decor = require("../../mondes/lib/decor")
 local Monstres = require("../../mondes/lib/monstres")
 local assembler = require("../../mondes/lib/assembler")
 local batir = require("../../mondes/lib/batir")
@@ -3937,6 +3938,11 @@ local function aPied(nom)
 					assert(not dedans, `{p:GetFullName()} posé dans {dalle.Parent.Name}`)
 				end
 			end
+		end
+		-- fuir un nid tout droit : aucun rocher du sentier sur la route
+		for _, m in place.Bords:GetChildren() do
+			local q = if m:IsA("Model") then m.PrimaryPart.CFrame.Position else m.CFrame.Position
+			assert(Decor.horsFuite(R, q.X, q.Z) > 9, `rocher sur une ligne de fuite ({q})`)
 		end
 		-- rien ne pousse à travers une maison
 		local emprises = monde.Nature.emprises(place:GetAttribute("Emprises"))

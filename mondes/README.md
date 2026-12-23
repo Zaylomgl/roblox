@@ -154,7 +154,7 @@ NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 | Fichier | Rôle |
 |---|---|
 | `exporter.luau`, `images.py`, `emballer.mjs` | Sortent un monde construit et le rangent dans un seul fichier |
-| `verifier.mjs` | Compare les gestes et les règles de la page à ceux du jeu |
+| `verifier.mjs`, `gestes.sh` | Comparent les gestes et les règles de la page à ceux du jeu ; dans le pipeline, pour tous les mondes |
 | `regles.luau`, `regles.js` | Règles sorties du jeu, puis les mêmes calculs dans la page |
 | `jouer.js`, `modes.js` | La partie (bourse, améliorations, défis), puis chaque sorte de jeu |
 | `sons.js`, `effets.js` | Sons fabriqués par le navigateur ; météo et étincelles |

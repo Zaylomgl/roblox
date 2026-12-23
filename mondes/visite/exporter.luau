@@ -45,7 +45,9 @@ local function sorte(m, plus: string?): number
 		})
 	end
 	-- seuls les nombres et les réglages dont les gestes ont besoin (Chair.pose)
-	local utile = { g = plan.g, chose = Chair.CHOSES[plan.g] ~= nil, allures = Chair.ALLURES[plan.g] }
+	-- un œuf frémit dans le jeu ; ici il est posé, comme un objet, pour qu'on puisse le prendre
+	local chose = Chair.CHOSES[plan.g] ~= nil or plan.g == "oeuf"
+	local utile = { g = plan.g, chose = chose, allures = Chair.ALLURES[plan.g] }
 	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes", "battement" } do
 		utile[k] = plan[k]
 	end

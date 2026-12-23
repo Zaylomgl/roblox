@@ -55,6 +55,7 @@ done
 if [ "$#" -eq 0 ]; then
 	echo "═══ 5/6 Mondes ouverts : tests, construction, validation (4 à la fois)"
 	./mondes/verifier.sh || echec=1
+	./mondes/visite/gestes.sh || echec=1 # la visite du navigateur suit-elle toujours le jeu ?
 	echo "═══ 6/6 Types : chaque script confronté à l'API officielle de Roblox"
 	./pipeline/types/controler.sh || echec=1
 fi

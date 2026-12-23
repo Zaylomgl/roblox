@@ -82,10 +82,6 @@ export function pose(nom, phase, t, pas, allure, regard, plan, g = RIEN) {
 		const d = reste(t, 13), ebat = d < 0.9 ? sin((d / 0.9) * pi) * (0.5 + 0.3 * sin(t * 26)) : 0;
 		return [0, 0, (gauche ? -1 : 1) * ebat, 0];
 	}
-	if (debut === "oeuf") { // immobile, puis il frémit : quelque chose bouge dedans
-		const v = max(0, sin(t * 0.7) - 0.9) * 10;
-		return [sin(t * 17) * 0.05 * v, 0, sin(t * 23) * 0.07 * v, 0];
-	}
 	if (debut === "tent") return [sin(t * 0.8 + (phase ?? 0)) * 0.14, sin(t * 0.55 + (phase ?? 0) * 2) * 0.16, 0, 0];
 	const allures = plan.allures ?? RIEN, haut = genre === "quadrupede" ? plan.haut : allures.galop ? allures.jambes * (plan.k ?? 1) : 0;
 	if (haut) return [sin(pas * 2 + 0.6) * 0.09 * allure * marche + sin(t * 1.4) * 0.006 + assis * 0.67, 0, 0, abs(sin(pas)) * 0.05 * haut * marche - assis * 0.6 * haut];
