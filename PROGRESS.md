@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-23 — Version 27 : tours de guet, fontaine aux dauphins, serres anciennes
+- **Tour de guet** : rondins croisés et cordés, plancher, garde-corps, toit de bardeaux, girouette ; en pierres taillées dans les mondes de lavande. L'échelle passait sous le plancher : elle longe maintenant son bord.
+- **Fontaine de la ville** : trois dauphins sculptés dans Blender portent une vasque en coquillage, avec filets d'eau et fond bleu.
+- **Bug corrigé** : une surface parasite bouchait les bassins, les jarres et les paniers. Un test vérifie qu'ils restent creux.
+- **Serres des mondes jardin** : fonte cintrée, vitres cassées, murets de brique, faîtage ouvragé, lierre.
+- **Arbustes et buissons cultivés** : de vraies feuilles qui se chevauchent au lieu de boules lisses, sans coûter plus cher à l'affichage.
+- Non vérifié dans Roblox : tout ce qui précède.
+
 ## 2026-12-23 — Version 26 : de vrais toits, et des villages plus légers
 - **Toits** posés pièce par pièce dans tous les villages : tuiles creuses, ardoises, planches ou chaume selon le monde, lucarnes et auvents compris. Quelques tuiles manquent dans les villages abandonnés ; vraie couche de neige sur les planches du monde de glace.
 - La poutre qui perçait le bas de chaque toit est descendue dessous.

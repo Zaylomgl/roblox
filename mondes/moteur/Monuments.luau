@@ -1117,6 +1117,214 @@ return function(Chair)
 		return { mur, bois, toit, fer, etoffe, feu }
 	end)
 
+	--[[
+		Serre ancienne, oubliée : murets de brique, arches de fonte en plein cintre, vitres dont plusieurs sont
+		tombées, faîtage ouvragé, lierre. demi (X) × prof (Z, d'un bout à l'autre), `mur` : hauteur des montants
+		droits, `haut` : sommet de la voûte. L'allée passe le long de Z, portes ouvertes aux deux bouts.
+	]]
+	ajouter("serre", function(plan)
+		local fer, brique, vert = chose("Metal", 0.05), chose("Brick"), chose("Grass")
+		local verre = chose("Glass", 0.15, 0.62)
+		local X, Z, M, H = plan.demi, plan.prof / 2, plan.mur, plan.haut
+		local loin, alea = U.loin(), A.hasard(17)
+		local c = plan.fer
+		local ARCS, TRAVEES = 8, 4 -- facettes de la voûte, travées le long de Z
+		-- point de l'arche : k de 0 (pied gauche) à ARCS + 2 (pied droit) ; e : vers le dehors
+		local function arche(k, z, e)
+			if k <= 0 or k >= ARCS + 2 then
+				return { if k <= 0 then -X - e else X + e, 1.5, z }, { if k <= 0 then -1 else 1, 0, 0 }
+			end
+			local a = pi * (1 - (k - 1) / ARCS)
+			return { cos(a) * (X + e), M + sin(a) * (H - M + e), z }, { cos(a), sin(a), 0 }
+		end
+		-- vitre à quatre coins, vue des deux côtés ; cassée : il en reste un éclat
+		local function vitre(p, q, r, s, n)
+			local sort = alea()
+			if sort < 0.3 then
+				return
+			end
+			local teinte = nuance({ 186, 222, 214 }, alea(0.86, 1.1))
+			local function dehors(a) -- deux faces à peine écartées : une vraie épaisseur de verre
+				return { a[1] + n[1] * 0.06, a[2] + n[2] * 0.06, a[3] + n[3] * 0.06 }
+			end
+			for _, d in { 1, -1 } do
+				if d > 0 then
+					p, q, r, s = dehors(p), dehors(q), dehors(r), dehors(s)
+				else
+					local e = -0.06
+					local function dedans(a)
+						return { a[1] + n[1] * e, a[2] + n[2] * e, a[3] + n[3] * e }
+					end
+					p, q, r, s = dedans(p), dedans(q), dedans(r), dedans(s)
+				end
+				if sort < 0.42 then
+					local t = 0.35 + 0.8 * (sort - 0.3)
+					facette(verre, teinte, n[1] * d, n[2] * d, n[3] * d, p, q, {
+						q[1] + (r[1] - q[1]) * t,
+						q[2] + (r[2] - q[2]) * t,
+						q[3] + (r[3] - q[3]) * t,
+					})
+				else
+					facette(verre, teinte, n[1] * d, n[2] * d, n[3] * d, p, q, r, s)
+				end
+			end
+		end
+		for t = 0, TRAVEES do
+			local z = -Z + t * 2 * Z / TRAVEES
+			local pts = {}
+			for k = 0, ARCS + 2 do
+				local p = arche(k, z, 0)
+				p[4] = if k <= 1 or k >= ARCS + 1 then 0.34 else 0.27
+				table.insert(pts, p)
+			end
+			tube(fer, pts, 0.3, veine(c, t), 7, if loin then 1 else 2)
+			if t < TRAVEES then
+				local z2 = z + 2 * Z / TRAVEES
+				for k = 0, ARCS + 1 do
+					local p, n = arche(k, z, 0.02)
+					local q, n2 = arche(k + 1, z, 0.02)
+					vitre(p, q, { q[1], q[2], z2 }, { p[1], p[2], z2 }, { n[1] + n2[1], n[2] + n2[2], 0 })
+				end
+				if not loin then -- petit bois au milieu de la travée
+					local fins = {}
+					for k = 0, ARCS + 2 do
+						table.insert(fins, (arche(k, z + Z / TRAVEES, 0.04)))
+					end
+					tube(fer, fins, 0.09, nuance(c, 0.9), 5, 1)
+				end
+			end
+		end
+		for k = 1, ARCS + 1 do -- pannes
+			local p, q = arche(k, -Z, 0.06), arche(k, Z, 0.06)
+			local gros = k == 1 or k == ARCS + 1
+			if gros or not loin then
+				tube(fer, { p, q }, if gros then 0.26 else 0.12, c, 6, 1)
+			end
+		end
+		-- faîtage ouvragé
+		tube(fer, { { 0, H + 0.2, -Z - 0.2 }, { 0, H + 0.2, Z + 0.2 } }, 0.3, c, 7, 1)
+		if not loin then
+			for k = 0, 12 do
+				local z = -Z + k * Z / 6
+				anneau(fer, 0, H + 0.95, z, 0.4, 0.07, c, "x", 10)
+				if k % 6 == 0 then
+					tube(fer, { { 0, H, z, 0.2 }, { 0, H + 1.7, z, 0.14 }, { 0, H + 2.7, z, 0.03 } }, 0.15, c, 6, 1)
+					boule(fer, 0, H + 1.7, z, 0.3, 0.3, 0.3, { 206, 164, 88 }, 8)
+				end
+			end
+		end
+		-- pignons : éventail de fonte au-dessus de la porte ouverte
+		for _, d in { -1, 1 } do
+			local z = d * Z
+			local dehors = { 0, 0, d }
+			local R = 4.4
+			local function rayon(a, r) -- r : 0 sur l'arc de la porte, 1 sous la voûte
+				local x0, y0 = cos(a) * R, M - 0.4 + sin(a) * R
+				local x1, y1 = cos(a) * X, M + sin(a) * (H - M)
+				return { x0 + (x1 - x0) * r, y0 + (y1 - y0) * r, z }
+			end
+			local arc = {}
+			for k = 0, 8 do
+				table.insert(arc, rayon(pi * k / 8, 0))
+			end
+			tube(fer, arc, 0.24, c, 6, 1)
+			for k = 0, 8 do
+				local a = pi * k / 8
+				tube(fer, { rayon(a, 0), rayon(a, 1) }, 0.13, c, 5, 1)
+				if k < 8 then
+					local b = pi * (k + 1) / 8
+					vitre(rayon(a, 0), rayon(b, 0), rayon(b, 1), rayon(a, 1), dehors)
+				end
+			end
+			for _, x in { -1, 1 } do
+				tube(fer, { { x * R, 0.4, z }, { x * R, M - 0.4, z } }, 0.3, c, 7, 1)
+				local milieu = x * (R + X) / 2
+				tube(fer, { { milieu, 1.5, z }, { milieu, M + 0.2, z } }, 0.12, c, 5, 1)
+				tube(fer, { { x * R, M - 0.2, z }, { x * X, M, z } }, 0.2, c, 6, 1)
+				vitre({ x * R, 1.5, z }, { milieu, 1.5, z }, { milieu, M - 0.1, z }, { x * R, M - 0.3, z }, dehors)
+				vitre({ milieu, 1.5, z }, { x * X, 1.5, z }, { x * X, M, z }, { milieu, M - 0.1, z }, dehors)
+			end
+		end
+		-- muret de brique, couronné de pierre
+		local function muret(x0, z0, x1, z1)
+			local long = math.max(abs(x1 - x0), abs(z1 - z0))
+			local lx, lz = math.max(abs(x1 - x0), 0.9), math.max(abs(z1 - z0), 0.9)
+			local mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
+			boite(brique, mx, 0.75, mz, lx, 1.5, lz, { 150, 88, 70 }, 0.02)
+			if loin then
+				return
+			end
+			local nb = floor(long / 2.4 + 0.5)
+			for k = 0, nb - 1 do -- dalles de couronnement
+				local t = (k + 0.5) / nb
+				local l = long / nb - 0.06
+				boite(
+					fer,
+					x0 + (x1 - x0) * t,
+					1.6,
+					z0 + (z1 - z0) * t,
+					if lx > lz then l else 1.2,
+					0.24,
+					if lx > lz then 1.2 else l,
+					nuance({ 176, 170, 156 }, alea(0.88, 1.08)),
+					0.05
+				)
+			end
+		end
+		for _, d in { -1, 1 } do
+			muret(d * X, -Z - 0.45, d * X, Z + 0.45)
+			muret(-X + 0.5, d * Z, -4.6, d * Z)
+			muret(4.6, d * Z, X - 0.5, d * Z)
+		end
+		-- lierre qui grimpe sur deux arches et retombe de la voûte
+		if not loin then
+			for _, g in { { 0, 0, 4 }, { 3, 10, -4.4 }, { 4, 0, 5.6 } } do
+				local z, debut, long = -Z + g[1] * 2 * Z / TRAVEES, g[2], g[3]
+				for k = 0, 44 do
+					local v = k / 44
+					local z1 = z + 0.6 * sin(k * 1.5)
+					local p, n = arche(debut + v * long, z1, 0.3)
+					if k % 4 == 0 and k < 44 then
+						tube(
+							vert,
+							{ p, (arche(debut + (v + 0.09) * long, z + 0.6 * sin((k + 4) * 1.5), 0.3)) },
+							0.07,
+							{ 92, 78, 52 },
+							4,
+							1
+						)
+					end
+					local l = alea(0.9, 1.4) * (1 - 0.35 * v)
+					for f = -1, 1 do
+						local zz = z1 + f * alea(0.35, 0.8) * (1 - 0.4 * v)
+						-- sous la feuille : le long de l'arche côté pied, le bas quand elle est droite
+						local s1 = if n[1] < 0 then -1 else 1
+						local tx, ty = n[2] * s1, -abs(n[1])
+						local teinte = nuance(plan.feuille or { 74, 118, 56 }, alea(0.75, 1.25))
+						local x, y = p[1] + n[1] * 0.1, p[2] + n[2] * 0.1
+						local function point(t, dz, e)
+							return { x + tx * t * l + n[1] * e, y + ty * t * l + n[2] * e, zz + dz * l }
+						end
+						for _, d in { 1, -1 } do
+							facette(
+								vert,
+								if d > 0 then teinte else nuance(teinte, 0.7),
+								n[1] * d,
+								n[2] * d,
+								0,
+								point(-0.15, 0, d * 0.02),
+								point(0.35, -0.42, 0.12 + d * 0.02),
+								point(1, 0, 0.2 + d * 0.02),
+								point(0.35, 0.42, 0.12 + d * 0.02)
+							)
+						end
+					end
+				end
+			end
+		end
+		return { fer, brique, verre, vert }
+	end)
+
 	-- Phare : fût rayé, porte, fenêtres, galerie sur consoles, lanterne. La vitre et le feu restent à part.
 	ajouter("phare", function(plan)
 		local mur, fer, bois = chose("Plaster"), chose("Metal", 0.1), chose("Wood")

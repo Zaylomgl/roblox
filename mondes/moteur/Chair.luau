@@ -1314,6 +1314,7 @@ Chair.LOIN = { -- visibles de loin, en studs
 	phare = 1500,
 	moulin = 1500,
 	guet = 1500,
+	serre = 700,
 	avion = 700,
 	epave = 700,
 	torii = 500,

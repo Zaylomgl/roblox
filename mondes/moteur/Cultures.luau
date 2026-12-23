@@ -12,7 +12,7 @@ return function(Chair)
 	local U, A = Chair.outils, Chair.atelier
 	local bruit, meler, nuance, boule = U.bruit, U.meler, U.nuance, U.boule
 	local chose, ajouter, hasard, peau, tube = A.chose, A.ajouter, A.hasard, A.peau, A.tube
-	local sin, cos, pi, abs, sqrt = math.sin, math.cos, math.pi, math.abs, math.sqrt
+	local sin, cos, pi, abs, sqrt, floor = math.sin, math.cos, math.pi, math.abs, math.sqrt, math.floor
 
 	-- { couleur, part de cette couleur, matière, transparence, lueur }
 	local ROBES = {
@@ -35,16 +35,48 @@ return function(Chair)
 		}, { couleur = c, cotes = 6, pas = 1, selonX = abs(dx) > abs(dz) })
 	end
 
-	-- Boule de feuillage : une masse mouchetée, hérissée de feuilles.
-	local function touffe(m, x, y, z, r, c, nombre)
-		boule(m, x, y, z, r, r * 0.86, r, function(_, _, px, py, pz)
-			return nuance(c, 0.62 + 0.62 * bruit(px * 3.4, py * 3.4, pz * 3.4))
+	-- Boule de feuillage : un cœur sombre couvert de feuilles qui se chevauchent, pointe vers le bas et le dehors.
+	local function touffe(m, x, y, z, r, c, nombre, alea)
+		local loin = U.loin()
+		boule(m, x, y, z, r * 0.86, r * 0.74, r * 0.86, function(_, _, px, py, pz)
+			return nuance(c, (if loin then 0.7 else 0.4) + 0.5 * bruit(px * 3.4, py * 3.4, pz * 3.4))
 		end, 8)
+		if loin then
+			return
+		end
+		nombre = floor(nombre * (if U.finesse() >= 1 then 1 else 0.55))
 		for k = 1, nombre do
-			local h = 1 - 2 * (k - 0.5) / nombre -- réparties sur la boule, en spirale
-			local a, w = k * 2.4 + x, sqrt(1 - h * h) * r * 0.86
-			local teinte = nuance(c, 0.8 + 0.4 * bruit(k * 1.7, y * 3, x * 3))
-			feuille(m, x + cos(a) * w, y + h * r * 0.74, z + sin(a) * w, a + 0.4 * sin(k), r * 0.52, r * 0.17, teinte)
+			local h = 1 - 1.86 * (k - 0.5) / nombre -- réparties sur la boule, en spirale ; peu dessous
+			local a, w = k * 2.4 + x, sqrt(1 - h * h)
+			local nx, ny, nz = cos(a) * w, h, sin(a) * w
+			-- le long de la boule : vers le bas, un peu de travers
+			local q = alea(-0.9, 0.9)
+			local bx, bz = -sin(a), cos(a)
+			local tx, ty, tz = cos(a) * h * cos(q) + bx * sin(q), -w * cos(q), sin(a) * h * cos(q) + bz * sin(q)
+			local l, large = r * alea(0.5, 0.72), r * alea(0.17, 0.24)
+			local ux, uy, uz = ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx -- travers de la feuille
+			local px, py, pz = x + nx * r * 0.86, y + ny * r * 0.76, z + nz * r * 0.86
+			local teinte = nuance(c, (0.84 + 0.24 * h) * alea(0.8, 1.22))
+			local function point(le, lar, haut, clair)
+				return U.sommet(
+					m,
+					px + tx * le + ux * lar + nx * haut,
+					py + ty * le + uy * lar + ny * haut,
+					pz + tz * le + uz * lar + nz * haut,
+					nuance(teinte, clair)
+				)
+			end
+			for _, d in { -1, 1 } do -- deux moitiés pliées sur la nervure
+				local i, j, bout =
+					point(-l * 0.4, 0, r * 0.05, 0.75),
+					point(0, large * d, r * 0.2, 1),
+					point(l * 0.6, 0, r * 0.24, 1.15)
+				if d < 0 then
+					U.triangle(m, i, j, bout)
+				else
+					U.triangle(m, i, bout, j)
+				end
+			end
 		end
 	end
 
@@ -129,9 +161,9 @@ return function(Chair)
 		for k = 0, 4 do
 			local a = k * 1.257
 			local teinte = nuance(plan.feuille, alea(0.86, 1.12))
-			touffe(v, cos(a) * 0.8, 0.75 + (k % 2) * 0.35, sin(a) * 0.8, 0.8, teinte, 2)
+			touffe(v, cos(a) * 0.8, 0.75 + (k % 2) * 0.35, sin(a) * 0.8, 0.8, teinte, 46, alea)
 		end
-		touffe(v, 0, 1.6, 0, 0.95, plan.feuille, 5)
+		touffe(v, 0, 1.6, 0, 0.95, plan.feuille, 60, alea)
 		for k = 0, 6 do
 			local a, h = k * 2.4 + 0.7, 0.7 + (k % 3) * 0.6
 			local r = 1.72 - h * 0.3
@@ -184,14 +216,32 @@ return function(Chair)
 	end
 
 	function FORMES.arbuste(v, b, f, plan, c, alea)
-		tube(b, { { 0, 0, 0, 0.36 }, { 0.12, 1.2, 0, 0.24 }, { -0.05, 2.6, 0.05, 0.2 } }, 0.3, { 112, 82, 58 }, 8, 2)
+		local loin = U.loin()
+		local ecorce = { 112, 82, 58 }
+		tube(b, { { 0, 0, 0, 0.36 }, { 0.12, 1.2, 0, 0.24 }, { -0.05, 2.6, 0.05, 0.2 } }, 0.3, ecorce, 8, 2)
 		for _, q in { { 0, 3.9, 0, 1.45 }, { 0.95, 3.2, 0.3, 1 }, { -0.9, 3.3, -0.3, 1.05 }, { 0.1, 3.1, -0.95, 0.9 } } do
-			touffe(v, q[1], q[2], q[3], q[4], nuance(plan.feuille, alea(0.84, 1.14)), 5)
+			local x, y, z, r = q[1], q[2], q[3], q[4]
+			local teinte = nuance(plan.feuille, alea(0.84, 1.14))
+			if not loin then
+				tube(
+					b,
+					{ { 0, 1.9, 0, 0.15 }, { x * 0.6, y - r * 0.8, z * 0.6, 0.11 }, { x, y, z, 0.05 } },
+					0.1,
+					ecorce,
+					5,
+					1
+				)
+			end
+			touffe(v, x, y, z, r, teinte, floor(70 * r), alea)
 		end
 		for k = 0, 9 do
 			local a, h = k * 2.4, 2.7 + (k % 5) * 0.45
-			local r = 1.75 - abs(h - 3.3) * 0.6
-			boule(f, cos(a) * r, h, sin(a) * r, 0.31, 0.34, 0.31, nuance(c, alea(0.9, 1.1)), 9)
+			local r = 1.85 - abs(h - 3.3) * 0.6
+			local x, z = cos(a) * r, sin(a) * r
+			boule(f, x, h, z, 0.31, 0.34, 0.31, nuance(c, alea(0.9, 1.1)), 9)
+			if not loin then
+				tube(b, { { x * 0.9, h + 0.55, z * 0.9 }, { x, h + 0.3, z } }, 0.03, ecorce, 4, 1)
+			end
 		end
 	end
 

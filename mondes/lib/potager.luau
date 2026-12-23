@@ -124,42 +124,57 @@ end
 function P.serre(o, s, c)
 	local fer, verre = { 74, 96, 90 }, { 190, 226, 220 }
 	piece({ 30, 1, 22 }, o * CFrame.new(0, 0.1, 0), s.pierre, s.pierreM or "Cobblestone")
-	for k = 0, 4 do -- cinq fermes en ogive
-		local z = -10 + k * 5
-		for _, d in { -1, 1 } do
+	B.objet("Serre", o * CFrame.new(0, 0.6, 0), {
+		g = "serre",
+		demi = 14,
+		prof = 20,
+		mur = 8.4,
+		haut = 16.4,
+		fer = { 84, 122, 108 },
+	}, function()
+		for _, d in { -1, 1 } do -- murets : l'allée reste libre au milieu
+			piece({ 1, 1.7, 21 }, o * CFrame.new(d * 14, 1.4, 0), { 150, 88, 70 }, "Brick")
+			for _, z in { -10, 10 } do
+				piece({ 9.4, 1.7, 1 }, o * CFrame.new(d * 9.3, 1.4, z), { 150, 88, 70 }, "Brick")
+			end
+		end
+		for k = 0, 4 do -- cinq fermes en ogive
+			local z = -10 + k * 5
+			for _, d in { -1, 1 } do
+				B.barre(
+					(o * CFrame.new(d * 14, 0.5, z)).Position,
+					(o * CFrame.new(d * 14, 9, z)).Position,
+					0.5,
+					fer,
+					"Metal"
+				)
+				B.barre((o * CFrame.new(d * 14, 9, z)).Position, (o * CFrame.new(0, 17, z)).Position, 0.5, fer, "Metal")
+			end
+		end
+		for _, q in { { -14, 9 }, { 14, 9 }, { 0, 17 } } do -- pannes
 			B.barre(
-				(o * CFrame.new(d * 14, 0.5, z)).Position,
-				(o * CFrame.new(d * 14, 9, z)).Position,
+				(o * CFrame.new(q[1], q[2], -10)).Position,
+				(o * CFrame.new(q[1], q[2], 10)).Position,
 				0.5,
 				fer,
 				"Metal"
 			)
-			B.barre((o * CFrame.new(d * 14, 9, z)).Position, (o * CFrame.new(0, 17, z)).Position, 0.5, fer, "Metal")
 		end
-	end
-	for _, q in { { -14, 9 }, { 14, 9 }, { 0, 17 } } do -- pannes
-		B.barre(
-			(o * CFrame.new(q[1], q[2], -10)).Position,
-			(o * CFrame.new(q[1], q[2], 10)).Position,
-			0.5,
-			fer,
-			"Metal"
-		)
-	end
-	local pente = math.atan2(8, 14)
-	for k = 0, 3 do
-		local z = -7.5 + k * 5
-		for _, d in { -1, 1 } do
-			local vitre = { transparence = 0.55, solide = false }
-			if (k * 3 + d) % 4 ~= 0 then -- les autres sont tombées
-				piece({ 0.2, 7.6, 4.4 }, o * CFrame.new(d * 14, 4.8, z), verre, "Glass", vitre)
-			end
-			if (k * 5 + d) % 3 ~= 0 then
-				local q = o * CFrame.new(d * 7, 13, z) * CFrame.Angles(0, 0, -d * pente)
-				piece({ 15.6, 0.2, 4.4 }, q, verre, "Glass", vitre)
+		local pente = math.atan2(8, 14)
+		for k = 0, 3 do
+			local z = -7.5 + k * 5
+			for _, d in { -1, 1 } do
+				local vitre = { transparence = 0.55, solide = false }
+				if (k * 3 + d) % 4 ~= 0 then -- les autres sont tombées
+					piece({ 0.2, 7.6, 4.4 }, o * CFrame.new(d * 14, 4.8, z), verre, "Glass", vitre)
+				end
+				if (k * 5 + d) % 3 ~= 0 then
+					local q = o * CFrame.new(d * 7, 13, z) * CFrame.Angles(0, 0, -d * pente)
+					piece({ 15.6, 0.2, 4.4 }, q, verre, "Glass", vitre)
+				end
 			end
 		end
-	end
+	end)
 	for _, q in { { -10, -7 }, { 10, -7 }, { -10, 7 }, { 10, 7 } } do -- bacs où tout a repoussé
 		piece({ 6, 1.6, 4.4 }, o * CFrame.new(q[1], 1.2, q[2]), B.nuance(s.bois, 0.9), "WoodPlanks")
 		P.plante("Repousse", o * CFrame.new(q[1], 2, q[2]), c, 0.9)
