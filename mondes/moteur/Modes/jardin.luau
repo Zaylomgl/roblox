@@ -248,38 +248,24 @@ end
 -- Jardiner
 --------------------------------------------------------------------------------
 
--- La graine choisie ou, si elle est trop chère, la plus précieuse à la portée du joueur. La première
--- ne coûte rien : même ruiné, ou à peine rené, on peut toujours semer.
-local function semable(ctx, s)
-	local solde, choix = ctx.systemes.Fiche.solde(s), s.donnees.choix
-	if cultures(ctx)[choix].prix <= solde then
-		return choix
-	end
-	local mieux = 1
-	for k, c in cultures(ctx) do
-		if c.prix <= solde and c.prix > cultures(ctx)[mieux].prix and M.connue(ctx, s, k) then
-			mieux = k
-		end
-	end
-	return mieux
-end
-
 -- Chaque geste rend vrai s'il a servi, ou faux et la raison (français, anglais) s'il est impossible.
 local function semer(ctx, s, k)
-	local c = semable(ctx, s)
-	local culture = cultures(ctx)[c]
+	local liste, choix = cultures(ctx), s.donnees.choix
+	local voulue = liste[choix]
+	-- trop chère : la première graine, offerte. Même à peine rené, on peut toujours semer.
+	local c = if voulue.prix <= ctx.systemes.Fiche.solde(s) then choix else 1
+	local culture = liste[c]
 	if culture.prix > 0 and not ctx.API.depenserMonnaie(s.joueur, culture.prix, "graine") then
 		return false, `Il te faut {culture.prix} pour cette graine`, `You need {culture.prix} for this seed`
 	end
-	if c ~= s.donnees.choix and s.remplace ~= c then -- dit une fois, pas à chaque carré
-		local voulue = cultures(ctx)[s.donnees.choix]
+	if c ~= choix and s.remplacee ~= choix then -- dit une fois, pas à chaque carré
 		ctx.noter(
 			s,
 			`{voulue.nom} : {voulue.prix} la graine. En attendant, {culture.nom}`,
 			`{voulue.nomEn}: {voulue.prix} per seed. {culture.nomEn} for now`
 		)
 	end
-	s.remplace = if c ~= s.donnees.choix then c else nil
+	s.remplacee = if c ~= choix then choix else nil
 	local maintenant = os.time()
 	s.donnees.semis[tostring(k)] = { c = c, d = maintenant, f = maintenant + culture.duree }
 	ctx.signaler(s, "semis", 1)
@@ -590,6 +576,7 @@ function M.sortir(_, s)
 	for k = 1, CARRES do
 		local carre = s.potager["Carre" .. k]
 		carre.Color, carre.Transparency = s.terre, 0
+		carre:FindFirstChildOfClass("ProximityPrompt").Enabled = false -- plus personne : rien à y faire
 	end
 	nommerPotager(s.potager, "…")
 	libres[s.numero] = s.potager
@@ -648,6 +635,13 @@ local function pousser(ctx, s, temps, tirage)
 			end
 			dessiner(ctx, s, k)
 		end
+	end
+end
+
+-- Essai dans Studio (Systemes/Bilan) : tout est mûr, sans attendre.
+function M.avancer(_, s)
+	for _, p in s.donnees.semis do
+		p.f = math.min(p.f, os.time())
 	end
 end
 

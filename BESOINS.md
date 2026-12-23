@@ -16,7 +16,7 @@ premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le 
 **Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md) (où télécharger
 les fichiers y est écrit), cinq minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
 les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
-avec une capture d'écran si possible.
+avec une photo du bilan (bouton 📋 dans le jeu).
 
 **Avant de publier un monde** : autoriser les modèles 3D fabriqués par le jeu (« Allow Mesh /
 Image APIs »), sinon les arbres restent simples. Marche à suivre dans `mondes/README.md`.

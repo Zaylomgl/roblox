@@ -45,8 +45,8 @@ local function sorte(m, plus: string?): number
 		})
 	end
 	-- seuls les nombres et les réglages dont les gestes ont besoin (Chair.pose)
-	local utile = { g = plan.g, chose = Chair.CHOSES[plan.g] ~= nil }
-	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes" } do
+	local utile = { g = plan.g, chose = Chair.CHOSES[plan.g] ~= nil, allures = Chair.ALLURES[plan.g] }
+	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes", "battement" } do
 		utile[k] = plan[k]
 	end
 	for _, k in { "touffue", "griffes", "sabots", "grosses", "yeux", "enfant" } do

@@ -640,7 +640,7 @@ function JEUX.jardin(t, nom)
 	p.demander(a, "choisir", 99)
 	p.demander(a, "choisir", "3")
 	t.egal(d.choix, 3)
-	-- trop chère, la graine choisie est remplacée par la meilleure que l'on peut payer ; jamais bloqué
+	-- trop chère, la graine choisie est remplacée par la première, offerte : jamais bloqué, rien dépensé
 	p.m:requerir(p.game:GetService("ServerScriptService").Noyau.API).depenserMonnaie(a, bourse.Value, "test")
 	d.semis["1"] = nil
 	p.m:actionner(mien.Carre1, a)
@@ -650,7 +650,8 @@ function JEUX.jardin(t, nom)
 	d.semis["1"] = nil
 	p.donner(a, cultures[2].prix)
 	p.m:actionner(mien.Carre1, a)
-	t.egal(d.semis["1"].c, 2)
+	t.egal(d.semis["1"].c, 1)
+	t.egal(bourse.Value, cultures[2].prix)
 	d.semis["1"] = nil
 	p.donner(a, 100)
 	local avantGraine = bourse.Value
@@ -1382,7 +1383,34 @@ function PROFONDEUR.jardin(t, nom)
 	p.demander(a, "jardiner")
 	t.vrai(d.semis["1"] ~= nil and d.semis["4"] ~= nil)
 	t.egal(d.semis["5"], nil)
-	t.vrai(cultures[d.semis["4"].c].prix <= cultures[10].prix)
+	-- la graine choisie est trop chère : la première, offerte, et la bourse ne bouge pas ; dit une seule fois
+	local bourse = a.leaderstats:GetChildren()[1]
+	local reste = bourse.Value
+	t.vrai(reste < cultures[10].prix)
+	d.semis = {}
+	p.demander(a, "jardiner")
+	for k = 1, 4 do
+		t.egal(d.semis[tostring(k)].c, 1)
+	end
+	t.egal(bourse.Value, reste)
+	local dites = 0
+	for _, n in p.messages("note") do
+		dites += if string.find(n.fr, "En attendant", 1, true) then 1 else 0
+	end
+	t.egal(dites, 1)
+	-- ce que lit un joueur français devant son carré suit ce qui s'y passe, même sans s'éloigner
+	bouton = carre("Lina", 1):FindFirstChildOfClass("ProximityPrompt")
+	local prompts = p.game:GetService("ProximityPromptService")
+	p.m:signal(prompts, "PromptShown"):Fire(bouton)
+	t.egal(bouton.ActionText, "Arroser")
+	p.demander(a, "jardiner")
+	p.m:avancer(1.5)
+	t.egal(bouton.ActionText, "Ça pousse…")
+	p.m:signal(prompts, "PromptHidden"):Fire(bouton)
+	-- parti : ses carrés n'invitent plus personne
+	p.m:retirerJoueur(a)
+	p.m:avancer(1)
+	t.faux(bouton.Enabled)
 	for k, m in mode.MUTATIONS do
 		m.chance = chances[k]
 	end
@@ -4041,8 +4069,16 @@ end
 local function bilan(nom)
 	return function(t)
 		-- jamais dans le jeu publié
-		local _, x = lancer(nom, function() end)
+		local publie, x, _, enLigne = lancer(nom, function() end)
 		t.vrai(x.PlayerGui:FindFirstChild("Bilan") == nil)
+		local function avancer(moteur, joueur, place) -- argent avant et après la demande « avancer »
+			local argent = joueur.leaderstats:GetChildren()[1]
+			local avant = argent.Value
+			moteur:demander(place:GetService("ReplicatedStorage").MondeMessages.VersServeur, joueur, "avancer")
+			return avant, argent.Value
+		end
+		local avant, apres = avancer(publie, x, enLigne)
+		t.egal(apres, avant)
 		local k = 0
 		local m, a, _, jeu = lancer(nom, function(q)
 			function q.refuseSol()
@@ -4057,11 +4093,22 @@ local function bilan(nom)
 		m:avancer(4)
 		t.vrai(fiche.Visible)
 		local lignes = fiche.Lignes.Text
-		for _, mot in { "Sol : 1 morceaux manquent", "Arbres", "Animaux", "Fluidité", "Mémoire", "Aucune erreur" } do
+		for _, mot in
+			{ "Sol : 1 morceaux manquent", "Arbres", "Animaux", "Fluidité", "Mémoire", "Aucune erreur", "À essayer" }
+		do
 			if not string.find(lignes, mot, 1, true) then
 				error(`« {mot} » absent du bilan :\n{lignes}`)
 			end
 		end
+		-- « Avancer » : de quoi voir la suite, une fois par seconde au plus
+		local semis = m:requerir(jeu:GetService("ServerScriptService").Noyau.API).donneesJeu(a).semis
+		if semis then -- jardin : une plante qui en avait pour une heure est mûre
+			semis["1"] = { c = 1, d = m:maintenant(), f = m:maintenant() + 3600 }
+		end
+		avant, apres = avancer(m, a, jeu)
+		t.vrai(apres > avant)
+		t.vrai(not semis or semis["1"].f <= m:maintenant())
+		t.egal(select(2, avancer(m, a, jeu)), apres)
 		-- une erreur du jeu s'y lit en clair
 		m:signal(jeu:GetService("LogService"), "MessageOut")
 			:Fire("Porte coincée", roblox.Enum.MessageType.MessageError)

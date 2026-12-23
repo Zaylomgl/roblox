@@ -63,6 +63,9 @@ les jeux, déjà vérifiés.
 1. Double-cliquer sur `<nom>.rbxl` : Roblox Studio s'ouvre. Le sol est **vide**, c'est normal.
 2. Cliquer sur **Play**. Le jeu dessine le relief, un écran affiche « Création du monde… ».
 3. Le personnage apparaît quand le sol est prêt autour de lui.
+4. Le bouton 📋 ouvre le **bilan d'essai** : ce qui marche, les erreurs, quoi essayer ensuite. Son bouton ⏩ donne de
+   quoi voir la suite du jeu sans attendre. À la fin, une photo de cette fiche suffit pour savoir quoi réparer.
+   Rien de cela n'existe dans le jeu publié.
 
 Commandes : boutons à droite de l'écran (⬆️ améliorer, 🗺️ voyager, 🐎 ou 🚗). Au clavier : E pour
 agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
@@ -231,7 +234,7 @@ lune run mondes/cadrer fjord
 | `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, stèles, longue-vue |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
-| `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |
+| `moteur/Bilan.client.luau` | Fiche « Bilan d'essai » et bouton ⏩, dans Roblox Studio seulement |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune à tous les mondes (événements, courses, amis, marchand…), chargé tout seul |

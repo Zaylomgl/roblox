@@ -253,8 +253,8 @@ P.GENRES = {
 			"Plants keep growing while you sleep. I still can't get over it.",
 		},
 		{
-			"Un orage ? Reste ! Une plante foudroyée vaut une petite fortune.",
-			"A storm? Stay! A plant struck by lightning is worth a small fortune.",
+			"Surveille le ciel : selon le temps qu'il fait, une plante peut valoir une petite fortune.",
+			"Watch the sky: with the right weather, a plant can be worth a small fortune.",
 		},
 	},
 	serre = {

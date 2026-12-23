@@ -15,7 +15,7 @@ class Etre {
 		const S = monde.E.sortes[s];
 		Object.assign(this, { S, e, haut, ecart, g: {}, t: Math.random() * 60, pas: Math.random() * 6, allure: 0, regard: 0, calme: 0, repos: 0, salue: 0, cap: Math.random() * PI2, place: new THREE.Matrix4(), avant: new THREE.Vector3() });
 		const plan = S.plan;
-		this.foulee = Math.max(0.2, (plan.g === "dino" ? 5.6 * (plan.k ?? 1) : typeof plan.haut === "number" ? plan.haut : 2.3) * (plan.enfant ? 0.7 : 1) * e);
+		this.foulee = Math.max(0.2, (plan.g === "dino" ? 5.6 * (plan.k ?? 1) : plan.allures ? plan.allures.jambes * (plan.k ?? 1) : typeof plan.haut === "number" ? plan.haut : 2.3) * (plan.enfant ? 0.7 : 1) * e);
 		this.os = S.os.map(() => new THREE.Matrix4());
 		this.rang = new Map(S.os.map((o, k) => [o.nom, k]));
 		this.groupe = new THREE.Group();

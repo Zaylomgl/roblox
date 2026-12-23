@@ -7,6 +7,8 @@
 - **Visite dans le navigateur** : les deux jardins y sont jouables, et les plantes y poussent aussi page fermée.
 - **Contrôle de types** (`pipeline/types/controler.sh`, étape 6 du pipeline) : tous les scripts confrontés à l'API officielle. Aucune faute trouvée dans le jeu ; une page de fautes volontaires vérifie l'outil à chaque lancement.
 - **PR 7 et 8 réunies** : chacune passait seule, ensemble quatre mondes échouaient à leurs contrôles. Dans deux d'entre eux, un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon. Dans les deux autres, un test attendait une maison ou un phare que ces mondes n'ont pas.
+- **Essai dans Studio plus court** : le bilan 📋 dit quoi essayer ensuite, et son bouton ⏩ montre la suite sans attendre (plantes mûres, monnaie). Studio seulement, avec un test qui le vérifie. Les fichiers à ouvrir se téléchargent à part sur GitHub (« jeux »).
+- **Visite réparée** : la réunion des PR avait laissé deux gestes de côté (œuf qui frémit, yeux qui brillent), et trois mondes ne s'y préparaient plus.
 - **Terrains des joueurs dégagés** : dans les cinq mondes à terrains (œufs, dinosaures, jardins), le classement, le moulin ou un feu de camp pouvaient tomber dans l'enclos ou le potager d'un joueur. Corrigé, avec un test. Plantes mûres moitié plus grandes : elles se perdaient dans leur carré.
 - Non vérifié : tout cela dans le vrai moteur Roblox.
 

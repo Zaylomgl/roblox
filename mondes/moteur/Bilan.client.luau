@@ -1,7 +1,7 @@
 --[[
 	Bilan d'essai (client) : dans Roblox Studio seulement. Un bouton « Bilan » ouvre une fiche qui dit,
 	en mots simples, ce qui marche et ce qui ne marche pas : une photo de cette fiche suffit pour
-	savoir quoi réparer.
+	savoir quoi réparer. Il dit aussi ce qu'il reste à essayer, et fait avancer le jeu d'un coup.
 ]]
 
 local LogService = game:GetService("LogService")
@@ -49,7 +49,7 @@ texte({
 local corps = texte({
 	Name = "Lignes",
 	Position = UDim2.fromOffset(20, 46),
-	Size = UDim2.new(1, -40, 1, -58),
+	Size = UDim2.new(1, -40, 1, -112),
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
 	TextWrapped = true,
@@ -147,6 +147,17 @@ local function dessiner()
 			end
 		end
 	end
+	local n, pas = recu.faits, recu.faits + #recu.reste
+	if #recu.reste == 0 then
+		ligne(BON, `Premiers pas : les {pas} sont faits`, `First steps: all {pas} done`)
+	else
+		local suite = recu.reste[1]
+		ligne(
+			MOYEN,
+			`Premiers pas : {n} sur {pas}. À essayer : {suite.fr}`,
+			`First steps: {n} of {pas}. Try this: {suite.en}`
+		)
+	end
 	corps.Text = table.concat(l, "\n")
 end
 
@@ -163,6 +174,18 @@ O.bouton({
 	ZIndex = 62,
 	Parent = fenetre,
 }, basculer)
+O.bouton({
+	Name = "Avancer",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -10),
+	Size = UDim2.new(1, -40, 0, 44),
+	BackgroundColor3 = O.OR,
+	Text = dire("⏩ Avancer : voir la suite sans attendre", "⏩ Skip ahead: see more without waiting"),
+	ZIndex = 62,
+	Parent = fenetre,
+}, function()
+	ReplicatedStorage.MondeMessages.VersServeur:FireServer("avancer")
+end)
 O.boutonColonne("Bilan", "📋", 90, basculer)
 
 ReplicatedStorage:WaitForChild("MondeMessages"):WaitForChild("VersJoueur").OnClientEvent:Connect(function(m)
