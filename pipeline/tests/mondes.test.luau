@@ -3071,6 +3071,7 @@ local function jambes(nom)
 			return { x, y * math.cos(a) - v[3] * math.sin(a), y * math.sin(a) + v[3] * math.cos(a) }
 		end
 		local pose = poseDe(if def.monture == "dino" then "SUR_LE_DOS" else "EN_SELLE")
+		local essayees = 0
 		for _, m in assembler.place(nom):GetService("ServerStorage").Montures:GetChildren() do
 			local chair = m:GetAttribute("Chair")
 			if not chair or not (m.Name == "cheval" or m.Name == "selle1") then
@@ -3111,20 +3112,22 @@ local function jambes(nom)
 				end
 				vus += if dehors(p) then 1 else 0
 			end
+			essayees += 1
 			assert(vus >= 3, `{m.Name} : {vus} point(s) de la jambe sur 4 hors du corps`)
 		end
+		t.vrai(essayees > 0)
 		local p = partie(nom)
 		local a = p.arrive("Lina", 1)
 		p.m:avancer(3)
-		local articles = {}
+		local joints = {}
 		for joint, classe in { LeftHip = "AnimationConstraint", RightHip = "Motor6D" } do
 			local o = Instance.new(classe)
 			o.Name, o.Parent = joint, a.Character
-			articles[joint] = o
+			joints[joint] = o
 		end
 		a.Character:SetAttribute("Monture", def.monture)
 		p.m:avancer(0.2)
-		for joint, o in articles do
+		for joint, o in joints do
 			assert(o.Transform ~= CFrame.new(), `{joint} ({o.ClassName}) reste droit en selle`)
 		end
 	end
