@@ -539,28 +539,6 @@ function Relief.nouveau(def)
 		return d
 	end
 
-	-- Sentiers et places au ras de la mer : { x1, z1, x2, z2, demi-largeur }. La marée n'y dépose rien (Nature.semis).
-	function R.passages()
-		local liste = {}
-		if not (mer and def.nature and def.nature.rivage) then
-			return liste
-		end
-		for _, points in R.chemins do
-			for k = 1, #points - 1 do
-				local p, q = points[k], points[k + 1]
-				if min(R.hauteur(p.x, p.z), R.hauteur(q.x, q.z)) < mer + 8 then
-					table.insert(liste, { p.x, p.z, q.x, q.z, points.largeur * 1.15 })
-				end
-			end
-		end
-		for _, lieu in lieux do
-			if lieu.y < mer + 8 then
-				table.insert(liste, { lieu.x, lieu.z, lieu.x, lieu.z, lieu.r })
-			end
-		end
-		return liste
-	end
-
 	function R.niveauEau(x, z)
 		local case = cases[cle(floor(x / CASE), floor(z / CASE))]
 		for _, lac in case and case.lacs or {} do

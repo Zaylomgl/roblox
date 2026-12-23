@@ -85,7 +85,6 @@ end
 
 local catalogue = Nature.catalogue(Definition)
 Definition.emprises = Nature.emprises(monde:GetAttribute("Emprises"))
-Definition.passages = Nature.passages(monde:GetAttribute("Passages"))
 local modeles = {} -- [nom] = { [détail] = { { piece, centre, taille, feuillage } } }
 
 local function fabriquer(nom, detail)

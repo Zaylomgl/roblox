@@ -109,7 +109,6 @@ end
 if fs.isFile(`build/mondes/{nom}-emprises.txt`) then
 	def.emprises = Nature.emprises(fs.readFile(`build/mondes/{nom}-emprises.txt`))
 end
-def.passages = R.passages()
 -- Comme dans le jeu, rien ne pousse sous une construction : pièces écrites par construire --pieces.
 local couvert = {}
 if fs.isFile(`build/mondes/{nom}-pieces.json`) then
