@@ -17,7 +17,7 @@ local M = {
 
 local CARRES, DEPART = 12, 4 -- carrés de terre d'un potager, et combien sont ouverts au début
 local PORTEE = 34 -- le bouton agit depuis n'importe où dans son potager
-local ETAPES = { 0.22, 0.45, 0.72, 1 } -- taille de la plante, de la pousse au fruit mûr
+local ETAPES = { 0.35, 0.7, 1.1, 1.5 } -- taille de la plante, de la pousse au fruit mûr
 local ENTRAIDE = 0.1 -- part de la récolte offerte à qui arrose chez les autres, plafonnée
 local DEMANDE, PRIX_DEMANDE = 240, 2 -- secondes entre deux envies du marché, et prix payé
 local SAISON = 45 -- secondes entre deux tirages de mutation, quand le temps s'y prête

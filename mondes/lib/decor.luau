@@ -1055,6 +1055,12 @@ local function placeLibre(R, l, cap, dossierLieu, marge, evites)
 			end
 		end
 	end
+	for _, o in dossierLieu.Parent.Parent.Jeu:GetDescendants() do -- le terrain d'un joueur n'est jamais libre
+		if o.Name == "Dalle" then
+			local cote = math.max(o.Size.X, o.Size.Z) / 2 + marge
+			table.insert(boites, { o.CFrame.Position.X, o.CFrame.Position.Z, cote, cote })
+		end
+	end
 	for _, e in evites do
 		table.insert(boites, { e.X, e.Z, marge + 3, marge + 3 })
 	end

@@ -21,12 +21,12 @@
 
 - ⚠️ **[Rétention] PEU_DE_COLLECTIBLES** — Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10).
 - ℹ️ **[Accessibilité] GRANDES_SURFACES_NON_ATTEINTES** — 68 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :
-  - `Workspace.Monde.Jeu.Potagers.Potager1.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager6.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager4.Part (≈2066 studs², Y=26.2)`
+  - `Workspace.Monde.Jeu.Potagers.Potager7.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager5.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager3.Part (≈2066 studs², Y=26.2)`
-  - `Workspace.Monde.Jeu.Potagers.Potager7.Part (≈2066 studs², Y=26.2)`
+  - `Workspace.Monde.Jeu.Potagers.Potager1.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager2.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager8.Part (≈2066 studs², Y=26.2)`
   - `Workspace.Monde.Jeu.Potagers.Potager8.Dalle (≈1932 studs², Y=26.6)`

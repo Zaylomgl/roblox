@@ -3896,6 +3896,17 @@ local function aPied(nom)
 				end
 			end
 		end
+		-- le terrain d'un joueur (potager, enclos) reste à lui : ni banc, ni feu, ni habitant dedans
+		local tout = place:GetDescendants()
+		for _, dalle in place.Jeu:GetDescendants() do
+			for _, p in if dalle.Name == "Dalle" then tout else {} do
+				if p:IsA("BasePart") and p.Transparency < 1 and not p:IsDescendantOf(dalle.Parent) then
+					local c, t = dalle.CFrame:PointToObjectSpace(p.CFrame.Position), dalle.Size
+					local dedans = math.abs(c.X) < t.X / 2 and math.abs(c.Z) < t.Z / 2 and c.Y > 0 and c.Y < 12
+					assert(not dedans, `{p:GetFullName()} posé dans {dalle.Parent.Name}`)
+				end
+			end
+		end
 		-- rien ne pousse à travers une maison
 		local emprises = monde.Nature.emprises(place:GetAttribute("Emprises"))
 		t.vrai(#emprises > 0 or batir.maisons == 0) -- certains camps n'ont aucune maison
