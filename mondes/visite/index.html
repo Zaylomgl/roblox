@@ -18,7 +18,7 @@
 	<nav id="mondes" aria-label="Les dix mondes"></nav>
 	<section id="accueil-avis"></section>
 	<footer>
-		<p>Ces mondes sont dessinés hors de Roblox, avec les mêmes formes et les mêmes couleurs. Dans le vrai jeu, la lumière, l'eau et l'herbe seront différentes. Vous jouez ici à une version courte : les prix, les gains et les vitesses sont ceux du jeu, mais on y est seul et beaucoup de choses manquent.</p>
+		<p>Ces mondes sont dessinés hors de Roblox, avec les mêmes formes et les mêmes couleurs. Dans le vrai jeu, la lumière, l'eau et l'herbe seront différentes. Vous jouez ici à une version courte : les prix, les gains et les vitesses sont ceux du jeu, mais on y est seul, et quelques activités à plusieurs manquent.</p>
 	</footer>
 </main>
 
@@ -38,7 +38,7 @@
 		<button id="b-avis" type="button">Mon avis</button>
 		<button id="b-reglages" type="button">Réglages</button>
 	</div>
-	<div id="tableau"><button id="bourse" type="button" aria-label="Ma partie"></button><p id="but"><i aria-hidden="true">↑</i><span></span></p></div>
+	<div id="tableau"><button id="bourse" type="button" aria-label="Ma partie"></button><button id="but" type="button" title="Toucher pour changer de but"><i aria-hidden="true">↑</i><span></span></button></div>
 	<div id="jauge" hidden><i></i></div>
 	<div id="barre" hidden><i></i><b></b></div>
 	<button id="agir" type="button" hidden></button>
@@ -57,6 +57,7 @@
 			<li><b>Marcher</b> : glissez le pouce dans la moitié gauche de l'écran.</li>
 			<li><b>Regarder</b> : glissez le doigt dans la moitié droite.</li>
 			<li><b>Savoir quoi faire</b> : lisez la phrase en haut et suivez la flèche.</li>
+			<li><b>Changer de but</b> : touchez cette phrase (jeu, histoire, trésor, missions).</li>
 			<li><b>Agir</b> : touchez le gros bouton orange quand il apparaît.</li>
 			<li><b>Dépenser</b> : touchez votre bourse, en haut à gauche.</li>
 			<li><b>Rien à faire</b> : touchez «&nbsp;Visite guidée&nbsp;» et regardez.</li>
@@ -66,7 +67,18 @@
 	</div>
 	<aside id="panneau" hidden role="dialog" aria-labelledby="panneau-titre">
 		<div class="tete"><h2 id="panneau-titre"></h2><button id="fermer" type="button">Fermer</button></div>
-		<div id="p-partie" hidden><p id="partie-bourse"></p><p id="partie-etat" aria-live="polite"></p><h3>Améliorer</h3><div id="achats"></div><h3>Mon sac</h3><ul id="sac"></ul><h3>Mes défis</h3><ul id="defis"></ul><button id="partie-zero" type="button"></button></div>
+		<div id="p-partie" hidden><p id="partie-bourse"></p><p id="partie-etat" aria-live="polite"></p><p id="partie-niveau"></p>
+			<h3>Améliorer</h3><div id="achats"></div>
+			<h3>Mon sac</h3><ul id="sac"></ul>
+			<details open><summary>📖 Histoire</summary><ul id="histoire"></ul></details>
+			<details><summary>🗓️ Missions du jour</summary><ul id="missions"></ul></details>
+			<details><summary>🏡 Ma maison</summary><div id="maison"></div></details>
+			<details><summary>🍲 Cuisine</summary><p>Cueillez des plantes en passant dessus, puis touchez un plat près d'un feu.</p><div id="cuisine"></div></details>
+			<details><summary>🐾 Compagnons et traînées</summary><div id="compagnons"></div></details>
+			<details><summary>📷 Photos</summary><button id="photo" type="button">Prendre une photo</button><ul id="photos"></ul></details>
+			<details><summary>🏆 Découvertes et courses</summary><ul id="merveilles"></ul></details>
+			<details><summary>🏅 Mes défis</summary><ul id="defis"></ul></details>
+			<button id="partie-zero" type="button"></button></div>
 		<div id="p-carte" hidden><canvas id="carte" width="720" height="720"></canvas><p>Touchez un lieu pour vous y rendre.</p><div id="lieux"></div></div>
 		<div id="p-vivants" hidden><p>Touchez un nom : la créature vient devant vous.</p><div id="vivants"></div></div>
 		<div id="p-avis" hidden>

@@ -1,5 +1,12 @@
 # Travail accompli
 
+## 2026-12-23 — En cours, arrêté à la demande du propriétaire : l'aventure dans la visite
+- Boucle automatique arrêtée. La douzième liste (551 à 600) n'est ni écrite ni cochée.
+- Code écrit (`mondes/visite/aventure.luau`, `aventure.js`) : histoire, courses, trésors, compagnons, cuisine, missions du jour, merveilles. Lu dans le vrai jeu.
+- Vérifié : lint ; les deux anciens essais de la visite (`essai.mjs`, `essai-jeux.mjs`) passent encore ; au fjord seulement, un essai à la main de l'histoire, d'une grotte, d'un sommet, d'un trésor, d'une tyrolienne, des pierres, d'une course et d'un compagnon.
+- Reste à faire : essayer les perles, les esprits, la cuisine, les photos, les commandes de la mine, les chantiers et l'œuf doré ; écrire un essai automatique de l'aventure ; regarder les écrans ; mesurer le rythme des jeux.
+- La page privée n'a pas été mise à jour avec ce travail. Les mondes Roblox n'ont pas changé pour les joueurs.
+
 ## 2026-12-22 — Version 16 : la visite devient jouable
 - `AMELIORATIONS.md`, 501 à 550 : faits et cochés.
 - Visite (`mondes/visite/`) : une version courte de chaque jeu, dans le navigateur (`jouer.js`, `modes.js`), avec sons fabriqués sur place (`sons.js`) et météo (`effets.js`). Bourse, améliorations, défis et partie gardée.

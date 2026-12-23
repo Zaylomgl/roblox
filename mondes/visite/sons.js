@@ -16,6 +16,7 @@ const EFFETS = {
 	pioche: [["square", 1900, 1500, 0.05, 0.1], ["triangle", 720, 640, 0.16, 0.22]],
 	critique: [["square", 2300, 1900, 0.06, 0.14], ["triangle", 1080, 1060, 0.4, 0.3]],
 	enclume: [["triangle", 1250, 1240, 0.7, 0.3], ["triangle", 1870, 1860, 0.5, 0.2], ["triangle", 1250, 1240, 0.7, 0.3, 0.3]],
+	photo: [["square", 2400, 1200, 0.04, 0.12], ["square", 1500, 900, 0.05, 0.12, 0.09]],
 	touche: [["sine", 1200, 1600, 0.08, 0.35], ["sine", 1200, 1600, 0.08, 0.35, 0.14]],
 	cri: [["sawtooth", 170, 65, 1.1, 0.3], ["sawtooth", 122, 48, 1.2, 0.26]],
 	eclot: [["sine", 700, 1300, 0.1, 0.3, 0.05], ["sine", 900, 1700, 0.12, 0.3, 0.2]],
@@ -59,6 +60,7 @@ export class Sons {
 		g.gain.setValueAtTime(force, t); g.gain.exponentialRampToValueAtTime(0.0008, t + duree); s.connect(q).connect(g).connect(this.tout); s.start(t, Math.random()); s.stop(t + duree + 0.02);
 	}
 	jouer(nom) { if (!this.pret) return; for (const e of EFFETS[nom] ?? []) this.ton(...e); if (BRUITS[nom]) this.bruit(...BRUITS[nom]); }
+	note(f) { if (this.pret) { this.ton("sine", f, f, 1.3, 0.4); this.ton("triangle", f * 2, f * 2, 0.8, 0.12); } }
 	pas(sol) { if (this.pret) this.bruit(...PAS[sol]); }
 	// Fond sonore : a = { vent, mer, pluie, foyer, nuit, vie } entre 0 et 1, monde, dt en secondes.
 	ambiance(dt, monde, a) {

@@ -35,17 +35,22 @@ class Exploration extends Mode {
 // ---------------------------------------------------------------- œufs de dinosaures
 class Oeufs extends Mode {
 	static CLE = "vitesse";
-	static DEFIS = [["Rapporte ton premier œuf", "oeuf", 1], ["Fais éclore trois dinosaures", "eclos", 3], ["Obtiens une mutation", "mutation", 1], ["Monte un dinosaure", "monture", 1], ["Améliore trois fois", "achat", 3], ["Rapporte un œuf épique ou mieux", "epique", 1]];
+	static DEFIS = [["Rapporte ton premier œuf", "oeuf", 1], ["Fais éclore trois dinosaures", "eclos", 3], ["Obtiens une mutation", "mutation", 1], ["Monte un dinosaure", "monture", 1], ["Améliore trois fois", "achat", 3], ["Rapporte un œuf épique ou mieux", "beau", 1]];
 	constructor(p) {
 		super(p); const { J, e } = this; e.dinos ??= []; e.index ??= []; this.seconde = 0;
 		const V = p.monde.vivants;
 		this.nids = J.nids.map((n) => { const g = p.jeu.vie.fixes[V.indexOf(p.E.poses[n.gardienne - 1])]; p.jeu.vie.liberer(g); return { ...n, g, repos: [g.x, g.y, g.z], cap: g.cap, lieu: p.E.lieux.find((l) => l.cle === n.lieu), pris: [0, 0, 0] }; });
 		this.dessiner();
 	}
+	get dore() { const d = this.or; return d && { p: d.p }; }
+	dorer(dt) { // un œuf doré de temps en temps : il vaut trois fois plus
+		this.attenteOr = (this.attenteOr ?? this.J.dore.attente) - dt; if (this.or || this.attenteOr > 0) return; this.attenteOr = this.J.dore.attente; const n = au(this.nids.filter((x) => this.fuit(x.rang))) ?? this.nids[0], k = Math.floor(Math.random() * 3); if (n.pris[k]) return;
+		const p = this.p.E.poses[n.oeufs[k] - 1].c.slice(0, 3); this.or = { n, k, p, o: this.p.forme(new THREE.TorusGeometry(2.6, 0.22, 8, 28).rotateX(Math.PI / 2), [255, 206, 70], 1) }; this.or.o.position.set(...p); this.p.noter(`✨ Un œuf DORÉ est apparu : ${n.lieu.nom}`, "rare"); this.p.sons.jouer("eclat");
+	}
 	get vite() { return (this.p.J.vitesse + this.p.niveau("vitesse") * this.p.J.pasVitesse) * this.J.charge; }
 	fuit(r) { const v = this.vite, ecart = this.J.rangs[r - 1].vitesse - v; return ecart <= 0 || 15 + v * this.J.reveil - (9 + r) > ecart * (this.J.territoire / v); }
-	nom(d) { const m = d.e && this.J.mutations.find((x) => x.cle === d.m); return `${m ? `${m.icone} ` : ""}${this.J.rangs[d.r - 1].nom}${m ? ` ${m.nom.toLowerCase()}` : ""}`; }
-	valeur(d) { const m = d.e && this.J.mutations.find((x) => x.cle === d.m); return this.J.rangs[d.r - 1].revenu * (m ? m.fois : 1); }
+	nom(d) { const m = d.e && this.J.mutations.find((x) => x.cle === d.m); return `${d.d ? "✨ Doré " : ""}${m ? `${m.icone} ` : ""}${this.J.rangs[d.r - 1].nom}${m ? ` ${m.nom.toLowerCase()}` : ""}`; }
+	valeur(d) { const m = d.e && this.J.mutations.find((x) => x.cle === d.m); return this.J.rangs[d.r - 1].revenu * (d.d ? this.J.dore.fois : 1) * (m ? m.fois : 1); }
 	revenu() { return this.e.dinos.reduce((s, d) => s + (d.e ? this.valeur(d) : 0), 0) * (1 + 0.2 * this.p.niveau("nourriture")) * (1 + 0.02 * this.e.index.length); }
 	get aPied() { return !!this.porte; }
 	get facteur() { return this.porte ? this.J.charge : 1; }
@@ -57,22 +62,22 @@ class Oeufs extends Mode {
 	}
 	prendre(n, k) {
 		this.p.descendre(); n.pris[k] = 14; this.jeu.monde.cacher(n.oeufs[k], true); this.jeu.sale = true;
-		const r = this.p.reserve(`oeuf${n.rang}`), o = this.jeu.vie.creer({ ...r, e: r.e * 0.62 }); o.groupe.visible = true; this.porte = { n, o, reveil: this.J.reveil, chasse: true }; this.jeu.moi.tenir = [1.25, 1.25];
+		const r = this.p.reserve(`oeuf${n.rang}`), o = this.jeu.vie.creer({ ...r, e: r.e * 0.62 }); o.groupe.visible = true; const or = this.or?.n === n && this.or.k === k; if (or) { this.or.o.removeFromParent(); this.or = null; } this.porte = { n, o, or, reveil: this.J.reveil, chasse: true }; this.jeu.moi.tenir = [1.25, 1.25];
 		this.p.sons.jouer("ramasse"); this.p.sons.jouer("cri"); this.p.noter("La gardienne se réveille : cours !", "rare");
 	}
 	rompre() { if (!this.porte) return; this.p.retirer(this.porte.o); this.porte = null; this.jeu.moi.tenir = null; }
 	deposer() {
-		const { n } = this.porte, d = { r: n.rang, m: mutation(this.J, Math.random()), f: this.J.rangs[n.rang - 1].eclosion * (1 - 0.1 * this.p.niveau("couveuse")), e: false }, L = this.e.dinos;
+		const { n, or } = this.porte, d = { r: n.rang, d: or, m: or ? "" : mutation(this.J, Math.random()), f: this.J.rangs[n.rang - 1].eclosion * (1 - 0.1 * this.p.niveau("couveuse")), e: false }, L = this.e.dinos;
 		this.rompre();
 		if (L.length >= this.J.enclos.socles.length) { const pire = L.reduce((a, b) => (this.valeur(b) < this.valeur(a) ? b : a)); if (this.valeur(pire) > this.valeur(d)) return this.p.noter("Ton enclos est plein de dinosaures plus rares", "mal"); L.splice(L.indexOf(pire), 1); this.p.noter(`${this.nom(pire)} retourne à la nature`); }
-		L.push(d); this.p.noter(`🥚 Œuf déposé : il éclot dans ${Math.ceil(d.f)} s`); this.p.sons.jouer("niveau"); this.p.signaler("oeuf"); if (d.r >= 3) this.p.signaler("epique"); this.dessiner();
+		L.push(d); this.p.noter(`🥚 Œuf déposé : il éclot dans ${Math.ceil(d.f)} s`); this.p.sons.jouer("niveau"); this.p.signaler("oeuf"); if (d.r >= 3) this.p.signaler("beau"); if (or) this.p.signaler("dore"); this.dessiner();
 	}
 	dessiner() { // œufs et petits sur leurs socles
 		for (const x of this.vus ?? []) { this.p.retirer(x); this.p.figurants.splice(this.p.figurants.indexOf(x), 1); }
 		this.vus = this.e.dinos.map((d, k) => { const r = this.p.reserve(d.e ? `petit${d.r}` : `oeuf${d.r}`), g = d.e && d.m === "geant" ? 1.5 : 1, x = this.jeu.vie.creer({ ...r, e: r.e * g, haut: r.haut * g }), s = this.J.enclos.socles[k], c = this.J.enclos.centre; x.poser(s[0], s[1] + 0.35, s[2]); x.avant.set(s[0], s[1], s[2]); x.cap = Math.atan2(s[0] - c[0], s[2] - c[2]); this.p.figurants.push(x); return x; });
 	}
 	avancer(dt) {
-		const { p, jeu } = this;
+		const { p, jeu } = this; this.dorer(dt);
 		for (const n of this.nids) {
 			n.pris.forEach((t, k) => { if (t > 0) { n.pris[k] = t - dt; if (n.pris[k] <= 0) { n.pris[k] = 0; jeu.monde.cacher(n.oeufs[k], false); jeu.sale = true; } } });
 			const v = this.J.rangs[n.rang - 1].vitesse, chasse = this.porte?.n === n && this.porte.chasse;
@@ -92,7 +97,7 @@ class Oeufs extends Mode {
 		let eclot = false;
 		for (const d of this.e.dinos) if (!d.e) {
 			d.f -= dt; if (d.f > 0) continue; d.e = eclot = true; p.sons.jouer("eclot"); p.signaler("eclos");
-			const cle = `${d.r}-${d.m}`, m = this.J.mutations.find((x) => x.cle === d.m); p.noter(m ? `Mutation ! ${this.nom(d)} : revenu ×${m.fois}` : `🐣 Un dinosaure ${this.nom(d).toLowerCase()} est né !`, m ? "rare" : "bien"); if (m) p.signaler("mutation");
+			const cle = `${d.r}-${d.d ? "dore" : d.m}`, m = this.J.mutations.find((x) => x.cle === d.m); p.noter(m ? `Mutation ! ${this.nom(d)} : revenu ×${m.fois}` : `🐣 Un dinosaure ${this.nom(d).toLowerCase()} est né !`, m ? "rare" : "bien"); if (m) p.signaler("mutation");
 			if (!this.e.index.includes(cle)) { this.e.index.push(cle); p.noter(`📖 Collection : ${this.nom(d)} +${p.gagner(this.valeur(d) * 15, true)}`); }
 		}
 		if (eclot) this.dessiner();
@@ -143,15 +148,25 @@ class Mine extends Mode {
 	forger() {
 		const r = this.trois(), { p } = this; if (!r) return p.noter("Il faut 3 minerais identiques", "mal");
 		this.e.sac[r] -= 3; const q = qualite(this.J, p.niveau("forge"), Math.random()), o = au(this.J.objets)[0], v = piece(this.J, r, q), Q = this.J.qualites[q - 1];
-		this.e.objets.push({ nom: `${o} en ${this.J.minerais[r - 1].nom.toLowerCase()}, qualité ${Q.nom}`, v }); p.sons.jouer("enclume"); p.gerbes.jaillir(this.J.enclume[0], this.J.enclume[1] + 1.5, this.J.enclume[2], [255, 190, 80], 36, 12);
-		p.noter(`🔨 ${o} ${Q.nom} : ${nombre(v)} 🪙`, q >= 3 ? "rare" : "bien"); p.signaler("forge"); if (q >= 3) p.signaler("belle");
+		this.e.objets.push({ nom: `${o} en ${this.J.minerais[r - 1].nom.toLowerCase()}, qualité ${Q.nom}`, v, r, q }); p.sons.jouer("enclume"); p.gerbes.jaillir(this.J.enclume[0], this.J.enclume[1] + 1.5, this.J.enclume[2], [255, 190, 80], 36, 12);
+		p.noter(`🔨 ${o} ${Q.nom} : ${nombre(v)} 🪙`, q >= 3 ? "rare" : "bien"); p.signaler("forge"); if (q >= 3) p.signaler("belle"); if (q >= 4) p.signaler("chef");
+	}
+	commander(dt) { // un habitant demande quelques pièces, et les paie mieux que le marchand
+		if (this.e.commande) return; this.attente = (this.attente ?? 45) - dt; if (this.attente > 0) return; this.attente = 45;
+		const fond = Math.max(1, this.J.pioche.filter((v) => this.p.niveau("pioche") >= v).length), v = Math.random(); this.e.commande = { r: Math.max(1, fond - (Math.random() < 0.4 ? 1 : 0)), q: v < 0.6 ? 1 : v < 0.92 ? 2 : 3, n: 2 + Math.floor(Math.random() * 3), fait: 0, valeur: 0, qui: au(["La boulangère", "Le garde", "La fermière", "Le charpentier", "La capitaine", "L'aubergiste"]) }; this.p.noter(`📋 ${this.texteCommande()}`, "rare");
+	}
+	texteCommande() { const c = this.e.commande; return `${c.qui} veut ${c.n} pièces en ${this.J.minerais[c.r - 1].nom.toLowerCase()}, qualité ${this.J.qualites[c.q - 1].nom} ou mieux : ${c.fait}/${c.n}`; }
+	livrer() {
+		const c = this.e.commande; if (!c) return; let n = 0; this.e.objets = this.e.objets.filter((o) => { if (c.fait >= c.n || o.r !== c.r || !(o.q >= c.q)) return true; c.fait++; n++; c.valeur += o.v; return false; }); if (!n) return;
+		if (c.fait < c.n) return this.p.noter(`📋 Commande : ${c.fait}/${c.n}`); this.e.commande = null; this.p.noter(`📋 ${c.qui} te remercie ! +${nombre(this.p.gagner(c.valeur * 2.5))}`, "rare"); this.p.signaler("commande");
 	}
 	vendre() {
+		this.livrer(); if (!this.charge && !this.e.objets.length) return this.p.sauver();
 		let t = this.e.objets.reduce((s, o) => s + o.v, 0); for (const [r, n] of Object.entries(this.e.sac)) t += this.J.minerais[r - 1].valeur * n;
 		this.e.objets = []; this.e.sac = {}; const g = this.p.gagner(t); this.p.noter(`🪙 Vendu ! +${nombre(g)}`, "rare"); this.p.signaler("vente", g);
 	}
 	avancer(dt) {
-		for (const f of this.filons) if (f.vide) { f.vide -= dt; if (f.vide <= 0) { f.vide = 0; f.pv = f.max; this.jeu.monde.cacher(f.pose, false); this.jeu.sale = true; } }
+		this.commander(dt); for (const f of this.filons) if (f.vide) { f.vide -= dt; if (f.vide <= 0) { f.vide = 0; f.pv = f.max; this.jeu.monde.cacher(f.pose, false); this.jeu.sale = true; } }
 		this.coup = Math.max(0, this.coup - dt); const on = this.p.temps - this.dernier < 1.6, m = this.jeu.moi, k = Math.sin((this.coup / 0.36) * Math.PI);
 		this.pic.visible = on && m.groupe.visible; m.tenir = on ? [1.1 + k * 1.3, null] : null;
 		if (on) { this.pic.position.set(this.jeu.x + Math.cos(m.cap) * 0.9 - Math.sin(m.cap) * 1.4, this.jeu.y + 3.4 + k * 1.4, this.jeu.z - Math.sin(m.cap) * 0.9 - Math.cos(m.cap) * 1.4); this.pic.rotation.set(-0.9 + k * 1.2, m.cap, 0, "YXZ"); }
@@ -165,7 +180,7 @@ class Mine extends Mode {
 		for (const f of this.filons) if (f.rang === r && !f.vide) { const d = p.loin(f.p); if (!m || d < m.d) m = { d, f }; }
 		return { texte: `Pioche du ${this.J.minerais[r - 1].nom.toLowerCase()} : ${this.charge}/${this.place} 🎒`, p: m?.f.p };
 	}
-	sac() { const l = Object.entries(this.e.sac).filter(([, n]) => n).map(([r, n]) => `${this.J.minerais[r - 1].icone} ${this.J.minerais[r - 1].nom} : ${n}`); return [`🎒 ${this.charge} minerais sur ${this.place}`, ...l, ...this.e.objets.map((o) => `🔨 ${o.nom} : ${nombre(o.v)} 🪙`)]; }
+	sac() { const l = Object.entries(this.e.sac).filter(([, n]) => n).map(([r, n]) => `${this.J.minerais[r - 1].icone} ${this.J.minerais[r - 1].nom} : ${n}`); return [`🎒 ${this.charge} minerais sur ${this.place}`, ...(this.e.commande ? [`📋 ${this.texteCommande()}`] : []), ...l, ...this.e.objets.map((o) => `🔨 ${o.nom} : ${nombre(o.v)} 🪙`)]; }
 }
 
 // ---------------------------------------------------------------- pêche
@@ -211,7 +226,7 @@ class Peche extends Mode {
 		this.ranger(); if (!ok) { this.serie = 0; return p.noter("Il s'est échappé…", "mal"); }
 		this.serie++; const eau = this.J.eaux[L.rang - 1], R = this.J.raretes[L.k - 1], nom = eau.poissons[L.k - 1][0], v = Math.max(1, Math.floor(eau.valeur * R.fois * alea(0.7, 1.6) * (1 + Math.min(0.5, 0.05 * (this.serie - 1)))));
 		const neuf = !this.e.especes.includes(nom), prix = neuf ? v * 2 : v; this.e.panier.push({ nom, v: prix }); p.sons.jouer("plouf"); p.gerbes.jaillir(...L.q, [190, 225, 240], 30, 11);
-		p.noter(`🐟 ${nom} (${R.nom.toLowerCase()}) : ${nombre(prix)} 🐚`, L.k >= 3 ? "rare" : "bien"); p.signaler("poisson"); if (neuf) { this.e.especes.push(nom); p.signaler("espece"); } if (L.k >= 3) p.signaler("rare"); if (this.serie === 5) p.signaler("serie");
+		p.noter(`🐟 ${nom} (${R.nom.toLowerCase()}) : ${nombre(prix)} 🐚`, L.k >= 3 ? "rare" : "bien"); p.signaler("poisson"); if (neuf) { this.e.especes.push(nom); p.signaler("espece"); } if (L.k >= 3) p.signaler("rare"); if (L.k >= 4) p.signaler("epique"); if (this.serie === 5) p.signaler("serie");
 		if (this.saute) p.retirer(this.saute.o); const o = this.jeu.vie.creer(p.reserve(`poisson${L.rang}`)); o.groupe.visible = true; this.saute = { o, t: 0, de: L.q };
 	}
 	vendre() { const g = this.p.gagner(this.e.panier.reduce((s, x) => s + x.v, 0)); this.e.panier = []; this.p.sauver(); this.p.noter(`🐚 Poissons vendus ! +${nombre(g)}`, "rare"); this.p.signaler("vente", g); }
@@ -251,7 +266,12 @@ class Nuits extends Mode {
 		this.eclairer();
 	}
 	paquets = false;
-	get rayon() { return this.feu <= 0 ? 0 : 20 + this.feu * 0.5; }
+	get rayon() { return this.feu <= 0 ? 0 : 20 + this.feu * 0.5 + (this.bati("Palissade") ? 12 : 0); }
+	bati(cle) { const c = this.p.J.aventure.chantiers.find((x) => x.cle === cle); return (this.dons?.[cle] ?? 0) >= c.bois; }
+	donner(c) {
+		const D = this.dons ??= {}, n = Math.min(this.bois, c.bois - (D[c.cle] ?? 0)); this.bois -= n; D[c.cle] = (D[c.cle] ?? 0) + n; this.p.sons.jouer("bois"); this.p.noter(`${c.icone} ${D[c.cle]}/${c.bois} bûches +${this.p.gagner(n * 3)}`);
+		if (this.bati(c.cle)) { this.p.noter(`${c.icone} ${c.nom} : terminé ! ${c.effet}`, "rare"); this.p.sons.jouer("niveau"); this.p.signaler("construction"); }
+	}
 	get place() { return 4 + 2 * this.p.niveau("sac"); }
 	sansMeteo() { return this.phase === "nuit"; }
 	chaleur() { return this.feu > 0 ? Math.max(0, 1 - this.p.loin(this.J.feu) / 70) : 0; }
@@ -259,9 +279,10 @@ class Nuits extends Mode {
 	proches() {
 		const l = [], { p } = this;
 		if (this.bois < this.place) for (const b of this.buches) if (!b.pris) l.push({ p: b.p, d: 10, nom: "🪵 Ramasser la bûche", faire: () => this.ramasser(b) });
-		if (this.bois) l.push({ p: this.J.feu, d: 16, nom: `🔥 Nourrir le feu (${pluriel(this.bois, "bûche")})`, faire: () => { const n = this.bois; this.feu = Math.min(100, this.feu + n * 9); this.bois = 0; p.sons.jouer("feu"); p.gerbes.jaillir(this.J.feu[0], this.J.feu[1] + 2, this.J.feu[2], [255, 170, 60], 40, 13); p.noter(`🔥 Le feu grandit : ${Math.round(this.feu)} %`); } });
+		if (this.bois) l.push({ p: this.J.feu, d: 16, nom: `🔥 Nourrir le feu (${pluriel(this.bois, "bûche")})`, faire: () => { const n = this.bois; this.feu = Math.min(100, this.feu + n * 9); this.bois = 0; p.sons.jouer("feu"); p.signaler("feu"); p.gagner(n * 2, true); p.gerbes.jaillir(this.J.feu[0], this.J.feu[1] + 2, this.J.feu[2], [255, 170, 60], 40, 13); p.noter(`🔥 Le feu grandit : ${Math.round(this.feu)} %`); } });
 		for (const c of this.coffres) if (!c.vide) l.push({ p: c.p, d: 10, nom: "🎁 Ouvrir le coffre", faire: () => { c.vide = true; c.o.visible = false; p.noter(`🎁 Coffre ouvert +${p.gagner(25 + 12 * this.nuit)}`, "rare"); p.gerbes.jaillir(...c.p, [255, 210, 90], 30); p.signaler("coffre"); } });
 		for (const c of this.campeurs) if (!c.sauve) l.push({ p: c.p, d: 12, nom: "🙋 Ramener le campeur", faire: () => { c.sauve = true; const a = 1 + this.secourus++ * 1.4, [x, y, z] = this.J.feu, X = x + Math.cos(a) * 9, Z = z + Math.sin(a) * 9; c.e.poser(X, p.sol(X, Z, y + 6), Z); c.e.avant.set(X, y, Z); c.e.cap = Math.atan2(X - x, Z - z); p.noter(`🙋 Un campeur retrouve le feu ! +${p.gagner(80)}`, "rare"); p.signaler("campeur"); } });
+		if (this.bois) for (const c of p.J.aventure.chantiers) if (!this.bati(c.cle)) l.push({ p: c.p, d: 11, avant: 2, nom: `${c.icone} ${c.nom} : donner mes bûches (${this.dons?.[c.cle] ?? 0}/${c.bois})`, faire: () => this.donner(c) });
 		const T = this.J.torche; if (this.phase === "nuit" && this.bois >= T.bois && this.torches.length < T.parJoueur && p.loin(this.J.feu) > this.rayon + 10) l.push({ d: 30, nom: `🔦 Planter une torche (${T.bois} bûches)`, faire: () => this.planter() });
 		return l;
 	}
@@ -287,12 +308,12 @@ class Nuits extends Mode {
 		const { p, jeu } = this;
 		for (const b of this.buches) { if (b.pris) { b.pris -= dt; if (b.pris <= 0) { b.pris = 0; b.o.visible = true; } } else b.o.visible = Math.hypot(b.p[0] - jeu.x, b.p[2] - jeu.z) < 330; }
 		if (this.phase === "attente") return;
-		this.reste -= dt; this.vie = Math.min(100, this.vie + dt); this.feu = Math.max(0, this.feu - (100 / ((this.J.jour + this.J.nuit) * 0.85)) * this.J.reglage.feu * (1 - 0.12 * this.secourus) * dt); this.eclairer();
+		this.reste -= dt; this.vie = Math.min(100, this.vie + dt); this.feu = Math.max(0, this.feu - (100 / ((this.J.jour + this.J.nuit) * 0.85)) * this.J.reglage.feu * (this.bati("Abri") ? 0.75 : 1) * (1 - 0.12 * this.secourus) * dt); this.eclairer();
 		for (const t of [...this.torches]) { t.reste -= dt; if (t.reste <= 0) { p.retirer(t.o); t.f.removeFromParent(); this.torches.splice(this.torches.indexOf(t), 1); } }
 		if (this.bete) {
 			const B = this.bete, [fx, , fz] = this.J.feu, s = this.rayon, dehors = Math.hypot(jeu.x - fx, jeu.z - fz) > s && !this.torches.some((t) => Math.hypot(jeu.x - t.q[0], jeu.z - t.q[2]) < this.J.torche.rayon), d = Math.hypot(jeu.x - B.x, jeu.z - B.z); let v = 12, but;
 			if (dehors) { v = Math.min(29, 15 + 0.8 * this.nuit) * (d < 50 ? 1 - 0.08 * p.niveau("lampe") : 1); but = [jeu.x, 0, jeu.z]; } else { const a = p.temps * 0.12; but = [fx + Math.cos(a) * (s + 26), 0, fz + Math.sin(a) * (s + 26)]; }
-			v *= this.J.nuits[this.genre].bete * this.J.reglage.bete; if (d > 6 || !dehors) this.suivre(B, but, v * dt);
+			v *= this.J.nuits[this.genre].bete * this.J.reglage.bete * (this.bati("Tour") ? 0.88 : 1); if (d > 6 || !dehors) this.suivre(B, but, v * dt);
 			for (const [x, z, r] of [[fx, fz, s + 4], ...this.torches.map((t) => [t.q[0], t.q[2], this.J.torche.rayon + 1])]) { const a = B.x - x, b = B.z - z, n = Math.hypot(a, b); if (n < r) B.poser(x + (a / (n || 1)) * r, B.y, z + (b / (n || 1)) * r); }
 			this.pres = dehors && d < 70; this.morsure -= dt;
 			if (dehors && d < 9 && this.morsure <= 0) { this.morsure = 1.2; this.vie -= 34 * this.J.reglage.morsure; p.sons.jouer("mal"); p.gerbes.jaillir(jeu.x, jeu.y + 3, jeu.z, [250, 246, 225], 16); navigator.vibrate?.(120); if (this.vie <= 0) this.tomberA(); else p.noter("La Bête t'a mordu ! Cours vers la lumière", "mal"); }
@@ -309,7 +330,7 @@ class Nuits extends Mode {
 		if (this.bois >= this.place || (this.bois && this.feu < 30)) return { texte: `${etat} Apporte ton bois au feu`, p: feu, urgent: true };
 		if (this.phase === "nuit") return { texte: `${etat} Reste près du feu`, p: feu, urgent: true };
 		let m = null; for (const b of this.buches) if (!b.pris) { const d = this.p.loin(b.p); if (!m || d < m.d) m = { d, b }; }
-		return { texte: `${etat} Du bois : ${this.bois}/${this.place}`, p: m?.b.p, urgent: true };
+		return { texte: `${etat} Du bois : ${this.bois}/${this.place}`, p: m?.b.p };
 	}
 	sac() { return [`🪵 ${pluriel(this.bois, "bûche")} sur ${this.place}`, `🙋 ${this.secourus} campeurs retrouvés sur ${this.campeurs.length}`, `🌙 Record : ${pluriel(this.e.record, "nuit")}`]; }
 }

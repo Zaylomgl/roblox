@@ -183,7 +183,7 @@ class Jeu {
 			const k = Math.min(1, dt * 2.4); P.vx += (-s * 52 - P.vx) * k; P.vz += (-c * 52 - P.vz) * k; this.moi.cap += Math.atan2(Math.sin(this.lacet - this.moi.cap), Math.cos(this.lacet - this.moi.cap)) * Math.min(1, dt * 4);
 			const o = { x: this.x + P.vx * dt, z: this.z + P.vz * dt }, bord = T.taille / 2 - 6, r = T.appui(o.x, o.z, this.y, this.s); T.ecarter(o, this.y, 1.1);
 			if (Math.abs(o.x) < bord && Math.abs(o.z) < bord && !(r.y === -Infinity && r.dessus !== Infinity)) { this.x = o.x; this.z = o.z; } else P.vx = P.vz = 0;
-		} else if (n > 0.08 && !P.mode.fige) {
+		} else if (n > 0.08 && !P.fige) {
 			const vite = P.vitesse(n) * (nage ? 0.6 : 1), dx = (cx * c - cy * s) / n, dz = (-cx * s - cy * c) / n;
 			const but = Math.atan2(-dx, -dz), tour = Math.atan2(Math.sin(but - this.moi.cap), Math.cos(but - this.moi.cap));
 			this.moi.cap += tour * Math.min(1, dt * 11);
@@ -212,7 +212,7 @@ class Jeu {
 		this.vue.position.set(this.x + d[0] * this.recule, h + d[1] * this.recule, this.z + d[2] * this.recule);
 		this.vue.rotation.set(-this.tangage, this.lacet, 0, "YXZ");
 	}
-	sauter(encore) { if (this.partie.mode.fige) return; if (encore && !this.auSol && !this.vol && this.partie.ouvrirAile()) return; if (this.auSol && !this.vol) { this.vy = SAUT; this.y += 0.05; this.auSol = false; } }
+	sauter(encore) { if (this.partie.fige) return; if (encore && !this.auSol && !this.vol && this.partie.ouvrirAile()) return; if (this.auSol && !this.vol) { this.vy = SAUT; this.y += 0.05; this.auSol = false; } }
 	planer(dt) {
 		const [cx, cy, n] = this.commande(), s = Math.sin(this.lacet), c = Math.cos(this.lacet), ct = Math.cos(this.tangage), p = this.vue.position, v = n > 0.92 ? 105 : 50;
 		const haut = (this.monte ?? 0) + (touches.has("Space") ? 1 : 0) - (touches.has("ShiftLeft") ? 1 : 0);
@@ -304,6 +304,7 @@ function arreterGuide() {
 }
 $("voler").onclick = () => { arreterGuide(); voler(!jeu.vol); };
 $("sauter").onpointerdown = () => jeu.sauter(true);
+$("but").onclick = () => jeu.partie.aventure.suivre();
 $("monture").onclick = () => jeu.partie.monter();
 { // agir : un toucher ; garder le doigt dessus répète les coups de pioche
 	let encore; const lache = () => clearInterval(encore);
@@ -355,6 +356,18 @@ function listerPartie(etat = "") {
 	$("partie-bourse").textContent = `${m.icone} ${nombre(p.e.bourse)} ${m.nom.toLowerCase()} · ${nombre(p.e.gagne)} gagnés en tout`; $("partie-etat").textContent = typeof etat === "string" ? etat : "";
 	$("achats").replaceChildren(...p.J.achats.filter((a) => a.prix.length).map((a) => { const n = p.niveau(a.cle), prix = p.prix(a), b = bouton("", () => listerPartie(p.ameliorer(a))), t = document.createElement("b"), s = document.createElement("span"); t.textContent = `${a.icone} ${a.nom} · niveau ${n}`; s.textContent = prix === Infinity ? `${a.effets[n]} — au maximum` : `${a.effets[n]} → ${a.effets[n + 1]} · ${nombre(prix)} ${m.icone}`; b.classList.toggle("possible", prix <= p.e.bourse); b.append(t, s); return b; }));
 	$("sac").replaceChildren(...p.mode.sac().map((t) => ligne(t)));
+	const V = p.aventure, A = V.A, a = V.a, coche = (t, f) => ligne(`${f ? "✅" : "⬜"} ${t}`, f ? "fait" : ""), S = A.seuils, plein = (id, l) => { $(id).replaceChildren(...l); $(id).parentElement.hidden = !l.length; };
+	const carte = (titre, detail, faire, ok) => { const b = bouton("", () => listerPartie(faire())), t = document.createElement("b"), s = document.createElement("span"); t.textContent = titre; s.textContent = detail; b.classList.toggle("possible", !!ok); b.append(t, s); return b; };
+	$("partie-niveau").textContent = `⭐ Niveau ${V.niveau}, ${V.titre} · encore ${nombre(Math.max(0, (S[V.niveau] ?? a.xp) - a.xp))} points avant le suivant${V.bonus > 1 ? ` · gains +${Math.round((V.bonus - 1) * 100)} %` : ""}`;
+	plein("histoire", A.chapitres.slice(0, a.chapitre).map((c, k) => { const li = coche(`${k + 1}. ${c.titre}${k + 1 < a.chapitre ? "" : ` — ${c.but} : ${V.avancee}/${c.n}`}`, k + 1 < a.chapitre), t = document.createElement("small"); t.textContent = c.recit; li.append(t); return li; }));
+	plein("missions", V.missions.map((m, k) => { const f = a.jour.pris.includes(k); return coche(`${m.nom}${f ? "" : ` : ${nombre(Math.min(m.n, a.jour.fait[k]))}/${nombre(m.n)}`}`, f); }));
+	plein("cuisine", [...A.plats.map((q) => carte(`${q.icone} ${q.nom} · ${q.effet.toLowerCase()}`, q.besoin.map((n, k) => (n ? `${A.plantes[k].nom} ${Math.min(n, a.plantes[k])}/${n}` : "")).filter(Boolean).join(" · "), () => V.cuisiner(q), q.besoin.every((n, k) => a.plantes[k] >= n)))]);
+	const boutique = (l, champ, porte) => l.map((o) => { const eu = a[champ].includes(o.cle); return carte(`${o.icone} ${o.nom}${eu ? (a[porte] === o.cle ? " · avec toi" : " · au repos") : ""}`, `${eu ? "Toucher pour changer" : `${nombre(o.prix)} ${m.icone} · niveau ${o.niveau}`}${o.bonus ? ` · gains +${Math.round(o.bonus * 100)} %` : ""}`, () => V.acheter(o, champ, porte), eu ? a[porte] === o.cle : o.prix <= p.e.bourse && V.niveau >= o.niveau); });
+	plein("compagnons", [...boutique(A.compagnons, "compagnons", "compagnon"), ...boutique(A.trainees, "trainees", "trainee")]);
+	plein("maison", (A.decors ?? []).map((d) => carte(`${d.icone} ${d.nom}`, a.decors.includes(d.cle) ? "Chez toi" : `${nombre(d.prix)} ${m.icone} · gains +3 %`, () => V.decorer(d), a.decors.includes(d.cle) || d.prix <= p.e.bourse)));
+	plein("photos", V.fiches().map((f) => coche(f.texte, f.fait)));
+	$("photo").onclick = () => { fermer(); const n = V.photo(); if (!n) p.noter("📷 Belle photo ! Aucun nouveau défi cette fois"); };
+	plein("merveilles", [[A.grottes.length, "🕯️ Grottes", a.grottes], [A.sommets.length, "🚩 Sommets", a.sommets], [A.perles.length, "🫧 Perles", a.perles], [A.esprits.length, "✨ Esprits de la nuit", a.esprits], [new Set(p.E.reserve.filter((r) => r.groupe === "Animaux").map((r) => r.cle)).size, "📷 Animaux observés", a.especes]].filter(([n]) => n).map(([n, t, l]) => coche(`${t} : ${l.length}/${n}`, l.length >= n)).concat([ligne(`💰 Trésors déterrés : ${a.tresors}`)], A.courses.map((c, k) => ligne(`🏁 ${c.de} → ${c.vers} : ${a.records[k] === undefined ? "pas encore courue" : `${a.records[k]} s ${["🥇", "🥈", "🥉"][c.temps.findIndex((t) => a.records[k] <= t)] ?? ""}`}`))));
 	$("defis").replaceChildren(...p.mode.defis.map(([t, cle, n], k) => { const fait = p.e.faits.includes(k); return ligne(`${fait ? "✅" : "⬜"} ${t}${fait || n === 1 ? "" : ` : ${nombre(Math.min(n, p.e.n[cle] ?? 0))}/${nombre(n)}`}`, fait ? "fait" : ""); }));
 	$("partie-zero").textContent = "Recommencer ce monde à zéro"; $("partie-zero").onclick = () => { $("partie-zero").textContent = "Tout effacer ici ? Touchez encore pour confirmer"; $("partie-zero").onclick = () => { const f = jeu.fiche; p.recommencer(); p.sauver = () => {}; fermer(); ouvrir(f); }; };
 }
@@ -384,7 +397,7 @@ let avis = garder("visite-avis") ?? [], humeur = null;
 $("avis-texte").value = garder("visite-brouillon") ?? "";
 $("avis-texte").oninput = () => garder("visite-brouillon", $("avis-texte").value);
 const phrase = (a) => `${a.monde}${a.lieu ? `, ${a.lieu}` : ""} : ${[a.humeur, a.texte].filter(Boolean).join(" — ")}`;
-const toutLire = () => `Mes avis sur les mondes :\n${avis.map((a) => `- ${phrase(a)} (${a.x}, ${a.z}${a.ips ? ` ; ${a.ips} images par seconde, finesse ${a.finesse}` : ""}${a.nuit ? " ; de nuit" : ""}${a.minutes !== undefined ? ` ; ${a.minutes} min de jeu, ${a.gagne} gagnés, ${a.defis} défis` : ""})`).join("\n")}`;
+const toutLire = () => `Mes avis sur les mondes :\n${avis.map((a) => `- ${phrase(a)} (${a.x}, ${a.z}${a.ips ? ` ; ${a.ips} images par seconde, finesse ${a.finesse}` : ""}${a.nuit ? " ; de nuit" : ""}${a.minutes !== undefined ? ` ; ${a.minutes} min de jeu, ${a.gagne} gagnés, ${a.defis} défis${a.chapitre ? `, ${a.chapitre} chapitres` : ""}` : ""})`).join("\n")}`;
 function listerAvis() {
 	$("humeurs").replaceChildren(...HUMEURS.map((h) => bouton(h, () => { humeur = humeur === h ? null : h; listerAvis(); }, humeur === h)));
 	$("avis-combien").textContent = avis.length ? `Avis notés : ${avis.length}` : "Aucun avis noté pour l'instant";
@@ -395,7 +408,7 @@ $("avis-noter").onclick = () => {
 	const texte = $("avis-texte").value.trim();
 	if (!humeur && !texte) { $("avis-etat").textContent = "Touchez d'abord une impression, ou écrivez quelques mots."; return; }
 	const p = jeu.vol || jeu.guide ? jeu.vue.position : jeu, l = jeu.guide ? jeu.E.lieux[jeu.guide.k] : jeu.lieu;
-	avis.push({ monde: jeu.fiche.nomFr, lieu: l?.nom, humeur, texte, x: Math.round(p.x), z: Math.round(p.z), ips: jeu.ips, finesse: jeu.q.nom.toLowerCase(), nuit: jeu.nuit, minutes: Math.round(jeu.partie.e.temps / 60), gagne: jeu.partie.e.gagne, defis: jeu.partie.e.faits.length });
+	avis.push({ monde: jeu.fiche.nomFr, lieu: l?.nom, humeur, texte, x: Math.round(p.x), z: Math.round(p.z), ips: jeu.ips, finesse: jeu.q.nom.toLowerCase(), nuit: jeu.nuit, minutes: Math.round(jeu.partie.e.temps / 60), gagne: jeu.partie.e.gagne, defis: jeu.partie.e.faits.length, chapitre: jeu.partie.e.a.chapitre - 1 });
 	garder("visite-avis", avis); humeur = null; $("avis-texte").value = ""; garder("visite-brouillon", ""); listerAvis();
 	$("avis-etat").textContent = "Avis noté. Continuez la visite, ou copiez tout.";
 };

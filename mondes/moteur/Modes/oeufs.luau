@@ -30,7 +30,7 @@ for _, m in M.MUTATIONS do
 end
 local FORMES = { "normal", "dore", "geant", "arc", "cosmique" }
 
-M.TERRITOIRE, M.REVEIL, M.CHARGE = TERRITOIRE, REVEIL, CHARGE
+M.TERRITOIRE, M.REVEIL, M.CHARGE, M.DORE = TERRITOIRE, REVEIL, CHARGE, DORE
 
 M.ameliorations = {
 	{
