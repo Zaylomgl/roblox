@@ -35,7 +35,7 @@ return {
 	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		if h < 3 + v * 2 then
-			return if v > 0 then "Pavement" else "Mud"
+			return if v > 0 then "Slate" else "Mud"
 		end
 		if h > 240 and N.neige(x, z, h, pente, px, pz, 325) then
 			return "Snow"

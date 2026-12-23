@@ -131,6 +131,7 @@ local function outils(graine: number)
 	return N
 end
 Relief.outils = outils
+Relief.MAISONS = { village = 6, hameau = 5, port = 5, bourg = 7 } -- maisons en cercle autour de la place
 
 --------------------------------------------------------------------------------
 -- Volumes : distance signée (négative à l'intérieur) d'un point à une forme
@@ -199,7 +200,7 @@ end
 
 function Relief.nouveau(def)
 	local N = outils(def.graine)
-	local R = { def = def, N = N, demi = def.taille / 2 }
+	local R = { def = def, N = N, MAISONS = Relief.MAISONS, demi = def.taille / 2 }
 	local mer = def.mer
 	local forme, matiere, foret = def.forme, def.matiere, def.foret
 	local lieux, lacs = def.lieux or {}, def.lacs or {}
@@ -930,6 +931,48 @@ function Relief.nouveau(def)
 		rangerVolume(voute(a))
 	end
 
+	-- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
+	function R.capArrivee(lieu)
+		local mieux, dx, dz = math.huge, 0, -1
+		for _, points in R.chemins do
+			for _, p in ipairs(points) do
+				local d = sqrt((p.x - lieu.x) ^ 2 + (p.z - lieu.z) ^ 2)
+				if d > lieu.r * 0.7 and d < mieux then
+					mieux, dx, dz = d, (p.x - lieu.x) / d, (p.z - lieu.z) / d
+				end
+			end
+		end
+		return math.atan2(-dx, -dz)
+	end
+
+	-- Terre battue sous les maisons et leur porche : l'herbe de Roblox passerait à travers le plancher.
+	-- bâtiments seuls : { décalage x, z, rayon } dans le repère du lieu (maison du gardien, pour le phare)
+	local PIEDS = { cabane = { 0, 0, 15 }, phare = { -19, 8, 14 }, sanctuaire = { 0, 0, 18 }, pagode = { 0, 0, 16 } }
+	local caps = {}
+	local function sousUneMaison(lieu, x, z, d)
+		local pied = PIEDS[lieu.genre]
+		if pied then
+			if d > 40 then
+				return false
+			end
+			caps[lieu] = caps[lieu] or R.capArrivee(lieu)
+			local c, q = math.cos(caps[lieu]), math.sin(caps[lieu])
+			local dx = x - lieu.x - (pied[1] * c + pied[2] * q)
+			local dz = z - lieu.z - (pied[2] * c - pied[1] * q)
+			return sqrt(dx * dx + dz * dz) < pied[3] + 2 * N.bruit(x, z, 7, 28)
+		end
+		local n = Relief.MAISONS[lieu.genre]
+		if not n or d < lieu.r - 34 or d > lieu.r then
+			return false
+		end
+		caps[lieu] = caps[lieu] or R.capArrivee(lieu)
+		-- la maison k est à l'angle (k + 0,5) × 2π / n, à r - 14 du centre (B.village)
+		local a = math.atan2(-(x - lieu.x), -(z - lieu.z)) - caps[lieu]
+		local part = 2 * math.pi / n
+		local ecart = (a % part) - part / 2
+		return abs(math.sin(ecart)) * d < 14 and abs(math.cos(ecart) * d - (lieu.r - 17)) < 15
+	end
+
 	-- Sol d'un village : place pavée au centre, puis terre battue et herbe (ou neige, sable) entre les maisons.
 	local VILLAGES = { village = true, hameau = true, bourg = true, port = true }
 	local function solDeVillage(lieu, x, z, d, surSentier)
@@ -991,6 +1034,16 @@ function Relief.nouveau(def)
 				surface = if VILLAGES[lieu.genre]
 					then solDeVillage(lieu, x, z, dl, troncon and distance < troncon.largeur)
 					else lieu.sol
+			end
+			if (surface == "Grass" or surface == "LeafyGrass") and sousUneMaison(lieu, x, z, dl) then
+				surface = "Ground"
+			end
+		end
+		if surface == "Cobblestone" then -- la place s'arrête avant l'eau : galets et vase, pas de pavés noyés
+			local eau = R.niveauEau(x, z)
+			local limon = N.bruit(x, z, 26, 61)
+			if eau and h < eau + 1.8 + limon * 1.6 then
+				surface = if limon > 0.05 then "Slate" else "Mud"
 			end
 		end
 		return surface

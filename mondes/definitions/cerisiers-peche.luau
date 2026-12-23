@@ -65,19 +65,19 @@ return {
 			elseif ile == 3 then
 				return if v > 0.34 then "Grass" else "LeafyGrass"
 			elseif ile == 4 then
-				return if v > 0.34 then "Cobblestone" else "Grass"
+				return if v > 0.34 then "Slate" else "Grass"
 			elseif ile == 5 then
 				return if v > 0.34 then "LeafyGrass" else "Ground"
 			end
 		end
 		if h < 3 + v * 2 then
-			return if v > 0 then "Pavement" else "Mud"
+			return if v > 0 then "Slate" else "Mud"
 		end
 		if h > 260 and N.neige(x, z, h, pente, px, pz, 345) then
 			return "Snow"
 		end
 		if pente > 1 + v * 0.2 then
-			return N.roche(x, z, h, "Rock", "Slate", "Pavement")
+			return N.roche(x, z, h, "Rock", "Slate", "Limestone")
 		elseif pente > 0.72 + v * 0.12 then
 			return if h > 130 then "Slate" else "Ground"
 		elseif h > 270 + v * 40 then

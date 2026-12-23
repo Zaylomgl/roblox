@@ -18,7 +18,7 @@ return {
 			{ "Port des Pétales", "Petal Harbor", "Grass", "LeafyGrass", { "cerisier", "cerisierBlanc" }, 1 },
 			{ "Anse des roseaux", "Reed Cove", "Grass", "Mud", { "erableVert", "cerisierBlanc" }, 0.8 },
 			{ "Ponton de la lune", "Moon Pier", "LeafyGrass", "Grass", { "cerisierBlanc", "cerisier" }, 1 },
-			{ "Ponton des brumes", "Misty Pier", "Grass", "Cobblestone", { "pin", "erableVert" }, 1 },
+			{ "Ponton des brumes", "Misty Pier", "Grass", "Slate", { "pin", "erableVert" }, 1 },
 			{ "Fosse du dragon", "Dragon's Deep", "Ground", "LeafyGrass", { "pin", "cerisier" }, 0.7 },
 		},
 		poissons = {
@@ -346,7 +346,7 @@ return {
 			{ "Port du Loch", "Loch Harbor", "Grass", "LeafyGrass", { "bouleau", "sorbier" }, 0.7 },
 			{ "Ponton des joncs", "Rush Pier", "Sandstone", "Mud", { "bouleau", "pin" }, 0.6 },
 			{ "Anse des brumes", "Misty Cove", "LeafyGrass", "Grass", { "pin", "bouleau" }, 0.8 },
-			{ "Quai du château", "Castle Quay", "Grass", "Cobblestone", { "sorbier", "bouleau" }, 0.7 },
+			{ "Quai du château", "Castle Quay", "Grass", "Slate", { "sorbier", "bouleau" }, 0.7 },
 			{ "Fosse du loch", "Loch Deep", "Mud", "LeafyGrass", { "pin", "pin" }, 0.9 },
 		},
 		poissons = {

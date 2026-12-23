@@ -1494,7 +1494,7 @@ function PORTS.corolles(e, detail, h)
 		else -- soleil : la tête penche vers le jour
 			local ca, sa = cos(e.tourne), sin(e.tourne)
 			local np = if loin then 9 else 18 -- deux rangs
-			local debut, fin = petale.nb * 3 + 1, coeur.nb * 3 + 1
+			local debut, fin, dos = petale.nb * 3 + 1, coeur.nb * 3 + 1, vert.nb * 3 + 1
 			for q = 0, np - 1 do
 				local dessus = q % 2 == 1 and not loin
 				lame(
@@ -1521,10 +1521,16 @@ function PORTS.corolles(e, detail, h)
 				{ 0, 0.1 * r, 0, r * 0.47, 1 },
 				{ 0, 0.2 * r, 0, r * 0.3, 0.8 },
 				{ 0, 0.21 * r, 0, 0.02, 0.7 },
-			}, if loin then 6 else 9, { tours = 2, pas = 1 })
+			}, if loin then 6 else 8, { tours = 2, pas = 1 })
+			-- calice : de dos, la fleur est verte et tient à sa tige
+			tube(vert, {
+				{ 0, -0.4 * r, 0, r * 0.12, 0.7 },
+				{ 0, -0.13 * r, 0, r * 0.52, 0.95 },
+				{ 0, -0.02 * r, 0, r * 0.54, 1.1 },
+			}, if loin then 4 else 6, { tours = 1, pas = 1 })
 			-- bascule de la tête : 55° vers `tourne`
 			local cb, sb = 0.57, 0.82
-			for _, lot in { { petale, debut }, { coeur, fin } } do
+			for _, lot in { { petale, debut }, { coeur, fin }, { vert, dos } } do
 				for i = lot[2], #lot[1].p, 3 do
 					for _, t in { lot[1].p, lot[1].n } do
 						local x, y, z = t[i], t[i + 1], t[i + 2]

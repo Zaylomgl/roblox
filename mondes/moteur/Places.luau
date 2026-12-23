@@ -116,7 +116,7 @@ return function(Chair)
 	end)
 
 	ajouter("brouette", function(plan)
-		local bois, fer, terre = chose("Wood"), chose("Metal", 0.05), chose("Grass")
+		local bois, fer, terre = chose("Wood"), chose("Metal", 0.05), chose("Sand")
 		local b = plan.bois
 		for _, d in { -1, 1 } do
 			poutre(bois, { d * 0.55, 1, -2.4 }, { d * 1.1, 1.9, 3.2 }, 0.2, 0.26, veine(b, d))
@@ -244,7 +244,7 @@ return function(Chair)
 	end)
 
 	ajouter("potager", function(plan) -- carré de légumes, 8 × 6
-		local bois, terre, feuilles = chose("Wood"), chose("Grass"), chose()
+		local bois, terre, feuilles = chose("Wood"), chose("Sand"), chose()
 		for _, d in { -1, 1 } do
 			poutre(bois, { -4, 0.35, d * 3 }, { 4, 0.35, d * 3 }, 0.24, 0.8, veine(plan.bois, d))
 			poutre(bois, { d * 4, 0.35, -3 }, { d * 4, 0.35, 3 }, 0.24, 0.8, veine(plan.bois, d + 4))
@@ -1057,7 +1057,7 @@ return function(Chair)
 	end)
 
 	ajouter("jardiniere", function(plan)
-		local bac, vert, fleurs = chose("Concrete"), chose("Grass"), chose()
+		local bac, vert, fleurs = chose("Concrete"), chose(nil, 0.02), chose()
 		for _, d in { -1, 1 } do
 			boite(bac, 0, 0.9, d * 1.05, 5, 1.6, 0.3, plan.pierre, 0.08)
 			boite(bac, d * 2.35, 0.9, 0, 0.3, 1.6, 1.9, plan.pierre, 0.08)

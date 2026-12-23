@@ -137,7 +137,8 @@ local function promener(a, dt, p, lieu)
 			a.attente = 1
 			local angle, d = math.random() * math.pi * 2, (0.35 + 0.6 * math.random()) * r
 			local s = sol(cx + math.cos(angle) * d, p.Y, cz + math.sin(angle) * d, decor)
-			if s and math.abs(s.Y - p.Y) < 30 then
+			local bas = s and sol(s.X, p.Y, s.Z) -- le rayon part de haut : il peut trouver un toit ou un auvent
+			if s and bas and s.Y - bas.Y < 2.5 and math.abs(s.Y - p.Y) < 30 then
 				a.point, a.cap, a.marche = s, math.random() * math.pi * 2, 0
 				a.modele.Parent = workspace
 			end

@@ -1169,7 +1169,7 @@ return function(Chair)
 		droits, `haut` : sommet de la voûte. L'allée passe le long de Z, portes ouvertes aux deux bouts.
 	]]
 	ajouter("serre", function(plan)
-		local fer, brique, vert = chose("Metal", 0.05), chose("Brick"), chose("Grass")
+		local fer, brique, vert = chose("Metal", 0.05), chose("Brick"), chose(nil, 0.03)
 		local verre = chose("Glass", 0.15, 0.62)
 		local X, Z, M, H = plan.demi, plan.prof / 2, plan.mur, plan.haut
 		local loin, alea = U.loin(), A.hasard(17)
@@ -1373,7 +1373,7 @@ return function(Chair)
 
 	-- Bac à fleurs : planches, montants, touffes de vraies feuilles, corolles à six pétales. fleur1…fleur5 : teintes.
 	ajouter("bac", function(plan)
-		local bois, vert, fleurs = chose("Wood"), chose("Grass"), chose(nil, 0.02)
+		local bois, vert, fleurs = chose("Wood"), chose(nil, 0.03), chose(nil, 0.02)
 		local loin, alea = U.loin(), A.hasard(plan.graine or 1)
 		for _, d in { -1, 1 } do
 			for k = 0, if loin then 0 else 2 do
@@ -1475,6 +1475,84 @@ return function(Chair)
 		return { bois, vert, fleurs }
 	end)
 
+	-- Aquarium du port : socle mouluré, montants, fond de sable ondulé, galets, algues en rubans et arche de roche.
+	-- L'eau et les poissons sont posés par le jeu.
+	ajouter("aquarium", function(plan)
+		local roche, bois, fond, vert = chose(plan.matiere or "Slate"), chose("Wood"), chose("Sand"), chose(nil, 0.05)
+		local loin, alea = U.loin(), A.hasard(plan.graine or 1)
+		local C = { calcaire(plan.pierre, 2), plan.bois }
+		boite(roche, 0, 0, 0, 24, 1.7, 12, C[1], 0.12)
+		boite(roche, 0, 1.15, 0, 23, 0.9, 11, C[1], 0.1)
+		boite(roche, 0, 1.75, 0, 23.6, 0.42, 11.6, C[1], 0.1)
+		for _, x in { -10.6, 10.6 } do
+			for _, z in { -4.6, 4.6 } do
+				boite(bois, x, 6.6, z, 0.8, 9.6, 0.8, C[2], 0.12)
+				if not loin then
+					boite(bois, x, 2.3, z, 1.15, 0.8, 1.15, nuance(C[2], 0.85), 0.1)
+					boite(bois, x, 10.9, z, 1.15, 0.6, 1.15, nuance(C[2], 0.85), 0.1)
+				end
+			end
+		end
+		boite(bois, 0, 11.45, 0, 22.6, 0.6, 10.4, nuance(C[2], 1.08), 0.1)
+		boite(bois, 0, 11.95, 0, 24, 0.5, 11.8, nuance(C[2], 1.2), 0.12)
+
+		local nx, nz = if loin then 6 else 30, if loin then 3 else 12
+		local function sable(x, z)
+			return 2.5
+				+ 0.5 * bruit(x * 0.3 + 4, 1, z * 0.3)
+				+ 0.05 * sin(x * 2.6 + z * 1.1 + 2 * bruit(x * 0.5, 3, z * 0.5))
+		end
+		nappe(fond, nz, nx, { 0, 1, 0 }, function(i, j)
+			local x, z = (i / nx - 0.5) * 20.2, (j / nz - 0.5) * 8.2
+			local y = sable(x, z)
+			return { x, y, z }, nuance({ 232, 212, 166 }, 0.62 + 0.24 * (y - 1.5))
+		end)
+
+		-- arche de roche où passent les poissons, au fond
+		local arche = {}
+		for k = 0, 8 do
+			local t = k / 8 * pi
+			table.insert(
+				arche,
+				{ 1.6 + cos(t) * 2.7, 2.4 + sin(t) * 3.9, 1.7, 0.45 + 1.1 * bruit(k * 1.7, 2, 0) + 0.35 * abs(cos(t)) }
+			)
+		end
+		tube(roche, arche, 0.8, calcaire(nuance(plan.pierre, 0.8), 7), if loin then 5 else 9, 1)
+		for k = 0, if loin then 3 else 15 do -- galets
+			local x, z, r = alea(-9.4, 9.4), alea(-3.5, 3.5), alea(0.16, 0.42)
+			boule(fond, x, sable(x, z), z, r, r * 0.62, r * 0.8, nuance({ 176, 168, 160 }, alea(0.6, 1.15)), 6)
+		end
+
+		for k, x in { -8.8, -5.6, -2.2, 5.2, 8.7 } do -- bouquets d'algues, chacun son espèce
+			local z0 = if k % 2 == 0 then 1.9 else -1.6
+			local teinte = ({ { 96, 172, 84 }, { 172, 82, 96 }, { 142, 168, 66 } })[k % 3 + 1]
+			for q = 1, if loin then 2 else 7 do
+				local a, phase = q * 2.39996, alea(0, 6)
+				local bx, bz = x + cos(a) * 0.45, z0 + sin(a) * 0.45
+				local haut = alea(3.2, 6.6)
+				local large = if loin then 0.34 else 0.2
+				local pts = {}
+				for i = 0, if loin then 3 else 9 do
+					local t = i / (if loin then 3 else 9)
+					local ecart = t * 0.9 + 0.5 * sin(t * 8 + phase) * (0.3 + 0.7 * t)
+					table.insert(pts, {
+						math.clamp(bx + cos(a) * ecart, -9.9, 9.9),
+						sable(bx, bz) - 0.15 + haut * t,
+						math.clamp(bz + sin(a) * ecart * 0.7, -3.9, 3.9),
+						large * 1.5 * sin(pi * (0.18 + 0.82 * t)) ^ 0.7 + 0.015,
+						0.03,
+					})
+				end
+				peau(vert, pts, {
+					couleur = nuance(teinte, alea(0.75, 1.2)),
+					cotes = if loin then 4 else 6,
+					pas = 1,
+				})
+			end
+		end
+		return { roche, bois, fond, vert }
+	end)
+
 	-- Source chaude : eau bleue au cœur, turquoise, puis or et rouille au bord ; margelle et gradins de calcaire.
 	ajouter("vasque", function(plan)
 		local R, g = plan.rayon, plan.graine or 1
@@ -1540,7 +1618,7 @@ return function(Chair)
 
 	-- Nid de paille d'un enclos : brins tressés en couronne autour d'un coussin. Rayon 3, posé sur son socle.
 	ajouter("nidpaille", function(plan)
-		local paille, alea = chose("Grass"), A.hasard(plan.graine or 2)
+		local paille, alea = chose("Wood"), A.hasard(plan.graine or 2)
 		local c, loin = plan.couleur, U.loin()
 		local coussin = {}
 		for _, q in { { 0, 0.02 }, { 2.3, 0.02 }, { 2.2, 0.3 }, { 1.2, 0.14 }, { 0, 0.1 } } do

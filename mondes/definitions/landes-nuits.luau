@@ -32,13 +32,13 @@ return {
 	matiere = function(x, z, h, pente, N)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		if h < 3 + v * 2 then
-			return if v > 0 then "Pavement" else "Mud"
+			return if v > 0 then "Slate" else "Mud"
 		end
 		if N.collines(x, z, 210, 3, 21) > 0.02 + v * 0.25 and pente < 0.7 then
 			return "LeafyGrass"
 		end
 		if pente > 1 + v * 0.2 then
-			return N.roche(x, z, h, "Rock", "Slate", "Pavement")
+			return N.roche(x, z, h, "Rock", "Slate", "Limestone")
 		elseif pente > 0.72 + v * 0.12 then
 			return if h > 130 then "Slate" else "Slate"
 		elseif h > 270 + v * 40 then

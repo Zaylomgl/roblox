@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 29 : aquarium du port, étals de métier, et des pavés qui n'avaient rien à faire là
+- **Rives et falaises** : dans le vrai Roblox, la matière `Pavement` a l'aspect de pavés posés. Elle servait à des rives et à des parois dans quatre mondes, et à des zones de futurs mondes de la fabrique. Remplacée, avec un test dans chaque monde.
+- **Vus par l'agent dans le vrai Roblox (version 27), corrigés** : une habitante apparaissait sur un toit ; l'herbe traversait le plancher des porches (terre battue sous les maisons) ; l'étal du taxi vendait des fruits.
+- **Étals de la ville** : maquette de taxi, pneus et plots ; colis, lettres et sac postal ; plantes en pot et arrosoir. Les poteaux ne traversent plus la toile.
+- **Aquarium du port** : socle mouluré, algues en rubans, arche de roche, galets, sable ondulé.
+- **Feuillages** (serres, bacs, arbustes) : la matière `Grass` les tachetait de noir dans le vrai Roblox ; elle est retirée. Tournesols verts de dos.
+- Confirmé dans le vrai Roblox (version 27) : 60 images par seconde dans `ville` et `fjord`, échelle de la tour de guet, serre, fontaine, toits d'ardoise et de tuiles.
+- Non vérifié dans Roblox : les changements de cette version.
+
 ## 2026-12-23 — Version 28 : ce que l'essai dans le vrai Roblox a montré, corrigé
 - **Vus par l'agent dans le vrai Roblox (version 25), corrigés** : la queue de l'avion était montée sur son nez ; l'eau se voyait au fond des barques (plancher fermé, au-dessus de l'eau) ; la crinière du lion de la pagode ressemblait à des cristaux (resculptée dans Blender) ; les vitraux ronds de l'église sont devenus des pétales.
 - **Enclos à œufs** : vrais nids de paille tressée sur les socles, bacs de fleurs à corolles et feuillage ; tournesols à deux rangs de pétales pointus ; petites fleurs des prés sur des tiges visibles (elles semblaient flotter).

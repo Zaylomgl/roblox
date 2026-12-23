@@ -274,7 +274,7 @@ return function(Chair)
 
 	ajouter("culture", function(plan)
 		local r = ROBES[plan.robe]
-		local v, b = chose("Grass"), chose("Wood")
+		local v, b = chose(nil, 0.02), chose("Wood") -- en « Grass », Roblox tachette les feuilles de noir
 		local f = chose(r and r[3] or nil, 0.04, r and r[4], "fruit")
 		local c = if r then meler(plan.couleur, r[1], r[2]) else plan.couleur
 		f.lueur = r and r[5] and c or nil

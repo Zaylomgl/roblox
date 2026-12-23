@@ -47,7 +47,7 @@ return {
 			end
 		end
 		if pente > 1 + v * 0.2 then
-			return N.roche(x, z, h, "Limestone", "Rock", "Cobblestone")
+			return N.roche(x, z, h, "Limestone", "Rock", "Slate")
 		elseif pente > 0.72 + v * 0.12 then
 			return if h > 130 then "Limestone" else "Grass"
 		elseif h > 270 + v * 40 then
@@ -511,6 +511,7 @@ return {
 		Salt = { 224, 190, 106 },
 		Sand = { 208, 118, 66 },
 		Sandstone = { 208, 178, 132 },
+		Slate = { 182, 170, 150 },
 	},
 	eau = { couleur = { 40, 118, 150 }, reflet = 0.6, transparence = 0.6, vague = 0.07, vitesse = 6 },
 	lumiere = {

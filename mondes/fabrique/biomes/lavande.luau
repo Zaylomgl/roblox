@@ -16,7 +16,7 @@ return {
 	solLieu = "Cobblestone",
 	sol = {
 		rive = { "Limestone", "Ground" },
-		roche = { "Limestone", "Rock", "Cobblestone" },
+		roche = { "Limestone", "Rock", "Slate" },
 		eboulis = "Limestone",
 		talus = "Grass",
 		herbe = { "Grass", "Ground", "Sandstone" },
@@ -42,6 +42,7 @@ return {
 		Ground = { 158, 128, 94 },
 		Mud = { 74, 88, 56 },
 		Rock = { 168, 160, 146 },
+		Slate = { 182, 170, 150 },
 		Limestone = { 216, 206, 184 },
 		Cobblestone = { 196, 182, 156 },
 	},

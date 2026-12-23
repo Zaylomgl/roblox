@@ -1716,6 +1716,110 @@ return function(Chair)
 		return { m, noir }
 	end)
 
+	-- Ce que montre l'étal d'un petit métier, posé sur le comptoir (y = 3,1).
+	local METIERS = {}
+	function METIERS.taxi(m, noir, alea)
+		local jaune = { 246, 196, 52 }
+		boite(m, -1.7, 3.62, 0, 3.1, 0.5, 1.4, jaune, 0.12) -- maquette de taxi
+		boite(m, -1.55, 4.06, 0, 1.6, 0.46, 1.2, jaune, 0.14)
+		boite(noir, -1.55, 4.06, 0, 1.36, 0.3, 1.24, { 44, 60, 72 }, 0.06)
+		boite(noir, -1.55, 4.06, 0, 1.64, 0.3, 0.96, { 44, 60, 72 }, 0.06)
+		boite(m, -1.55, 4.42, 0, 0.62, 0.24, 0.34, { 250, 246, 232 }, 0.04)
+		for k = 0, 9 do -- damier des deux côtés
+			for _, d in { -1, 1 } do
+				local c = if k % 2 == 0 then { 30, 30, 32 } else { 246, 244, 236 }
+				boite(noir, -3.02 + k * 0.29, 3.66, d * 0.71, 0.29, 0.14, 0.04, c, 0)
+			end
+		end
+		for _, x in { -2.7, -0.75 } do
+			for _, z in { -0.62, 0.62 } do
+				anneau(noir, x, 3.38, z, 0.2, 0.11, { 34, 34, 36 }, "z", 12)
+				boule(m, x, 3.38, z, 0.13, 0.13, 0.1, { 206, 208, 212 }, 6)
+			end
+		end
+		for k = 0, 2 do -- pneus empilés
+			anneau(noir, 1.2, 3.32 + k * 0.4, 0.3, 0.5, 0.21, nuance({ 46, 46, 50 }, alea(0.85, 1.2)), "y", 18)
+		end
+		for k, z in { -0.75, 0.75 } do -- plots
+			local x = 2.95 - k * 0.1
+			boite(noir, x, 3.16, z, 0.85, 0.1, 0.85, { 40, 40, 44 }, 0.03)
+			tourner(m, x, z, { { 3.2, 0.33 }, { 3.55, 0.25 } }, { 236, 104, 40 }, 12)
+			tourner(m, x, z, { { 3.55, 0.25 }, { 3.8, 0.18 } }, { 246, 244, 238 }, 12)
+			tourner(m, x, z, { { 3.8, 0.18 }, { 4.2, 0.07 } }, { 236, 104, 40 }, 12)
+		end
+	end
+	function METIERS.facteur(m, papier, alea)
+		local carton = { 190, 146, 96 }
+		for _, q in
+			{
+				{ -2.9, 3.65, 0.3, 1.5, 1.1, 1.3 },
+				{ -2.75, 4.5, 0.25, 1, 0.6, 0.9 },
+				{ -1.2, 3.45, 0.5, 1.2, 0.7, 1.1 },
+			}
+		do -- colis ficelés
+			boite(m, q[1], q[2], q[3], q[4], q[5], q[6], nuance(carton, alea(0.86, 1.1)), 0.05)
+			boite(papier, q[1], q[2], q[3], q[4] + 0.03, q[5] + 0.03, 0.1, { 236, 226, 200 }, 0)
+			boite(papier, q[1], q[2], q[3], 0.1, q[5] + 0.03, q[6] + 0.03, { 236, 226, 200 }, 0)
+		end
+		for pile = 0, 1 do -- lettres
+			for k = 0, 8 do
+				local x, z = 0.3 + pile * 1.25 + alea(-0.07, 0.07), -0.2 + alea(-0.07, 0.07)
+				local c = ({ { 250, 246, 236 }, { 214, 228, 244 }, { 248, 226, 190 } })[(k + pile) % 3 + 1]
+				boite(papier, x, 3.16 + k * 0.085, z, 1.05, 0.07, 0.7, c, 0)
+			end
+			boite(m, 0.55 + pile * 1.25, 3.96, -0.35, 0.18, 0.03, 0.2, { 206, 62, 56 }, 0)
+		end
+		tourner(
+			m,
+			3,
+			0.2,
+			{ { 3.1, 0.62 }, { 3.5, 0.78 }, { 4.1, 0.6 }, { 4.35, 0.42 }, { 4.6, 0.6 } },
+			{ 96, 126, 170 },
+			14
+		)
+		anneau(papier, 3, 4.34, 0.2, 0.44, 0.06, { 236, 226, 200 }, "y", 14)
+	end
+	function METIERS.jardinier(m, vert, alea)
+		local terre = { 196, 104, 66 }
+		for k = 0, 3 do -- plantes en pot
+			local x, z = -3.1 + k * 1.25, if k % 2 == 0 then 0.45 else -0.35
+			tourner(
+				m,
+				x,
+				z,
+				{ { 3.1, 0.3 }, { 3.62, 0.44 }, { 3.64, 0.52 }, { 3.82, 0.52 } },
+				nuance(terre, alea(0.88, 1.1)),
+				14
+			)
+			local fleur = ({ { 236, 92, 110 }, { 250, 206, 84 }, { 160, 120, 214 }, { 250, 240, 236 } })[k + 1]
+			for q = 0, 10 do
+				local a, l = q * 2.39996 + k, alea(0.5, 0.85)
+				local px, pz = cos(a), sin(a)
+				local h = 3.8 + l * (0.7 + 0.5 * ((q * 0.37) % 1))
+				tube(vert, {
+					{ x, 3.78, z, 0.05 },
+					{ x + px * l * 0.35, (3.78 + h) / 2 + 0.12, z + pz * l * 0.35, 0.1 },
+					{ x + px * l * 0.62, h, z + pz * l * 0.62, 0.02 },
+				}, 0.08, nuance({ 92, 150, 66 }, alea(0.75, 1.2)), 5, 2)
+				if q % 3 == 0 then
+					boule(m, x + px * l * 0.62, h, z + pz * l * 0.62, 0.17, 0.12, 0.17, fleur, 6)
+				end
+			end
+		end
+		local acier = { 92, 150, 170 } -- arrosoir
+		tourner(m, 2.3, 0, { { 3.1, 0.5 }, { 3.2, 0.54 }, { 3.95, 0.5 }, { 4.02, 0.4 } }, acier, 16)
+		tube(m, { { 2.72, 3.4, 0, 0.12 }, { 3.2, 3.85, 0, 0.1 }, { 3.5, 4.2, 0, 0.08 } }, 0.1, acier, 8, 2)
+		boule(m, 3.56, 4.25, 0, 0.2, 0.16, 0.2, nuance(acier, 0.8), 8)
+		tube(
+			m,
+			{ { 1.85, 3.4, 0 }, { 1.5, 3.75, 0 }, { 1.62, 4.25, 0 }, { 2.05, 4.35, 0 }, { 2.3, 4, 0 } },
+			0.06,
+			acier,
+			7,
+			3
+		)
+	end
+
 	ajouter("etal", function(plan)
 		local bois, toile, fruits = chose("Wood"), chose("Carpet"), chose(nil, 0.03)
 		local alea = hasard(plan.graine or 2)
@@ -1744,7 +1848,7 @@ return function(Chair)
 			for _, z in { -1.6, 2.6 } do
 				tube(
 					bois,
-					{ { x, 0, z }, { x, 8.25 - (z + 1.6) * 0.22 - 0.35, z } },
+					{ { x, 0, z }, { x, if z < 0 then 7.02 else 8.12, z } },
 					0.17,
 					veine(nuance(b, 0.78), x + z),
 					8,
@@ -1764,6 +1868,11 @@ return function(Chair)
 			local q = v / 0.75
 			return x, 8.35 - q * 1.35 - 0.26 * sin(q * pi) * (0.6 + 0.4 * abs(sin(u * pi * 2))), 3.3 - q * 6.35
 		end)
+		if METIERS[plan.contenu] then
+			local details = chose(nil, 0.05)
+			METIERS[plan.contenu](fruits, details, alea)
+			return { bois, toile, fruits, details }
+		end
 		local SORTES = { { 204, 56, 44 }, { 236, 152, 44 }, { 124, 168, 66 }, { 240, 206, 84 } }
 		for k = 0, 3 do -- cageots inclinés, garnis
 			local x = -3 + k * 2
@@ -3185,7 +3294,7 @@ return function(Chair)
 	end)
 
 	ajouter("parterre", function(plan) -- massif fleuri de 9 × 2,6
-		local pierre, terre, fleurs = chose("Slate"), chose("Grass"), chose()
+		local pierre, terre, fleurs = chose("Slate"), chose("Sand"), chose()
 		local alea = hasard(plan.graine or 3)
 		for _, d in { -1, 1 } do
 			for k = 0, 7 do

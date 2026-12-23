@@ -26,7 +26,7 @@ return {
 			{ "Nid des bonbons", "Candy Grove Nest", "LeafyGrass", "Mud", { "barbapapa", "lilas" }, 1 },
 			{ "Nid du lagon rose", "Pink Lagoon Nest", "Sand", "Grass", { "palmier", "turquoise" }, 0.7 },
 			{ "Nid des améthystes", "Amethyst Nest", "Mud", "Slate", { "lilas", "sapinMenthe" }, 0.7 },
-			{ "Nid de l'arc-en-ciel", "Rainbow Nest", "Snow", "Pavement", { "sapinMenthe", "lilas" }, 0.35 },
+			{ "Nid de l'arc-en-ciel", "Rainbow Nest", "Snow", "Limestone", { "sapinMenthe", "lilas" }, 0.35 },
 		},
 		oeufs = {
 			{ { 246, 240, 252 }, { 246, 160, 206 } },
@@ -188,7 +188,7 @@ return {
 			{ "Nid des banians", "Banyan Nest", "LeafyGrass", "Mud", { "banian", "geant" }, 1 },
 			{ "Nid des brumes", "Misty Nest", "Grass", "LeafyGrass", { "geant", "feuillu" }, 1 },
 			{ "Nid des falaises", "Cliffside Nest", "Grass", "Limestone", { "feuillu", "banian" }, 0.6 },
-			{ "Nid du dragon de jade", "Jade Dragon Nest", "Pavement", "LeafyGrass", { "banian", "feuillu" }, 0.4 },
+			{ "Nid du dragon de jade", "Jade Dragon Nest", "Limestone", "LeafyGrass", { "banian", "feuillu" }, 0.4 },
 		},
 		oeufs = {
 			{ { 96, 160, 104 }, { 214, 226, 120 } },
@@ -349,7 +349,7 @@ return {
 			{ "Nid de la bruyère", "Heather Nest", "LeafyGrass", "Grass", { "bouleau", "sorbier" }, 0.4 },
 			{ "Nid des pins", "Pinewood Nest", "Grass", "Sandstone", { "pin", "bouleau" }, 1 },
 			{ "Nid de la tourbière", "Peat Bog Nest", "Mud", "Sandstone", { "bouleau", "pin" }, 0.5 },
-			{ "Nid du vieux rempart", "Old Rampart Nest", "Cobblestone", "Grass", { "sorbier", "pin" }, 0.4 },
+			{ "Nid du vieux rempart", "Old Rampart Nest", "Slate", "Grass", { "sorbier", "pin" }, 0.4 },
 			{ "Nid des tempêtes", "Storm Nest", "Rock", "Slate", { "pin", "pin" }, 0.2 },
 		},
 		oeufs = {

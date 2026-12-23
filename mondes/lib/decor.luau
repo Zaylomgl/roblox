@@ -38,16 +38,7 @@ end
 
 -- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
 function D.capArrivee(R, lieu)
-	local mieux, dx, dz = math.huge, 0, -1
-	for _, points in R.chemins do
-		for _, p in ipairs(points) do
-			local d = math.sqrt((p.x - lieu.x) ^ 2 + (p.z - lieu.z) ^ 2)
-			if d > lieu.r * 0.7 and d < mieux then
-				mieux, dx, dz = d, (p.x - lieu.x) / d, (p.z - lieu.z) / d
-			end
-		end
-	end
-	return math.atan2(-dx, -dz)
+	return R.capArrivee(lieu)
 end
 
 --------------------------------------------------------------------------------
@@ -266,7 +257,7 @@ local function ville(s, monde, def)
 			(place * CFrame.new(k[1] * 45, 0.5, k[2] * 45)).Position,
 			(place * CFrame.new(0, 0.5, 0)).Position
 		)
-		B.etal(q, s, k[4])
+		B.etal(q, s, k[4], k[5])
 		B.ecriteau(q * CFrame.new(-7.6, 0, -1), k[3], s)
 		local borne = B.colonne(
 			2.2,
@@ -373,7 +364,7 @@ end
 local GENRES = {}
 
 function GENRES.village(o, s, l)
-	B.village(o, l.r, s)
+	B.village(o, l.r, s, 6)
 end
 function GENRES.hameau(o, s, l)
 	B.village(o, l.r, s, 5)
@@ -520,7 +511,6 @@ function GENRES.port(o, s, l, monde, _, R)
 	B.dans(monde.Jeu)
 	local a = B.modele("Aquarium", function()
 		local q = o * CFrame.Angles(0, 0.96, 0) * CFrame.new(0, 0, -44)
-		B.piece({ 23, 2.6, 11 }, q * CFrame.new(0, 0.5, 0), s.pierre, s.pierreM)
 		local eau = B.piece(
 			{ 20.4, 9, 8.4 },
 			q * CFrame.new(0, 6.3, 0),
@@ -528,38 +518,30 @@ function GENRES.port(o, s, l, monde, _, R)
 			"Glass",
 			{ transparence = 0.72 }
 		)
-		B.piece({ 20.2, 0.7, 8.2 }, q * CFrame.new(0, 2.2, 0), { 226, 206, 160 }, "Sand")
-		for _, x in { -10.6, 10.6 } do
-			for _, z in { -4.6, 4.6 } do
-				B.piece({ 0.8, 10, 0.8 }, q * CFrame.new(x, 6.6, z), B.nuance(s.bois, 0.8), "Wood")
-			end
-		end
-		B.piece({ 23, 0.9, 10.6 }, q * CFrame.new(0, 11.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")
-		B.piece({ 20, 0.2, 0.5 }, q * CFrame.new(0, 11, -4), { 200, 240, 250 }, "Neon")
-		for n = 0, 8 do -- algues et coraux
-			local x, z = -8.6 + n * 2.1, (n % 3 - 1) * 2.4
-			if n % 2 == 0 then
-				for k = 0, 2 do
-					B.piece(
-						{ 0.3, 1.7, 0.14 },
-						q * CFrame.new(x + math.sin(k) * 0.3, 3.2 + k * 1.5, z),
-						{ 76, 150 + k * 12, 88 },
-						"Carpet"
-					)
+		B.objet("Bassin", q, { g = "aquarium", pierre = s.pierre, matiere = s.pierreM, bois = s.bois }, function()
+			B.piece({ 23, 2.6, 11 }, q * CFrame.new(0, 0.5, 0), s.pierre, s.pierreM)
+			B.piece({ 20.2, 0.7, 8.2 }, q * CFrame.new(0, 2.2, 0), { 226, 206, 160 }, "Sand")
+			for _, x in { -10.6, 10.6 } do
+				for _, z in { -4.6, 4.6 } do
+					B.piece({ 0.8, 10, 0.8 }, q * CFrame.new(x, 6.6, z), B.nuance(s.bois, 0.8), "Wood")
 				end
-			else
-				local rose =
-					{ g = "corail", couleur = ({ { 238, 110, 100 }, { 246, 166, 84 } })[n % 4 // 2 + 1], graine = n }
-				B.objet("Corail", q * CFrame.new(x, 2.5, z), rose, function()
-					B.boule(
-						0.9,
-						q * CFrame.new(x, 2.9, z),
-						({ { 238, 120, 110 }, { 246, 176, 90 } })[n % 4 // 2 + 1],
-						"Carpet"
-					)
-					B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Carpet")
-				end)
 			end
+			B.piece({ 23, 0.9, 10.6 }, q * CFrame.new(0, 11.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")
+		end)
+		B.piece({ 20, 0.2, 0.5 }, q * CFrame.new(0, 11, -4), { 200, 240, 250 }, "Neon")
+		for n = 1, 7, 2 do -- coraux
+			local x, z = -8.6 + n * 2.1, (n % 3 - 1) * 2.4
+			local rose =
+				{ g = "corail", couleur = ({ { 238, 110, 100 }, { 246, 166, 84 } })[n % 4 // 2 + 1], graine = n }
+			B.objet("Corail", q * CFrame.new(x, 2.7, z), rose, function()
+				B.boule(
+					0.9,
+					q * CFrame.new(x, 2.9, z),
+					({ { 238, 120, 110 }, { 246, 176, 90 } })[n % 4 // 2 + 1],
+					"Carpet"
+				)
+				B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Carpet")
+			end)
 		end
 		return eau
 	end)

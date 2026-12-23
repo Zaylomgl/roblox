@@ -3907,6 +3907,7 @@ local function passants(nom)
 		p.vers(p.arrive("Lina", 1), "depart")
 		local ws = p.game:GetService("Workspace")
 		local places, causent, repartent, face = {}, {}, 0, 0
+		local R = monde.relief(nom)
 		for _ = 1, 150 do
 			p.m:avancer(1)
 			local gens = {}
@@ -3918,6 +3919,10 @@ local function passants(nom)
 			end
 			for cle, m in gens do
 				local ici = m.PrimaryPart.CFrame
+				if not places[cle] then -- vu dans le vrai Roblox : une habitante apparue sur un toit
+					local sol = R.hauteur(ici.Position.X, ici.Position.Z)
+					assert(ici.Position.Y - sol < 8, `{m.Name} marche {ici.Position.Y - sol} studs au-dessus du sol`)
+				end
 				places[cle] = places[cle] or ici.Position
 				if m:GetAttribute("Parle") then
 					causent[cle] = true
@@ -4345,8 +4350,28 @@ end
 -- Un village : place pavée, terre et herbe entre les maisons
 local function village(nom)
 	return function(t)
-		local _, R = assembler.place(nom)
+		local game, R = assembler.place(nom)
 		for _, l in R.def.lieux do
+			if R.MAISONS[l.genre] or l.genre == "cabane" or l.genre == "phare" then
+				-- l'herbe de Roblox passait à travers le plancher des porches (capture du 23/12/2026)
+				local points, herbe = 0, 0
+				for _, p in game:GetService("Workspace").Monde.Lieux[l.cle]:GetDescendants() do
+					local plancher = p:IsA("BasePart")
+						and p.Material.Name == "WoodPlanks"
+						and p.Size.Y < 0.75
+						and math.min(p.Size.X, p.Size.Z) > 4
+						and p.CFrame.UpVector.Y > 0.99
+						and p.CFrame.Position.Y - l.y < 3
+					for k = 0, if plancher then 24 else -1 do
+						local dx, dz = (k % 5) * 0.2 - 0.4, k // 5 * 0.2 - 0.4
+						local q = (p.CFrame * roblox.CFrame.new(dx * p.Size.X, 0, dz * p.Size.Z)).Position
+						local _, _, _, _, m = R.surface(q.X, q.Z)
+						points += 1
+						herbe += if m == "Grass" or m == "LeafyGrass" then 1 else 0
+					end
+				end
+				assert(herbe <= points * 0.1, `{l.cle} : herbe sous {herbe} points de plancher sur {points}`)
+			end
 			if ({ village = true, bourg = true, port = true })[l.genre] then
 				local vus = {}
 				for k = 1, 400 do
@@ -4902,6 +4927,27 @@ M["fabrique : monuments sculptés"] = function(t)
 	end
 end
 
+-- Dans le vrai Roblox, « Pavement » et « Cobblestone » ont l'aspect de pavés posés (capture du 23/12/2026) :
+-- bons pour une place ou une rue, jamais pour une rive, une prairie ou une falaise.
+local function sansPaves(nom)
+	return function()
+		local R = monde.relief(nom)
+		local def, N = R.def, R.N
+		local POSES = { Pavement = true, Cobblestone = true, Brick = true, WoodPlanks = true }
+		for x = -900, 900, 36 do
+			for z = -900, 900, 36 do
+				for _, h in { 1, 2.5, 4, 10, 40, 140, 240, 340 } do
+					for _, pente in { 0.1, 0.8, 0.95, 1.4 } do
+						local m = def.matiere(x, z, h, pente, N, 1, 0)
+						local rue = nom == "ville" and m == "Pavement" and math.max(math.abs(x), math.abs(z)) < 480
+						assert(rue or not POSES[m], `{m} en pleine nature ({x}, {z}, hauteur {h}, pente {pente})`)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- Autour de chaque lieu : les plantes du paysage sont là, et le sous-bois reste léger.
 local function plantes(nom)
 	return function(t)
@@ -5078,6 +5124,7 @@ for nom, mode in MODES do
 		M[`{nom} : défis à plusieurs`] = defis(nom)
 		M[`{nom} : budget de performance et parcours du débutant`] = budget(nom)
 		M[`{nom} : plantes du paysage, sans surcharge`] = plantes(nom)
+		M[`{nom} : aucun pavé dans la nature`] = sansPaves(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = function(t)
 			JEUX[mode](t, nom) -- un mode sans partie écrite échoue : aucun monde n'échappe aux tests

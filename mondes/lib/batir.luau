@@ -2880,8 +2880,8 @@ do
 			simple.barque(o, s)
 		end)
 	end
-	function B.etal(o, s, couleur)
-		B.objet("Etal", o, { g = "etal", bois = s.bois, couleur = couleur }, function()
+	function B.etal(o, s, couleur, contenu: string?) -- contenu : « taxi », « facteur », « jardinier », sinon des fruits
+		B.objet("Etal", o, { g = "etal", bois = s.bois, couleur = couleur, contenu = contenu }, function()
 			simple.etal(o, s, couleur)
 		end)
 	end
