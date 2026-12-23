@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Prépare la visite sur téléphone : ./mondes/visite/visite.sh [monde…] (tous par défaut)
+# Prépare la visite sur téléphone : ./mondes/visite/visite.sh [monde…] (tous par défaut, ceux de la
+# fabrique compris ; un seul nom suffit pour juger un nouveau monde)
 # → build/visite/site, à publier tel quel. Demande Lune, Node et Python avec Pillow.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ -d fabrique/apercu/node_modules/meshoptimizer ] || (cd fabrique/apercu && npm ci --silent)
 mondes=("$@")
-[ ${#mondes[@]} -gt 0 ] || mondes=(automne dinos mine peche nuits ville fjord canyon jungle volcan)
+[ ${#mondes[@]} -gt 0 ] || mapfile -t mondes < <(basename -s .luau -a mondes/definitions/*.luau)
 un() {
 	mkdir -p build/visite
 	lune run mondes/construire "$1" --pieces >/dev/null

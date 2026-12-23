@@ -7,6 +7,7 @@ local affiche = require("./affiche")
 local boutique = require("./boutique")
 local carte = require("./carte")
 local decor = require("./decor")
+local depart = require("./depart")
 local injection = require("../../pipeline/lib/injection")
 local monde = require("./monde")
 local rbxenv = require("../../pipeline/lib/rbxenv")
@@ -146,18 +147,11 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	-- 2. Décor
 	local M = decor.batir(game, R)
 	decor.modeles(game, def)
-	local d = R.lieux.depart
-	local depart = Instance.new("SpawnLocation")
-	depart.Name = "Depart"
-	depart.Anchored, depart.Neutral, depart.CanCollide = true, true, false
-	depart.Size, depart.Transparency = roblox.Vector3.new(10, 1, 10), 1
-	local libre = def.apparition or { 0, d.r * 0.5 }
-	depart.CFrame = roblox.CFrame.new(d.x + libre[1], (if d.genre == "ville" then 14 else d.y) + 1, d.z + libre[2])
-	depart.Parent = M
+	local apparition = depart.poser(R, M)
 	M:SetAttribute("Empreinte", R.empreinte())
 	M:SetAttribute("Titre", def.titre)
 
-	affiche.poser(game, depart.CFrame, def)
+	affiche.poser(game, apparition.CFrame, def)
 
 	-- 3. Réglages
 	ws.Gravity = 196.2

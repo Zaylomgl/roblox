@@ -15,7 +15,7 @@ class Etre {
 		const S = monde.E.sortes[s];
 		Object.assign(this, { S, e, haut, ecart, g: {}, t: Math.random() * 60, pas: Math.random() * 6, allure: 0, regard: 0, calme: 0, repos: 0, salue: 0, cap: Math.random() * PI2, place: new THREE.Matrix4(), avant: new THREE.Vector3() });
 		const plan = S.plan;
-		this.foulee = Math.max(0.2, (plan.g === "dino" ? 5.6 * (plan.k ?? 1) : typeof plan.haut === "number" ? plan.haut : 2.3) * (plan.enfant ? 0.7 : 1) * e);
+		this.foulee = Math.max(0.2, (plan.g === "dino" ? 5.6 * (plan.k ?? 1) : plan.jambes ? plan.jambes * (plan.k ?? 1) : typeof plan.haut === "number" ? plan.haut : 2.3) * (plan.enfant ? 0.7 : 1) * e);
 		this.os = S.os.map(() => new THREE.Matrix4());
 		this.rang = new Map(S.os.map((o, k) => [o.nom, k]));
 		this.groupe = new THREE.Group();
@@ -55,7 +55,7 @@ class Etre {
 			this.salue = Math.max(0, this.salue - dt);
 			but.salut = this.salue > 0 && plan.poseBras === undefined ? 1 : 0;
 			but.parle = !this.salue && ((devant && loin < 16) || parle) && this.t % 6 < 3.4 ? 1 : 0;
-		} else if (plan.g === "dino" || (plan.g === "quadrupede" && plan.griffes)) but.cri = this.t % 17 < 1.3 ? 1 : 0;
+		} else if (plan.g === "dino" || (plan.g === "quadrupede" && plan.griffes) || plan.jambes) but.cri = this.t % 17 < 1.3 ? 1 : 0;
 		if (plan.g === "quadrupede" && !plan.yeux) {
 			if (plan.sabots) but.broute = this.calme > 1.5 && loin > 9 && this.t % 19 < 13 ? 1 : 0;
 			else if (!plan.grosses) but.assis = this.calme > 4 ? 1 : 0;
@@ -100,12 +100,13 @@ export class Vie {
 	// Une créature de chaque sorte, pour la liste « Qui est là ? »
 	catalogue() {
 		const vus = new Set(), l = [];
-		const seconds = { selle: "Dinosaure n° ", petit: "Bébé dinosaure n° ", passant: "Habitant n° ", campeur: "Campeur n° " };
+		const seconds = { selle: "Dinosaure n° ", petit: "Bébé dinosaure n° ", oeuf: "Œuf n° ", passant: "Habitant n° ", campeur: "Campeur n° " };
 		for (const r of this.monde.E.reserve) {
 			if (vus.has(r.s) || /^poisson/.test(r.cle)) continue;
 			vus.add(r.s);
 			const m = /^([a-z]+)(\d+)$/.exec(r.cle);
-			l.push({ r, nom: r.nom ?? (m && seconds[m[1]] ? seconds[m[1]] + m[2] : NOMS[r.cle] ?? NOMS[r.groupe] ?? r.cle) });
+			const nom = r.nom ?? (m && seconds[m[1]] ? seconds[m[1]] + m[2] : NOMS[r.cle] ?? NOMS[r.groupe] ?? r.cle);
+			l.push({ r, nom: nom[0].toLocaleUpperCase("fr") + nom.slice(1) });
 		}
 		return l.sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true })); // les habitants numérotés à la suite
 	}

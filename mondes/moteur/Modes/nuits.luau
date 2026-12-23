@@ -324,6 +324,7 @@ function M.demarrer(ctx)
 	E.hauteurBete = E.bete.PrimaryPart.CFrame.Position.Y
 	E.foyer = ctx.jeu.Feu
 	E.centre = E.foyer.CFrame.Position
+	E.places = string.split(ctx.jeu.Parent.Depart:GetAttribute("Places"), ";") -- autour du feu, sans obstacle
 	semer(ctx)
 	E.chantiers = {}
 	for _, c in M.CHANTIERS do
@@ -573,8 +574,8 @@ function M.mort(ctx, s)
 end
 
 function M.apparition(ctx, s)
-	local a = (s.joueur.UserId % 12) * math.pi / 6
-	local x, z = E.centre.X + math.cos(a) * 22, E.centre.Z + math.sin(a) * 22
+	local place = string.split(E.places[s.joueur.UserId % #E.places + 1], ",")
+	local x, z = tonumber(place[1]), tonumber(place[2])
 	return CFrame.new(x, ctx.R.hauteur(x, z) + 4, z)
 end
 

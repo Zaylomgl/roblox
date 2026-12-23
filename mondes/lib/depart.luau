@@ -1,0 +1,112 @@
+--[[
+	Où le joueur apparaît. L'endroit voulu par la définition peut être pris par une tente, un étal ou un
+	banc : on garde alors la place libre la plus proche, avec du recul derrière lui pour la caméra.
+]]
+
+local roblox = require("@lune/roblox")
+
+local Instance, CFrame, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
+
+local D = {}
+
+local HAUTEURS = { 1.5, 3.5, 6 } -- des genoux au-dessus de la tête
+local PLACES_AU_FEU = 12
+
+-- Tout ce qui se voit ou se touche à moins de `loin` : { pièce, x, z, rayon, sommet }
+function D.pieces(monde, x: number, z: number, loin: number)
+	local liste = {}
+	for _, p in monde:GetDescendants() do
+		if p:IsA("BasePart") and p.Name ~= "Depart" and (p.Transparency < 0.9 or p.CanCollide) then
+			local c, t = p.CFrame, p.Size
+			local o, r = c.Position, t.Magnitude / 2
+			if (o.X - x) ^ 2 + (o.Z - z) ^ 2 < (r + loin) ^ 2 then
+				local h = math.abs(c.RightVector.Y) * t.X
+					+ math.abs(c.UpVector.Y) * t.Y
+					+ math.abs(c.LookVector.Y) * t.Z
+				table.insert(liste, { p, o.X, o.Z, r, o.Y + h / 2 })
+			end
+		end
+	end
+	return liste
+end
+
+-- Distance entre un joueur debout en (x, y, z) et la pièce la plus proche, jusqu'à `loin`. Ce qui reste
+-- sous ses genoux (dalle, seuil) est un sol.
+function D.vide(pieces, x: number, y: number, z: number, loin: number): number
+	for _, q in pieces do
+		if q[5] > y + 1 and (q[2] - x) ^ 2 + (q[3] - z) ^ 2 < (q[4] + loin) ^ 2 then
+			local s = q[1].Size / 2
+			for _, h in HAUTEURS do
+				local l = q[1].CFrame:PointToObjectSpace(Vector3.new(x, y + h, z))
+				local dx, dy, dz = math.abs(l.X) - s.X, math.abs(l.Y) - s.Y, math.abs(l.Z) - s.Z
+				loin = math.min(loin, math.sqrt(math.max(0, dx) ^ 2 + math.max(0, dy) ^ 2 + math.max(0, dz) ^ 2))
+			end
+		end
+	end
+	return loin
+end
+
+function D.poser(R, monde)
+	local def, d = R.def, R.lieux.depart
+	local enVille = d.genre == "ville" -- une dalle recouvre le relief
+	local voulu = def.apparition or { 0, d.r * 0.5 }
+	local pieces = D.pieces(monde, d.x, d.z, d.r + 40)
+	local function sol(x, z)
+		return if enVille then 14 else R.hauteur(x, z)
+	end
+	-- `large` : vide voulu autour du joueur ; `recul` : et derrière lui (vers +Z), où se tient la caméra
+	local function libre(x, z, large, recul)
+		local y, eau = sol(x, z), R.niveauEau(x, z)
+		if not enVille and (math.abs(y - d.y) > 2.5 or R.pente(x, z) > 0.2 or eau and y < eau + 1) then
+			return false
+		elseif D.vide(pieces, x, y, z, large) < large then
+			return false
+		end
+		for k = 4, if recul then 12 else 0, 4 do
+			if sol(x, z + k) > y + 1 + k * 0.2 or D.vide(pieces, x, y + 1.5, z + k, 2) < 2 then
+				return false
+			end
+		end
+		return true
+	end
+	local function chercher(x, z, large, recul, rayon)
+		for k = 0, 240 do -- spirale : la place libre la plus proche
+			local e, a = math.sqrt(k / 240) * rayon, k * 2.39996
+			local px, pz = x + math.cos(a) * e, z + math.sin(a) * e
+			if libre(px, pz, large, recul) then
+				return px, pz
+			end
+		end
+		return nil
+	end
+
+	local x, z = d.x + voulu[1], d.z + voulu[2]
+	for _, essai in { { 6, true }, { 6, false }, { 4, false } } do
+		local a, b = chercher(x, z, essai[1], essai[2], math.min(d.r, 40))
+		if a then
+			x, z = a, b
+			break
+		end
+	end
+	local depart = Instance.new("SpawnLocation")
+	depart.Name = "Depart"
+	depart.Anchored, depart.Neutral, depart.CanCollide = true, true, false
+	depart.Size, depart.Transparency = Vector3.new(10, 1, 10), 1
+	depart.CFrame = CFrame.new(x, sol(x, z) + 1, z)
+	if def.mode == "nuits" then -- on revient à la vie autour du feu, dans sa lumière
+		local places = {}
+		for k = 0, PLACES_AU_FEU - 1 do
+			local a = k * 2 * math.pi / PLACES_AU_FEU
+			local px, pz = d.x + math.cos(a) * 22, d.z + math.sin(a) * 22
+			local fx, fz = chercher(px, pz, 4, false, 7)
+			if fx then
+				table.insert(places, string.format("%.1f,%.1f", fx, fz))
+			end
+		end
+		depart:SetAttribute("Places", table.concat(places, ";"))
+	end
+	depart.Parent = monde
+	return depart
+end
+
+return D

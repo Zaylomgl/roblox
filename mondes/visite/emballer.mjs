@@ -189,13 +189,13 @@ const sortes = vie.sortes.map((s) => {
 		const e = 32767 / max, liste = [], tri = [];
 		for (const q of parties) {
 			const base = liste.length;
-			const eclat = Math.max(0, ECLATS.indexOf((q.matiere === "LeafyGrass" ? "Grass" : q.matiere) ?? (s.plan.chose ? "lisse" : "")));
+			const eclat = Math.max(0, ECLATS.indexOf(q.lueur ? "Neon" : (q.matiere === "LeafyGrass" ? "Grass" : q.matiere) ?? (s.plan.chose ? "lisse" : "")));
 			for (let v = 0; v < q.p.length / 3; v++) liste.push([q, v, eclat]);
 			for (const t of q.t) tri.push(base + t - 1);
 		}
 		mailles.push({ verre, e: 1 / e, opaque: verre ? 1 - parties[0].transparence : 1, ...ecrire(tri, liste.length, 16, (d, o, i) => {
 			const [q, v, eclat] = liste[i];
-			for (let a = 0; a < 3; a++) { d.setInt16(o + a * 2, Math.round(q.p[v * 3 + a] * e), true); d.setUint8(o + 8 + a, octet(q.c[v * 3 + a])); }
+			for (let a = 0; a < 3; a++) { d.setInt16(o + a * 2, Math.round(q.p[v * 3 + a] * e), true); d.setUint8(o + 8 + a, octet(q.c[v * 3 + a] * (q.lueur?.[a] ?? 255) / 255)); }
 			normale(d, o + 6, q.n[v * 3], q.n[v * 3 + 1], q.n[v * 3 + 2]);
 			d.setUint8(o + 11, eclat); d.setUint8(o + 12, s.plan.chose ? 0 : q.k);
 		}) });
@@ -246,7 +246,7 @@ for (const [k, t] of Object.entries(NI.textures)) textures[k] = { ...(await imag
 const fiche = await readFile(`mondes/lancement/${nom}.md`, "utf8");
 const phrase = fiche.split("**Description en français**")[1].split("```text\n")[1].split("\n")[0];
 const entete = {
-	version: 1, nom, titre: vie.titre, emoji: vie.emoji, mode: vie.mode, taille: T, mer: infos.mer, y0: Y0, fin: FIN, lumiere: infos.lumiere, eauCouleur: infos.eau, S: R.S, nuit: R.nuit,
+	version: 1, nom, titre: vie.titre, emoji: vie.emoji, mode: vie.mode, numero: vie.numero, taille: T, mer: infos.mer, y0: Y0, fin: FIN, lumiere: infos.lumiere, eauCouleur: infos.eau, S: R.S, nuit: R.nuit,
 	phrase, lieux: vie.lieux, depart: vie.depart, sol, cartes, eau: { ...sommets(octets(new Float32Array(eau)), eau.length / 5, 20) },
 	formes: FORMES, matieres: MATIERES, pieces: sommets(octets(TP), utiles.length, 40), eclats: ECLATS, sortes, poses: vie.poses, reserve: vie.reserve,
 	noms, modeles, textures, plantes: sommets(octets(TN), plantes.length, 16),

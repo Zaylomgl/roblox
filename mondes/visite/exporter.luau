@@ -41,12 +41,16 @@ local function sorte(m): number
 			t = q.t,
 			matiere = q.matiere,
 			transparence = q.transparence,
+			lueur = q.lueur,
 		})
 	end
 	-- seuls les nombres et les réglages dont les gestes ont besoin (Chair.pose)
 	local utile = { g = plan.g, chose = Chair.CHOSES[plan.g] ~= nil }
-	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes" } do
+	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes", "battement" } do
 		utile[k] = plan[k]
+	end
+	for k, v in Chair.ALLURES[plan.g] or {} do -- jambes, galop, dandine : créatures de la fabrique
+		utile[k] = v
 	end
 	for _, k in { "touffue", "griffes", "sabots", "grosses", "yeux", "enfant" } do
 		utile[k] = plan[k] ~= nil and plan[k] ~= false
@@ -77,6 +81,14 @@ for _, m in game:GetService("Workspace"):GetDescendants() do
 	end
 end
 
+-- Nom d'une monture, d'un petit ou d'un œuf, quand le monde a sa propre bête : « oie (Légendaire) »
+local function nommer(cle)
+	local quoi, k = string.match(cle, "^(%a+)(%d+)$")
+	local bete, rang = def.jeu.bete, quoi and def.jeu.rangs and def.jeu.rangs[tonumber(k)]
+	local debut = bete and ({ selle = bete.fr, petit = `bébé {bete.fr}`, oeuf = "œuf" })[quoi]
+	return if debut and rang then `{debut} ({rang.nom})` else nil
+end
+
 -- 2. Ce que le jeu fait vivre pendant la partie : rangé en réserve, posé ensuite par la visite
 local reserve = {}
 for _, service in { "ReplicatedStorage", "ServerStorage" } do
@@ -92,7 +104,7 @@ for _, service in { "ReplicatedStorage", "ServerStorage" } do
 					e = ech,
 					groupe = m.Parent.Name,
 					cle = m.Name,
-					nom = m:GetAttribute("Fr"),
+					nom = m:GetAttribute("Fr") or nommer(m.Name),
 					rare = m:GetAttribute("Rare"),
 					haut = axe.Position.Y, -- hauteur du corps au-dessus du sol
 					ecart = { ecart:GetComponents() },
@@ -136,6 +148,7 @@ fs.writeFile(
 		titre = def.titre,
 		emoji = def.emoji,
 		mode = def.mode,
+		numero = def.fabrique and def.fabrique.numero, -- monde de la fabrique : le plus récent d'abord
 		lieux = lieux,
 		depart = { depart.X, depart.Y, depart.Z },
 		sortes = sortes,

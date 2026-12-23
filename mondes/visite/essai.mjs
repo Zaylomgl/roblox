@@ -1,4 +1,4 @@
-// Essai de la visite comme sur un téléphone : node mondes/visite/essai.mjs [monde…]
+// Essai de la visite comme sur un téléphone : node mondes/visite/essai.mjs [monde…] (tous ceux du site par défaut)
 // Doigts, carte, visite guidée, avis, panne de réseau, mise en page à trois tailles, marche vers chaque lieu.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
@@ -6,6 +6,8 @@ import { readFile } from "node:fs/promises";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const TYPES = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", webp: "image/webp" };
+const presents = JSON.parse(await readFile("build/visite/site/mondes.json", "utf8")).map((m) => m.nom);
+const premier = presents.includes("dinos") ? "dinos" : presents[0], dernier = presents.includes("nuits") ? "nuits" : presents.at(-1);
 let coupe = false, strict = false;
 // Règles d'un hébergement sévère : rien d'extérieur, pas de WebAssembly.
 const REGLES = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'";
@@ -25,11 +27,11 @@ const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTou
 const p = await ctx.newPage(), erreurs = [];
 p.on("pageerror", (e) => erreurs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/fonts\.g|ERR_|503/.test(m.text() + m.location().url)) erreurs.push(m.text()); });
 await p.goto(base); await p.waitForSelector("#mondes a");
-vrai("accueil : dix mondes", await p.locator("#mondes a").count() === 10);
-coupe = true; await p.locator("#mondes a").nth(1).tap(); await p.waitForFunction(() => /n'a pas pu/.test(document.getElementById("attente-etat").textContent));
+vrai(`accueil : ${presents.length} monde${presents.length > 1 ? "s" : ""}`, await p.locator("#mondes a").count() === presents.length);
+coupe = true; await p.locator("#mondes a").last().tap(); await p.waitForFunction(() => /n'a pas pu/.test(document.getElementById("attente-etat").textContent));
 vrai("panne de réseau : message clair et retour", await p.locator("#attente-retour").isVisible());
 await p.locator("#attente-retour").tap(); vrai("retour à l'accueil", await p.locator("#accueil").waitFor({ timeout: 3000 }).then(() => true, () => false)); coupe = false;
-await ouvrir(p, "dinos"); await p.evaluate(() => { visite.auto = 0; visite.regler(0); });
+await ouvrir(p, premier); await p.evaluate(() => { visite.auto = 0; visite.regler(0); });
 vrai("mode d'emploi au premier passage", await p.locator("#aide").isVisible()); await p.locator("#aide-ok").tap();
 const cdp = await ctx.newCDPSession(p), doigts = (type, ...l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map(([x, y, id]) => ({ x, y, id })) });
 const etat = () => p.evaluate(() => ({ x: visite.x, y: visite.y, z: visite.z, l: visite.lacet, d: visite.distance, vy: visite.vy }));
@@ -64,7 +66,7 @@ for (const [nom, l, h] of [["téléphone debout", 390, 844], ["petit téléphone
 const PLEINS = { jungle: ["Temple du jaguar"], automne: ["Vieux moulin"], fjord: ["Église en bois debout"], peche: ["Fosse noire"] };
 await p.setViewportSize({ width: 200, height: 120 });
 const voulus = process.argv.slice(2);
-for (const nom of voulus.length ? voulus : ["dinos", "mine", "peche", "nuits", "ville", "automne", "fjord", "canyon", "jungle", "volcan"]) {
+for (const nom of voulus.length ? voulus : presents) {
 	await ouvrir(p, nom);
 	const loin = await p.evaluate(() => {
 		const V = globalThis.visite, L = []; V.fini = true; V.commande = () => [0, 1, 1];
@@ -82,7 +84,7 @@ strict = true;
 const q = await (await nav.newContext({ viewport: { width: 390, height: 700 } })).newPage();
 await q.addInitScript(() => Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("interdit"); } }));
 q.on("pageerror", (e) => erreurs.push(`hébergement sévère : ${e.message}`));
-await ouvrir(q, "nuits"); await q.waitForTimeout(1500);
+await ouvrir(q, dernier); await q.waitForTimeout(1500);
 vrai("hébergement sévère : le monde s'ouvre quand même", await q.evaluate(async () => { const w = await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => true, () => false); return !w && visite.monde && !document.getElementById("jeu").hidden; }));
 vrai("aucune erreur dans la page", !erreurs.length, erreurs.join(" | "));
 await nav.close(); serveur.close();

@@ -3374,6 +3374,53 @@ local function eloignement(nom)
 	end
 end
 
+-- On apparaît debout au sol, sans tente, étal ni lampadaire sur soi ; la nuit, autour du feu aussi
+local function apparition(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local m = game:GetService("Workspace").Monde
+		local pieces = {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p ~= m.Depart and (p.Transparency < 0.9 or p.CanCollide) then
+				table.insert(pieces, p)
+			end
+		end
+		local function degage(quoi, x, y, z, voulu)
+			for _, p in pieces do
+				local c, r = p.CFrame, p.Size / 2
+				if (c.Position - Vector3.new(x, y, z)).Magnitude < r.Magnitude + 10 then
+					for h = 1.3, 6.1, 0.6 do -- des genoux au-dessus de la tête
+						local l = c:PointToObjectSpace(Vector3.new(x, y + h, z))
+						local e = Vector3.new(
+							math.max(0, math.abs(l.X) - r.X),
+							math.max(0, math.abs(l.Y) - r.Y),
+							math.max(0, math.abs(l.Z) - r.Z)
+						)
+						-- ce qui est sous les pieds est un sol
+						assert(
+							e.Magnitude > math.min(voulu, h - 0.6),
+							`{quoi} : {p.Parent.Name} à {e.Magnitude} stud(s)`
+						)
+					end
+				end
+			end
+		end
+		local d = m.Depart.CFrame.Position
+		local sol = if nom == "ville" then 14 else R.hauteur(d.X, d.Z)
+		assert(math.abs(d.Y - 1 - sol) < 0.6, `départ à {d.Y - 1 - sol} du sol`)
+		degage("départ", d.X, sol, d.Z, 3.5)
+		if R.def.mode == "nuits" then
+			local places = string.split(m.Depart:GetAttribute("Places"), ";")
+			t.vrai(#places >= 8)
+			for k, texte in places do
+				local p = string.split(texte, ",")
+				local x, z = tonumber(p[1]), tonumber(p[2])
+				degage(`place {k}`, x, R.hauteur(x, z), z, 2.5)
+			end
+		end
+	end
+end
+
 -- Coins de vie : posés, variés, sans gêner personne ; et la vue la plus chargée reste supportable
 local PLAFOND_TRIANGLES = 175000
 local function coins(nom)
@@ -3654,6 +3701,7 @@ for nom, mode in MODES do
 		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
 		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
 		M[`{nom} : versions proche et lointaine`] = eloignement(nom)
+		M[`{nom} : départ dégagé`] = apparition(nom)
 		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
 		M[`{nom} : sol des villages`] = village(nom)
 		M[`{nom} : vu à pied, bornes, départs et rochers`] = aPied(nom)
