@@ -1126,7 +1126,15 @@ for nom in MODES do
 				rayon += 100
 				proches = p.R.arbres(-rayon, -rayon, rayon, rayon)
 			end
-			local arbre = proches[1]
+			local arbre = nil
+			while not arbre do -- un arbre feuillu : un cactus n'a pas de branches à effacer
+				for _, x in proches do
+					arbre = arbre or (if p.R.def.especes[x.espece].modele ~= "cactus" then x else nil)
+				end
+				rayon += 100
+				assert(arbre or rayon < p.R.demi, "aucun arbre feuillu")
+				proches = p.R.arbres(-rayon, -rayon, rayon, rayon)
+			end
 			p.aller(a, arbre.x + 6, arbre.y + 3, arbre.z)
 			p.m:avancer(3)
 			p.sansErreur()
