@@ -4411,6 +4411,15 @@ local function aPied(nom)
 							rochers += 1
 							assert(p.ny > 0.6, `{l.cle} : rocher sur une paroi ({p.ny})`)
 						end
+						-- au départ, l'herbe reste rase : on voit ses pieds et le chemin
+						local loin = math.sqrt((p.x - l.x) ^ 2 + (p.z - l.z) ^ 2)
+						if
+							l.cle == "depart"
+							and loin < l.r * 0.75
+							and (p.modele == "touffe" or p.modele == "fleurs")
+						then
+							assert(p.echelle < 0.69, `herbe haute au départ ({p.echelle})`)
+						end
 					end
 				end
 			end

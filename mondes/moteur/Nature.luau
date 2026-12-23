@@ -1573,6 +1573,9 @@ local SOLS = {
 -- Tapis fleuri : serré, avec quelques pierres.
 local MASSIF = { { "massif", 0.74 }, { "rocher", 0.008 } }
 
+-- Coupées court autour du départ.
+local TONDUES = { massif = true, touffe = true, fleurs = true }
+
 -- Berge : roseaux par bouquets et galets, à la place de l'herbe ordinaire.
 local BERGE = { { "roseau", 0.46 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
 
@@ -1676,7 +1679,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)
 							local echelle = 0.7 + 0.65 * r
-							if nom == "massif" and depart then -- taillé bas au village : on voit ses pieds
+							if TONDUES[nom] and depart then -- ras au village : on voit ses pieds et le chemin
 								local loin = sqrt((x - depart.x) ^ 2 + (z - depart.z) ^ 2) / depart.r
 								echelle *= clamp(0.5 + (loin - 0.8) * 1.25, 0.5, 1)
 							end
