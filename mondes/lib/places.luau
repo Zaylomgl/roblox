@@ -342,10 +342,17 @@ local PAYSAGES = {
 	pastel = { "arbre", "fleurs", "miel", "linge", "sieste", "arbre", "recolte", "marche", "table" },
 	savane = { "arbre", "jarres", "totem", "etable", "sieste", "arbre", "camp", "marche", "table" },
 }
-local HABITES =
-	{ village = {}, enclos = {}, potager = { "ferme", "recolte" }, bourg = { "mine" }, port = { "port", "casiers" } } -- et leur métier
+local HABITES = {
+	village = {},
+	enclos = {},
+	refuge = { "etable" },
+	potager = { "ferme", "recolte" },
+	bourg = { "mine" },
+	port = { "port", "casiers" },
+} -- et leur métier
 local HALTES = {
 	nid = { "cairn" },
+	pature = { "etable", "recolte" },
 	serre = { "jarres", "marche" },
 	ponton = { "casiers", "camp" },
 	filons = { "mine" },

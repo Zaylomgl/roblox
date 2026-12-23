@@ -15,7 +15,6 @@ local CHARGE = 0.92 -- un œuf ralentit un peu
 local PLACES = 8
 local REPOUSSE = 14
 local DORE = 210 -- secondes entre deux œufs dorés
-local ABSENCE_MAX = 2 * 3600
 local BOUCLIER, RECHARGE = 60, 150 -- secondes de protection, puis d'attente
 local PAUSE_LARCIN = 120 -- entre deux larcins chez la même personne
 local PROTEGE = 3 -- en dessous de ce nombre de dinosaures, on ne se fait jamais voler
@@ -149,19 +148,7 @@ local function muter(ctx, copie, cle)
 	if cle == "geant" then
 		return ctx.agrandir(copie, 1.5)
 	end
-	copie:SetAttribute("Robe", cle)
-	local rang = 0
-	for _, p in copie:GetDescendants() do
-		if p:IsA("BasePart") then
-			rang += 1
-			if cle == "arc" then
-				p.Color = Color3.fromHSV((rang * 0.13) % 1, 0.65, 1)
-			elseif cle == "cosmique" then
-				p.Color = if rang % 3 == 0 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(58, 30, 110)
-				p.Material = if rang % 3 == 0 then Enum.Material.Neon else Enum.Material.Glass
-			end
-		end
-	end
+	ctx.systemes.Robes.peindre(copie, cle)
 end
 
 function M.aPied(s)
@@ -190,21 +177,9 @@ function M.selle(ctx, s)
 end
 
 -- La monture porte les couleurs de son dinosaure (doré, arc-en-ciel, cosmique).
-function M.enSelle(_, s)
-	local d, rang = s.selle, 0
-	s.monture:SetAttribute("Robe", if d.m == "arc" or d.m == "cosmique" then d.m elseif d.d then "dore" else nil)
-	for _, p in s.monture:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "Selle" then
-			rang += 1
-			if d.m == "arc" then
-				p.Color = Color3.fromHSV((rang * 0.13) % 1, 0.65, 1)
-			elseif d.m == "cosmique" then
-				p.Color = if rang % 3 == 0 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(58, 30, 110)
-			elseif d.d then
-				p.Color, p.Reflectance = Color3.fromRGB(255, 205, 70), 0.25
-			end
-		end
-	end
+function M.enSelle(ctx, s)
+	local d = s.selle
+	ctx.systemes.Robes.peindre(s.monture, if d.m == "arc" or d.m == "cosmique" then d.m elseif d.d then "dore" else nil)
 end
 
 -- Dinosaures ordinaires éclos d'un rang, du moins au plus précieux.
@@ -237,12 +212,7 @@ local function dessiner(ctx, s)
 		local copie = ctx.montures[(if eclos then "petit" else "oeuf") .. d.r]:Clone()
 		copie.PrimaryPart.Anchored = true
 		if d.d then
-			copie:SetAttribute("Robe", "dore")
-			for _, p in copie:GetDescendants() do
-				if p:IsA("BasePart") then
-					p.Color, p.Reflectance = Color3.fromRGB(255, 205, 70), 0.25
-				end
-			end
+			ctx.systemes.Robes.peindre(copie, "dore")
 		end
 		if eclos and MUTATION[d.m] then
 			muter(ctx, copie, d.m)
@@ -255,12 +225,10 @@ local function dessiner(ctx, s)
 end
 
 function M.demarrer(ctx)
-	for k = 1, 8 do -- d'abord les places : sans elles, personne n'entre
-		libres[k] = ctx.jeu.Enclos["Enclos" .. k]
-	end
+	libres = ctx.systemes.Terrains.libres(ctx.jeu.Enclos, "Enclos") -- d'abord : sans eux, personne n'entre
 	local b = bete(ctx)
 	for k = 1, 8 do
-		local e = libres[k]
+		local e = ctx.jeu.Enclos["Enclos" .. k]
 		for place = 1, PLACES do
 			ctx.invite(e["Socle" .. place], {
 				fr = "Chiper",
@@ -310,13 +278,8 @@ function M.demarrer(ctx)
 end
 
 function M.entrer(ctx, s)
-	for k, e in libres do
-		s.enclos, s.numero = e, k
-		libres[k] = nil
-		break
-	end
-	if not s.enclos then -- huit enclos : régler « Server Size » sur 8 dans le Creator Hub
-		s.joueur:Kick("Serveur complet (8 joueurs) / Server full (8 players)")
+	s.enclos = ctx.systemes.Terrains.attribuer(s, libres)
+	if not s.enclos then
 		return false
 	end
 	s.modeles, s.absents, s.larcins = {}, {}, {}
@@ -329,29 +292,12 @@ function M.entrer(ctx, s)
 		end
 	end
 	M.proteger(s, BOUCLIER)
-	for _, t in s.enclos.Enseigne:GetDescendants() do
-		if t.Name == "Nom" then
-			t.Text = s.joueur.Name
-		end
-	end
-	local absence = math.min(ABSENCE_MAX, os.time() - (s.donnees.vu or os.time()))
-	local gain = math.floor(M.revenu(ctx, s) * absence * 0.25)
-	if absence > 60 and gain > 0 then
-		ctx.gagner(s, gain, "absence")
-		task.delay(
-			3,
-			ctx.noter,
-			s,
-			`💤 Tes {bete(ctx).frs} ont gagné {gain} pendant ton absence`,
-			`💤 Your {bete(ctx).ens} earned {gain} while you were away`,
-			"rare"
-		)
-	end
+	ctx.systemes.Terrains.absence(ctx, s, M.revenu(ctx, s), bete(ctx).frs, bete(ctx).ens)
 	dessiner(ctx, s)
 	return true
 end
 
-function M.sortir(_, s)
+function M.sortir(ctx, s)
 	if not s.enclos then
 		return
 	end
@@ -363,17 +309,11 @@ function M.sortir(_, s)
 		s.dome:Destroy()
 		s.dome = nil
 	end
-	for _, t in s.enclos.Enseigne:GetDescendants() do
-		if t.Name == "Nom" then
-			t.Text = "Libre · Open"
-		end
-	end
-	libres[s.numero] = s.enclos
+	ctx.systemes.Terrains.rendre(s, libres, s.enclos)
 end
 
-function M.apparition(_, s)
-	local porte = s.enclos:GetAttribute("Porte")
-	return s.enclos:GetAttribute("Arrivee") or CFrame.new(porte + Vector3.new(0, 4, 0)) * s.enclos:GetPivot().Rotation
+function M.apparition(ctx, s)
+	return ctx.systemes.Terrains.arrivee(s.enclos)
 end
 
 local function lacher(ctx, s)

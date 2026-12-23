@@ -4,18 +4,18 @@ Elle écrit un monde ouvert complet : relief, forêts, lieux, sentiers, histoire
 photos, page Roblox. Rien n'est tiré au hasard sans contrôle : elle compose une douzaine de mondes,
 note leur beauté, garde le meilleur, puis le teste comme un monde écrit à la main.
 
-Aujourd'hui : **8 paysages, 6 modes de jeu, 33 mélanges possibles**, et une infinité de graines.
+Aujourd'hui : **8 paysages, 7 modes de jeu, 37 mélanges possibles**, et une infinité de graines.
 
-| | exploration | œufs à voler | pêche | mine et forge | nuits à survivre | jardin |
-|---|---|---|---|---|---|---|
-| Grand Nord (`boreal`) | ✔ | 🐧 pingouins | ✔ | ✔ | 🐺 loup de glace | |
-| Cerisiers (`cerisiers`) | ✔ | | ✔ | | 🦊 renarde | 🌸 pétales |
-| Karst (`karst`) | ✔ | 🐉 dragons | ✔ | ✔ | | |
-| Landes (`landes`) | ✔ | 🦅 griffons | ✔ | | 🗿 géant de pierre | |
-| Lavande (`lavande`) | ✔ | 🦢 oies | | | | 🌻 tournesols |
-| Oasis (`oasis`) | ✔ | 🔥 phénix | | ✔ | | |
-| Pastel (`pastel`) | ✔ | 🦄 licornes | ✔ | ✔ | | 🍭 bonbons |
-| Savane (`savane`) | ✔ | 🐦 autruches | | ✔ | 🦁 lion | 🥭 fruits du soleil |
+| | exploration | œufs à voler | pêche | mine et forge | nuits à survivre | jardin | refuge |
+|---|---|---|---|---|---|---|---|
+| Grand Nord (`boreal`) | ✔ | 🐧 pingouins | ✔ | ✔ | 🐺 loup de glace | | 🐟 poissons |
+| Cerisiers (`cerisiers`) | ✔ | | ✔ | | 🦊 renarde | 🌸 pétales |  |
+| Karst (`karst`) | ✔ | 🐉 dragons | ✔ | ✔ | | |  |
+| Landes (`landes`) | ✔ | 🦅 griffons | ✔ | | 🗿 géant de pierre | |  |
+| Lavande (`lavande`) | ✔ | 🦢 oies | | | | 🌻 tournesols |  |
+| Oasis (`oasis`) | ✔ | 🔥 phénix | | ✔ | | | 🍇 raisin |
+| Pastel (`pastel`) | ✔ | 🦄 licornes | ✔ | ✔ | | 🍭 bonbons | 🍪 biscuits |
+| Savane (`savane`) | ✔ | 🐦 autruches | | ✔ | 🦁 lion | 🥭 fruits du soleil | 🍉 pastèque |
 
 ![Les créatures de la fabrique, dessinées hors de Roblox](../apercus/bestiaire.jpg)
 
@@ -106,7 +106,7 @@ relancer quand son relief change : un arbre a pu pousser devant l'objectif. Son 
 | `reliefs.luau`, `sol.luau` | Formes du terrain et matériaux, écrits en toutes lettres dans la définition |
 | `carte.luau` | Cherche où poser les lieux et par où passent les sentiers |
 | `cadrage.luau` | Choisit et note les photos |
-| `modes/` | Un fichier par mode de jeu : taille, lieux, relief, affiche. Prix et durées sont lus dans le monde écrit à la main du même mode (`dinos`, `mine`, `peche`), ou écrits là (`jardin`) : l'équilibrer une fois suffit |
+| `modes/` | Un fichier par mode de jeu : taille, lieux, relief, affiche. Prix et durées sont lus dans le monde écrit à la main du même mode (`dinos`, `mine`, `peche`), ou écrits là (`jardin`, `refuge`) : l'équilibrer une fois suffit |
 | `biomes/` | Un fichier par paysage : couleurs, arbres, lumière, titres, histoire |
 | `contenus/` | Ce qu'un mode raconte dans chaque paysage : créatures, poissons, minerais, textes |
 | `choisir.luau`, `demande.luau` | Le prochain monde |
@@ -144,6 +144,10 @@ dans `lib/creatures.luau` (ce que le serveur connaît, et le secours si l'appare
 `moteur/Cultures.luau` (fleur, racine, buisson, courge, épi, arbuste, cristal). Prix, durées et valeurs sont
 les mêmes partout, dans `modes/jardin.luau`.
 
+**Un refuge de plus** : dans `contenus/refuge.luau`, la nourriture à lancer, cinq prés et une espèce par pré, du plus
+commun au plus rare. Le paysage doit déjà avoir ses œufs (`contenus/oeufs.luau`) : la vallée, ses sols et ses arbres
+en viennent. Ce que demande et rapporte chaque rang est dans `modes/refuge.luau`.
+
 **Un mode de plus** demande d'abord ses règles dans `moteur/Modes/`, puis un `modes/<mode>.luau`.
 
 Après tout ajout : `lune run pipeline/test composition`, puis fabriquer un monde et **regarder ses images**.
@@ -154,5 +158,5 @@ interdits.
 
 ## Ce qui n'est pas vérifié
 
-Aucun de ces mondes n'a encore été joué dans le vrai Roblox. Les images sont dessinées hors de Roblox :
+Quelques-uns de ces mondes ont été essayés dans le vrai Roblox (voir `PROGRESS.md`) ; les refuges, pas encore. Les images sont dessinées hors de Roblox :
 là-bas, les textures et la lumière seront différentes.

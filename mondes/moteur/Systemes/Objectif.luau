@@ -31,6 +31,10 @@ local BUTS = {
 		{ "recolte", 15, "Récoltez %d plantes", "Harvest %d plants" },
 		{ "marche", 2000, "Parcourez %d mètres", "Travel %d meters" },
 	},
+	refuge = {
+		{ "apprivoise", 4, "Apprivoisez %d animaux", "Tame %d animals" },
+		{ "repas", 90, "Lancez %d repas", "Throw %d snacks" },
+	},
 	nuits = {
 		{ "buche", 14, "Ramassez %d bûches", "Collect %d logs" },
 		{ "coffre", 2, "Ouvrez %d coffres", "Open %d chests" },

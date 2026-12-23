@@ -1,0 +1,96 @@
+# 🍇 Tame A Sand Dragon
+
+Fiche écrite par `lune run mondes/fiches`, à ne pas modifier à la main. Le déroulé complet d'une sortie est dans [`JOUR-J.md`](../../JOUR-J.md).
+
+![Maquette de la miniature](../affiches/oasis-refuge-miniature.jpg)
+
+## À recopier sur la page Roblox
+
+**Nom**
+
+```text
+🍇 Tame A Sand Dragon
+```
+
+**Description** (anglais, langue de la page)
+
+```text
+There is a hungry dragon in the dunes. You have grapes. Perfect.
+
+🍇 Toss grapes to wild animals in 5 desert meadows
+🏡 Win their trust and lead them back to your oasis
+📈 Feed them every day and watch them become huge
+🐾 Saddle a grown one and ride over the dunes
+🌌 Look for the cosmic coat: everyone can see it, only one gets it
+
+Play with friends for a bonus. Your progress is saved.
+```
+
+**Description en français** (à ajouter dans les traductions du jeu)
+
+```text
+Il y a un dragon affamé dans les dunes. Tu as du raisin. Parfait.
+
+🍇 Lance du raisin aux animaux sauvages de 5 prés du désert
+🏡 Gagne leur confiance et ramène-les dans ton oasis
+📈 Nourris-les et regarde-les devenir énormes
+🐾 Selle le plus grand et file sur les dunes
+🌌 Cherche la robe cosmique : tout le monde la voit, un seul l'aura
+
+Joue avec tes amis pour un bonus. Ta progression est gardée.
+```
+
+## Réglages
+
+| Réglage | Valeur | Pourquoi |
+|---|---|---|
+| Genre | Simulation | proposition, à choisir dans la liste de Roblox |
+| Joueurs par serveur | 8 | le monde a huit refuges : un par joueur |
+| Appareils | ordinateur, téléphone, tablette | la manette est prévue mais jamais essayée : pas de console pour commencer |
+| Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
+| Avatar | R15 Only (fenêtre Avatar Settings) | les capes sont placées pour lui, et accepter les avatars R6 ferait perdre le [taux U.S. 18+](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate), plus élevé |
+| Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
+
+**Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : On nourrit des animaux imaginaires pour les apprivoiser. Aucun combat, aucune poursuite, aucun vol entre joueurs.
+
+## Boutique
+
+| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
+|---|---|---|---|
+| Pièces x2 (Coins x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
+| Sac géant (Giant backpack) | passe, à vie | 149 R$ | Ton sac porte 2 fois plus de provisions, pour toujours. |
+| Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
+| Bourse : 40 000 pièces (Pouch: 40,000 coins) | achat répétable | 25 R$ | +40 000 💰, tout de suite. |
+| Sacoche : 200 000 pièces (Bag: 200,000 coins) | achat répétable | 99 R$ | +200 000 💰, tout de suite. |
+| Coffre : 800 000 pièces (Chest: 800,000 coins) | achat répétable | 299 R$ | +800 000 💰, tout de suite. |
+| Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
+| Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier oasis-refuge <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu oasis-refuge
+./mondes/verifier.sh oasis-refuge   # reconstruit la place, boutique comprise
+```
+
+**Tirage au sort** : la robe d'un animal sauvage, quand il arrive dans un pré, visible de tous avant de le nourrir. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu, qui s'achète aussi en Robux, aide à apprivoiser plus vite mais ne change pas ces chances. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
+
+## Images
+
+| Fichier | Taille | |
+|---|---|---|
+| [Icône](../affiches/oasis-refuge-icone.png) | 512 × 512 | maquette |
+| [Miniature](../affiches/oasis-refuge-miniature.jpg) | 1920 × 1080 | maquette |
+
+Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refaire : la page doit montrer le vrai jeu.
+
+## Avant d'ouvrir au public
+
+- [ ] Le monde a été joué dix minutes dans Roblox Studio, sans ligne rouge dans la fenêtre Output
+- [ ] Il a été essayé sur un téléphone
+- [ ] Deux ou trois personnes l'ont compris sans explication (Studio, menu File, Invite early testers : jusqu'à 10 amis, sans ouvrir au public)
+- [ ] L'icône et la miniature sont des photos du vrai jeu
+- [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
+- [ ] Le propriétaire a donné son accord

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 
 const site = "build/visite/site", modules = "fabrique/apercu/node_modules";
 const ORDRE = ["automne", "lavande-jardin", "pastel-jardin", "dinos", "mine", "peche", "nuits", "ville", "fjord", "canyon", "jungle", "volcan"];
-const NOMS = { "lavande-jardin": "Le jardin de lavande", "pastel-jardin": "Le jardin des rêves", automne: "Vallée d'automne", dinos: "L'île aux dinosaures", mine: "La mine et la forge", peche: "L'archipel des pêcheurs", nuits: "La forêt des nuits", ville: "La ville", fjord: "Les fjords du Nord", canyon: "Le grand canyon", jungle: "La jungle perdue", volcan: "Le volcan et le glacier" };
+const NOMS = { "savane-refuge": "Le refuge de la savane", "oasis-refuge": "Le refuge des dunes", "lavande-jardin": "Le jardin de lavande", "pastel-jardin": "Le jardin des rêves", automne: "Vallée d'automne", dinos: "L'île aux dinosaures", mine: "La mine et la forge", peche: "L'archipel des pêcheurs", nuits: "La forêt des nuits", ville: "La ville", fjord: "Les fjords du Nord", canyon: "Le grand canyon", jungle: "La jungle perdue", volcan: "Le volcan et le glacier" };
 for (const f of ["index.html", "style.css", "visite.js", "donnees.js", "matieres.js", "rendu.js", "scene.js", "terrain.js", "vie.js", "gestes.js", "jouer.js", "modes.js", "aventure.js", "regles.js", "sons.js", "effets.js"]) await copyFile(`mondes/visite/${f}`, `${site}/${f}`);
 await copyFile(`${modules}/three/build/three.module.min.js`, `${site}/three.module.min.js`);
 await copyFile(`${modules}/meshoptimizer/meshopt_decoder.mjs`, `${site}/meshopt_decoder.js`);

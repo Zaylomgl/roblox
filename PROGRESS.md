@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-23 — Mode Refuge : nourrir, apprivoiser, faire grandir, monter
+- **Le jeu** : on lance à manger à un animal sauvage jusqu'à ce qu'il nous suive ; il mange aussi sur le chemin du retour, il faut donc garder des provisions. Chez soi, chaque repas le fait grandir (dix niveaux, visibles) ; à partir du niveau 5, il se monte.
+- **Cinq espèces par monde**, de plus en plus rares et lointaines, et des robes rares (géante, dorée, arc-en-ciel, cosmique) que tout le monde voit dans le pré avant de les nourrir.
+- **À plusieurs** : on apprivoise à deux, celui qui donne le plus repart avec l'animal, l'autre est payé ; nourrir chez un voisin rapporte.
+- **Deux mondes** : `savane-refuge` et `oasis-refuge`, avec page, affiches et boutique. Quatre paysages peuvent en recevoir un. Jouables aussi dans la visite du navigateur.
+- **Code commun** : le terrain d'un joueur (`Systemes/Terrains`) et les robes rares (`Systemes/Robes`) ne sont plus écrits deux fois dans les modes œufs et jardin.
+- Vérifié : tous les tests des deux mondes, partie jouée et joueur imprévisible compris ; robots de la visite. **Pas encore vu dans le vrai Roblox** : le lancer, les animaux qui marchent et qui suivent, la jauge au-dessus de leur tête.
+
 ## 2026-12-23 — L'aventure de la visite réunie avec les versions 17 à 38
 - Le travail de l'autre session, arrêté en cours, est repris ici : aucune des deux versions n'est perdue.
 - Adapté aux huit mondes de la fabrique (leur récit et leurs plantes viennent de leur définition).

@@ -266,6 +266,30 @@ P.GENRES = {
 		},
 		{ "Prends des graines, il y en a pour tout le monde.", "Take some seeds, there's plenty for everyone." },
 	},
+	refuge = {
+		"Vétérinaire",
+		"Vet",
+		{
+			"Ici, personne ne force personne. On donne à manger, et on attend qu'ils nous choisissent.",
+			"Nobody forces anybody here. We share our food and wait for them to choose us.",
+		},
+		{
+			"Garde de quoi manger pour le retour. Un animal qui a faim retourne chez lui.",
+			"Save some food for the way back. A hungry animal goes back home.",
+		},
+	},
+	pature = {
+		"Berger",
+		"Shepherd",
+		{
+			"Ne cours pas après eux. Lance, et laisse-les venir.",
+			"Don't chase them. Throw, and let them come to you.",
+		},
+		{
+			"À deux, on les apprivoise plus vite. Celui qui donne le plus repart avec lui.",
+			"Two people tame them faster. Whoever gives the most takes it home.",
+		},
+	},
 	enclos = {
 		"Soigneuse",
 		"Keeper",
@@ -323,6 +347,20 @@ P.SERVICES = {
 			6,
 			"Il me faut six récoltes pour la soupe du village.",
 			"I need six crops for the village soup.",
+		},
+	},
+	refuge = {
+		{
+			"repas",
+			25,
+			"Ils ont encore faim. Lance vingt-cinq repas !",
+			"They're still hungry. Throw twenty-five snacks!",
+		},
+		{
+			"apprivoise",
+			1,
+			"Il reste une place au chaud : ramène un animal.",
+			"There's one warm spot left: bring an animal home.",
 		},
 	},
 	nuits = { { "buche", 6, "Il nous faut six bûches avant ce soir.", "We need six logs before tonight." } },

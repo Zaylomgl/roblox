@@ -316,7 +316,7 @@ function EFFETS.mine(t, p, a, acheter)
 	t.vrai(avec < sans and texteAvec ~= texteSans) -- moins de pièces ordinaires, et cela se voit
 	t.vrai(string.find(texteAvec, Contenu.pourcent(avec), 1, true) ~= nil)
 end
-local function panierGeant(places)
+local function sacGeant(cle, places)
 	return function(t, p, a, acheter)
 		local function place()
 			local jauge
@@ -327,11 +327,12 @@ local function panierGeant(places)
 			return jauge.max
 		end
 		t.egal(place(), places)
-		acheter("PanierGeant")
+		acheter(cle)
 		t.egal(place(), places * 2)
 	end
 end
-EFFETS.peche, EFFETS.jardin = panierGeant(8), panierGeant(10)
+EFFETS.peche, EFFETS.jardin = sacGeant("PanierGeant", 8), sacGeant("PanierGeant", 10)
+EFFETS.refuge = sacGeant("SacGeant", 12)
 function EFFETS.ville(t, p, a, acheter)
 	p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Evenements).attente = 1e9
 	local function salaire() -- montant du prochain salaire versé

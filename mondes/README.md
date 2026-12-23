@@ -42,6 +42,8 @@ pour planer, le jour et la nuit, des animaux.
 | My Lavender Garden (`lavande-jardin`) | Semer, arroser, récolter ; les plantes poussent même en l'absence du joueur | Champs de lavande | [aperçu](apercus/lavande-jardin.jpg) · [page](lancement/lavande-jardin.md) |
 | Pastel Garden Dreams (`pastel-jardin`) | Un jardin de bonbons, avec les mêmes règles | Rêve pastel | [aperçu](apercus/pastel-jardin.jpg) · [page](lancement/pastel-jardin.md) |
 | Steal A Goose Egg (`lavande-oeufs`) | Voler un œuf d'oie en colère | Champs de lavande | [aperçu](apercus/lavande-oeufs.jpg) · [page](lancement/lavande-oeufs.md) |
+| Tame A Giant Griffin (`savane-refuge`) | Nourrir des animaux sauvages, les ramener, les faire grandir, les monter | Savane, falaises rouges et mer | [aperçu](apercus/savane-refuge.jpg) · [page](lancement/savane-refuge.md) |
+| Tame A Sand Dragon (`oasis-refuge`) | Les mêmes règles, avec un dragon des dunes au bout | Désert et palmeraie | [aperçu](apercus/oasis-refuge.jpg) · [page](lancement/oasis-refuge.md) |
 | Survive The Ember Lion (`savane-nuits`) | Survivre à un lion de braise | Savane au couchant | [aperçu](apercus/savane-nuits.jpg) · [page](lancement/savane-nuits.md) |
 
 Un monde de plus, choisi d'après les classements Roblox :
@@ -72,7 +74,7 @@ déjà vérifiés. Tant que les jardins ne sont pas fusionnés : [passages de `c
 Commandes : boutons à droite de l'écran (⬆️ améliorer, 🗺️ voyager, 🐎 ou 🚗). Au clavier : E pour
 agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
-`dinos` a huit enclos, et chaque jardin huit potagers : régler le nombre de joueurs par serveur sur **8** à la publication.
+`dinos` a huit enclos, chaque jardin huit potagers et chaque refuge huit places : régler le nombre de joueurs par serveur sur **8** à la publication.
 
 ## La boutique
 

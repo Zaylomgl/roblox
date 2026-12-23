@@ -22,7 +22,7 @@ local voyage = require("../lib/voyage")
 
 local C = {}
 
-C.MODES = { "exploration", "oeufs", "peche", "mine", "nuits", "jardin" }
+C.MODES = { "exploration", "oeufs", "peche", "mine", "nuits", "jardin", "refuge" }
 -- Notes minimales (voir cadrage.luau) de la meilleure photo, et de l'affiche, qui a moins de choix :
 -- ses personnages doivent tenir debout, au soleil et sans arbre devant.
 C.NOTE, C.AFFICHE = 2.2, 1.85

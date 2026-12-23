@@ -9,12 +9,11 @@ StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Action
 
 ## 0. Essayer les mondes ouverts
 
-**Pourquoi.** Ils passent tous les tests hors de Roblox, mais aucun n'a encore été vu dans
-le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **Tant que ce
-premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
+**Pourquoi.** L'agent relié à Studio en a essayé plusieurs le 23/12/2026 : ils se chargent et se jouent. Mais lui ne
+peut pas dire s'ils sont amusants. Votre œil dira lesquels valent la peine d'être poursuivis.
 
 **Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md) (où télécharger
-les fichiers y est écrit), cinq minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
+les fichiers y est écrit), cinq minutes par monde : d'abord `savane-refuge`, le jeu le plus récent (nourrir et apprivoiser des animaux), puis `lavande-jardin`, puis `lavande-oeufs` (les jeux d'œufs sont
 les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
 avec une photo du bilan (bouton 📋 dans le jeu).
 

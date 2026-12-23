@@ -541,7 +541,16 @@ local function implementer()
 		return pivot(modele).CFrame
 	end)
 	M("Model", "PivotTo", function(modele, cf)
-		pivot(modele).CFrame = cf
+		local racine = pivot(modele)
+		if not modele:FindFirstChildOfClass("Humanoid") then -- comme dans Roblox, tout le modèle se déplace
+			local vers = cf * racine.CFrame:Inverse()
+			for _, p in modele:GetDescendants() do
+				if p ~= racine and p:IsA("BasePart") then
+					p.CFrame = vers * p.CFrame
+				end
+			end
+		end
+		racine.CFrame = cf
 	end)
 	M("Player", "LoadCharacterAsync", function(joueur)
 		assert(not (courant.refusePersonnage and courant.refusePersonnage()), "personnage refusé (essai)")

@@ -98,8 +98,8 @@ export class Partie {
 		const r = this.reserve(this.selle()); if (!r || this.mode.aPied || this.fige || this.aile) return;
 		const etre = this.jeu.vie.creer(r); this.monture = { etre, haut: this.J.voiture ? 0.9 : r.assise ?? 3.1, cote: this.J.voiture ? -1.4 : 0, recul: r.recul ?? 0 };
 		etre.groupe.visible = true; etre.monte = true; etre.cap = this.jeu.moi.cap; etre.poser(this.jeu.x, this.jeu.y, this.jeu.z); etre.avant.set(this.jeu.x, this.jeu.y, this.jeu.z);
-		this.jeu.moi.assis = this.J.voiture ? "volant" : this.J.mode === "oeufs" ? "dos" : "selle"; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
-		this.sons.jouer(this.J.voiture ? "moteur" : this.J.mode === "oeufs" ? "cri" : "hennit"); this.signaler("monture");
+		this.jeu.moi.assis = this.J.voiture ? "volant" : this.P?.bete ? "dos" : "selle"; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
+		this.sons.jouer(this.J.voiture ? "moteur" : this.P?.bete ? "cri" : "hennit"); this.signaler("monture");
 	}
 	descendre() { if (!this.monture) return; this.retirer(this.monture.etre); this.monture = null; this.jeu.moi.assis = false; }
 	retirer(x) { x.groupe.removeFromParent(); x.detruire(); }
@@ -158,7 +158,7 @@ export class Partie {
 		const b = $("agir"), t = this.action ? (typeof this.action.nom === "function" ? this.action.nom() : this.action.nom) : "";
 		if (b.textContent !== t) b.textContent = t; b.hidden = !t;
 		const m = $("monture"), peut = this.libre && (this.monture || (!this.mode.aPied && !this.fige && this.reserve(this.selle())));
-		m.hidden = !peut; if (peut) { const n = this.monture ? "Descendre" : this.J.voiture ? "Voiture" : this.J.mode === "oeufs" ? this.P.bete.fr[0].toLocaleUpperCase("fr") + this.P.bete.fr.slice(1) : "Cheval"; if (m.textContent !== n) m.textContent = n; }
+		m.hidden = !peut; if (peut) { const n = this.monture ? "Descendre" : this.J.voiture ? "Voiture" : this.P?.bete ? this.P.bete.fr[0].toLocaleUpperCase("fr") + this.P.bete.fr.slice(1) : "Cheval"; if (m.textContent !== n) m.textContent = n; }
 		this.aventure.regarder(dt); this.montrerBut();
 	}
 	agir() { if (this.action && this.libre) { this.action.faire(); this.lent = 0; } }

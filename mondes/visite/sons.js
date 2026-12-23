@@ -6,7 +6,7 @@ export const GAMMES = { // notes d'une gamme de cinq sons, note de base, durée 
 	dinos: [[0, 2, 4, 7, 9], 196, 0.38], mine: [[0, 3, 5, 7, 10], 147, 0.46], peche: [[0, 2, 4, 7, 9], 247, 0.5], nuits: [[0, 2, 3, 7, 8], 131, 0.72], ville: [[0, 2, 4, 7, 9], 262, 0.36],
 	"lavande-jardin": [[0, 2, 4, 7, 9], 208, 0.52], "pastel-jardin": [[0, 2, 4, 6, 9], 247, 0.58],
 };
-const PAR_NOM = { oeufs: "dinos", mine: "mine", peche: "peche", nuits: "nuits", jardin: "lavande-jardin" }; // mondes de la fabrique : `lavande-oeufs`…
+const PAR_NOM = { oeufs: "dinos", mine: "mine", peche: "peche", nuits: "nuits", jardin: "lavande-jardin", refuge: "dinos" }; // mondes de la fabrique : `lavande-oeufs`…
 // [forme, note de départ, note d'arrivée, durée, force, retard]
 const EFFETS = {
 	piece: [["triangle", 990, 990, 0.07, 0.3], ["triangle", 1480, 1480, 0.2, 0.3, 0.07]],
