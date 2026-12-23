@@ -54,7 +54,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm install --no-save --no-audit --no-fund "playwright@${PLAYWRIGHT_VERSION}"
           npx playwright install --with-deps chromium
-          python3 -m pip install --user --break-system-packages numpy pillow
+          sudo apt-get install -y python3-numpy python3-pil # du système : les images se font avec « python3 -I »
 
       - name: Préparer les mondes
         run: JOBS=4 ./mondes/visite/visite.sh $MONDES

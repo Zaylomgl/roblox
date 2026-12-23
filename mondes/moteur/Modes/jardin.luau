@@ -459,10 +459,11 @@ function M.demarrer(ctx)
 	end
 	for _, potager in table.clone(libres) do
 		for k = 1, CARRES do
-			ctx.invite(potager["Carre" .. k], { fr = "Arroser", en = "Water", distance = 7 }, function(s)
+			local options = { fr = "Arroser", en = "Water", distance = 7 }
+			local invite = ctx.invite(potager["Carre" .. k], options, function(s)
 				M.toucher(ctx, s, potager, k)
-			end).Enabled =
-				false -- personne encore : rien à y faire
+			end)
+			invite.Enabled = false -- personne encore : rien à y faire
 		end
 	end
 	ctx.invite(ctx.jeu.Marchand, {
