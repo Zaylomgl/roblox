@@ -36,8 +36,16 @@ return {
 	},
 	mailleArbres = 27,
 	densite = { creux = -0.35, plein = 0.2, max = 0.88 },
-	foret = { base = "cerisier", second = "cerisierBlanc", rare = "erableVert", haut = "pin" },
+	foret = { base = "cerisier", second = "cerisierBlanc", rare = "erableVert", haut = "pin", bosquet = "bambou" },
 	especes = {
+		bambou = {
+			essence = "bambou",
+			port = "boule",
+			hauteur = { 26, 42 },
+			rayon = { 6, 9 },
+			matiere = "LeafyGrass",
+			couleurTronc = { 138, 162, 82 },
+		},
 		cerisier = {
 			essence = "erable",
 			nature = {
@@ -94,6 +102,10 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "tulipe", { Grass = 0.05 }, { couleur = { 146, 106, 214 }, seconde = { 250, 226, 120 } } },
+			{ "mousse", { Grass = 0.01, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
 		nenuphars = true,
 		herbe = {
 			couleurs = { { 122, 144, 72 }, { 104, 128, 62 }, { 146, 162, 88 } },

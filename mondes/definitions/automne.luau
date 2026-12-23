@@ -51,6 +51,14 @@ return {
 
 	mailleArbres = 27,
 	nature = {
+		flore = {
+			{
+				"tournesol",
+				{ Grass = 0.025 },
+				{ H = 2.8, corolle = 0.55, nb = 6, couleur = { 232, 126, 34 }, seconde = { 150, 50, 24 } },
+			},
+			{ "mousse", { Grass = 0.01, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
 		nenuphars = true,
 		herbe = {
 			couleurs = { { 146, 132, 66 }, { 124, 114, 58 }, { 172, 150, 82 } },

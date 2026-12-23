@@ -72,6 +72,11 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "agave", { Sand = 0.004, Ground = 0.006 } },
+			{ "aloes", { Sand = 0.003, LeafyGrass = 0.02 } },
+			{ "bananier", { LeafyGrass = 0.025, Grass = 0.012 } },
+		},
 		champignons = false,
 		nenuphars = true,
 		herbe = {

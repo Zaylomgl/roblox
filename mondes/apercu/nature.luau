@@ -2,6 +2,8 @@
 	Écrit la nature d'un monde pour l'aperçu : build/mondes/<nom>-nature.bin et .json.
 	Arguments : <nom> x1,z1,x2,z2… (points autour desquels semer le sous-bois).
 	Avec « tout », rochers et fougères du monde entier, sans l'herbe (visite sur téléphone).
+	Avec PLANCHE="x,z", tous les modèles du monde rangés en lignes à cet endroit, et rien d'autre
+	(PLANCHE_DE="flore,bambou" : seulement ceux dont le nom commence ainsi).
 	Ce sont les mêmes textures, modèles et emplacements que dans le jeu.
 ]]
 
@@ -15,6 +17,16 @@ local nom = process.args[1]
 local Nature = monde.Nature
 local R = monde.relief(nom)
 local def = R.def
+if process.env.PLANCHE then -- toute la flore, même celle que ce monde n'utilise pas
+	def.nature = def.nature or {}
+	def.nature.flore = {}
+	for cle in Nature.FLORE do
+		table.insert(def.nature.flore, { cle, {} })
+	end
+	for cle in Nature.ESSENCES do
+		def.especes["type_" .. cle] = { essence = cle }
+	end
+end
 local cat = Nature.catalogue(def)
 
 local blocs, position = {}, 0
@@ -155,6 +167,30 @@ for _, paire in string.split(if tout then "" else process.args[2] or "", ";") do
 			end
 		end
 	end
+end
+local planche = process.env.PLANCHE
+if planche then
+	local x0, z0 = string.match(planche, "^(.-),(.*)$")
+	local filtres = string.split(process.env.PLANCHE_DE or "", ",")
+	local noms = {}
+	for cle in cat.modeles do
+		for _, f in filtres do
+			if string.sub(cle, 1, #f) == f and not table.find(noms, cle) then
+				table.insert(noms, cle)
+			end
+		end
+	end
+	table.sort(noms)
+	instances = {}
+	local par = math.ceil(math.sqrt(#noms * 1.8))
+	local pas = tonumber(process.env.PLANCHE_PAS or "9")
+	for i, cle in noms do
+		local x = tonumber(x0) + ((i - 1) % par - (par - 1) / 2) * pas
+		local z = tonumber(z0) + (i - 1) // par * pas
+		table.insert(instances, { cle, x, (R.surface(x, z)) or 0, z, 0.4, 1, 1, 0, 1, 0 })
+	end
+	arbres = 0
+	print(table.concat(noms, " "))
 end
 local sortie = if tout then `build/visite/{nom}-nature` else `build/mondes/{nom}-nature`
 fs.writeFile(`{sortie}.bin`, table.concat(blocs))

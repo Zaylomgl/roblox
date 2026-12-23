@@ -51,6 +51,10 @@ return {
 
 	mailleArbres = 28,
 	nature = {
+		flore = {
+			{ "bananier", { LeafyGrass = 0.03, Grass = 0.009 } },
+			{ "mousse", { Limestone = 0.04, Slate = 0.05, LeafyGrass = 0.015 } },
+		},
 		nenuphars = true,
 		champignons = { 230, 150, 60 },
 		herbe = {
@@ -83,6 +87,14 @@ return {
 		},
 	},
 	especes = {
+		bambou = {
+			essence = "bambou",
+			port = "boule",
+			hauteur = { 26, 42 },
+			rayon = { 6, 9 },
+			matiere = "LeafyGrass",
+			couleurTronc = { 138, 162, 82 },
+		},
 		geant = {
 			essence = "jungle",
 			port = "boule",
@@ -105,6 +117,9 @@ return {
 			return if h > 4 and pente < 0.5 then 0.42 else 0, "palmier"
 		elseif pente > 1.4 then
 			return 0.25, "geant"
+		end
+		if h < 150 and pente < 0.75 and N.bruit(x, z, 130, 31) > 0.3 then
+			return 0.75, "bambou"
 		end
 		return 0.35 + 0.6 * N.lisse(-0.4, 0.2, N.collines(x, z, 260, 3, 13)), "geant"
 	end,

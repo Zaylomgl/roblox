@@ -40,8 +40,17 @@ return {
 	},
 	mailleArbres = 26,
 	densite = { creux = -0.3, plein = 0.25, max = 0.86 },
-	foret = { base = "sapinBlanc", second = "bouleau", rare = "meleze", haut = "sapinBlanc" },
+	foret = { base = "sapinBlanc", second = "bouleau", rare = "meleze", haut = "sapinBlanc", mort = 0.04 },
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 128, 122, 122 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Rock",
+			couleurTronc = { 128, 122, 122 },
+		},
 		sapinBlanc = {
 			essence = "epicea",
 			port = "cone",
@@ -72,6 +81,13 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{
+				"mousse",
+				{ Snow = 0.012, Salt = 0.01 },
+				{ couleur = { 226, 236, 248 }, seconde = { 200, 216, 238 }, H = 0.6, R = 1.9 },
+			},
+		},
 		champignons = false,
 		herbe = {
 			hauteur = 1.5,

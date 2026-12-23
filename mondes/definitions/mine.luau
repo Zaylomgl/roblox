@@ -48,7 +48,21 @@ return {
 	end,
 
 	mailleArbres = 28,
+	nature = {
+		flore = {
+			{ "mousse", { Grass = 0.015, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
+	},
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 126, 116, 106 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Rock",
+			couleurTronc = { 126, 116, 106 },
+		},
 		sapin = {
 			essence = "epicea",
 			port = "cone",
@@ -62,7 +76,8 @@ return {
 		if math.sqrt(x * x + (z + 180) ^ 2) < 470 or pente > 0.95 or h > 330 then
 			return 0
 		end
-		return N.lisse(-0.3, 0.2, N.collines(x, z, 220, 3, 13)) * 0.85, "sapin"
+		return N.lisse(-0.3, 0.2, N.collines(x, z, 220, 3, 13)) * 0.85,
+			if N.hasard(x, z, 9) < 0.05 then "mort" else "sapin"
 	end,
 
 	vues = { { de = { 330, 330, 330 }, vers = { -40, 60, -200 } } },

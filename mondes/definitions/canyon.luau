@@ -71,6 +71,10 @@ return {
 
 	mailleArbres = 34,
 	nature = {
+		flore = {
+			{ "agave", { Sand = 0.008, Grass = 0.012 } },
+			{ "aloes", { Sand = 0.006, LeafyGrass = 0.014 } },
+		},
 		champignons = false,
 		herbe = {
 			couleurs = { { 148, 140, 82 }, { 124, 124, 70 }, { 176, 160, 102 } },
@@ -89,6 +93,15 @@ return {
 		},
 	},
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 150, 124, 102 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Ground",
+			couleurTronc = { 150, 124, 102 },
+		},
 		peuplier = {
 			essence = "erable",
 			nature = {
@@ -117,7 +130,7 @@ return {
 		elseif h < 15 then
 			return 0.62, if N.bruit(x, z, 90, 14) > 0.12 then "palmier" else "peuplier"
 		end
-		return if h < 90 then 0.13 else 0.05, "cactus"
+		return if h < 90 then 0.13 else 0.05, if N.hasard(x, z, 9) < 0.14 then "mort" else "cactus"
 	end,
 
 	volumes = function(R)

@@ -69,6 +69,9 @@ return {
 
 	mailleArbres = 40,
 	nature = {
+		flore = {
+			{ "mousse", { Basalt = 0.035, Grass = 0.012 }, { couleur = { 122, 134, 58 } } },
+		},
 		herbe = {
 			couleurs = { { 134, 144, 66 }, { 112, 126, 56 }, { 162, 162, 86 } },
 			fleurs = { { 132, 96, 178 }, { 156, 116, 196 }, { 236, 232, 236 } }, -- lupins
@@ -86,6 +89,15 @@ return {
 		},
 	},
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 66, 60, 58 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Basalt",
+			couleurTronc = { 66, 60, 58 },
+		},
 		bouleau = {
 			essence = "bouleau",
 			port = "boule",
@@ -100,7 +112,8 @@ return {
 		if h < 14 or h > 110 or pente > 0.5 then
 			return 0
 		end
-		return N.lisse(0.1, 0.5, N.collines(x, z, 260, 3, 13)) * 0.7, "bouleau"
+		return N.lisse(0.1, 0.5, N.collines(x, z, 260, 3, 13)) * 0.7,
+			if N.hasard(x, z, 9) < 0.12 then "mort" else "bouleau"
 	end,
 
 	volumes = function(R)

@@ -35,8 +35,17 @@ return {
 	},
 	mailleArbres = 38,
 	densite = { creux = -0.25, plein = 0.45, max = 0.62 },
-	foret = { base = "acacia", second = "acaciaDore", rare = "baobab", rive = "palmier" },
+	foret = { base = "acacia", second = "acaciaDore", rare = "baobab", rive = "palmier", mort = 0.06 },
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 142, 118, 98 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Ground",
+			couleurTronc = { 142, 118, 98 },
+		},
 		acacia = {
 			essence = "jungle",
 			nature = {
@@ -114,6 +123,10 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "termitiere", { Grass = 0.0022, LeafyGrass = 0.0015 } },
+			{ "aloes", { Grass = 0.006, LeafyGrass = 0.012 } },
+		},
 		champignons = false,
 		herbe = {
 			hauteur = 2.6,

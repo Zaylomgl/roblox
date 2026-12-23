@@ -38,8 +38,17 @@ return {
 	},
 	mailleArbres = 30,
 	densite = { creux = 0.05, plein = 0.42, max = 0.86 },
-	foret = { base = "pin", second = "bouleau", rare = "sorbier" },
+	foret = { base = "pin", second = "bouleau", rare = "sorbier", mort = 0.07 },
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 132, 126, 118 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Rock",
+			couleurTronc = { 132, 126, 118 },
+		},
 		pin = {
 			essence = "epicea",
 			nature = { feuillage = { couleurs = { { 76, 100, 66 }, { 64, 88, 60 }, { 96, 116, 74 } } } },
@@ -70,6 +79,9 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "mousse", { Slate = 0.05, Grass = 0.015, Mud = 0.02 }, { couleur = { 122, 126, 58 } } },
+		},
 		massif = {
 			sol = "LeafyGrass",
 			hauteur = 1.7,

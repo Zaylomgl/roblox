@@ -251,6 +251,90 @@ return function(Chair)
 		return { tuiles, bois }
 	end)
 
+	-- Abri de rondins : quatre poteaux à jambes de force, toit à quatre pans en longs bardeaux de bois.
+	-- demi : du centre au bord du toit ; bas, haut : hauteurs du bord et de la pointe.
+	ajouter("abri", function(plan)
+		local bois, toit = chose("Wood"), chose("Wood")
+		local demi, bas, monte = plan.demi, plan.bas, plan.haut - plan.bas
+		local p, loin = demi * 0.81, U.loin()
+		local alea = A.hasard(5)
+		local long = math.sqrt(demi * demi + monte * monte)
+		local ny, nz = demi / long, monte / long -- normale d'un pan
+		for cote = 0, 3 do
+			local ca, sa = ({ 1, 0, -1, 0 })[cote + 1], ({ 0, 1, 0, -1 })[cote + 1]
+			local function ici(x, y, z) -- repère du pan : x le long du bord, z vers le dehors
+				return { x * ca + z * sa, y, -x * sa + z * ca }
+			end
+			tube(
+				bois,
+				{ ici(p, -0.6, p), ici(p, bas * 0.5, p), ici(p, bas + 0.5, p) },
+				0.62,
+				veine(plan.bois, cote),
+				11,
+				4
+			)
+			local tasse = ici(p, 0.1, p)
+			if not loin then -- pierre au pied du poteau
+				A.bloc(chose("Slate"), tasse[1], 0.1, tasse[3], 1.1, { 118, 114, 108 }, cote + 3, 0.6, 1)
+			end
+			-- sablière, qui dépasse aux coins comme deux rondins croisés
+			local h = bas + 0.35 + (cote % 2) * 0.35
+			tube(bois, { ici(-p - 1.2, h, p), ici(p + 1.2, h, p) }, 0.42, veine(plan.bois, cote + 4), 9, 3)
+			for _, d in { -1, 1 } do
+				tube(bois, { ici(d * p, bas - 3.2, p), ici(d * (p - 3), h, p) }, 0.26, plan.bois, 7, 1)
+			end
+			-- arêtier et chevrons
+			tube(
+				bois,
+				{ ici(demi, bas + 0.55, demi), ici(0, plan.haut + 0.45, 0) },
+				0.32,
+				nuance(plan.bois, 0.85),
+				8,
+				2
+			)
+			local rangs = if loin then 3 else 6
+			for k = -1, 1 do
+				local z = demi * (1 - abs(k) * 0.34)
+				local x = k * demi * 0.34
+				poutre(bois, ici(x, bas, demi), ici(x, bas + monte * z / demi - 0.3, demi - z), 0.36, 0.36, plan.bois)
+			end
+			for rang = 0, rangs - 1 do
+				local t0, t1 = rang / rangs - 0.03, (rang + 1) / rangs + 0.05
+				local large = demi * (1 - t0) -- demi-largeur au bas du rang
+				local nb = math.max(1, floor(large * 2 / (if loin then 3.2 else 1.5) + 0.5))
+				local pas = large * 2 / nb
+				for k = 0, nb - 1 do
+					local x = -large + (k + 0.5) * pas
+					local bout = math.min(t1, 1 - (abs(x) - pas * 0.5) / demi) -- s'arrête à l'arêtier
+					local saut = if loin then 0 else alea(-0.02, 0.02)
+					local a, b = t0 + saut, bout
+					if b - a > 0.03 then
+						local e = 0.1 + 0.05 * (k % 2)
+						poutre(
+							toit,
+							ici(x, bas + 0.35 + monte * a + 0.2 * ny, demi * (1 - a) + 0.2 * nz),
+							ici(x, bas + 0.3 + monte * b, demi * (1 - b)),
+							pas * 1.04,
+							0.2 + e,
+							nuance(plan.toit, alea(0.74, 1.12)),
+							{ nz * sa, ny, nz * ca },
+							0.04
+						)
+					end
+				end
+			end
+		end
+		tube(
+			bois,
+			{ { 0, plan.haut - 1.4, 0, 0.4 }, { 0, plan.haut + 1, 0, 0.46 }, { 0, plan.haut + 2.2, 0, 0.12 } },
+			0.42,
+			nuance(plan.bois, 0.85),
+			9,
+			2
+		)
+		return { bois, toit }
+	end)
+
 	-- Stèle funéraire : dalle au sommet arrondi, croix ou disque gravé.
 	ajouter("tombe", function(plan)
 		local m, g = chose("Slate"), plan.graine or 1

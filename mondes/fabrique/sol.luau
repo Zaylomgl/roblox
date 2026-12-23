@@ -70,6 +70,11 @@ function S.foret(B, avant: string?): string
 		table.insert(l, `		return {if f.desert then 0.62 else 0.42}, {guillemets(f.rive)}`)
 		table.insert(l, "	end")
 	end
+	if f.bosquet then -- massifs serrés d'une seule espèce : bambous
+		table.insert(l, "	if h < 150 and pente < 0.75 and N.bruit(x, z, 130, 31) > 0.26 then")
+		table.insert(l, `		return 0.8, {guillemets(f.bosquet)}`)
+		table.insert(l, "	end")
+	end
 	if f.desert then -- presque rien loin de l'eau : quelques arbres isolés au creux des dunes
 		table.insert(l, "	local isole = N.lisse(0.1, 0.4, N.collines(x, z, 300, 3, 13)) * 0.1")
 		table.insert(l, `	return if h < 60 then isole else isole * 0.3, {guillemets(f.second)}`)
@@ -86,6 +91,11 @@ function S.foret(B, avant: string?): string
 		l,
 		`	local bois = N.lisse({d.creux}, {d.plein}, N.collines(x, z, 300, 3, 13)) * {d.max} * (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)`
 	)
+	if f.mort then -- un arbre mort de temps en temps
+		table.insert(l, `	if N.hasard(x, z, 9) < {f.mort} then`)
+		table.insert(l, '		return bois, "mort"')
+		table.insert(l, "	end")
+	end
 	table.insert(l, "	local melange = N.collines(x, z, 170, 2, 14)")
 	if f.haut then
 		table.insert(l, "	if h > 170 + 40 * melange then")

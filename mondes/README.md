@@ -305,6 +305,9 @@ Le cheval vient de Blender, sans aucun envoi d'image ni de modèle chez Roblox :
 
 ### Couleurs dans le vrai Roblox
 
+**Plantes d'un paysage** : `nature.flore` dans la définition (ou dans `fabrique/biomes/<paysage>.luau`), par exemple `{ "tulipe", { Grass = 0.03 }, { couleur = { 250, 120, 84 } } }` : plante, densité par sol, puis ce qu'on change. Les plantes connues sont dans `Nature.FLORE`. Essences `bambou` et `mort` : dans `especes`, comme les autres arbres. Pour les voir côte à côte :
+`PLANCHE=x,z PLANCHE_DE=flore node mondes/apercu/rendre.mjs jungle build/planche.jpg --camera=…`
+
 Mesuré dans Studio avec `studio/nuancier.luau` (23/12/2026) : à couleur égale, une pièce en `Fabric`, `LeafyGrass` ou `Ground` ne garde que 15 à 22 % de sa lumière, contre 47 à 84 % pour les autres matières essayées. `B.piece` les remplace donc (`ECLAIRCIS`). Pour le terrain, `Nature.teinteSol` éclaircit l'herbe et le grès et calme les terres trop vives ; les aperçus montrent la couleur voulue, avant correction.
 
 ### Une monture

@@ -102,6 +102,19 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "tulipe", { Grass = 0.04 }, { couleur = { 255, 128, 186 } } },
+			{
+				"tulipe",
+				{ Grass = 0.034, LeafyGrass = 0.034 },
+				{ couleur = { 255, 206, 96 }, seconde = { 255, 150, 110 } },
+			},
+			{
+				"tournesol",
+				{ LeafyGrass = 0.03 },
+				{ couleur = { 178, 150, 250 }, seconde = { 250, 180, 230 }, coeur = { 255, 220, 120 } },
+			},
+		},
 		nenuphars = true,
 		champignons = { 236, 110, 170 },
 		herbe = {

@@ -94,6 +94,11 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "coquelicot", { Grass = 0.05 } },
+			{ "tournesol", { Grass = 0.03, Salt = 0.03 } },
+			{ "ble", { Salt = 0.66 } },
+		},
 		massif = {
 			sol = "LeafyGrass",
 			hauteur = 2.5,

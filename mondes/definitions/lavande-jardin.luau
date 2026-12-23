@@ -57,6 +57,11 @@ return {
 	end,
 	mailleArbres = 32,
 	nature = {
+		flore = {
+			{ "coquelicot", { Grass = 0.05 } },
+			{ "tournesol", { Grass = 0.03, Salt = 0.03 } },
+			{ "ble", { Salt = 0.66 } },
+		},
 		herbe = {
 			couleurs = { { 132, 146, 76 }, { 114, 130, 66 }, { 164, 162, 92 } },
 			epis = { 222, 190, 110 },

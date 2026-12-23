@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-23 — Version 24 : à chaque paysage ses plantes
+- Les 18 mondes partageaient les mêmes herbes et buissons. Chacun a maintenant sa flore, en volume : bananiers, agaves, aloès, tulipes et iris, coquelicots, tournesols et marguerites, blé, mousses, termitières.
+- **Deux nouveaux arbres** : le bambou, en massifs (`jungle`, cerisiers, karst), et l'arbre mort (landes, savane, mine, volcan, canyon, forêt des nuits, forêt boréale).
+- **Roseaux** : de vraies massettes à épi brun, au bord de l'eau.
+- **Camp des nuits** : l'abri du feu avait un trou dans le toit. C'est maintenant une charpente de rondins couverte de bardeaux ; la tour a un toit pointu, les boules lumineuses de la palissade deviennent des lanternes.
+- La fabrique en profite : les huit paysages ont leur flore, donc chaque nouveau monde aussi. Un test limite le poids du sous-bois autour du joueur.
+- Non vérifié dans Roblox : tout ce qui précède, et les images par seconde avec ces plantes.
+
 ## 2026-12-23 — Version 23 : monuments, pierres et statues sculptés dans Blender
 - **Pierres levées gravées** : signes lumineux (spirale, soleil, vagues, lune) au creux de la roche, linteaux posés sur leurs deux pierres (l'un d'eux flottait), cristaux au centre du cercle.
 - **Rochers, blocs et linteaux** : vraies cassures et arêtes vives, dans tous les mondes.

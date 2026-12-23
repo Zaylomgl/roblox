@@ -862,27 +862,31 @@ function GENRES.feu(o, s, l, monde)
 			local q = o * CFrame.Angles(0, k * math.pi / 30, 0) * CFrame.new(0, 0, -l.r * 0.86 - 2.6)
 			B.colonne(0.55, 9, q * CFrame.Angles(-0.6, 0, 0), { 132, 104, 76 }, "Wood", noir)
 			if k % 4 == 0 then
-				B.lumiere(
-					B.boule(0.7, q * CFrame.new(0, 9.6, 3), { 255, 170, 80 }, "Neon", noir),
-					{ 255, 170, 80 },
-					22,
-					1.2
-				)
+				-- lanterne pendue à la pointe du pieu
+				local fer = { 46, 44, 46 }
+				local lampe = B.piece({ 0.7, 1, 0.7 }, q * CFrame.new(0, 6.1, 5.3), { 255, 176, 92 }, "Neon", noir)
+				B.piece({ 1.1, 0.2, 1.1 }, q * CFrame.new(0, 6.7, 5.3), fer, "Metal", noir)
+				B.piece({ 0.9, 0.16, 0.9 }, q * CFrame.new(0, 5.54, 5.3), fer, "Metal", noir)
+				B.piece({ 0.1, 0.8, 0.1 }, q * CFrame.new(0, 7.15, 5.3), fer, "Metal", noir)
+				B.lumiere(lampe, { 255, 170, 80 }, 22, 1.2)
 			end
 		end
 	end
 	B.dans(dossier("Abri", chantiers))
-	for k = 0, 3 do
-		local q = o * CFrame.Angles(0, k * math.pi / 2 + math.pi / 4, 0)
-		B.colonne(0.55, 15, q * CFrame.new(0, 0, -11), { 104, 78, 56 }, "Wood")
-		B.piece(
-			{ 17, 0.5, 9 },
-			q * CFrame.Angles(0, math.pi / 4, 0) * CFrame.new(0, 17, -6.4) * CFrame.Angles(-0.5, 0, 0),
-			{ 116, 84, 58 },
-			"WoodPlanks",
-			noir
-		)
-	end
+	local rondin, bardeau = { 104, 78, 56 }, { 122, 90, 62 }
+	B.objet(
+		"AbriDeRondins",
+		o,
+		{ g = "abri", demi = 9.6, bas = 14.4, haut = 20.4, bois = rondin, toit = bardeau },
+		function()
+			for k = 0, 3 do
+				local q = o * CFrame.Angles(0, k * math.pi / 2, 0)
+				B.colonne(0.62, 15, q * CFrame.new(7.78, 0, 7.78), rondin, "Wood")
+				B.piece({ 18, 0.8, 0.8 }, q * CFrame.new(0, 14.7, 7.78), rondin, "Wood", noir)
+			end
+			B.pyramide(o * CFrame.new(0, 14.8, 0), 9.6, 6, bardeau, "WoodPlanks", noir)
+		end
+	)
 	B.dans(dossier("Tour", chantiers))
 	local tour = o * CFrame.new(l.r * 0.5, 0, l.r * 0.42)
 	for _, x in { -4, 4 } do
@@ -897,6 +901,7 @@ function GENRES.feu(o, s, l, monde)
 		B.piece({ 0.4, 12, 0.4 }, q * CFrame.new(0, 10, -4) * CFrame.Angles(0, 0, 0.75), { 104, 78, 56 }, "Wood", noir)
 	end
 	B.piece({ 13, 0.5, 13 }, tour * CFrame.new(0, 29.4, 0), { 92, 70, 52 }, "WoodPlanks")
+	B.pyramide(tour * CFrame.new(0, 29.6, 0), 7.2, 4.2, { 112, 82, 58 }, "WoodPlanks")
 	B.piece({ 2, 24, 1 }, tour * CFrame.new(0, 11, -6), { 150, 116, 82 }, "Wood", { classe = "TrussPart" })
 	B.lumiere(B.boule(0.8, tour * CFrame.new(0, 27.6, 0), { 255, 200, 120 }, "Neon", noir), { 255, 200, 120 }, 50, 1.6)
 	B.dans(chantiers)

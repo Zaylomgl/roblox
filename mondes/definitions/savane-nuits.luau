@@ -47,6 +47,10 @@ return {
 	mailleArbres = 28,
 	nature = {
 		champignons = false,
+		flore = {
+			{ "termitiere", { Grass = 0.0022, LeafyGrass = 0.0015 } },
+			{ "aloes", { Grass = 0.006, LeafyGrass = 0.012 } },
+		},
 		fougere = { { 134, 117, 59 }, { 119, 105, 53 }, { 150, 131, 72 } },
 		herbe = {
 			couleurs = { { 156, 129, 66 }, { 139, 114, 56 }, { 172, 147, 83 } },
@@ -124,6 +128,15 @@ return {
 			port = "boule",
 			rayon = { 11, 15 },
 		},
+		mort = {
+			matiere = "Ground",
+			nature = { ecorce = { couleur = { 111, 92, 76 } } },
+			couleurTronc = { 111, 92, 76 },
+			essence = "mort",
+			hauteur = { 16, 28 },
+			port = "boule",
+			rayon = { 6, 10 },
+		},
 		palmier = {
 			couleurTronc = { 105, 84, 62 },
 			essence = "palmier",
@@ -144,6 +157,9 @@ return {
 		local bois = N.lisse(-0.55, 0, N.collines(x, z, 300, 3, 13))
 			* 0.94
 			* (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)
+		if N.hasard(x, z, 9) < 0.06 then
+			return bois, "mort"
+		end
 		local melange = N.collines(x, z, 170, 2, 14)
 		if melange < -0.42 or N.bruit(x, z, 46, 17) > 0.36 then
 			return bois, "baobab"

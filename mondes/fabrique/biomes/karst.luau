@@ -37,8 +37,16 @@ return {
 	},
 	mailleArbres = 25,
 	densite = { creux = -0.45, plein = 0.1, max = 0.86 },
-	foret = { base = "geant", second = "banian", rare = "feuillu", rive = "palmier" },
+	foret = { base = "geant", second = "banian", rare = "feuillu", rive = "palmier", bosquet = "bambou" },
 	especes = {
+		bambou = {
+			essence = "bambou",
+			port = "boule",
+			hauteur = { 26, 42 },
+			rayon = { 6, 9 },
+			matiere = "LeafyGrass",
+			couleurTronc = { 138, 162, 82 },
+		},
 		geant = {
 			essence = "jungle",
 			port = "boule",
@@ -81,6 +89,10 @@ return {
 		},
 	},
 	nature = {
+		flore = {
+			{ "bananier", { LeafyGrass = 0.022, Grass = 0.007 } },
+			{ "mousse", { Limestone = 0.04, LeafyGrass = 0.01 } },
+		},
 		nenuphars = true,
 		herbe = {
 			couleurs = { { 106, 146, 66 }, { 88, 128, 56 }, { 134, 164, 82 } },

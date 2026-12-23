@@ -91,7 +91,7 @@ local function fabriquer(nom, detail)
 	local m = catalogue.modeles[nom]
 	local parties = {}
 	for _, maille in Nature.modele(m, detail) do
-		local roche = m.essence.port == "rocher"
+		local roche = m.essence.port == "rocher" or m.essence.solide
 		local p, centre =
 			Maille.piece(maille, { collision = if roche then Enum.CollisionFidelity.Hull else nil }, souffler)
 		p.Name = nom
@@ -329,7 +329,8 @@ local function majSousBois(p)
 						if axe.Magnitude > 1e-3 then
 							cf *= CFrame.fromAxisAngle(axe.Unit, math.asin(math.min(1, axe.Magnitude)))
 						end
-						local gros = string.sub(s.modele, 1, 6) == "rocher" and s.echelle > 1.2
+						local gros = catalogue.modeles[s.modele].essence.solide
+							or string.sub(s.modele, 1, 6) == "rocher" and s.echelle > 1.2
 						planter(
 							c.objets,
 							s.modele,

@@ -48,6 +48,7 @@ return {
 	end,
 	mailleArbres = 23,
 	nature = {
+		flore = { { "mousse", { Grass = 0.015, Mud = 0.02, Slate = 0.05 }, { couleur = { 90, 93, 43 } } } },
 		fougere = { { 95, 83, 41 }, { 78, 73, 37 }, { 111, 96, 50 } },
 		herbe = {
 			couleurs = { { 105, 102, 58 }, { 89, 90, 50 }, { 121, 115, 71 } },
@@ -73,6 +74,15 @@ return {
 			port = "boule",
 			rayon = { 7, 11 },
 			tronc = "Limestone",
+		},
+		mort = {
+			matiere = "Rock",
+			nature = { ecorce = { couleur = { 98, 93, 87 } } },
+			couleurTronc = { 98, 93, 87 },
+			essence = "mort",
+			hauteur = { 16, 28 },
+			port = "boule",
+			rayon = { 6, 10 },
 		},
 		pin = {
 			matiere = "Sandstone",
@@ -101,6 +111,9 @@ return {
 		local bois = N.lisse(-0.55, 0, N.collines(x, z, 300, 3, 13))
 			* 0.94
 			* (1 - N.lisse(lisiere - 95, lisiere, h) * 0.9)
+		if N.hasard(x, z, 9) < 0.07 then
+			return bois, "mort"
+		end
 		local melange = N.collines(x, z, 170, 2, 14)
 		if melange < -0.42 or N.bruit(x, z, 46, 17) > 0.36 then
 			return bois, "sorbier"

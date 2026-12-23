@@ -74,6 +74,13 @@ return {
 	mailleArbres = 26,
 	nature = {
 		champignons = false,
+		flore = {
+			{
+				"mousse",
+				{ Salt = 0.01, Snow = 0.012 },
+				{ H = 0.6, R = 1.9, couleur = { 226, 236, 248 }, seconde = { 200, 216, 238 } },
+			},
+		},
 		fougere = { { 168, 148, 112 }, { 148, 130, 100 }, { 186, 166, 130 } },
 		herbe = {
 			couleurs = { { 198, 194, 170 }, { 176, 174, 154 }, { 216, 212, 192 } },
@@ -102,6 +109,15 @@ return {
 			hauteur = { 32, 52 },
 			port = "cone",
 			rayon = { 7, 11 },
+		},
+		mort = {
+			matiere = "Rock",
+			nature = { ecorce = { couleur = { 128, 122, 122 } } },
+			couleurTronc = { 128, 122, 122 },
+			essence = "mort",
+			hauteur = { 16, 28 },
+			port = "boule",
+			rayon = { 6, 10 },
 		},
 		sapinBlanc = {
 			matiere = "Mud",

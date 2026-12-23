@@ -50,6 +50,19 @@ return {
 	mailleArbres = 27,
 	nature = {
 		champignons = { 236, 110, 170 },
+		flore = {
+			{ "tulipe", { Grass = 0.04 }, { couleur = { 255, 128, 186 } } },
+			{
+				"tulipe",
+				{ Grass = 0.034, LeafyGrass = 0.034 },
+				{ couleur = { 255, 206, 96 }, seconde = { 255, 150, 110 } },
+			},
+			{
+				"tournesol",
+				{ LeafyGrass = 0.03 },
+				{ coeur = { 255, 220, 120 }, couleur = { 178, 150, 250 }, seconde = { 250, 180, 230 } },
+			},
+		},
 		fougere = { { 176, 150, 232 }, { 154, 130, 216 }, { 200, 178, 244 } },
 		herbe = {
 			couleurs = { { 112, 188, 150 }, { 94, 170, 138 }, { 146, 208, 168 } },

@@ -87,6 +87,10 @@ return {
 	end,
 	mailleArbres = 23,
 	nature = {
+		flore = {
+			{ "tulipe", { Grass = 0.05 }, { couleur = { 146, 106, 214 }, seconde = { 250, 226, 120 } } },
+			{ "mousse", { Grass = 0.01, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
 		fougere = { { 104, 136, 62 }, { 90, 120, 56 }, { 128, 152, 74 } },
 		herbe = {
 			couleurs = { { 122, 144, 72 }, { 104, 128, 62 }, { 146, 162, 88 } },
@@ -96,6 +100,14 @@ return {
 		roche = { couleur = { 126, 124, 122 }, force = 0.5, lichen = { 140, 152, 104 } },
 	},
 	especes = {
+		bambou = {
+			matiere = "LeafyGrass",
+			couleurTronc = { 138, 162, 82 },
+			essence = "bambou",
+			hauteur = { 26, 42 },
+			port = "boule",
+			rayon = { 6, 9 },
+		},
 		cerisier = {
 			matiere = "LeafyGrass",
 			nature = {
@@ -174,6 +186,9 @@ return {
 		local lisiere = 262 + N.bruit(x, z, 210, 18) * 90
 		if h < 7 or pente > 0.95 or h > lisiere then
 			return 0
+		end
+		if h < 150 and pente < 0.75 and N.bruit(x, z, 130, 31) > 0.26 then
+			return 0.8, "bambou"
 		end
 		local bois = N.lisse(-0.35, 0.2, N.collines(x, z, 300, 3, 13))
 			* 0.88

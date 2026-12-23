@@ -4842,6 +4842,92 @@ M["fabrique : monuments sculptés"] = function(t)
 	end
 end
 
+-- Autour de chaque lieu : les plantes du paysage sont là, et le sous-bois reste léger.
+local function plantes(nom)
+	return function(t)
+		local N, R = monde.Nature, monde.relief(nom)
+		local def = R.def
+		local cat = N.catalogue(def)
+		local poids, vus = {}, 0
+		for cle, m in cat.modeles do
+			poids[cle] = 0
+			for _, maille in N.modele(m, 1) do
+				poids[cle] += #maille.t / 3
+			end
+		end
+		for _, l in def.lieux do
+			local total = 0
+			for i = -4, 3 do
+				for j = -4, 3 do
+					for _, p in
+						N.semis(def, cat, math.floor(l.x / 32) + i, math.floor(l.z / 32) + j, function(x, z)
+							return R.surface(x, z)
+						end)
+					do
+						if (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2 < 118 ^ 2 then
+							total += poids[p.modele]
+							vus += if string.find(p.modele, "^flore") then 1 else 0
+						end
+					end
+				end
+			end
+			assert(total < 215000, `{l.cle} : {total // 1000} k triangles de plantes autour du joueur`)
+		end
+		t.vrai(vus >= 5) -- les plantes du paysage se voient près des lieux
+	end
+end
+
+-- Le toit de l'abri du camp ne laisse pas voir le ciel : un rayon qui monte rencontre toujours une planche.
+M["fabrique : abri du camp sans trou"] = function(t)
+	local Chair = monde.Chair
+	local plan = { g = "abri", demi = 9.6, bas = 14.4, haut = 20.4, bois = { 104, 78, 56 }, toit = { 122, 90, 62 } }
+	local mailles = Chair.creature(plan, 1)
+	local trous = 0
+	for i = -6, 6 do
+		for j = -6, 6 do
+			local x, z = i * 1.37 + 0.11, j * 1.37 + 0.07
+			local couvert = false
+			for _, m in mailles do
+				for k = 1, #m.t, 3 do
+					local a, b, c = m.t[k] * 3 - 2, m.t[k + 1] * 3 - 2, m.t[k + 2] * 3 - 2
+					local p = m.p
+					local d1 = (p[b] - p[a]) * (z - p[a + 2]) - (p[b + 2] - p[a + 2]) * (x - p[a])
+					local d2 = (p[c] - p[b]) * (z - p[b + 2]) - (p[c + 2] - p[b + 2]) * (x - p[b])
+					local d3 = (p[a] - p[c]) * (z - p[c + 2]) - (p[a + 2] - p[c + 2]) * (x - p[c])
+					if p[a + 1] > 12 and (d1 >= 0) == (d2 >= 0) and (d2 >= 0) == (d3 >= 0) then
+						couvert = true
+						break
+					end
+				end
+			end
+			trous += if couvert then 0 else 1
+		end
+	end
+	t.egal(trous, 0)
+end
+
+-- Plantes propres à chaque paysage : présentes, variées, sans alourdir le sol autour du joueur.
+M["fabrique : flore de chaque paysage"] = function(t)
+	local N = monde.Nature
+	local familles = {}
+	for nom in MODES do
+		local def = monde.definition(nom)
+		local flore = def.nature and def.nature.flore
+		assert(flore and #flore > 0, `{nom} : aucune plante à lui`)
+		for _, f in flore do
+			assert(N.FLORE[f[1]], `{nom} : plante inconnue « {f[1]} »`)
+			for sol, dens in f[2] do
+				assert(dens > 0 and dens <= 0.7, `{nom} : densité de {f[1]} sur {sol} = {dens}`)
+			end
+			familles[f[1]] = true
+			t.vrai(next(f[2]) ~= nil)
+		end
+	end
+	for cle in N.FLORE do
+		assert(familles[cle], `« {cle} » ne pousse nulle part`)
+	end
+end
+
 -- Le vrai Roblox assombrit certains sols et noircit certaines matières (nuancier du 23/12/2026).
 M["fabrique : couleurs corrigées pour le vrai Roblox"] = function(t)
 	local N = monde.Nature
@@ -4887,6 +4973,7 @@ for nom, mode in MODES do
 		M[`{nom} : merveilles et histoire`] = merveilles(nom)
 		M[`{nom} : défis à plusieurs`] = defis(nom)
 		M[`{nom} : budget de performance et parcours du débutant`] = budget(nom)
+		M[`{nom} : plantes du paysage, sans surcharge`] = plantes(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
 		M[`{nom} : partie jouée`] = function(t)
 			JEUX[mode](t, nom) -- un mode sans partie écrite échoue : aucun monde n'échappe aux tests

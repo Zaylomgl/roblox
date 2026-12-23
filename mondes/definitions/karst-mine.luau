@@ -73,6 +73,10 @@ return {
 	end,
 	mailleArbres = 25,
 	nature = {
+		flore = {
+			{ "bananier", { Grass = 0.007, LeafyGrass = 0.022 } },
+			{ "mousse", { LeafyGrass = 0.01, Limestone = 0.04 } },
+		},
 		fougere = { { 82, 126, 54 }, { 66, 108, 46 }, { 106, 146, 66 } },
 		herbe = {
 			couleurs = { { 106, 146, 66 }, { 88, 128, 56 }, { 134, 164, 82 } },
@@ -82,6 +86,14 @@ return {
 		roche = { couleur = { 168, 168, 158 }, force = 0.7, lichen = { 118, 142, 88 } },
 	},
 	especes = {
+		bambou = {
+			matiere = "LeafyGrass",
+			couleurTronc = { 138, 162, 82 },
+			essence = "bambou",
+			hauteur = { 26, 42 },
+			port = "boule",
+			rayon = { 6, 9 },
+		},
 		banian = {
 			matiere = "Grass",
 			nature = {
@@ -133,6 +145,9 @@ return {
 		end
 		if h < 15 + 5 * N.bruit(x, z, 60, 15) then
 			return 0.42, "palmier"
+		end
+		if h < 150 and pente < 0.75 and N.bruit(x, z, 130, 31) > 0.26 then
+			return 0.8, "bambou"
 		end
 		local bois = N.lisse(-0.45, 0.1, N.collines(x, z, 300, 3, 13))
 			* 0.86

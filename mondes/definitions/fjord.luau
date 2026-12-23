@@ -53,6 +53,25 @@ return {
 	end,
 
 	mailleArbres = 21,
+	nature = {
+		flore = {
+			{ "mousse", { Grass = 0.02, LeafyGrass = 0.03, Rock = 0.04, Slate = 0.03 } },
+			{
+				"tournesol",
+				{ Grass = 0.021 },
+				{
+					H = 1.7,
+					corolle = 0.4,
+					nb = 7,
+					tige = 0.04,
+					feuilles = 1,
+					couleur = { 244, 244, 238 },
+					seconde = { 250, 226, 150 },
+					coeur = { 232, 180, 50 },
+				},
+			},
+		},
+	},
 	especes = {
 		sapin = {
 			essence = "epicea",
