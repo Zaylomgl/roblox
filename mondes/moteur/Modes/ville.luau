@@ -55,7 +55,7 @@ M.DECORS = {
 	{ cle = "barbecue", icone = "🍔", fr = "Coin barbecue", en = "Barbecue corner", prix = 520 },
 	{ cle = "trampoline", icone = "🤸", fr = "Trampoline", en = "Trampoline", prix = 900 },
 	{ cle = "balancoire", icone = "🎠", fr = "Balançoires", en = "Swings", prix = 1400 },
-	{ cle = "toboggan", icone = "🛝", fr = "Toboggan de piscine", en = "Pool slide", prix = 2200 },
+	{ cle = "toboggan", icone = "🎢", fr = "Toboggan de piscine", en = "Pool slide", prix = 2200 },
 	{ cle = "kiosque", icone = "🎪", fr = "Kiosque", en = "Gazebo", prix = 3600 },
 	{ cle = "fontaine", icone = "⛲", fr = "Fontaine dorée", en = "Golden fountain", prix = 6000 },
 }
@@ -217,7 +217,11 @@ end
 local function afficherMetier(s)
 	if s.metier and s.joueur.Character then
 		local c = s.metier.couleur
-		etiquette(s.joueur.Character, `{s.metier.icone} {s.metier.nomEn}`, Color3.fromRGB(c[1], c[2], c[3]))
+		etiquette(
+			s.joueur.Character,
+			`{s.metier.icone} {s.metier.nom} · {s.metier.nomEn}`,
+			Color3.fromRGB(c[1], c[2], c[3])
+		)
 	end
 end
 
@@ -347,8 +351,8 @@ function M.fiche(ctx, s)
 			en = `{d.icone} {d.en}`,
 			basFr = if eu then "Installé" else "Gardé même si tu déménages",
 			basEn = if eu then "Installed" else "Kept even if you move",
-			boutonFr = if eu then "✓" else tostring(d.prix),
-			boutonEn = if eu then "✓" else tostring(d.prix),
+			boutonFr = if eu then "✅" else tostring(d.prix),
+			boutonEn = if eu then "✅" else tostring(d.prix),
 			action = if eu then nil else "decorer",
 			argument = d.cle,
 		})
@@ -596,7 +600,8 @@ function M.pas(ctx, dt)
 				s.salaire -= dt
 				if s.salaire <= 0 then
 					s.salaire = SALAIRE
-					local gain = ctx.gagner(s, s.metier.salaire * multiplicateur(ctx, s), "salaire")
+					local paie = s.metier.salaire * multiplicateur(ctx, s) * ctx.achat(s, "salaire")
+					local gain = ctx.gagner(s, paie, "salaire")
 					ctx.signaler(s, "salaire", 1)
 					ctx.noter(s, `💵 Salaire +{gain}`, `💵 Salary +{gain}`, "bien")
 				end

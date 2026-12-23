@@ -218,7 +218,7 @@ end
 
 ---------------------------------------------------------------- Achats
 
-local function montageAchats(sauvegardeReussit: { boolean })
+local function montageAchats(sauvegardeReussit: { boolean }, pendant: (() -> ())?)
 	local profil = Profil.defaut(T0)
 	local sauvegardes = 0
 	local traiter = Achats.creerTraitement({
@@ -236,6 +236,11 @@ local function montageAchats(sauvegardeReussit: { boolean })
 		},
 		sauvegarderMaintenant = function()
 			sauvegardes += 1
+			local f = pendant
+			pendant = nil
+			if f then
+				f() -- la sauvegarde prend du temps : d'autres reçus peuvent arriver
+			end
 			return sauvegardeReussit[1]
 		end,
 		copieProfonde = Profil.copieProfonde,
@@ -251,6 +256,20 @@ M["achats : crédité une seule fois même si Roblox renvoie le reçu"] = functi
 	local traiter, profil = montageAchats({ true })
 	local recu = { PlayerId = 1, PurchaseId = "A1", ProductId = 111 }
 	t.egal(traiter(recu), Achats.ACCORDE)
+	t.egal(traiter(recu), Achats.ACCORDE)
+	t.egal(profil.monnaie, 100)
+end
+
+M["achats : le même reçu revient pendant la sauvegarde → pas accordé tant qu'elle échoue"] = function(t)
+	local traiter, profil, second
+	local recu = { PlayerId = 1, PurchaseId = "A9", ProductId = 111 }
+	local etatSauvegarde = { false }
+	traiter, profil = montageAchats(etatSauvegarde, function()
+		second = traiter(recu)
+	end)
+	t.egal(traiter(recu), Achats.PAS_ENCORE)
+	t.egal(second, Achats.PAS_ENCORE)
+	etatSauvegarde[1] = true
 	t.egal(traiter(recu), Achats.ACCORDE)
 	t.egal(profil.monnaie, 100)
 end
@@ -282,6 +301,18 @@ M["achats : gestionnaire qui plante → profil restauré, rien crédité"] = fun
 	t.egal(traiter({ PlayerId = 1, PurchaseId = "A5", ProductId = 222 }), Achats.PAS_ENCORE)
 	t.egal(profil.monnaie, 0)
 	t.faux(Profil.achatDejaTraite(profil, "A5"))
+end
+
+M["achats : après un échec, le jeu écrit toujours dans la même table de progression"] = function(t)
+	local traiter, profil = montageAchats({ true })
+	profil.jeu.niveaux = { vitesse = 3 }
+	local jeu, niveaux = profil.jeu, profil.jeu.niveaux
+	t.egal(traiter({ PlayerId = 1, PurchaseId = "A6", ProductId = 222 }), Achats.PAS_ENCORE)
+	t.vrai(profil.jeu == jeu)
+	t.vrai(profil.jeu.niveaux == niveaux)
+	t.egal(niveaux.vitesse, 3)
+	niveaux.vitesse = 4 -- la suite de la partie est bien dans le profil sauvegardé
+	t.egal(profil.jeu.niveaux.vitesse, 4)
 end
 
 return M

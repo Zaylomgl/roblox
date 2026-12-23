@@ -57,6 +57,14 @@ return {
 	end,
 
 	mailleArbres = 27,
+	nature = {
+		rivage = "Sand",
+		hiver = true, -- île de neige
+		flore = {
+			{ "bananier", { Sand = 0.006 } },
+			{ "tulipe", { Grass = 0.045 }, { couleur = { 250, 120, 84 } } },
+		},
+	},
 	especes = {
 		palmier = {
 			essence = "palmier",
@@ -95,6 +103,11 @@ return {
 		return 0.2 + 0.6 * N.lisse(-0.2, 0.3, N.collines(x, z, 130, 3, 13)), "feuillu"
 	end,
 
+	photos = {
+		{ photo = { 170, 12, 747, 108, 7, 690, 56 } },
+		{ photo = { 484, 7, -565, 430, 15, -610, 56 } },
+		{ photo = { 614, 17, 69, 640, 10, 140, 58 } },
+	},
 	vues = { { de = { 330, 170, 960 }, vers = { 20, 10, 330 } } },
 	lieux = {
 		{

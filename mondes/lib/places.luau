@@ -6,6 +6,7 @@
 
 local roblox = require("@lune/roblox")
 local B = require("./batir")
+local Mondes = require("./monde")
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
 local P = {}
@@ -35,14 +36,14 @@ local SIMPLES = {
 	epouvantail = function(s)
 		return {
 			{ "b", { 0.4, 6.6, 0.4 }, { 0, 3.3, 0.2 }, s.bois, "Wood" },
-			{ "b", { 5.2, 0.8, 0.8 }, { 0, 5, 0.2 }, s.accent, "Fabric", 1 },
-			{ "s", { 0.75 }, { 0, 6.4, 0 }, PAILLE, "Fabric", 1 },
+			{ "b", { 5.2, 0.8, 0.8 }, { 0, 5, 0.2 }, s.accent, "Carpet", 1 },
+			{ "s", { 0.75 }, { 0, 6.4, 0 }, PAILLE, "Carpet", 1 },
 		}
 	end,
 	ruche = function(s)
 		return {
 			{ "b", { 4.2, 1.2, 1.8 }, { 0, 0.6, 0 }, s.bois, "Wood" },
-			{ "b", { 3.6, 2.1, 1.7 }, { 0, 2.3, 0 }, PAILLE, "Fabric" },
+			{ "b", { 3.6, 2.1, 1.7 }, { 0, 2.3, 0 }, PAILLE, "Carpet" },
 		}
 	end,
 	potager = function(s)
@@ -55,19 +56,19 @@ local SIMPLES = {
 		return {
 			{ "b", { 0.4, 6.4, 0.4 }, { -4.5, 3.2, 0 }, s.bois, "Wood" },
 			{ "b", { 0.4, 6.4, 0.4 }, { 4.5, 3.2, 0 }, s.bois, "Wood" },
-			{ "b", { 7.6, 2.4, 0.2 }, { 0, 4.4, 0.1 }, { 240, 234, 224 }, "Fabric", 1 },
+			{ "b", { 7.6, 2.4, 0.2 }, { 0, 4.4, 0.1 }, { 240, 234, 224 }, "Carpet", 1 },
 		}
 	end,
 	filets = function(s)
 		return {
 			{ "b", { 8.6, 0.4, 0.4 }, { 0, 4.6, 0 }, s.bois, "Wood" },
-			{ "b", { 8, 4.2, 1.6 }, { 0, 2.4, 0 }, { 120, 150, 140 }, "Fabric" },
+			{ "b", { 8, 4.2, 1.6 }, { 0, 2.4, 0 }, { 120, 150, 140 }, "Carpet" },
 		}
 	end,
 	sechoir = function(s)
 		return {
 			{ "b", { 8.2, 0.4, 0.4 }, { 0, 5.9, 0 }, s.bois, "Wood" },
-			{ "b", { 7, 5.4, 2.4 }, { 0, 3, 0 }, { 196, 172, 140 }, "Fabric", 1 },
+			{ "b", { 7, 5.4, 2.4 }, { 0, 3, 0 }, { 196, 172, 140 }, "Carpet", 1 },
 		}
 	end,
 	ancre = function()
@@ -137,7 +138,7 @@ local SIMPLES = {
 		return {
 			{ "b", { 0.5, 5.6, 0.5 }, { -4.4, 2.8, 0.2 }, s.bois, "Wood" },
 			{ "b", { 0.5, 5.6, 0.5 }, { 4.4, 2.8, 0.2 }, s.bois, "Wood" },
-			{ "b", { 5.6, 1, 2.2 }, { 0, 2.4, 0 }, s.accent, "Fabric" },
+			{ "b", { 5.6, 1, 2.2 }, { 0, 2.4, 0 }, s.accent, "Carpet" },
 		}
 	end,
 	abreuvoir = function(s)
@@ -318,8 +319,59 @@ local ARBRES = {
 	automne = "erableOr",
 	volcan = "bouleau",
 	dinos = "fougere",
+	-- paysages de la fabrique : une espèce à eux
+	boreal = "bouleau",
+	cerisiers = "cerisier",
+	karst = "feuillu",
+	landes = "sorbier",
+	lavande = "olivier",
+	oasis = "palmier",
+	pastel = "barbapapa",
+	savane = "acaciaDore",
 }
 local PARTOUT = { belvedere = { "cairn", "table" }, pierres = { "cairn" }, phare = { "table" } }
+
+-- Mondes de la fabrique : les lieux habités prennent les coins de vie de leur paysage.
+local PAYSAGES = {
+	boreal = { "arbre", "nord", "bois", "linge", "etable", "arbre", "camp", "marche", "table" },
+	cerisiers = { "arbre", "jarres", "bois", "fleurs", "linge", "arbre", "miel", "table", "marche" },
+	karst = { "arbre", "jarres", "ferme", "fleurs", "sieste", "arbre", "linge", "marche", "table" },
+	landes = { "arbre", "bois", "etable", "linge", "miel", "arbre", "ferme", "marche", "table" },
+	lavande = { "arbre", "miel", "jarres", "fleurs", "linge", "arbre", "ferme", "marche", "table" },
+	oasis = { "arbre", "jarres", "desert", "sieste", "etable", "arbre", "camp", "marche", "table" },
+	pastel = { "arbre", "fleurs", "miel", "linge", "sieste", "arbre", "recolte", "marche", "table" },
+	savane = { "arbre", "jarres", "totem", "etable", "sieste", "arbre", "camp", "marche", "table" },
+}
+local HABITES =
+	{ village = {}, enclos = {}, potager = { "ferme", "recolte" }, bourg = { "mine" }, port = { "port", "casiers" } } -- et leur métier
+local HALTES = {
+	nid = { "cairn" },
+	serre = { "jarres", "marche" },
+	ponton = { "casiers", "camp" },
+	filons = { "mine" },
+	camp = { "camp", "bois" },
+	eglise = { "table" },
+	temple = { "jarres" },
+	sanctuaire = { "jarres" },
+	pagode = { "jarres", "table" },
+	station = { "bois", "table" },
+}
+
+-- Coins de vie d'un lieu : ceux de son monde, sinon ceux de son paysage.
+local function coinsDe(def, genre)
+	local nuits = def.mode == "nuits" -- déjà chargé : peu de choses, et rien aux points de vue
+	local choix = (CHOIX[if nuits then "nuits" else def.nom] or {})[genre]
+	if choix or nuits or def.nom == "ville" then
+		return choix or {}
+	end
+	local paysage = PAYSAGES[Mondes.paysage(def)]
+	if paysage and HABITES[genre] then
+		local liste = { paysage[1] }
+		table.move(HABITES[genre], 1, #HABITES[genre], 2, liste)
+		return table.move(paysage, 2, #paysage, #liste + 1, liste)
+	end
+	return paysage and HALTES[genre] or PARTOUT[genre] or {}
+end
 
 -- Emprises au sol de tout ce qui dépasse, une fois pour tout le monde.
 local function emprises(R, monde)
@@ -351,9 +403,7 @@ function P.garnir(R, s, monde, evites)
 	dossier.Name = "Places"
 	local n = 0
 	for rang, l in def.lieux do
-		local choix = (CHOIX[def.nom] or {})[l.genre]
-			or (def.nom ~= "nuits" and def.nom ~= "ville" and PARTOUT[l.genre])
-		for _, nom in choix or {} do
+		for _, nom in coinsDe(def, l.genre) do
 			boites = boites or emprises(R, monde)
 			local coin = COINS[nom]
 			local r = coin[1]
@@ -398,7 +448,7 @@ function P.garnir(R, s, monde, evites)
 				B.dans(dossier)
 				local o = CFrame.lookAt(bon, Vector3.new(l.x, bon.Y, l.z))
 				if nom == "arbre" then
-					planter(o, s, ARBRES[def.nom])
+					planter(o, s, ARBRES[def.nom] or ARBRES[Mondes.paysage(def)])
 				end
 				for k = 2, #coin do
 					local q = coin[k]

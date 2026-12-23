@@ -1,4 +1,4 @@
-// Matières vues de près : une pile d'images répétables (voir matieres.py), partagée par les dix mondes.
+// Matières vues de près : une pile d'images répétables (voir matieres.py), partagée par tous les mondes.
 import * as THREE from "three";
 
 const N = 512;

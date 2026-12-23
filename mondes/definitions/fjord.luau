@@ -13,6 +13,7 @@ return {
 	taille = 4096,
 	mer = 0,
 	tyroliennes = 3,
+	bateaux = 5, -- barques de pêche au mouillage
 	thermiques = 8,
 	moulin = true,
 	grottes = 4,
@@ -53,6 +54,27 @@ return {
 	end,
 
 	mailleArbres = 21,
+	nature = {
+		rivage = "Ground",
+		hiver = true,
+		flore = {
+			{ "mousse", { Grass = 0.02, LeafyGrass = 0.03, Rock = 0.04, Slate = 0.03 } },
+			{
+				"tournesol",
+				{ Grass = 0.021 },
+				{
+					H = 1.7,
+					corolle = 0.4,
+					nb = 7,
+					tige = 0.04,
+					feuilles = 1,
+					couleur = { 244, 244, 238 },
+					seconde = { 250, 226, 150 },
+					coeur = { 232, 180, 50 },
+				},
+			},
+		},
+	},
 	especes = {
 		sapin = {
 			essence = "epicea",
@@ -85,7 +107,7 @@ return {
 			if h > 205 then "sapinBlanc" else "sapin"
 	end,
 
-	photos = { { photo = { 712, 9, 150, 570, 85, -300, 58 } } },
+	photos = { { photo = { -157, 6, -1486, 138, 24, -1434, 58 } } },
 	vues = { { de = { 420, 210, 1650 }, vers = { -160, 40, 500 } } },
 	lieux = {
 		{

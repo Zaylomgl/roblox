@@ -7,17 +7,31 @@ thème, écrit la map et le script de jeu, puis fait construire, tester et valid
 le tout par le pipeline du dépôt. Les jeux créés ne sont pas tous les mêmes :
 format, thème et graine changent le tracé, les obstacles et le décor.
 
+Il y a deux fabriques : celle des petits jeux (`fabrique/`) et celle des mondes
+ouverts sur vrai relief (`mondes/fabrique/`), qui en propose un nouveau chaque semaine.
+
 ## Pour qui / pourquoi
-Pour le propriétaire du dépôt, qui veut publier des jeux Roblox qui attirent le
-plus de joueurs possible : agréables à regarder, détaillés, où tout fonctionne.
-Aucun chiffre du projet ne garantit des joueurs ; les tendances servent à
-choisir, pas à promettre.
+Pour le propriétaire du dépôt, qui veut construire en continu des maps belles et
+qui rapportent : agréables à regarder, détaillées, où tout fonctionne.
+Aucun chiffre du projet ne garantit des joueurs ni des revenus ; les tendances
+servent à choisir, pas à promettre.
+
+## Périmètre V7 (livré, à essayer dans Roblox Studio)
+- **Jardins** : semer, arroser, récolter, revenir ; deux mondes (`lavande-jardin`, `pastel-jardin`), jouables aussi dans la visite du navigateur
+- **Contrôle de types** : chaque script confronté à la description officielle du moteur Roblox
+
+## Périmètre V6 (livré, à essayer dans Roblox Studio)
+- **En continu** : la fabrique de mondes (`mondes/fabrique/`) compose un monde ouvert complet à partir de 8 paysages et 6 modes de jeu (33 mélanges) ; un travail GitHub en propose un chaque jeudi, dans une pull request à approuver
+- **Qui plaisent** : le mode suivant est choisi d'après les jeux qui montent dans les classements, sans refaire un mélange tant qu'il en reste un neuf
+- **Belles** : chaque monde est noté avant et après le dessin ; sans belle image, il est refusé
+- **Qui peuvent rapporter** : chaque monde a sa boutique et sa page Roblox prête à recopier ; rien de payant n'est tiré au sort ni n'augmente une chance
+- Six premiers mondes fabriqués : œufs de pingouin, œufs d'oie, pêche sous les cerisiers, mine de jade, deux jeux de survie
 
 ## Périmètre V5 (livré, à essayer dans Roblox Studio)
 - Dix mondes ouverts sur vrai Terrain (`mondes/`), choisis d'après `recherche/rapport-revenus-et-decors.md`
 - Cinq jeux pensés pour plaire : œufs de dinosaures, mine et forge, pêche, nuits en forêt, vie en ville
 - Cinq paysages de 4096 studs à explorer : fjord, canyon, jungle, automne, volcan
-- Hors périmètre pour l'instant : modèles 3D détaillés (emplacement prévu), boutique propre à chaque monde, sons
+- Hors périmètre pour l'instant : sons choisis à l'oreille
 
 ## Périmètre V4 (livré, à essayer dans Roblox Studio)
 - But : pouvoir sortir un jeu de qualité **en une journée** (`JOUR-J.md`, commande `/jour-j`)

@@ -327,19 +327,46 @@ function RAMEAUX.herbe(c, z, h, o, zone)
 			x, y = qx, qy
 			a += courbe
 		end
-		if o.epis and k % 5 == 0 then
+		if o.floraison and k % 2 == 0 then -- lavande, bruyère : un épi serré au bout de presque chaque tige
+			local r1, v1, l1 = varier(h, o.floraison, 0.8 + 0.35 * k / 90)
+			for s = 0, 3 do
+				local t = 1 - s * 0.24
+				local ox, oy = x - cos(a) * H * 0.07 * s, y - sin(a) * H * 0.07 * s
+				feuille(c, z, ox, oy + 6, a + h(-0.5, 0.5), H * 0.12, L * 0.022, "ovale", r1 * t, v1 * t, l1 * t)
+			end
+		elseif o.epis and k % 5 == 0 then
 			feuille(c, z, x, y + 6, a, H * 0.13, L * 0.014, "lance", o.epis[1], o.epis[2], o.epis[3])
 		end
 	end
-	for _ = 1, if fleurs then 15 else 0 do
+	for _ = 1, if fleurs then 13 else 0 do
 		local x, y = z[1] + L * h(0.15, 0.85), z[2] + H * h(0.12, 0.5)
-		trait(c, z, x + h(-12, 12), z[4] - 1, x, y, 1.5, 1, 84, 108, 52)
+		-- vues de haut, les fines tiges disparaissaient et les fleurs semblaient flotter (vu dans Studio)
+		local pied = x + h(-12, 12)
+		trait(c, z, pied, z[4] - 1, x, y, L * 0.009, L * 0.006, 104, 138, 62)
+		for cote = -1, 1, 2 do
+			local t = h(0.3, 0.6)
+			feuille(
+				c,
+				z,
+				pied + (x - pied) * t,
+				z[4] - 1 + (y - z[4] + 1) * t,
+				-pi / 2 + cote * 0.8,
+				L * 0.06,
+				L * 0.016,
+				"lance",
+				96,
+				132,
+				58
+			)
+		end
 		local t = fleurs[floor(h() * #fleurs) + 1]
 		for p = 0, 5 do
 			local k = h(0.85, 1.1)
-			feuille(c, z, x, y, p * pi / 3 + h(-0.2, 0.2), L * 0.05, L * 0.018, "ovale", t[1] * k, t[2] * k, t[3] * k)
+			local a = p * pi / 3 + h(-0.2, 0.2)
+			-- étirée en hauteur : la touffe est surtout vue de haut
+			feuille(c, z, x, y, a, L * (0.052 + 0.022 * abs(sin(a))), L * 0.026, "ovale", t[1] * k, t[2] * k, t[3] * k)
 		end
-		trait(c, z, x, y, x + 0.5, y, L * 0.011, L * 0.011, 222, 176, 60)
+		trait(c, z, x, y, x + 0.5, y, L * 0.014, L * 0.014, 222, 176, 60)
 	end
 end
 
@@ -416,6 +443,26 @@ function SURFACES.cactus(u, v) -- côtes et épines (12 côtes)
 	local ep = abs(((v * 14) % 1) * 2 - 1)
 	local epine = if f > 0.8 and ep > 0.72 then 1 else 0
 	return f * 0.7 + epine * 0.3, 0.55 + 0.5 * f + 0.1 * fractal(u * 16, v * 16, 16, 16, 2, 4), epine
+end
+
+function SURFACES.feuille(u, v) -- nervure centrale claire, nervures latérales qui montent
+	local bord = abs(u - 0.5) * 2
+	local cotes = abs(((v * 11 - bord * 1.6) % 1) * 2 - 1)
+	local fin = fractal(u * 12, v * 12, 12, 12, 2, 6)
+	local nervure = clamp(1 - bord * 14, 0, 1)
+	return 0.5 + 0.3 * cotes * bord + 0.5 * nervure, 0.66 + 0.16 * cotes + 0.2 * fin - 0.12 * bord, nervure * 0.8
+end
+
+function SURFACES.petale(u, v) -- velours strié, cœur (v = 0) dans la seconde couleur
+	local raies = bruitP(u * 26, v * 3, 26, 3, 9)
+	local douceur = clamp(1 - v * 5, 0, 1)
+	return 0.5 + 0.3 * raies, 0.86 + 0.16 * raies + 0.06 * sin(v * pi), douceur
+end
+
+function SURFACES.mousse(u, v) -- petites têtes serrées
+	local a = fractal(u * 26, v * 26, 26, 26, 2, 3)
+	local b = fractal(u * 5, v * 5, 5, 5, 3, 14)
+	return a, 0.42 + 0.55 * a + 0.28 * b, clamp((b - 0.55) * 5, 0, 1) * 0.6
 end
 
 function SURFACES.roche(u, v, o)
@@ -982,8 +1029,46 @@ end
 -- Rochers et sous-bois
 --------------------------------------------------------------------------------
 
+-- Rocher sculpté dans Blender (Pierres.luau). La texture est projetée face par face : un sommet
+-- partagé par deux faces tournées autrement est dédoublé, sinon la roche s'étirerait.
+local function rocherSculpte(forme, detail)
+	local f = Nature.pierres.lire(forme, detail)
+	local m, vus = maillage("roche"), {}
+	local p, n = f.p, f.n
+	for k = 1, #f.t, 3 do
+		local a, b, c = f.t[k] * 3, f.t[k + 1] * 3, f.t[k + 2] * 3
+		local nx, ny, nz = croix(
+			p[b - 2] - p[a - 2],
+			p[b - 1] - p[a - 1],
+			p[b] - p[a],
+			p[c - 2] - p[a - 2],
+			p[c - 1] - p[a - 1],
+			p[c] - p[a]
+		)
+		nx, ny, nz = abs(nx), abs(ny), abs(nz)
+		local axe = if ny > nx and ny > nz then 1 elseif nx > nz then 2 else 3
+		local coins = {}
+		for q, i in { a, b, c } do
+			local cle = i * 3 + axe
+			if not vus[cle] then
+				local x, y, z = p[i - 2], p[i - 1], p[i]
+				local u = (if axe == 2 then z else x) * 0.31 + axe * 0.37
+				local v = (if axe == 1 then z else y) * 0.31 + axe * 0.21
+				vus[cle] = sommet(m, x, y, z, n[i - 2], n[i - 1], n[i], u, v, 0.4 + 0.6 * f.o[i / 3])
+			end
+			coins[q] = vus[cle]
+		end
+		triangle(m, coins[1], coins[2], coins[3])
+	end
+	return { m }
+end
+
 -- Rocher de rayon 1 : boule subdivisée, taillée par des plans puis érodée.
 function PORTS.rocher(e, detail, h)
+	local sculpte = Nature.pierres and Nature.pierres.FORMES["rocher" .. (e.forme or "")]
+	if sculpte then
+		return rocherSculpte(sculpte, detail)
+	end
 	local n = if detail == 1 then 11 elseif detail == 2 then 5 else 3
 	local plans = {}
 	for k = 1, e.plans or 13 do
@@ -1252,6 +1337,732 @@ function PORTS.nenuphar(e, detail, h) -- feuilles rondes fendues, posées sur l'
 end
 
 --------------------------------------------------------------------------------
+-- Flore : plantes en volume, propres à chaque paysage (def.nature.flore)
+--------------------------------------------------------------------------------
+
+-- Feuille ou pétale en volume : trois points de large, pliée le long de la nervure, qui retombe.
+-- o = { large, plie, tombe, pas, profil = fonction (t) → largeur 0..1, c1, c2 }
+local function lame(m, x, y, z, a, pente, long, o)
+	local pas = o.pas or 4
+	local ca, sa = cos(a), sin(a)
+	local px, py, d = 0, 0, pente
+	local rangs = { {}, {} }
+	for k = 0, pas do
+		local t = k / pas
+		local w = o.large * 0.5 * o.profil(t)
+		local cd, sd = cos(d), sin(d)
+		local creux = w * (o.plie or 0.35)
+		for face = 1, 2 do
+			local sens = if face == 1 then 1 else -1
+			local r = {}
+			for q = -1, 1 do
+				-- bords relevés : la feuille fait gouttière
+				local l, h = q * w, if q == 0 then 0 else creux
+				local bx, by = px - sd * h, py + cd * h
+				local n = q * (o.plie or 0.35) * 0.8
+				r[q] = sommet(
+					m,
+					x + ca * bx - sa * l,
+					y + by,
+					z + sa * bx + ca * l,
+					(-ca * sd + sa * n) * sens * 0.7, -- le jour traverse une feuille : aucune face n'est noire
+					cd * sens * 0.7 + 0.75,
+					(-sa * sd - ca * n) * sens * 0.7,
+					0.5 + q * 0.48,
+					t * 0.98,
+					(o.c1 or 0.55) + ((o.c2 or 1) - (o.c1 or 0.55)) * t
+				)
+			end
+			rangs[face][k] = r
+		end
+		px += cos(d) * long / pas
+		py += sin(d) * long / pas
+		d -= (o.tombe or 0.5) / pas
+	end
+	for face, r in rangs do
+		for k = 1, pas do
+			for q = -1, 0 do
+				local a1, b1, c1, d1 = r[k - 1][q], r[k - 1][q + 1], r[k][q + 1], r[k][q]
+				if face == 1 then
+					triangle(m, a1, b1, c1)
+					triangle(m, a1, c1, d1)
+				else
+					triangle(m, a1, c1, b1)
+					triangle(m, a1, d1, c1)
+				end
+			end
+		end
+	end
+end
+
+local PROFILS = {
+	large = function(t) -- bananier : pétiole, puis grande palette
+		return if t < 0.16 then 0.12 else 0.12 + 0.88 * sin(pi * min(1, (t - 0.16) / 0.84 * 0.94 + 0.06)) ^ 0.6
+	end,
+	pointe = function(t) -- agave : large au pied, pointe piquante
+		return max(0.03, (0.72 + 0.6 * t) * (1 - t) ^ 0.75)
+	end,
+	rayon = function(t) -- pétale de tournesol : large sous le cœur, pointu au bout
+		return 1 - 0.94 * t
+	end,
+	petale = function(t)
+		return 0.25 + 0.75 * sin(pi * min(1, 0.12 + 0.8 * t)) ^ 0.7
+	end,
+}
+
+-- Rosette de feuilles en volume : bananier, agave, aloès.
+function PORTS.rosette(e, detail, h)
+	local m = maillage("feuille")
+	local nb = if detail == 1 then e.nb elseif detail == 2 then math.ceil(e.nb * 0.6) else math.ceil(e.nb * 0.4)
+	for k = 0, nb - 1 do
+		local f = k / max(1, nb - 1) -- 0 au cœur, dressée ; 1 au bord, couchée
+		lame(
+			m,
+			0,
+			-0.1,
+			0,
+			k * 2.39996 + h(-0.2, 0.2),
+			e.dresse + (e.couche - e.dresse) * f + h(-0.08, 0.08),
+			e.H * h(0.85, 1.1) * (e.coeur + (1 - e.coeur) * f ^ 0.6),
+			{
+				large = e.R,
+				plie = e.plie,
+				tombe = e.tombe * (0.6 + 0.6 * f),
+				pas = if detail == 1 then e.pas or 4 elseif detail == 2 then 3 else 2,
+				profil = PROFILS[e.profil],
+				c1 = 0.5,
+				c2 = 1,
+			}
+		)
+	end
+	return { m }
+end
+
+-- Grandes fleurs : tige, deux ou trois feuilles, une vraie corolle. e.forme : tulipe, soleil, pavot.
+function PORTS.corolles(e, detail, h)
+	local vert, petale, coeur = maillage("tige"), maillage("petale"), maillage("coeur")
+	local nb = if detail == 1 then e.nb else math.ceil(e.nb * 0.6)
+	local loin = detail > 1
+	for k = 0, nb - 1 do
+		local a, d = k * 2.39996 + h(-0.4, 0.4), if k == 0 then 0 else e.R * h(0.45, 1)
+		local x0, z0, H = cos(a) * d, sin(a) * d, e.H * h(0.75, 1.1)
+		local px, pz = x0 + h(-0.12, 0.12) * H, z0 + h(-0.12, 0.12) * H
+		tube(vert, {
+			{ x0, -0.1, z0, e.tige, 0.6 },
+			{ x0 * 0.6 + px * 0.4, H * 0.55, z0 * 0.6 + pz * 0.4, e.tige * 0.85, 0.85 },
+			{ px, H, pz, e.tige * 0.7, 1 },
+		}, if loin then 3 else 4, { pas = 3 })
+		for q = 0, if loin then 0 else e.feuilles - 1 do
+			local t = if e.forme == "soleil" then 0.25 + 0.2 * q else 0
+			lame(vert, x0 + (px - x0) * t, H * t, z0 + (pz - z0) * t, a + q * 2.3, e.dresse, H * e.feuille, {
+				large = H * e.feuille * e.largeur,
+				plie = 0.3,
+				tombe = 0.9,
+				pas = 2,
+				profil = PROFILS.petale,
+				c1 = 0.55,
+			})
+		end
+		local r = e.corolle * h(0.88, 1.12)
+		if e.forme == "tulipe" then
+			for q = 0, 5 do
+				lame(petale, px, H - 0.03, pz, a + q * pi / 3, if q % 2 == 0 then 1.0 else 1.12, r * 1.5, {
+					large = r * 1.05,
+					plie = 0.5,
+					tombe = -0.95,
+					pas = if loin then 1 else 2,
+					profil = PROFILS.petale,
+					c1 = 0.72,
+				})
+			end
+		elseif e.forme == "pavot" then
+			for q = 0, 4 do
+				lame(petale, px, H - 0.02, pz, a + q * 2 * pi / 5, 0.55 + 0.12 * (q % 2), r, {
+					large = r * 1.35,
+					plie = 0.28,
+					tombe = -0.35,
+					pas = if loin then 1 else 2,
+					profil = PROFILS.petale,
+					c1 = 0.6,
+				})
+			end
+			tube(
+				coeur,
+				{ { px, H, pz, r * 0.2 }, { px, H + r * 0.3, pz, r * 0.17 }, { px, H + r * 0.34, pz, 0.01 } },
+				6
+			)
+		else -- soleil : la tête penche vers le jour
+			local ca, sa = cos(e.tourne), sin(e.tourne)
+			local np = if loin then 9 else 18 -- deux rangs
+			local debut, fin, dos = petale.nb * 3 + 1, coeur.nb * 3 + 1, vert.nb * 3 + 1
+			for q = 0, np - 1 do
+				local dessus = q % 2 == 1 and not loin
+				lame(
+					petale,
+					0,
+					0,
+					0,
+					q * 2 * pi / np + h(-0.05, 0.05),
+					if dessus then 0.34 else 0.12,
+					r * (if dessus then 0.86 else 1),
+					{
+						large = r * (if loin then 0.8 else 0.62),
+						plie = 0.25,
+						tombe = 0.4,
+						pas = 1, -- une pointe de deux facettes : il y en a des centaines autour du joueur
+						profil = PROFILS.rayon,
+						c1 = 0.7,
+					}
+				)
+			end
+			tube(coeur, {
+				{ 0, -0.12 * r, 0, 0.02, 0.7 },
+				{ 0, -0.1 * r, 0, r * 0.45, 0.7 },
+				{ 0, 0.1 * r, 0, r * 0.47, 1 },
+				{ 0, 0.2 * r, 0, r * 0.3, 0.8 },
+				{ 0, 0.21 * r, 0, 0.02, 0.7 },
+			}, if loin then 6 else 8, { tours = 2, pas = 1 })
+			-- calice : de dos, la fleur est verte et tient à sa tige
+			tube(vert, {
+				{ 0, -0.4 * r, 0, r * 0.12, 0.7 },
+				{ 0, -0.13 * r, 0, r * 0.52, 0.95 },
+				{ 0, -0.02 * r, 0, r * 0.54, 1.1 },
+			}, if loin then 4 else 6, { tours = 1, pas = 1 })
+			-- bascule de la tête : 55° vers `tourne`
+			local cb, sb = 0.57, 0.82
+			for _, lot in { { petale, debut }, { coeur, fin }, { vert, dos } } do
+				for i = lot[2], #lot[1].p, 3 do
+					for _, t in { lot[1].p, lot[1].n } do
+						local x, y, z = t[i], t[i + 1], t[i + 2]
+						t[i], t[i + 1], t[i + 2] = x * cb + y * sb, y * cb - x * sb, z
+						x, z = t[i], t[i + 2]
+						t[i], t[i + 2] = x * ca - z * sa, x * sa + z * ca
+					end
+					lot[1].p[i] += px
+					lot[1].p[i + 1] += H
+					lot[1].p[i + 2] += pz
+				end
+			end
+		end
+	end
+	return { vert, petale, coeur }
+end
+
+-- Roseaux et massettes : longues feuilles, tiges droites, épis bruns en velours.
+function PORTS.massette(e, detail, h)
+	local lames, epis = PORTS.touffe(e, detail, h)[1], maillage("epi")
+	for k = 0, if detail == 1 then 4 else 2 do
+		local a, d = k * 2.39996, e.R * h(0.1, 0.7)
+		local x, z, H, r = cos(a) * d, sin(a) * d, e.H * h(0.72, 1.02), 0.13
+		local px, pz = x + h(-0.3, 0.3), z + h(-0.3, 0.3)
+		tube(epis, {
+			{ x, -0.2, z, 0.045, 1 },
+			{ px, H * 0.74, pz, 0.04, 1 },
+			{ px, H * 0.745, pz, r, 0.75 },
+			{ px, H * 0.9, pz, r, 1 },
+			{ px, H * 0.91, pz, 0.03, 1 },
+			{ px, H, pz, 0.012, 1 },
+		}, if detail == 1 then 7 else 4, { pas = 2 })
+	end
+	return { lames, epis }
+end
+
+-- Laisse de mer : ce que la marée dépose sur la grève (def.nature.rivage).
+-- Varech : lanières brunes emmêlées, couchées sur le sable.
+function PORTS.varech(e, detail, h)
+	local m = maillage("varech")
+	local pas = if detail == 1 then 9 elseif detail == 2 then 5 else 3
+	for k = 0, if detail == 1 then 17 elseif detail == 2 then 10 else 5 do
+		local a, d = k * 2.39996, e.R * h(0, 0.75)
+		local x, z, cap, large = cos(a) * d, sin(a) * d, h(0, 6.28), h(0.1, 0.2)
+		local long, vire = e.R * h(0.9, 1.7) / pas, h(-0.45, 0.45)
+		local teinte, avant = h(0.6, 1), nil
+		for q = 0, pas do
+			local t = q / pas
+			local l = large * min(1, (1 - t) * 4 + 0.15) * (0.8 + 0.3 * sin(q * 2.1 + k))
+			local y = 0.13 + k * 0.009 + 0.08 * sin(q * 1.7 + k) ^ 2
+			local ici = {}
+			for cote = 1, 2 do
+				local c = if cote == 1 then -1 else 1
+				ici[cote] = sommet(
+					m,
+					x - sin(cap) * l * c,
+					y + 0.04 * c * sin(q * 2.6 + k),
+					z + cos(cap) * l * c,
+					cos(cap) * 0.3 * cos(q * 1.7),
+					1,
+					sin(cap) * 0.3 * cos(q * 1.7),
+					0.5 + 0.45 * c,
+					t,
+					teinte * (0.85 + 0.15 * sin(q * 3.3))
+				)
+			end
+			if avant then
+				triangle(m, avant[1], avant[2], ici[2])
+				triangle(m, avant[1], ici[2], ici[1])
+			end
+			avant = ici
+			cap += vire + 0.35 * sin(q * 1.9 + k * 1.3)
+			x += cos(cap) * long
+			z += sin(cap) * long
+		end
+	end
+	return { m }
+end
+
+-- Coquillages : deux coquilles Saint-Jacques côtelées et un bulot en spirale.
+function PORTS.coquillages(e, detail, h)
+	local clair, rose = maillage("nacre"), maillage("coquille")
+	for k = 0, if detail == 1 then 2 else 1 do
+		local a = k * 2.2 + h(-0.4, 0.4)
+		local x, z, r, tour = cos(a) * e.R, sin(a) * e.R, h(0.34, 0.52), h(0, 6)
+		if k == 1 then
+			local points, rangs = {}, if detail == 1 then 12 else 5
+			for q = 0, rangs do
+				local t = q / rangs
+				points[q + 1] = {
+					x + cos(tour) * r * 2.4 * (t - 0.4),
+					r * 0.62 * (1 - 0.55 * t),
+					z + sin(tour) * r * 2.4 * (t - 0.4),
+					if q == 0 then 0.03 else r * (1 - t) * (0.72 + 0.12 * (q % 2)) + 0.02, -- tours de spire
+					0.75 + 0.25 * (q % 2),
+				}
+			end
+			tube(clair, points, if detail == 1 then 9 else 5, { pas = 1 })
+		else
+			local m = if k == 0 then rose else clair
+			local cotes = if detail == 1 then 18 else 8
+			local avant = nil
+			for q = 0, 3 do -- éventail bombé : charnière au bout, côtes qui rayonnent
+				local t, rang = q / 3, {}
+				for n = 0, cotes do
+					local b = tour + (n / cotes - 0.5) * 2.5
+					local cote = if n % 2 == 0 then 1 else 0.95
+					local d = r * 2 * t * (0.86 + 0.14 * cos((n / cotes - 0.5) * 2.5)) * cote
+					local y = r * (if q == 3 then 0 else 0.2 + 0.6 * sin(pi * (0.1 + 0.82 * t))) * cote
+					rang[n] = sommet(
+						m,
+						x + cos(b) * d,
+						y,
+						z + sin(b) * d,
+						cos(b) * (t - 0.4),
+						1,
+						sin(b) * (t - 0.4),
+						n / cotes,
+						t,
+						(if n % 2 == 0 then 0.92 else 0.5) - 0.12 * (q % 2)
+					)
+				end
+				if avant then
+					for n = 0, cotes - 1 do
+						triangle(m, avant[n], rang[n + 1], rang[n])
+						triangle(m, avant[n], avant[n + 1], rang[n + 1])
+					end
+				end
+				avant = rang
+			end
+		end
+	end
+	return { clair, rose }
+end
+
+-- Étoile de mer : cinq bras bombés qui s'effilent.
+function PORTS.etoile(e, detail)
+	local m = maillage("etoile")
+	local cotes = if detail == 1 then 40 else 10
+	local avant = nil
+	for q, t in { 1, 0.85, 0.65, 0.4, 0.2, 0 } do
+		local ici, haut = {}, q / 6
+		for k = 0, cotes do
+			local b = k / cotes * 2 * pi
+			local bras = 0.36 + 0.64 * ((1 + cos(b * 5)) / 2) ^ 1.3
+			local d = e.R * t * (bras + (1 - bras) * (1 - t))
+			local y = e.H * (1 - t ^ 2.4) + if q == 1 then -0.12 else 0.06
+			ici[k] = sommet(
+				m,
+				cos(b) * d,
+				y,
+				sin(b) * d,
+				cos(b) * t * 0.7,
+				1,
+				sin(b) * t * 0.7,
+				k / cotes * 3,
+				t * 1.5,
+				0.72 + 0.28 * haut
+			)
+		end
+		if avant then
+			for k = 0, cotes - 1 do
+				triangle(m, avant[k], ici[k + 1], avant[k + 1])
+				triangle(m, avant[k], ici[k], ici[k + 1])
+			end
+		end
+		avant = ici
+	end
+	return { m }
+end
+
+-- Bois flotté : tronc blanchi par le sel, tordu, avec ses moignons de branches.
+function PORTS.boisflotte(e, detail, h)
+	local m = maillage("ecorce")
+	local L, r, cotes = e.H, e.R, if detail == 1 then 10 else 5
+	local points = { { -L / 2 - 0.05, r * 0.7, 0, 0.03, 0.7 } }
+	for k = 0, 8 do
+		local t = k / 8
+		points[k + 2] = {
+			(t - 0.5) * L,
+			r * (0.7 + 0.5 * t * t),
+			sin(t * 3.4) * r * 1.6,
+			r * (1.05 - 0.72 * t) * (1 + 0.1 * sin(k * 2.7)),
+			0.8 + 0.2 * (k % 2),
+		}
+	end
+	table.insert(points, { L / 2 + 0.2, r * 1.25, points[10][3], 0.02, 0.9 })
+	tube(m, points, cotes, {
+		tours = 2,
+		pas = 3,
+		profil = function(b, i)
+			return 1 + 0.12 * sin(b * 3 + i * 0.5)
+		end,
+	})
+	for k = 0, if detail == 3 then 0 else 2 do
+		local p = points[4 + k * 2]
+		local cote = if k % 2 == 0 then 1 else -1
+		tube(m, {
+			{ p[1], p[2], p[3], p[4] * 0.62, 0.85 },
+			{ p[1] + 0.5, p[2] + r * 1.1, p[3] + cote * r * 1.7, p[4] * 0.42, 0.95 },
+			{ p[1] + 1.1, p[2] + r * h(1.2, 2.2), p[3] + cote * r * 3.2, 0.015, 1 },
+		}, if detail == 1 then 7 else 4, { pas = 3 })
+	end
+	return { m }
+end
+
+-- Neige (def.nature.hiver) : ce que le vent et le froid laissent sur les étendues blanches.
+
+-- Congère : longue vague de neige, dos doux au vent, crête nette, creux du côté abrité.
+function PORTS.congere(e, detail, h)
+	local m = maillage("neige")
+	local nu, nv = if detail == 1 then 18 elseif detail == 2 then 9 else 5, if detail == 1 then 10 else 5
+	local onde, courbe = h(0, 6), h(0.5, 0.9)
+	local function point(a, b) -- a le long de la crête (-1 à 1), b du vent (-1) vers l'abri (1)
+		local bout = max(0, 1 - a * a)
+		local haut = e.H * bout ^ 0.8 * (0.86 + 0.14 * sin(a * 5 + onde))
+		local crete = 0.28 + 0.1 * sin(a * 3 + onde)
+		local y = if b < crete
+			then haut * sin(pi / 2 * max(0, (b + 1) / (crete + 1))) ^ 1.5
+			else haut * (1 - (b - crete) / (1 - crete)) ^ 1.9
+		local x = a * e.R * 2
+		return x, y - 0.12, b * e.R * (0.35 + 0.65 * bout) - a * a * e.R * courbe
+	end
+	local rangs = {}
+	for i = 0, nu do
+		rangs[i] = {}
+		for j = 0, nv do
+			local a, b = i / nu * 2 - 1, j / nv * 2 - 1
+			local x, y, z = point(a, b)
+			local x1, y1, z1 = point(a + 0.02, b)
+			local x2, y2, z2 = point(a, b + 0.02)
+			local nx, ny, nz = croix(x2 - x, y2 - y, z2 - z, x1 - x, y1 - y, z1 - z)
+			if ny < 0 then
+				nx, ny, nz = -nx, -ny, -nz
+			end
+			rangs[i][j] = sommet(m, x, y, z, nx, ny + 1e-4, nz, x / 5, z / 5, if b > 0.35 then 0.9 else 1)
+		end
+	end
+	for i = 0, nu - 1 do
+		for j = 0, nv - 1 do
+			triangle(m, rangs[i][j], rangs[i][j + 1], rangs[i + 1][j + 1])
+			triangle(m, rangs[i][j], rangs[i + 1][j + 1], rangs[i + 1][j])
+		end
+	end
+	return { m }
+end
+
+-- Cornouiller : tiges rouges qui percent la neige, un bourrelet blanc au pied.
+function PORTS.cornouiller(e, detail, h)
+	local bois, blanc = maillage("ecorce"), maillage("neige")
+	local cotes = if detail == 1 then 5 else 3
+	for k = 0, if detail == 1 then e.nb - 1 elseif detail == 2 then 6 else 4 do
+		local a = k * 2.39996
+		local ouvre, long = h(0.25, 0.75), e.H * h(0.7, 1.05)
+		local dx, dz = cos(a) * ouvre, sin(a) * ouvre
+		local gros = if detail == 3 then 0.1 else 0.065
+		local function tige(t)
+			return dx * long * t * (0.4 + 0.45 * t), long * t * (1 - 0.12 * t) - 0.2, dz * long * t * (0.4 + 0.45 * t)
+		end
+		local points = {}
+		for q = 0, 4 do
+			local x, y, z = tige(q / 4)
+			points[q + 1] = { x, y, z, gros * (1.1 - 0.9 * q / 4), 0.7 + 0.3 * q / 4 }
+		end
+		tube(bois, points, cotes, { pas = 2 })
+		for q = 1, if detail == 1 then 3 elseif detail == 2 then 1 else 0 do -- rameaux
+			local x, y, z = tige(0.3 + 0.18 * q)
+			local b, l = a + (if q % 2 == 0 then 1 else -1) * h(0.6, 1.3), long * h(0.24, 0.38)
+			tube(bois, {
+				{ x, y, z, gros * 0.55, 0.85 },
+				{ x + cos(b) * l * 0.4, y + l * 0.55, z + sin(b) * l * 0.4, gros * 0.4, 0.95 },
+				{ x + cos(b) * l * 0.55, y + l, z + sin(b) * l * 0.55, 0.012, 1 },
+			}, 3, { pas = 2 })
+		end
+	end
+	if detail < 3 then
+		local n = if detail == 1 then 12 else 6
+		tube(
+			blanc,
+			{
+				{ 0, -0.3, 0, e.R * 0.62, 0.9 },
+				{ 0, 0.05, 0, e.R * 0.52, 0.96 },
+				{ 0.05, 0.22, 0, e.R * 0.28, 1 },
+				{ 0.05, 0.28, 0, 0.02, 1 },
+			},
+			n,
+			{
+				tours = 2,
+				pas = 3,
+				profil = function(b)
+					return 1 + 0.14 * sin(b * 3 + 1)
+				end,
+			}
+		)
+	end
+	return { bois, if detail < 3 then blanc else nil }
+end
+
+-- Jeune sapin : assez léger pour le sous-bois, avec le feuillage de son espèce.
+function PORTS.pousse(e, detail, h)
+	local m = maillage("feuillage")
+	local H, R = e.H, e.R
+	tube(
+		m,
+		{ { 0, -0.6, 0, 0.16 }, { 0, H * 0.5, 0, 0.1 }, { 0, H * 0.95, 0, 0.03 } },
+		if detail == 1 then 6 else 3,
+		{ zone = ECORCE, clair = 0.7 }
+	)
+	local etages = if detail == 1 then 11 elseif detail == 2 then 7 else 5
+	for n = 0, etages - 1 do
+		local s = n / (etages - 1)
+		local y, nb = H * (0.06 + 0.86 * s ^ 0.92), if s > 0.75 then 4 else 6
+		local depart = h(0, 6.28)
+		for k = 0, nb - 1 do
+			local a = depart + (k + h(-0.2, 0.2)) * 2 * pi / nb
+			local long = R * ((1 - s) ^ 0.85 * 1.05 + 0.16) * h(0.82, 1.1)
+			local pente = -0.12 + 0.75 * s
+			rameau(
+				m,
+				0,
+				y,
+				0,
+				cos(a) * cos(pente),
+				sin(pente),
+				sin(a) * cos(pente),
+				long,
+				long * 0.85 + 0.25,
+				h(-0.3, 0.3),
+				{
+					cx = 0,
+					cy = y - R * 0.8,
+					cz = 0,
+					c1 = 0.42,
+					c2 = 0.85 + 0.15 * s,
+					zone = 1 + (n + k) % 2,
+					tombe = 0.18 * (1 - s),
+					pas = if detail == 1 then 2 else 1,
+					volume = 0.62,
+					leve = 0.2,
+				}
+			)
+		end
+	end
+	for k = 0, 1 do -- flèche
+		rameau(m, 0, H * 0.86, 0, 0.02, 1, 0.02, H * 0.2, H * 0.1, k * pi / 2, {
+			cx = 0,
+			cy = H * 0.7,
+			cz = 0,
+			c1 = 0.8,
+			c2 = 1,
+		})
+	end
+	return { m }
+end
+
+-- Coussin de mousse, ou petit dôme de bruyère : bas, bosselé, posé au ras du sol.
+function PORTS.coussin(e, detail, h)
+	local m = maillage("mousse")
+	local cotes = if detail == 1 then 14 else 8
+	for k = 0, if detail == 1 then e.nb - 1 else 1 do
+		local a, d = k * 2.39996, if k == 0 then 0 else e.R * h(0.8, 1.25)
+		local r, g = e.R * (if k == 0 then 1 else h(0.35, 0.7)), h(0, 40)
+		local x, z, H = cos(a) * d, sin(a) * d, e.H * (r / e.R) ^ 0.7
+		tube(
+			m,
+			{
+				{ x, -0.3, z, r * 1.02, 0.5 },
+				{ x, H * 0.3, z, r, 0.7 },
+				{ x, H * 0.72, z, r * 0.78, 0.9 },
+				{ x, H * 0.95, z, r * 0.4, 1 },
+				{ x, H, z, 0.02, 1 },
+			},
+			cotes,
+			{
+				tours = 2,
+				pas = 2,
+				profil = function(b, i)
+					return 1 + 0.13 * sin(b * 3 + g) + 0.07 * sin(b * 7 + g * 2 + i)
+				end,
+			}
+		)
+	end
+	return { m }
+end
+
+-- Termitière : cheminées de terre cuite soudées, cannelées par la pluie.
+function PORTS.termitiere(e, detail, h)
+	local m = maillage("terre")
+	for k = 0, if detail == 1 then 6 elseif detail == 2 then 4 else 2 do
+		local a, d = k * 2.39996, if k == 0 then 0 else e.R * h(0.5, 0.95)
+		local x, z, H, g = cos(a) * d, sin(a) * d, e.H * (if k == 0 then 1 else h(0.3, 0.78)), h(0, 30)
+		local gros = e.R * (if k == 0 then 0.8 else h(0.42, 0.6))
+		local points, rangs = {}, if detail == 1 then 9 else 5
+		for q = 0, rangs do
+			local t = q / rangs
+			points[q + 1] = {
+				x * (1 - 0.3 * t) + sin(t * 5 + g) * 0.2 * t,
+				t * H - 0.4,
+				z * (1 - 0.3 * t) + cos(t * 6 + g) * 0.2 * t,
+				if q == rangs then 0.03 else gros * (1.15 - 0.72 * t ^ 0.7 + 0.12 * sin(t * 13 + g)),
+				0.55 + 0.45 * t,
+			}
+		end
+		table.insert(points, #points, { points[rangs][1], H - 0.52, points[rangs][3], gros * 0.26, 1 }) -- bout arrondi
+		tube(m, points, if detail == 1 then 14 else 7, {
+			tours = 2,
+			pas = 4,
+			profil = function(b, i)
+				return 1 + 0.13 * sin(b * 5 + g + i * 0.3) + 0.1 * sin(b * 3 - i * 0.8 + g)
+			end,
+		})
+	end
+	return { m }
+end
+
+-- Bouquet de bambous : cannes à nœuds qui s'écartent en gerbe, feuillage léger vers le haut.
+function PORTS.bambou(e, detail, h)
+	local H, R = e.H, e.R
+	local bois = if detail == 1 then maillage("ecorce") else nil
+	local vert = maillage("feuillage")
+	local nb = if detail == 1 then 13 elseif detail == 2 then 9 else 6
+	for k = 0, nb - 1 do
+		local a, d = k * 2.39996 + h(-0.3, 0.3), R * 0.34 * sqrt((k + 0.3) / nb)
+		local x0, z0, haut = cos(a) * d, sin(a) * d, H * h(0.72, 1)
+		local ecart, r = R * h(0.2, 0.85), 0.34 * h(0.75, 1.15)
+		local function axe(t)
+			return x0 + cos(a) * ecart * t ^ 2.4, haut * t * (1 - 0.05 * t * t), z0 + sin(a) * ecart * t ^ 2.4
+		end
+		local points = {}
+		local noeuds = if detail == 1 then 11 elseif detail == 2 then 4 else 2
+		for n = 0, noeuds do
+			local t = n / noeuds
+			local x, y, z = axe(t)
+			local q = r * (1 - 0.72 * t)
+			if n == 0 then
+				y = -0.8
+			end
+			if bois and n > 0 and n < noeuds then -- bourrelet clair de chaque nœud
+				table.insert(points, { x, y - 0.1, z, q, 0.72 })
+				table.insert(points, { x, y, z, q * 1.24, 1 })
+				table.insert(points, { x, y + 0.1, z, q, 0.8 })
+			else
+				table.insert(points, { x, y, z, q, 0.9 })
+			end
+		end
+		tube(bois or vert, points, if detail == 1 then 7 else 3, {
+			zone = if bois then nil else ECORCE,
+			pas = 5,
+			clair = if bois then 1 else 0.85,
+		})
+		local rameaux = if detail == 1 then 9 elseif detail == 2 then 6 else 4
+		for n = 0, rameaux - 1 do
+			local t = 0.42 + 0.58 * (n + 0.5) / rameaux
+			local x, y, z = axe(t)
+			local b = n * 2.39996 + k
+			local long = R * (if detail == 1 then 0.62 elseif detail == 2 then 0.85 else 1.15) * h(0.75, 1.1)
+			for q = 0, if detail == 1 then 1 else 0 do
+				rameau(
+					vert,
+					x,
+					y,
+					z,
+					cos(b + q * 2.6),
+					h(0.1, 0.55),
+					sin(b + q * 2.6),
+					long,
+					long * 0.62,
+					h(-0.9, 0.9),
+					{
+						cx = x0 * 0.4,
+						cy = y - R * 0.5,
+						cz = z0 * 0.4,
+						c1 = 0.5 + 0.2 * t,
+						c2 = 0.72 + 0.28 * t,
+						zone = 1 + (n + q) % 2,
+						pas = if detail == 1 then 2 else 1,
+						tombe = 0.45,
+						volume = 0.7,
+					}
+				)
+			end
+		end
+	end
+	return { bois, vert }
+end
+
+-- Arbre mort : tronc tordu, branches nues qui se divisent.
+function PORTS.mort(e, detail, h)
+	local H = e.H
+	local m = maillage("ecorce")
+	local function branche(x, y, z, dx, dy, dz, long, r, niveau)
+		local n = if detail == 1 then 4 else 2
+		local points = { { x, y, z, r, 0.9 } }
+		for k = 1, n do
+			dx, dy, dz = unite(dx + h(-0.32, 0.32), dy + h(-0.14, 0.2), dz + h(-0.32, 0.32))
+			x, y, z = x + dx * long / n, y + dy * long / n, z + dz * long / n
+			local t = k / n
+			table.insert(points, { x, y, z, r * (1 - (if niveau == 0 then 0.5 else 0.72) * t), 1 })
+			if niveau < (if detail == 3 then 1 else 3 - math.min(detail, 2) + 1) and (niveau > 0 or t > 0.45) then
+				for _ = 1, if niveau == 0 then 2 else 1 do
+					local a = h(0, 6.28)
+					branche(
+						x,
+						y,
+						z,
+						dx + cos(a) * 1.1,
+						dy * 0.5 + h(0, 0.5),
+						dz + sin(a) * 1.1,
+						long * h(0.42, 0.62),
+						r * (1 - 0.6 * t) * 0.62,
+						niveau + 1
+					)
+				end
+			end
+		end
+		local b = points[#points]
+		table.insert(points, { b[1] + dx * 0.05, b[2] + dy * 0.05, b[3] + dz * 0.05, 0.02, 0.9 }) -- bout fermé
+		tube(m, points, if detail > 1 then 4 elseif niveau == 0 then 12 elseif niveau == 1 then 7 else 4, {
+			tours = if niveau == 0 then 2 else 1,
+			pas = 5,
+			profil = if niveau == 0 and detail == 1
+				then function(a, i)
+					return 1 + max(0, 1 - (i - 1) / 1.5) * (0.5 + 0.4 * max(0, cos(a * 4))) + 0.06 * sin(a * 3 + i)
+				end
+				else nil,
+		})
+	end
+	branche(0, -1, 0, h(-0.12, 0.12), 1, h(-0.12, 0.12), H * 0.72, H * 0.026 + 0.35, 0)
+	return { m }
+end
+
+--------------------------------------------------------------------------------
 -- Essences : formes et couleurs de départ. Une définition de monde peut tout changer.
 --------------------------------------------------------------------------------
 
@@ -1337,12 +2148,180 @@ Nature.ESSENCES = {
 		},
 		ecorce = { genre = "anneaux", couleur = { 150, 132, 108 }, relief = 1.1 },
 	},
+	bambou = {
+		port = "bambou",
+		H = 36,
+		R = 9,
+		feuillage = {
+			genre = "feuilles",
+			forme = "lance",
+			long = 0.2,
+			large = 0.15,
+			nombre = 150,
+			couleurs = { { 122, 152, 62 }, { 98, 132, 52 }, { 152, 172, 82 } },
+			tige = { 142, 150, 84 },
+		},
+		ecorce = {
+			genre = "roche",
+			couleur = { 138, 162, 82 },
+			seconde = { 176, 174, 104 },
+			lichen = 0.4,
+			relief = 0.2,
+		},
+	},
+	mort = {
+		port = "mort",
+		H = 26,
+		R = 9,
+		ecorce = { genre = "sillons", couleur = { 134, 124, 114 }, relief = 1.4 },
+	},
 	cactus = {
 		port = "cactus",
 		H = 15,
 		R = 3.5,
 		ecorce = { genre = "cactus", couleur = { 104, 128, 82 }, seconde = { 226, 214, 176 }, relief = 0.8 },
 	},
+}
+
+--[[
+	Flore : plantes en volume, choisies par paysage dans def.nature.flore :
+	  { { "tulipe", { Grass = 0.02 }, { couleur = … } }, … }  — densité par matériau, puis changements.
+	`couleur` : la partie qui se voit (feuille, pétale, mousse, terre) ; `seconde` : nervure, cœur.
+	`iles` : 1 = pousse par taches serrées ; 0 = un peu partout. `solide` : on ne la traverse pas.
+]]
+Nature.FLORE = {
+	bananier = {
+		port = "rosette",
+		nb = 14,
+		H = 7.8,
+		R = 2.3,
+		dresse = 1.42,
+		couche = 0.72,
+		coeur = 0.75,
+		tombe = 1.05,
+		plie = 0.3,
+		profil = "large",
+		pas = 6,
+		couleur = { 74, 122, 44 },
+		seconde = { 176, 190, 96 },
+		large = 2.6,
+	},
+	agave = {
+		port = "rosette",
+		nb = 26,
+		H = 2.7,
+		R = 0.62,
+		dresse = 1.45,
+		couche = 0.22,
+		coeur = 0.62,
+		tombe = -0.25,
+		plie = 0.55,
+		profil = "pointe",
+		couleur = { 116, 146, 118 },
+		seconde = { 196, 206, 160 },
+		large = 2,
+	},
+	aloes = {
+		port = "rosette",
+		nb = 20,
+		H = 1.9,
+		R = 0.4,
+		dresse = 1.5,
+		couche = 0.6,
+		coeur = 0.7,
+		tombe = -0.5,
+		plie = 0.6,
+		profil = "pointe",
+		couleur = { 104, 132, 78 },
+		seconde = { 214, 120, 70 },
+		large = 1.4,
+	},
+	tulipe = {
+		port = "corolles",
+		forme = "tulipe",
+		nb = 6,
+		H = 2,
+		R = 1.3,
+		tige = 0.045,
+		feuilles = 2,
+		feuille = 0.78,
+		largeur = 0.2,
+		dresse = 1.25,
+		corolle = 0.36,
+		couleur = { 232, 66, 92 },
+		seconde = { 250, 214, 120 },
+		iles = 1,
+		large = 0.6,
+	},
+	coquelicot = {
+		port = "corolles",
+		forme = "pavot",
+		nb = 7,
+		H = 1.8,
+		R = 1.5,
+		tige = 0.03,
+		feuilles = 1,
+		feuille = 0.45,
+		largeur = 0.28,
+		dresse = 0.9,
+		corolle = 0.4,
+		couleur = { 226, 52, 34 },
+		seconde = { 44, 24, 26 },
+		coeur = { 46, 54, 36 },
+		iles = 1,
+		large = 0.6,
+	},
+	tournesol = {
+		port = "corolles",
+		forme = "soleil",
+		nb = 4,
+		H = 5,
+		R = 1.5,
+		tige = 0.1,
+		feuilles = 3,
+		feuille = 0.26,
+		largeur = 0.62,
+		dresse = 0.5,
+		tourne = 0.6,
+		corolle = 1.05,
+		couleur = { 246, 186, 34 },
+		seconde = { 206, 116, 24 },
+		coeur = { 82, 52, 30 },
+		iles = 1,
+		large = 1,
+	},
+	ble = {
+		port = "touffe",
+		H = 2.7,
+		R = 1.8,
+		couleurs = { { 214, 176, 88 }, { 190, 150, 70 }, { 234, 200, 116 } },
+		epis = { 240, 206, 124 },
+	},
+	mousse = {
+		port = "coussin",
+		nb = 4,
+		H = 0.85,
+		R = 1.35,
+		couleur = { 96, 126, 52 },
+		seconde = { 146, 160, 74 },
+		large = 1.2,
+	},
+	termitiere = {
+		port = "termitiere",
+		H = 6.4,
+		R = 1.5,
+		couleur = { 178, 112, 74 },
+		seconde = { 120, 74, 50 },
+		solide = true,
+		large = 1.6,
+	},
+}
+-- surface et finesse de chaque partie d'une plante de la flore
+local PARTIES = {
+	feuille = { "feuille", 0.6 },
+	petale = { "petale", 0.3 },
+	mousse = { "mousse", 0.9 },
+	terre = { "roche", 1.4 },
 }
 
 -- Essence d'une espèce du monde : préréglage + changements écrits dans la définition.
@@ -1390,18 +2369,21 @@ function Nature.catalogue(def)
 			for v = 1, 3 do
 				modeles[`{nom}_{v}`] = { essence = ess, graine = v * 31 + #nom, textures = lien }
 			end
-			if ess.feuillage and ess.port ~= "palmier" and ess.port ~= "conifere" then
+			if ess.feuillage and ess.port ~= "palmier" and ess.port ~= "conifere" and ess.port ~= "bambou" then
 				modeles["buisson_" .. nom] = {
 					essence = { port = "buisson", H = 3.4, R = 3.2 },
 					graine = 5,
 					textures = lien,
 				}
 			end
-			if ess.port ~= "palmier" and ess.port ~= "cactus" then
+			if ess.port ~= "palmier" and ess.port ~= "cactus" and ess.port ~= "bambou" then
 				modeles["chicot_" .. nom] =
 					{ essence = { port = "chicot", H = 2, R = 1.3 }, graine = 12, textures = lien }
 			end
-			modeles["souche_" .. nom] = { essence = { port = "souche", H = 17, R = 1.15 }, graine = 9, textures = lien }
+			if ess.port ~= "bambou" then
+				modeles["souche_" .. nom] =
+					{ essence = { port = "souche", H = 17, R = 1.15 }, graine = 9, textures = lien }
+			end
 		end
 	end
 	local roche = nat.roche or {}
@@ -1418,7 +2400,7 @@ function Nature.catalogue(def)
 	}
 	for v = 1, 4 do
 		modeles["rocher_" .. v] = {
-			essence = { port = "rocher", plans = 10 + v * 2, haut = if v == 4 then 1.5 else 1 },
+			essence = { port = "rocher", forme = v, plans = 10 + v * 2, haut = if v == 4 then 1.5 else 1 },
 			graine = v * 13,
 			textures = { roche = "roche" },
 		}
@@ -1451,11 +2433,32 @@ function Nature.catalogue(def)
 		graine = 6,
 		textures = { herbe = "herbe" },
 	}
+	-- tapis fleuri (lavande, bruyère…) sur le matériau `nat.massif.sol`
+	if nat.massif then
+		local f = nat.massif
+		textures.massif = {
+			genre = "feuillage",
+			o = {
+				genre = "herbe",
+				graine = 21,
+				couleurs = f.couleurs,
+				tige = { 90, 90, 50 },
+				floraison = f.fleurs,
+				fleurs = f.fleurs,
+			},
+		}
+		modeles.massif = {
+			essence = { port = "touffe", H = f.hauteur or 2.2, R = 1.9 },
+			graine = 22,
+			textures = { herbe = "massif" },
+		}
+	end
 	-- bords d'eau : roseaux, et nénuphars là où la définition les demande
+	textures.epi = { genre = "matiere", o = { genre = "mousse", couleur = { 112, 74, 46 }, relief = 0.5 }, cote = 64 }
 	modeles.roseau = {
-		essence = { port = "touffe", H = 5.4, R = 1.5 },
+		essence = { port = "massette", H = 5.4, R = 1.5 },
 		graine = 11,
-		textures = { herbe = "herbe" },
+		textures = { herbe = "herbe", epi = "epi" },
 	}
 	if nat.nenuphars then
 		textures.nenuphar = {
@@ -1464,6 +2467,75 @@ function Nature.catalogue(def)
 		}
 		modeles.nenuphar =
 			{ essence = { port = "nenuphar", H = 0.2, R = 3.4 }, graine = 14, textures = { feuille = "nenuphar" } }
+	end
+	if nat.rivage then -- bord de mer : laisse de marée et oyats
+		local function matiere(genre, couleur, seconde, relief)
+			return {
+				genre = "matiere",
+				o = { genre = genre, couleur = couleur, seconde = seconde, relief = relief },
+				cote = 64,
+			}
+		end
+		textures.varech = matiere("feuille", { 96, 84, 40 }, { 70, 58, 30 }, 0.5)
+		textures.nacre = matiere("petale", { 214, 198, 176 }, { 186, 158, 132 }, 0.3)
+		textures.coquille = matiere("petale", { 206, 128, 104 }, { 222, 176, 150 }, 0.3)
+		textures.etoile = matiere("mousse", { 226, 112, 62 }, nil, 0.9)
+		textures.flotte = matiere("sillons", { 168, 154, 136 }, nil, 0.4)
+		textures.oyat = {
+			genre = "feuillage",
+			o = {
+				genre = "herbe",
+				graine = 27,
+				couleurs = { { 156, 164, 104 }, { 176, 174, 116 }, { 132, 146, 94 } },
+				tige = { 170, 156, 104 },
+				epis = { 208, 188, 134 },
+			},
+		}
+		modeles.varech = { essence = { port = "varech", R = 1.7 }, graine = 24, textures = { varech = "varech" } }
+		modeles.coquillages = {
+			essence = { port = "coquillages", R = 0.95 },
+			graine = 25,
+			textures = { nacre = "nacre", coquille = "coquille" },
+		}
+		modeles.etoile =
+			{ essence = { port = "etoile", R = 0.95, H = 0.34 }, graine = 26, textures = { etoile = "etoile" } }
+		modeles.boisflotte =
+			{ essence = { port = "boisflotte", R = 0.42, H = 8 }, graine = 28, textures = { ecorce = "flotte" } }
+		modeles.oyat = { essence = { port = "touffe", H = 2.8, R = 1.3 }, graine = 29, textures = { herbe = "oyat" } }
+	end
+	if nat.hiver then -- étendues de neige : congères, tiges rouges, jeunes sapins
+		textures.congere = {
+			genre = "matiere",
+			o = { genre = "mousse", couleur = { 246, 249, 254 }, seconde = { 236, 242, 252 }, relief = 0.06 },
+			cote = 64,
+		}
+		textures.cornouiller =
+			{ genre = "matiere", o = { genre = "sillons", couleur = { 138, 42, 40 }, relief = 0.3 }, cote = 64 }
+		modeles.congere = {
+			essence = { port = "congere", H = 1.15, R = 2.6, hiver = true },
+			graine = 31,
+			textures = { neige = "congere" },
+		}
+		modeles.cornouiller = {
+			essence = { port = "cornouiller", H = 3.4, R = 1.5, nb = 13, hiver = true },
+			graine = 32,
+			textures = { ecorce = "cornouiller", neige = "congere" },
+		}
+		local especes = {}
+		for nom, e in def.especes or {} do
+			local ess = Nature.essence(e)
+			if ess and ess.port == "conifere" then
+				table.insert(especes, (if e.neige then "0" else "1") .. nom) -- une espèce enneigée d'abord
+			end
+		end
+		table.sort(especes)
+		if especes[1] then
+			modeles.pousse = {
+				essence = { port = "pousse", H = 7, R = 2.3, hiver = true },
+				graine = 33,
+				textures = { feuillage = "f_" .. string.sub(especes[1], 2) },
+			}
+		end
 	end
 	if nat.champignons ~= false then
 		textures.pied =
@@ -1485,7 +2557,58 @@ function Nature.catalogue(def)
 		}
 	end
 	modeles.fougere = { essence = { port = "fougere", H = 2.4, R = 3 }, graine = 8, textures = { fougere = "fougere" } }
-	return { textures = textures, modeles = modeles }
+	local flore = {} -- [matériau] = { { modèle, densité, îles }, … }
+	for rang, f in nat.flore or {} do
+		local ess = table.clone(Nature.FLORE[f[1]])
+		for cle, v in f[3] or {} do
+			ess[cle] = v
+		end
+		local nom, lien = `flore{rang}_{f[1]}`, {}
+		if ess.port == "corolles" then
+			textures.tige = {
+				genre = "matiere",
+				o = {
+					genre = "feuille",
+					couleur = nat.tige or { 92, 128, 56 },
+					seconde = { 150, 176, 96 },
+					relief = 0.4,
+				},
+				cote = 64,
+			}
+			textures["c_" .. nom] = {
+				genre = "matiere",
+				o = { genre = "mousse", couleur = ess.coeur or { 230, 190, 80 }, relief = 0.8 },
+				cote = 64,
+			}
+			lien.tige, lien.coeur, lien.petale = "tige", "c_" .. nom, "p_" .. nom
+		end
+		local partie = ({ rosette = "feuille", corolles = "petale", coussin = "mousse", termitiere = "terre" })[ess.port]
+		lien[partie or "herbe"] = "p_" .. nom
+		textures["p_" .. nom] = if not partie
+			then {
+				genre = "feuillage",
+				o = { genre = "herbe", graine = 23, couleurs = ess.couleurs, tige = { 150, 126, 70 }, epis = ess.epis },
+			}
+			else {
+				genre = "matiere",
+				o = {
+					genre = PARTIES[partie][1],
+					couleur = ess.couleur,
+					seconde = ess.seconde,
+					relief = ess.relief or PARTIES[partie][2],
+				},
+				cote = 128,
+			}
+		modeles[nom] = { essence = ess, graine = 40 + rang, textures = lien }
+		ess.hiver = ess.hiver or f[2].Snow ~= nil -- la seule qui ait le droit de toucher la neige
+		for sol, densite in f[2] do
+			flore[sol] = flore[sol] or {}
+			table.insert(flore[sol], { nom, densite, ess.iles or 0 })
+		end
+	end
+	-- monde à neiges : rien de vert contre la neige, sauf les plantes faites pour elle (essence.hiver)
+	local neige = (def.couleurs or {}).Snow ~= nil
+	return { textures = textures, modeles = modeles, flore = flore, neige = neige, froid = {}, froids = 0 }
 end
 
 function Nature.texture(t)
@@ -1502,6 +2625,33 @@ function Nature.modele(m, detail: number)
 		end
 	end
 	return parties
+end
+
+--[[
+	Couleur à donner au terrain pour voir celle qu'on a choisie. Le vrai Roblox assombrit l'herbe et le
+	grès de moitié et rend les terres plus vives (nuancier et captures dans Studio, 23/12/2026) :
+	`clair` éclaircit, `gris` retire de la couleur.
+]]
+local SOLS_REELS = {
+	Grass = { clair = 1.24, gris = 0.08 },
+	LeafyGrass = { clair = 1.2, gris = 0.12 },
+	Sandstone = { clair = 1.18, gris = 0.15 },
+	Cobblestone = { clair = 1.1, gris = 0.1 },
+	Ground = { clair = 1.06, gris = 0.25 },
+}
+function Nature.teinteSol(nom: string, c)
+	local r = SOLS_REELS[nom]
+	if not r then
+		return c
+	end
+	-- un tapis qui n'est pas vert (lavande) vire au bleu vif : on retire davantage de couleur
+	local gris = if nom == "LeafyGrass" and c[2] < max(c[1], c[3]) then 0.45 else r.gris
+	local moyen = (c[1] + c[2] + c[3]) / 3
+	local v = {}
+	for k = 1, 3 do
+		v[k] = floor(clamp((c[k] + (moyen - c[k]) * gris) * r.clair, 0, 255) + 0.5)
+	end
+	return v
 end
 
 -- Modèle d'un arbre de Relief (R.arbres) et son agrandissement horizontal et vertical.
@@ -1543,8 +2693,28 @@ local SOLS = {
 	Rock = { { "rocher", 0.05 } },
 }
 
+-- Tapis fleuri : serré, avec quelques pierres.
+local MASSIF = { { "massif", 0.74 }, { "rocher", 0.008 } }
+
+-- Coupées court autour du départ.
+local TONDUES = { massif = true, touffe = true, fleurs = true }
+
 -- Berge : roseaux par bouquets et galets, à la place de l'herbe ordinaire.
 local BERGE = { { "roseau", 0.46 }, { "rocher", 0.07, 0 }, { "touffe", 0.12 } }
+
+--[[
+	Bord de mer (def.nature.rivage = matière de la grève) : pas de plantes d'étang dans l'eau salée. Au ras de l'eau,
+	ce que la marée dépose ; plus haut sur le sable, des oyats par bouquets et du bois flotté.
+]]
+local LAISSE = { { "varech", 0.1 }, { "coquillages", 0.05 }, { "etoile", 0.014 }, { "rocher", 0.05, 0 } }
+local DUNE = { { "oyat", 0.2 }, { "boisflotte", 0.008 }, { "coquillages", 0.02 }, { "rocher", 0.02, 0 } }
+local ESTRAN = { { "varech", 0.1 }, { "rocher", 0.09 } } -- rochers de la côte
+local COTE = { Slate = ESTRAN, Rock = ESTRAN, Basalt = ESTRAN, Limestone = ESTRAN }
+local SEMIS_EGAL = { [BERGE] = true, [MASSIF] = true, [LAISSE] = true, [DUNE] = true, [ESTRAN] = true }
+
+-- Étendue de neige (def.nature.hiver) : `cornouiller` et `pousse` poussent par bouquets.
+local HIVER = { { "congere", 0.016 }, { "cornouiller", 0.03 }, { "pousse", 0.012 }, { "rocher", 0.01, 0.6 } }
+local BOUQUETS = { oyat = true, cornouiller = true, pousse = true }
 
 -- Niveau de l'eau la plus proche d'un point (lac ou mer), ou nil.
 local function niveauEau(def, x, z)
@@ -1556,10 +2726,11 @@ local function niveauEau(def, x, z)
 	return def.mer
 end
 
--- Maisons du monde (attribut « Emprises ») : { x, z, cos, sin, demi-longueur, avant, arrière }.
-function Nature.emprises(texte: string?)
+-- Maisons du monde (attribut « Emprises ») et sentiers à garder nets (« Sentiers ») :
+-- { x, z, cos, sin, demi-longueur, avant, arrière }.
+function Nature.emprises(texte: string?, sentiers: string?)
 	local liste = {}
-	for _, e in string.split(texte or "", ";") do
+	for _, e in string.split(`{texte or ""};{sentiers or ""}`, ";") do
 		local v = {}
 		for _, n in string.split(e, ",") do
 			table.insert(v, tonumber(n))
@@ -1571,7 +2742,49 @@ function Nature.emprises(texte: string?)
 	return liste
 end
 
--- Un objet de rayon r posé en (x, z) mordrait-il sur une maison ?
+-- Sentiers du bord de mer et de la neige, au format des emprises : leur sol y ressemble à la grève,
+-- donc algues, oyats et congères y pousseraient en plein passage. Même texte que l'attribut « Sentiers ».
+function Nature.sentiers(R): string
+	local def, liste = R.def, {}
+	local nat = def.nature or {}
+	if not nat.rivage and not nat.hiver then
+		return ""
+	end
+	local function enneige(a, vx, vz, cote) -- de la neige sur le sentier ou contre ses bords
+		for bout = 0, 1, 0.25 do
+			for bord = -1, 1 do
+				local x, z = a.x + vx * bout + vz * cote * bord, a.z + vz * bout - vx * cote * bord
+				local _, _, _, _, matiere = R.surface(x, z)
+				if matiere == "Snow" then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	for _, points in R.chemins do
+		for k = 1, #points - 1 do
+			local a, b = points[k], points[k + 1]
+			local vx, vz = b.x - a.x, b.z - a.z
+			local long = sqrt(vx * vx + vz * vz)
+			if long > 0.1 and not (a.pont and b.pont) then
+				local x, z = (a.x + b.x) / 2, (a.z + b.z) / 2
+				local cote = points.largeur * 1.4 / long
+				local plage = nat.rivage and def.mer and math.min(a.y, b.y) - def.mer < 9
+				if plage or nat.hiver and enneige(a, vx, vz, cote) then
+					local demi, bout = points.largeur * 0.9, long / 2 + 1
+					table.insert(
+						liste,
+						string.format("%.1f,%.1f,%.3f,%.1f,%.1f,%.1f", x, z, math.atan2(vx, vz), demi, bout, bout)
+					)
+				end
+			end
+		end
+	end
+	return table.concat(liste, ";")
+end
+
+-- Un objet de rayon r posé en (x, z) mordrait-il sur une maison ou un sentier gardé net ?
 function Nature.occupe(emprises, x, z, r): boolean
 	for _, e in emprises or {} do
 		local dx, dz = x - e[1], z - e[2]
@@ -1585,7 +2798,64 @@ function Nature.occupe(emprises, x, z, r): boolean
 	return false
 end
 
-local LARGEUR = { rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fougere = 1.2 } -- pour échelle 1
+local FROID = { Snow = true, Glacier = true, Ice = true }
+-- Feuillage le plus large de chaque sorte, à l'échelle 1 (les autres tiennent dans 2,7 studs).
+local ETALE = { buisson = 4, souche = 9, roseau = 4.7, bananier = 7 }
+--[[
+	Dit si une plante toucherait la neige. Le sol est lu aux nœuds d'une grille, une seule fois par
+	nœud : `cat.froid` les garde d'un carreau à l'autre (chaque lecture est un rayon sur l'écran du
+	joueur). Un sol pas encore arrivé n'y est jamais noté : il sera relu au carreau suivant.
+]]
+local MEMOIRE_FROID = 30000 -- nœuds gardés, puis on repart de zéro
+local function guetteurDeNeige(cat, sol, maille)
+	local absents = {}
+	if cat.maille ~= maille then -- une autre grille : ses nœuds ne sont pas au même endroit
+		cat.froid, cat.froids, cat.maille = {}, 0, maille
+	end
+	return function(x, z, nom, echelle)
+		local large = ETALE[string.match(nom, "^flore%d+_(%a+)") or string.match(nom, "^%a+")] or 2.7
+		local r = max(3.5, large * echelle + 3) -- jusqu'aux nœuds qui entourent le feuillage
+		for a = math.ceil((x - r) / maille), floor((x + r) / maille) do
+			for b = math.ceil((z - r) / maille), floor((z + r) / maille) do
+				local px, pz = a * maille, b * maille
+				if (px - x) ^ 2 + (pz - z) ^ 2 <= r * r then
+					local cle = a * 65536 + b
+					local froid = cat.froid[cle]
+					if froid == nil and not absents[cle] then
+						local _, _, _, _, matiere = sol(px, pz)
+						if matiere then
+							if cat.froids >= MEMOIRE_FROID then
+								table.clear(cat.froid)
+								cat.froids = 0
+							end
+							froid = FROID[matiere] or false
+							cat.froid[cle] = froid
+							cat.froids += 1
+						else
+							absents[cle] = true
+						end
+					end
+					if froid then
+						return true
+					end
+				end
+			end
+		end
+		return false
+	end
+end
+
+local LARGEUR = {
+	congere = 5,
+	pousse = 2.2,
+	cornouiller = 1.5,
+	boisflotte = 4,
+	rocher = 1.5,
+	buisson = 2.4,
+	souche = 1.4,
+	chicot = 1.2,
+	fougere = 1.2,
+} -- pour échelle 1
 
 --[[
 	Plantes et rochers d'un carreau de 32 × 32 studs. `sol(x, z)` renvoie hauteur, normale
@@ -1595,10 +2865,16 @@ local LARGEUR = { rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fouge
 function Nature.semis(def, cat, i, j, sol, part: number?)
 	local nat = def.nature or {}
 	local sols = nat.sols or SOLS
+	local tapis = nat.massif and nat.massif.sol
+	local depart = nil
+	for _, l in def.lieux or {} do
+		depart = if l.cle == "depart" then l else depart
+	end
 	local g = def.graine
 	local pas = nat.pas or 3.4
 	local nb = floor(Nature.CARREAU / pas)
 	pas = Nature.CARREAU / nb
+	local contreLaNeige = guetteurDeNeige(cat, sol, if part and part < 1 then 4 else 2.5) -- téléphone : grille large
 	local liste = {}
 	for a = 0, nb - 1 do
 		for b = 0, nb - 1 do
@@ -1608,10 +2884,18 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 				local x = (ci + grain(ci, cj, g + 3)) * pas
 				local z = (cj + grain(ci, cj, g + 4)) * pas
 				local y, nx, ny, nz, matiere = sol(x, z)
-				local choix = y and sols[matiere]
+				local choix = y and (if matiere == tapis then MASSIF else sols[matiere])
 				local eau = niveauEau(def, x, z)
 				local dense = 1
-				if y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
+				local salee = nat.rivage and eau == def.mer
+				if salee then
+					if y and matiere == nat.rivage and y - eau < 6 then
+						choix = if y - eau < 1.7 then LAISSE else DUNE
+						dense = clamp(math.noise(x / 24, z / 24, g + 0.5) * 6, 0.1, 1.8) -- les oyats, par bouquets
+					elseif y and y - eau < 2.8 and COTE[matiere] then
+						choix = COTE[matiere]
+					end
+				elseif y and eau and y - eau < 2.8 and choix and nat.roseaux ~= false then
 					choix = BERGE
 					dense = if math.noise(x / 34, z / 34, g + 0.5) > 0.02 then 1.3 else 0.12
 				elseif not y and eau and cat.modeles.nenuphar and tirage < 0.05 then
@@ -1630,16 +2914,40 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 						})
 					end
 				end
+				if matiere == "Snow" and nat.hiver and not choix then
+					choix = HIVER
+					dense = clamp((math.noise(x / 30, z / 30, g + 0.5) + 0.1) * 5, 0, 2)
+				end
+				if y and matiere and not (SEMIS_EGAL[choix] and choix ~= MASSIF) then -- plante propre au paysage : elle prend la place de l'herbe
+					local de = grain(ci, cj, g + 9)
+					for rang, f in cat.flore[matiere] or {} do
+						local dens = f[2]
+						if f[3] > 0 then -- par taches : rien entre elles, serrées dedans
+							dens *= clamp((math.noise(x / 21 + rang * 7.3, z / 21, g * 0.1 + rang) - 0.12) * 10, 0, 3)
+						end
+						if de < dens then
+							choix = { { f[1], 1 } }
+							tirage = 0
+							break
+						end
+						de -= dens
+					end
+				end
 				if choix then
 					-- l'herbe pousse par plaques : dense ici, rase là
 					local plaque = clamp(0.75 + math.noise(x / 26 + g, z / 26, 0.5) * 1.5, 0.12, 1.25)
 					local cumul = 0
 					for _, q in choix do
-						local nom, dens = q[1], q[2] * (if choix == BERGE then dense else 1)
-						cumul += if nom == "rocher" or nom == "souche" or choix == BERGE then dens else dens * plaque
+						local nom, dens = q[1], q[2] * (if choix == BERGE or BOUQUETS[nom] then dense else 1)
+						local regulier = nom == "rocher" or nom == "souche" or choix == HIVER or SEMIS_EGAL[choix]
+						cumul += if regulier then dens else dens * plaque
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)
 							local echelle = 0.7 + 0.65 * r
+							if TONDUES[nom] and depart then -- ras au village : on voit ses pieds et le chemin
+								local loin = sqrt((x - depart.x) ^ 2 + (z - depart.z) ^ 2) / depart.r
+								echelle *= clamp(0.5 + (loin - 0.8) * 1.25, 0.5, 1)
+							end
 							if nom == "rocher" then
 								echelle = 0.35 + 3.4 * r ^ 5 * (q[3] or 1) + 0.5 * r
 								nom = "rocher_" .. (1 + floor(grain(ci, cj, g + 6) * 4))
@@ -1661,7 +2969,14 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 									def.emprises,
 									x,
 									z,
-									(LARGEUR[string.match(nom, "^%a+")] or 0.3) * echelle
+									(cat.modeles[nom].essence.large or LARGEUR[string.match(nom, "^%a+")] or 0.3)
+										* echelle
+								)
+								and (
+									string.sub(nom, 1, 6) == "rocher"
+									or not cat.neige
+									or cat.modeles[nom].essence.hiver
+									or not contreLaNeige(x, z, nom, echelle)
 								)
 							then
 								table.insert(liste, {

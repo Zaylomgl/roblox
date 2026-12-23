@@ -7,17 +7,22 @@ Classé du plus utile au moins utile.
 Rien de payant n'a été utilisé. Outils employés, tous gratuits : Lune, selene,
 StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Actions.
 
-## 0. Essayer les dix mondes ouverts
+## 0. Essayer les mondes ouverts
 
 **Pourquoi.** Ils passent tous les tests hors de Roblox, mais aucun n'a encore été vu dans
-le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis.
+le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **Tant que ce
+premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
 
-**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md), cinq
-minutes par monde, en commençant par `dinos` et `automne`. Me dire lesquels vous plaisent,
-avec une capture d'écran si possible.
+**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md) (où télécharger
+les fichiers y est écrit), cinq minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
+les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
+avec une photo du bilan (bouton 📋 dans le jeu).
 
 **Avant de publier un monde** : autoriser les modèles 3D fabriqués par le jeu (« Allow Mesh /
 Image APIs »), sinon les arbres restent simples. Marche à suivre dans `mondes/README.md`.
+
+**Sans ordinateur** : la page privée « Visite des mondes » contient une version courte de chaque jeu, à ouvrir
+sur un téléphone. Elle dit si l'idée plaît, pas si le jeu marche dans Roblox.
 
 ## 0 bis. Essayer dix minutes le premier jeu « évolution »
 
@@ -85,13 +90,35 @@ un jeu qui n'a pas la sienne : il remplacerait Les Îles Célestes.
 le lien de la page Roblox créée pour lui (étape 5 de [`JOUR-J.md`](JOUR-J.md)). Je ne
 publierai jamais une version visible des joueurs sans votre accord.
 
-## 4. Trois réglages sur GitHub
+Pour un monde ouvert, tout ce qu'il faut recopier (nom, description, réglages, boutique)
+est déjà écrit dans `mondes/lancement/<nom>.md`.
+
+## 4. Quatre réglages sur GitHub
 
 | Réglage | Où | Ce que ça débloque |
 |---|---|---|
-| Fusionner la pull request de la version 2 dans la branche par défaut | La pull request | L'agent hebdomadaire « Fabrique — nouveau jeu » ne démarre qu'une fois sur la branche par défaut. Il n'a donc jamais tourné sur GitHub ; ses étapes ont été essayées ici |
-| Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, l'agent pousse bien sa branche, mais vous devrez ouvrir la pull request à la main |
-| Fermer la pull request « Photos des classements » | La pull request | Ses relevés sont déjà inclus dans la version 2 |
+| Fusionner les pull requests dans l'ordre : la 6 (la Fabrique), la 7 (les dix mondes ouverts), puis la 8 (la fabrique de mondes), en suivant les étapes ci-dessous | Les pull requests | Les deux agents, « Fabrique — nouveau jeu » (lundi) et « Mondes — nouveau monde » (jeudi), ne démarrent qu'une fois sur la branche par défaut. Ni l'un ni l'autre n'a donc encore tourné tout seul |
+| Autoriser « Allow GitHub Actions to create and approve pull requests » | Settings → Actions → General | Sans lui, les agents poussent bien leur branche, mais vous devrez ouvrir la pull request à la main. Celui du jeudi finit alors en rouge, pour que cela se voie, et s'arrête au troisième monde en attente |
+| Dans chaque pull request ouverte par un agent : bouton « Approve workflows to run » | En bas de la pull request | GitHub ne lance pas seul les contrôles d'une pull request ouverte par un robot ([documentation](https://docs.github.com/en/actions/concepts/security/github_token)). L'agent des mondes a déjà fait les mêmes avant de l'ouvrir |
+| Fermer la pull request 5, « Photos des classements » | La pull request | Ses relevés sont déjà inclus dans la 6 |
+| Fermer la pull request 9, « jardins » | La pull request | Tout son contenu est réuni dans la 8 |
+
+**Fusionner sans rien perdre.** La 7 vise la branche de la 6, et la 8 celle de la 7. Fusionnées telles
+quelles, elles n'arriveraient jamais sur la branche par défaut, `claude/roblox-fable5-map-prompt-d7gma9`.
+
+1. Pull request 6 : « Ready for review », puis « Merge pull request » et « Confirm merge ».
+2. Pull request 7 : bouton « Edit » à côté du titre, choisir la branche par défaut comme branche de base,
+   « Change base » ([documentation](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/changing-the-base-branch-of-a-pull-request)),
+   puis fusionner.
+3. Pull request 8 : « Ready for review », même changement de base, puis fusionner.
+4. Onglet **Actions** : « Mondes — nouveau monde » apparaît dans la liste, avec un bouton « Run workflow ».
+
+Ou demander à Claude de le faire : un « oui, fusionne » suffit.
+
+## 4 bis. Laisser Claude lire la documentation de Roblox : fait le 23/12/2026
+
+`create.roblox.com` et `devforum.roblox.com` sont autorisés. Les règles de vente, de publication et de modèles 3D
+ont été relues sur les pages entières. Rien à faire de plus.
 
 ## 5. Des décisions
 
@@ -100,15 +127,19 @@ publierai jamais une version visible des joueurs sans votre accord.
 | Ouvrir les jeux aux moins de 16 ans ? | Sans cela, un nouveau jeu n'est proposé qu'aux comptes de 16 ans et plus vérifiés. L'ouverture demande une vérification d'identité et une **dépense** (abonnement ou dépôt remboursable) : détails et sources dans [`JOUR-J.md`](JOUR-J.md). Opinion : attendre qu'un jeu ait plu à de vrais joueurs |
 | Quel format rendre constructible ensuite ? | Opinion : aucun avant d'avoir essayé l'évolution en vrai ; ensuite œufs/collection (score 35), qui peut reprendre ses îles |
 | Que faire de la pull request « RPG Givrecendre » ? | Sans avis : elle est indépendante de la Fabrique |
-| Rythme de l'agent GitHub (un jeu par semaine aujourd'hui) | Opinion : suffisant tant que personne n'a joué aux premiers |
+| Rythme des agents GitHub (un petit jeu le lundi, un monde le jeudi) | Opinion : suffisant tant que personne n'a joué aux premiers. L'agent des mondes s'arrête de lui-même quand trois attendent votre avis |
+| Les prix des boutiques des mondes (25 à 299 Robux) | Ce sont mes propositions, écrites dans chaque page de `mondes/lancement/`. Opinion : garder ces prix pour le premier monde, puis les changer sur le Creator Hub d'après les ventes |
+| Des mondes séparés, ou réunis dans une seule expérience ? | Opinion : séparés, comme aujourd'hui. Chaque monde a son nom, son image et ses joueurs ; on garde ceux qui marchent |
 
 ## 6. Ce qui se crée sur le Creator Hub, pour plus tard
 
 | Besoin | À quoi ça sert | Remarque |
 |---|---|---|
 | Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les maquettes de `mondes/affiches/` montrent le cadrage, pas le vrai rendu. Textes à recopier : `mondes/lancement/` |
-| Badges | Objectifs à long terme (le validateur signale leur absence) | Je ne peux pas confirmer le coût actuel d'un badge : à vérifier sur le Creator Hub |
+| Badges | Objectifs à long terme (le validateur signale leur absence) | Gratuit jusqu'à 5 badges par jour et par jeu, puis 100 Robux pièce ([documentation](https://create.roblox.com/docs/production/publishing/badges)). S'en tenir à 5 par jour |
 | Produit « passer l'étape » et passes, par expérience | Revenus | Les identifiants actuels de la boutique appartiennent à l'expérience des Îles Célestes |
+| Boutique d'un monde | Revenus | Une seule commande, `opencloud.py boutique --jeu <nom>`, une fois la page créée et la clé en place. Avant, la boutique et son bouton restent cachés, et le jeu marche sans elle |
+| Avatars « R15 Only » | Taux de reversement plus élevé pour les joueurs américains majeurs | Dans Studio, fenêtre Avatar Settings. Détails et source dans [`recherche/rapport-revenus-et-decors.md`](recherche/rapport-revenus-et-decors.md) |
 
 ## 7. Pour information : limite d'usage
 

@@ -2,6 +2,7 @@
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
 
 local M = {}
 
@@ -15,13 +16,33 @@ end
 M.Relief = M.module("mondes/moteur/Relief.luau")
 M.Nature = M.module("mondes/moteur/Nature.luau")
 M.Chair = M.module("mondes/moteur/Chair.luau")
+M.Nature.pierres = M.module("mondes/moteur/Pierres.luau")
+M.Chair.pierres, M.Chair.statues = M.Nature.pierres, M.module("mondes/moteur/Statues.luau")
 M.module("mondes/moteur/Gens.luau")(M.Chair)
 M.module("mondes/moteur/Pelages.luau")(M.Chair)
+M.module("mondes/moteur/Sculptures.luau")(M.Chair)
 M.module("mondes/moteur/Objets.luau")(M.Chair)
 M.module("mondes/moteur/Places.luau")(M.Chair)
 M.module("mondes/moteur/Monuments.luau")(M.Chair)
+M.module("mondes/moteur/Bestiaire.luau")(M.Chair)
+M.module("mondes/moteur/Cultures.luau")(M.Chair)
 M.Parcours = M.module("mondes/moteur/Parcours.luau")
 M.Paroles = M.module("mondes/moteur/Paroles.luau")
+
+-- Paysage d'un monde composé par la fabrique (« boreal », « oasis »…) ; vide pour un monde écrit à la main.
+function M.paysage(def): string
+	return def.fabrique and def.fabrique.paysage or ""
+end
+
+-- Mode de jeu : pour lire ses nombres (améliorations, renaissance…) sans lancer le jeu.
+function M.mode(nom: string)
+	return M.module(`mondes/moteur/Modes/{nom}.luau`, {
+		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		Enum = roblox.Enum,
+		Vector3 = roblox.Vector3,
+	})
+end
 
 function M.definition(nom: string)
 	return M.module(`mondes/definitions/{nom}.luau`)

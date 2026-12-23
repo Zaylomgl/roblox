@@ -1,5 +1,61 @@
 # Journal des décisions
 
+## 2026-12-23 — Les essais se font dans le vrai Roblox, par l'agent relié à Studio
+Demande du propriétaire : plutôt que de montrer chaque changement dans la visite du navigateur, le faire essayer par l'autre agent. La visite reste dans le dépôt et ses robots tournent sur GitHub, mais la page n'est plus refaite à chaque version. Raison : elle n'avait montré ni les jambes cachées du cavalier, ni les animaux d'aspect tricoté.
+
+## 2026-12-23 — Sculpter les belles créatures dans Blender
+Demande du propriétaire. Blender sert à fabriquer la forme, qui est ensuite écrite dans le code du jeu : aucun modèle à envoyer chez Roblox, rien à faire valider, et la visite montre exactement la même. Le cheval est le premier.
+
+## 2026-12-23 — Tout essayer, même ce qui n'a pas de sens
+Demande du propriétaire : prévoir tout ce qu'un joueur peut faire et l'essayer en vrai. Des robots jouent dans le désordre à chaque contrôle, et `mondes/ESSAIS-JOUEUR.md` dit, geste par geste, ce qui a été essayé et où. Une case « vrai Roblox » ne se coche qu'après un essai dans Studio.
+
+## 2026-12-23 — Mesurer la hauteur du sol au lancement
+**Ce qu'on pensait** : un cube de terrain à moitié plein donne un sol à mi-hauteur.
+**Pourquoi on a tourné** : sur les captures de Studio, les dalles des enclos sont sous l'herbe. Aucune page trouvée ne donne la formule de Roblox.
+**Ce qui a changé** : le serveur la mesure sur quelques carrés de sol, loin du monde, puis les efface. Si la mesure échoue, le relief reste comme avant.
+
+## 2026-12-23 — Le premier nid pardonne
+Quatre secondes d'avance au lieu de 1,3, et une gardienne plus lente que le joueur jusqu'à son premier œuf rapporté. La première minute doit réussir ; les autres nids n'ont pas changé. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-23 — Un mode « jardin » dans la fabrique de mondes
+Semer, arroser, récolter, revenir le lendemain. Choix de Claude, d'après nos relevés du 31/10 au 13/11/2026 : « Grow a Garden » (45 000 joueurs) et « Durian Garden » (33 000) sont parmi les plus joués, et six jeux de ce genre étaient « en pleine ascension ». Ajouté comme mode de la fabrique, pas comme une map seule : quatre paysages peuvent déjà en recevoir un. Les noms, plantes, textes et règles sont à nous.
+
+## 2026-12-23 — Pas de monnaie vendue dans les jardins
+La monnaie du jeu achète des graines, et une plante peut muter au hasard : vendre cette monnaie reviendrait à vendre un tirage au sort. Même règle qu'à la pêche et à la mine. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-23 — Un contrôle de types avec l'API officielle, faute d'essai réel
+**Ce qu'on faisait** : vérifier qu'un nom (propriété, méthode) existe quelque part chez Roblox.
+**Pourquoi on a tourné** : cela ne disait pas s'il existe sur l'objet utilisé, ni si la valeur a le bon type.
+**Ce qui a changé** : `pipeline/types/` donne tous les scripts au vérificateur du langage de Roblox, avec la description complète du moteur. Deux dépendances d'outillage, gratuites et à version fixée : `luau-analyze` (MIT) et `@rbxts/types` (MIT). Il ne remplace pas l'essai dans Studio : ni la physique, ni l'image, ni les droits du compte ne se vérifient ainsi.
+
+## 2026-12-22 — Pas de monnaie vendue à la pêche ni à la mine
+**Ce qu'on pensait** : vendre des packs de monnaie partout, sauf en survie.
+**Pourquoi on a tourné** : dans ces deux modes, la monnaie améliore la canne ou le marteau, donc les chances. Roblox range une « canne magique » payée de cette façon parmi les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) ([annonce](https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622), lues en extraits) : à déclarer au questionnaire, et à cacher à une partie des joueurs selon leur pays et leur âge.
+**Ce qui a changé** : les trois packs sont retirés de `peche`, `mine`, `cerisiers-peche` et `karst-mine`. Les passes, l'élan et la fête restent. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-22 — Une fabrique de mondes plutôt qu'une liste de mondes
+Demande du propriétaire : « construire des maps en continu qui font de l'argent et qui son belle ».
+**Ce qu'on faisait** : dix mondes ouverts, écrits à la main un par un.
+**Pourquoi on a tourné** : chaque monde de plus demandait une session entière ; ce n'est pas « en continu ».
+**Ce qui a changé** : un outil compose un monde, en garde la plus belle version, le teste, le dessine et écrit sa page (`mondes/nouveau-monde.sh`). Un travail GitHub le fait chaque jeudi et ouvre une pull request. Publier reste une décision du propriétaire.
+
+## 2026-12-22 — Le prochain monde suit ce que les joueurs réclament
+Chaque mode reçoit une part de la série selon le nombre de jeux du même genre « En pleine ascension » : 8 % au moins, 40 % au plus, pour ne pas faire que des jeux d'œufs. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-22 — Trois mondes en attente au plus
+Le travail du jeudi s'arrête quand trois pull requests de mondes attendent un avis : mieux vaut en essayer un que d'en empiler dix. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-22 — Une boutique dans chaque monde, sans hasard payant
+**Ce qu'on pensait** : laisser la boutique des mondes pour plus tard.
+**Pourquoi on a tourné** : le but est de gagner de l'argent ; sans boutique, il ne resterait que ce que Roblox verse selon le temps de jeu ([Creator Rewards](https://create.roblox.com/docs/creator-rewards)) et la publicité.
+**Ce qui a changé** : passes, monnaie et bonus, écrits en toutes lettres, en français et en anglais. Rien n'est tiré au sort ; dans les jeux de survie, on ne vend que du style. Les prix sont des propositions de Claude, à valider avant de créer les articles.
+
+## 2026-12-22 — Un monde sans belle image est refusé
+La beauté est contrôlée deux fois : sur le relief (la fabrique cherche quatre vues et refuse un monde qui n'en offre aucune de vraiment belle), puis sur les images dessinées (ni sombres, ni ternes, ni bouchées). Ces notes écartent le raté ; le choix final reste un regard humain.
+
+## 2026-12-22 — Avatars R15 seulement
+Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
+
 ## 2026-12-22 — Onzième liste : jouer dans la visite
 On pouvait se promener dans les mondes, mais pas savoir si les jeux sont amusants. Choix de Claude : une version courte et jouable dans le navigateur, avec les prix, les gains et les vitesses du vrai jeu, plutôt que d'ajouter encore des décors. Les sons sont calculés par le navigateur : aucun fichier à télécharger, aucun droit à vérifier. Un avis donné ici porte sur l'idée du jeu, pas sur son comportement dans Roblox.
 

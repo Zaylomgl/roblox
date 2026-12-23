@@ -2,11 +2,13 @@
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
-local serde = require("@lune/serde")
 
 local affiche = require("./affiche")
+local boutique = require("./boutique")
 local carte = require("./carte")
 local decor = require("./decor")
+local depart = require("./depart")
+local textes = require("./textes")
 local injection = require("../../pipeline/lib/injection")
 local monde = require("./monde")
 local rbxenv = require("../../pipeline/lib/rbxenv")
@@ -86,31 +88,8 @@ local function dossier(nom, parent)
 	return f
 end
 
--- La monnaie du monde remplace les « Cristaux » du noyau.
-local function monnaie(game, m)
-	local module = game:GetService("ReplicatedStorage").Partage.Configuration
-	local s = module.Source
-	local function remplacer(ancien, nouveau)
-		assert(string.find(s, ancien, 1, true), `Configuration a changé : « {ancien} » introuvable`)
-		s = string.gsub(s, ancien, (string.gsub(nouveau, "%%", "%%%%")))
-	end
-	remplacer("INTERFACE_COMPACTE = false", "INTERFACE_COMPACTE = true")
-	remplacer('nom = "Cristaux"', `nom = "{m.nom}"`)
-	remplacer('nomEn = "Crystals"', `nomEn = "{m.nomEn}"`)
-	remplacer("🔮", m.icone)
-	remplacer("Cristaux x2", `{m.nom} x2`)
-	remplacer("Crystals x2", `{m.nomEn} x2`)
-	remplacer("Chaque cristal ramassé compte double", "Chaque gain compte double")
-	remplacer("Every crystal you collect counts twice", "Everything you earn counts twice")
-	local bas, basEn = string.lower(m.nom), string.lower(m.nomEn)
-	if m.nom == "Éclats" then
-		bas = "éclats"
-	end
-	s = string.gsub(string.gsub(s, "cristaux", bas), "crystals", basEn)
-	module.Source = s
-end
-
-function A.place(nom: string)
+-- `options.boutique` : identifiants d'articles pour les tests, à la place de ceux d'experience.json.
+function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	local R = monde.relief(nom)
 	local def = R.def
 	local _, game = rbxenv.creer({ silencieux = true })
@@ -123,10 +102,8 @@ function A.place(nom: string)
 
 	-- 1. Scripts communs (sauvegarde, boutique, récompense du jour), puis ceux du monde
 	injection.injecter(game, "src")
-	local experience = serde.decode("json", fs.readFile("pipeline/experience.json"))
-	local propre = experience.jeux and experience.jeux[nom]
-	injection.brancherBoutique(game, propre and propre.boutique or {})
-	monnaie(game, def.monnaie)
+	game:GetService("ReplicatedStorage").Partage.Configuration.Source =
+		boutique.source(def, options and options.boutique)
 	game:GetService("StarterGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor -- téléphones
 	local serveur = dossier("Monde", game:GetService("ServerScriptService"))
 	script("ModuleScript", "Relief", fs.readFile("mondes/moteur/Relief.luau"), serveur)
@@ -157,7 +134,23 @@ function A.place(nom: string)
 		)
 	end
 	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
-	for _, n in { "Nature", "Maille", "Chair", "Gens", "Pelages", "Objets", "Places", "Monuments" } do
+	for _, n in
+		{
+			"Nature",
+			"Maille",
+			"Chair",
+			"Gens",
+			"Pelages",
+			"Sculptures",
+			"Pierres",
+			"Statues",
+			"Objets",
+			"Places",
+			"Monuments",
+			"Bestiaire",
+			"Cultures",
+		}
+	do
 		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), nature)
 	end
 	script("ModuleScript", "Definition", fs.readFile(`mondes/definitions/{nom}.luau`), nature)
@@ -171,18 +164,13 @@ function A.place(nom: string)
 	-- 2. Décor
 	local M = decor.batir(game, R)
 	decor.modeles(game, def)
-	local d = R.lieux.depart
-	local depart = Instance.new("SpawnLocation")
-	depart.Name = "Depart"
-	depart.Anchored, depart.Neutral, depart.CanCollide = true, true, false
-	depart.Size, depart.Transparency = roblox.Vector3.new(10, 1, 10), 1
-	local libre = def.apparition or { 0, d.r * 0.5 }
-	depart.CFrame = roblox.CFrame.new(d.x + libre[1], (if d.genre == "ville" then 14 else d.y) + 1, d.z + libre[2])
-	depart.Parent = M
+	local apparition = depart.poser(R, M)
+	depart.arrivees(R, M)
 	M:SetAttribute("Empreinte", R.empreinte())
 	M:SetAttribute("Titre", def.titre)
 
-	affiche.poser(game, depart.CFrame, def)
+	affiche.poser(game, apparition.CFrame, def)
+	textes.preparer(ws)
 
 	-- 3. Réglages
 	ws.Gravity = 196.2
@@ -201,7 +189,7 @@ function A.place(nom: string)
 		terrain.WaterWaveSize, terrain.WaterWaveSpeed = e.vague, e.vitesse
 	end
 	terrain.Decoration = true
-	terrain.GrassLength = 0.55
+	terrain.GrassLength = 0.2 -- de 0,1 à 1 ; à 0,55, l'herbe montait à la taille du joueur dans Studio
 	lumiere(game, def.lumiere)
 	rbxenv.preparerPourEnregistrement(game)
 

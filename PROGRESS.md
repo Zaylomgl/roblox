@@ -1,5 +1,264 @@
 # Travail accompli
 
+## 2026-12-23 — Version 43 : falaises d'ocre au pays de la lavande
+- **`lavande-jardin` et `lavande-oeufs`** : les montagnes, blanches et brûlées par la lumière, prennent les ocres de la
+  Provence, en contraste avec le violet des champs. Les plaques de terre nue deviennent du blé.
+- Changé dans le paysage de la fabrique : les prochains mondes de lavande en profitent.
+- Vérifié : tous les tests des deux mondes. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 42 : la fosse des mines
+- **Chevalement** au-dessus de chaque veine (`mine`, `karst-mine`) : tour de bois de 40 studs, échelle, treuil, benne
+  pleine, grande roue qui tourne. Le fanion et la roue ont la couleur du minerai : on repère sa veine de loin.
+- **Fosse de `mine`** : elle était brune et vide. Une couche de roche par gradin (basalte, ardoise, grès rouge) et des
+  veines de lave qui rayonnent du fond. Première photo : le cœur de magma.
+- **Rochers** : plus de mousse verte ni de lichen à côté de la lave (tous les mondes).
+- **Neige**, deuxième remarque de Codex : un feuillage large pouvait encore déborder sur la neige en diagonale. Tout
+  l'étalement de la plante est contrôlé (`automne` : de 278 plantes à 57 sur 247 000 ; `boreal-oeufs` : de 18 à 2).
+- Vérifié : tous les tests des deux mines ; charge d'affichage de `dinos` et `volcan`. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 41 : des barques de pêche au mouillage
+- **Barques à cabine** : coque peinte, filets, caisses, mât et lanterne. Six dans chaque monde de pêche, cinq dans
+  `fjord`, trois ou quatre au plus dans `ville` et `jungle`. Elles se placent seules, à flot, loin des ponts et des pontons.
+  Réglage d'un nouveau monde avec la mer : `bateaux = 4`.
+- **`peche`** : la première photo montre une barque sous les palmiers, au lieu d'une plage vue de haut.
+- **Relecture de Codex** : une remarque, juste. Dans `boreal-oeufs`, 281 plantes ordinaires touchaient la neige ; il n'y en
+  a plus. Le test ne pouvait pas le voir : il lisait le même réglage que l'erreur. Il lit maintenant la couleur de la neige.
+- Vérifié : tous les tests de `peche`, `cerisiers-peche`, `jungle` et `boreal-oeufs` ; charge d'affichage de `ville` et `fjord`.
+  **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 40 : sentiers dégagés au bord de la mer et dans la neige
+- Remarque de l'agent dans Roblox, confirmée par la mesure : 129 plantes de mer poussaient sur les sentiers de
+  `volcan` et 8 sur ceux de `peche` ; dans `boreal-oeufs`, 13 plantes de neige. Il n'y en a plus aucune.
+- Le monde donne maintenant ces sentiers au semis des plantes, comme il lui donne déjà les maisons.
+- Vérifié : le nouveau test échoue sans la correction ; tous les tests de cinq mondes. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 39 : l'église en bois debout belle de tous les côtés
+- **Église** (fjord, landes-nuits) : son arrière était un mur nu. Il porte maintenant une abside ronde à trois
+  fenêtres et toit d'écailles pointu, dans l'esprit des églises norvégiennes en bois debout.
+- **Avant/après** : l'outil ignorait un changement plus petit que 2 % de la vue, donc un monument entier. Seuil à 0,3 %.
+- Vérifié : tous les tests des deux mondes. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — L'aventure de la visite réunie avec les versions 17 à 38
+- Le travail de l'autre session, arrêté en cours, est repris ici : aucune des deux versions n'est perdue.
+- Adapté aux huit mondes de la fabrique (leur récit et leurs plantes viennent de leur définition).
+- Vérifié : règles comparées dans les 18 mondes, robots joueurs sans erreur dans huit mondes. Ce qui restait à essayer
+  à la main (voir plus bas, « En cours ») l'est toujours. La page privée n'est pas mise à jour.
+
+## 2026-12-23 — Version 38 : avant/après automatique, et une neige habillée
+- **Avant/après** : chaque aperçu refait est comparé à l'ancien (`comparer.mjs`) ; une planche montre ce qui a bougé, et
+  une vue devenue plus vide, plus terne ou plus plate est signalée.
+- **Où regarder d'abord** : les 72 vues des mondes rangées de la plus vide à la plus fournie. C'est ce classement qui a
+  désigné les deux points suivants. Ce n'est pas une note de beauté.
+- **Neige** (boreal-oeufs, fjord, mine, île de `peche`) : congères, cornouillers aux tiges rouges et jeunes sapins, au
+  lieu d'étendues nues. Une ligne pour un nouveau monde : `nature.hiver = true`.
+- **Plage de `ville`** : oubliée en version 37, elle a maintenant sa laisse de mer.
+- Vérifié : tous les tests des cinq mondes, avec un nouveau contrôle de la neige. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 37 : de vraies plages
+- **Bord de mer** (jungle, pêche, dinos, fjord, volcan) : des roseaux et des nénuphars, plantes d'étang, poussaient
+  dans l'eau salée, parfois posés sur le sable. À leur place : varech, coquillages, étoiles de mer et galets au ras
+  de l'eau ; oyats par bouquets et bois flotté plus haut. Les lacs gardent leurs plantes d'eau douce.
+- Une ligne suffit pour un nouveau monde de la fabrique : `nature.rivage = "Sand"` (matière de sa grève).
+- Images des cinq mondes refaites.
+- Vérifié : tous les tests des cinq mondes, avec un nouveau contrôle du rivage. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 36 : bois fendu, terrasse servie, nid de paille
+- **Billot** : de vrais quartiers de bûche (faces claires, cernes, écorce) et des éclats, au lieu de briques de bois.
+- **Terrasse** : tasses, carafe, baleines du parasol ; les chaises ne perdent plus leurs pieds vues de loin.
+- **Nid géant** : coussin de paille avec des brins, au lieu d'une matière qui sort tachée de noir dans Roblox.
+- **Plus léger** : la pire vue d'`automne` passe à 167 794 triangles (plafond : 175 000).
+- Vérifié : formes et charge dans les 18 mondes. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 35 : un kiosque au belvédère
+- **Belvédère** (onze mondes) : il n'y avait qu'un plancher et un banc. Il a maintenant un kiosque de charpente
+  (dés de pierre, aisseliers courbes, frise ajourée, pignons en éventail, lanterne pendue) et deux marches. Son toit
+  est celui du pays : tuiles, planches ou chaume.
+- Images de `automne` et `jungle` refaites.
+- Vérifié : tous les tests des onze mondes concernés. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 34 : de vraies chouettes, une tente cousue
+- **Hibou et harfang des neiges** : tête ronde, visage à deux disques, petit bec crochu, sourcils clairs, poitrail
+  moucheté. Ils avaient un corps et une tête de merle.
+- **Tente** : lés cousus, bordure claire, haubans, lanterne au mât.
+- Vérifié : formes et charge dans huit mondes. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 33 : rochers moussus et objets refaits
+- **Rochers** : mousse et lichen aux couleurs de chaque monde, couches de roche visibles, touffes d'herbe au pied
+  quand le sol est vert. La mousse était prévue dans la forme, mais aucun monde ne la demandait.
+- **Objets** : vraies chaînes (balançoire, ancre), filet de pêche à mailles, bois coupé avec écorce et cernes,
+  borne à incendie, longue-vue, foin avec des brins qui dépassent.
+- **Plus léger** : `cerisiers-peche` dépassait le plafond de 175 000 triangles par vue (181 593 mesurés avant ces
+  changements). Étal, tonneau, corail, puits et petits anneaux sont allégés ; le plafond n'a pas bougé.
+- Vérifié : formes et charge dans les 18 mondes, puis de nouveau dans 8 après les dernières retouches ; tous les
+  tests d'automne. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 32 : des compagnons qui donnent envie
+- **Dragonnet** : le compagnon le plus cher était un oiseau à plumes. C'est maintenant un bébé dragon : ailes à
+  membrane, cornes, crête, oreilles en éventail, queue en fer de lance, quatre pattes.
+- **Chat, renard, loup** : tête plus grosse, grands yeux, oreilles en triangle, longue queue touffue, gorge lisse
+  au lieu d'éclats blancs. Les renards et loups sauvages profitent aussi des oreilles, de la queue et de la gorge.
+- **Hibou** : ailes en vraies plumes, sur deux rangs. **Poissons** : nageoires à rayons, queue fourchue, ouïes, bouche.
+- **Félin tacheté** : les taches ne cachent plus ses yeux.
+- Vérifié : planche de toutes les créatures, formes et charge dans quatre mondes. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 31 : la pyramide de la jungle, le moulin, des motifs nets
+- **Pyramide** : chaque étage est bâti en pierres taillées, avec niches, masques, frises de grecques, dallage et mousse.
+  Escalier maçonné entre deux rampes en corps de serpent, petit temple à piliers sculptés et crête ajourée au sommet.
+  Pas de mousse dans les mondes de désert. Corrigé : un vide de 3 studs entre la dernière marche et le sommet.
+- **Moulin** : toit de bardeaux posés un par un, porte sous un encadrement de pierre (le mur la traversait),
+  fenêtres avec carreaux et volets.
+- **Motifs nets** : ballon, bâches d'étal, voile, parasol, nappe, hamac, jarres et chemise de l'épouvantail
+  ont des carreaux et des rayures francs, au lieu de taches floues.
+- **Haies** en vraies feuilles, **coraux** en branches fines à bouts clairs.
+- Vérifié : formes et charge d'affichage, images. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 30 : des maisons à regarder de près
+- **Façades** : volets à lamelles, jardinières de bois sur consoles, touffes de vraies feuilles et corolles ;
+  croisillons et volets aussi à l'étage. Le massif de pierre et la jardinière de place ont les mêmes fleurs.
+- **Toits** : tuiles vraiment rondes (lumière lissée), bout en croissant au lieu de dents noires.
+- **Lanterne** de fer au-dessus de chaque porte, à la place du cube jaune.
+- Corrigé : poteaux d'angle qui perçaient le toit, auvent de la porte qui coupait la gouttière, descente d'eau
+  à côté de la gouttière. Allégé de loin : la ville et `automne` restent sous la limite d'affichage.
+- Vérifié : quatre mondes en image, formes et charge d'affichage. **Pas encore vu dans le vrai Roblox.**
+
+## 2026-12-23 — Version 29 : aquarium du port, étals de métier, et des pavés qui n'avaient rien à faire là
+- **Rives et falaises** : dans le vrai Roblox, la matière `Pavement` a l'aspect de pavés posés. Elle servait à des rives et à des parois dans quatre mondes, et à des zones de futurs mondes de la fabrique. Remplacée, avec un test dans chaque monde.
+- **Vus par l'agent dans le vrai Roblox (version 27), corrigés** : une habitante apparaissait sur un toit ; l'herbe traversait le plancher des porches (terre battue sous les maisons) ; l'étal du taxi vendait des fruits.
+- **Étals de la ville** : maquette de taxi, pneus et plots ; colis, lettres et sac postal ; plantes en pot et arrosoir. Les poteaux ne traversent plus la toile.
+- **Aquarium du port** : socle mouluré, algues en rubans, arche de roche, galets, sable ondulé.
+- **Feuillages** (serres, bacs, arbustes) : la matière `Grass` les tachetait de noir dans le vrai Roblox ; elle est retirée. Tournesols verts de dos.
+- Confirmé dans le vrai Roblox (version 27) : 60 images par seconde dans `ville` et `fjord`, échelle de la tour de guet, serre, fontaine, toits d'ardoise et de tuiles.
+- Non vérifié dans Roblox : les changements de cette version.
+
+## 2026-12-23 — Version 28 : ce que l'essai dans le vrai Roblox a montré, corrigé
+- **Vus par l'agent dans le vrai Roblox (version 25), corrigés** : la queue de l'avion était montée sur son nez ; l'eau se voyait au fond des barques (plancher fermé, au-dessus de l'eau) ; la crinière du lion de la pagode ressemblait à des cristaux (resculptée dans Blender) ; les vitraux ronds de l'église sont devenus des pétales.
+- **Enclos à œufs** : vrais nids de paille tressée sur les socles, bacs de fleurs à corolles et feuillage ; tournesols à deux rangs de pétales pointus ; petites fleurs des prés sur des tiges visibles (elles semblaient flotter).
+- **Source chaude** : dégradé bleu, turquoise, or et rouille, gradins de calcaire, contour irrégulier.
+- Non vérifié dans Roblox : ces corrections.
+
+## 2026-12-23 — Version 27 : tours de guet, fontaine aux dauphins, serres anciennes
+- **Tour de guet** : rondins croisés et cordés, plancher, garde-corps, toit de bardeaux, girouette ; en pierres taillées dans les mondes de lavande. L'échelle passait sous le plancher : elle longe maintenant son bord.
+- **Fontaine de la ville** : trois dauphins sculptés dans Blender portent une vasque en coquillage, avec filets d'eau et fond bleu.
+- **Bug corrigé** : une surface parasite bouchait les bassins, les jarres et les paniers. Un test vérifie qu'ils restent creux.
+- **Serres des mondes jardin** : fonte cintrée, vitres cassées, murets de brique, faîtage ouvragé, lierre.
+- **Arbustes et buissons cultivés** : de vraies feuilles qui se chevauchent au lieu de boules lisses, sans coûter plus cher à l'affichage.
+- Non vérifié dans Roblox : tout ce qui précède.
+
+## 2026-12-23 — Version 26 : de vrais toits, et des villages plus légers
+- **Toits** posés pièce par pièce dans tous les villages : tuiles creuses, ardoises, planches ou chaume selon le monde, lucarnes et auvents compris. Quelques tuiles manquent dans les villages abandonnés ; vraie couche de neige sur les planches du monde de glace.
+- La poutre qui perçait le bas de chaque toit est descendue dessous.
+- **Neige** : plus d'herbe ni de mousse à moins de 3,5 studs, sauf dans le monde de glace, qui a ses plantes à lui.
+- **Bug de vitesse corrigé** : vus de loin, les rochers sculptés gardaient leur version complète (660 triangles au lieu de 210), dans tous les mondes.
+- Petits objets (tonneaux, bancs, paniers…) en version légère un peu plus tôt. Les distances sont maintenant au même endroit pour le jeu et pour le test, qui en avait une copie incomplète.
+- **Classement** : la prochaine place libre invite le joueur au lieu d'une ardoise vide.
+- Non vérifié dans Roblox : tout ce qui précède.
+
+## 2026-12-23 — Version 25 : églises, drakkar et avion
+- **Église** : toits couverts d'écailles une par une, flèche évasée à croix dorée, rosaces de verre coloré, poteaux d'angle et croix de Saint-André. Les murs perçaient le bas du toit : corrigé.
+- **Drakkar échoué** : la proue finit en crosse sculptée au lieu d'une boule rouge.
+- **Avion tombé** : rouille en petites taches autour des tôles, mousse sous le ventre, vitres du poste de pilotage (elles étaient cachées dans la carlingue).
+- **Tombes** : le cercle gravé était couché à plat dans la pierre, il est maintenant face au visiteur.
+- Les paysages de la fabrique qui ont une église en profitent aussi.
+- Non vérifié dans Roblox : tout ce qui précède.
+
+## 2026-12-23 — Version 24 : à chaque paysage ses plantes
+- Les 18 mondes partageaient les mêmes herbes et buissons. Chacun a maintenant sa flore, en volume : bananiers, agaves, aloès, tulipes et iris, coquelicots, tournesols et marguerites, blé, mousses, termitières.
+- **Deux nouveaux arbres** : le bambou, en massifs (`jungle`, cerisiers, karst), et l'arbre mort (landes, savane, mine, volcan, canyon, forêt des nuits, forêt boréale).
+- **Roseaux** : de vraies massettes à épi brun, au bord de l'eau.
+- **Camp des nuits** : l'abri du feu avait un trou dans le toit. C'est maintenant une charpente de rondins couverte de bardeaux ; la tour a un toit pointu, les boules lumineuses de la palissade deviennent des lanternes.
+- La fabrique en profite : les huit paysages ont leur flore, donc chaque nouveau monde aussi. Un test limite le poids du sous-bois autour du joueur.
+- Non vérifié dans Roblox : tout ce qui précède, et les images par seconde avec ces plantes.
+
+## 2026-12-23 — Version 23 : monuments, pierres et statues sculptés dans Blender
+- **Pierres levées gravées** : signes lumineux (spirale, soleil, vagues, lune) au creux de la roche, linteaux posés sur leurs deux pierres (l'un d'eux flottait), cristaux au centre du cercle.
+- **Rochers, blocs et linteaux** : vraies cassures et arêtes vives, dans tous les mondes.
+- **Statues** : deux lions gardiens à la pagode et au sanctuaire, deux têtes de serpent à plumes au pied du temple, un visage géant couvert de mousse derrière les ruines.
+- **Toits japonais** : pans courbes, rangs de tuiles, coins relevés, chevrons visibles d'en dessous.
+- **Couleurs mesurées dans le vrai Roblox** (nuancier) : le tissu des fanions, tentes et bannières sortait presque noir ; il change de matière partout. Herbe éclaircie, terres et lavande moins criardes.
+- La fabrique y gagne d'un coup : chaque nouveau monde utilise ces pierres, statues et toits.
+- Non vérifié dans Roblox : tout ce qui précède, sauf la mesure du nuancier.
+
+## 2026-12-23 — Version 22 : sept mondes essayés dans le vrai Roblox, et ce qu'on y a vu
+- **Confirmé dans Studio sur la version 21** : jambes du cavalier visibles sur le cheval, l'oie et le pingouin (la cause était bien `AnimationConstraint`), selles, animaux lisses, herbe courte au départ, aile refusée en barque. Essai automatique : 48 réussites, 1 échec.
+- **Caméra collée à la tête après un voyage** (`volcan`) : on arrivait le dos à 2,5 studs d'un mur. Le même défaut existait au départ de `mine`, `karst-mine`, `jungle`, `automne`, `canyon`, `fjord` et dans trois hameaux. Chaque arrivée cherche maintenant une place dégagée, et un test le contrôle partout.
+- **Sapin devant l'écran** (`nuits`) : le feuillage où passe la caméra s'efface, le tronc reste.
+- **Barque** : on est assis sur le banc du milieu, et non plus debout au-dessus.
+- **Départ des courses** : une cloche sous un petit toit remplace le bloc uni. **Enclos à œufs** : des nids de paille cerclés de couleur remplacent les disques rouge vif.
+- **Ville** : le métier s'affiche en français et en anglais au-dessus du joueur.
+- **Échec « de travers de 40° »** : sur la capture, le personnage touche le mât de l'arche ; il glissait sans doute le long. L'essai le reconnaît et nomme l'obstacle.
+- **Nuancier** (`mondes/studio/nuancier.luau`) : pour mesurer ce que chaque matière fait d'une couleur dans Roblox (fanions presque noirs, herbe trop foncée).
+- Non vérifié dans Roblox : les corrections ci-dessus ; panneaux au téléphone ; jeu à deux.
+
+## 2026-12-23 — Version 21 : ce que l'essai du cheval dans Roblox a montré
+- **Confirmé dans Studio** : le cheval est net et regarde où il va ; les onze émojis essayés s'affichent ; un œuf volé, ramené et éclos dans les deux mondes essayés.
+- **Jambes du cavalier cachées dans la monture** : Roblox remplace les articulations des personnages (`Motor6D` devient [`AnimationConstraint`](https://devforum.roblox.com/t/avatar-joint-upgrade-aju-phase-2-rollout-updated-migration-recommendations/4656414)), et le jeu ne pliait que les anciennes. Il plie les deux. Cause très probable, pas encore confirmée dans Studio.
+- **Selle des bêtes à œufs** : c'était une caisse. C'est maintenant un tapis brodé et un siège de cuir tendus sur le dos de chaque bête, avec les jambes posées de chaque côté du cou.
+- **Animaux tricotés** : la matière « Fabric » leur donnait des mailles de laine. Poils et plumes sont lisses, comme les feuilles et les fleurs des potagers.
+- **Herbe rase au départ** dans tous les mondes, comme la lavande.
+- **Essai automatique** : il marche avec `MoveTo`, va à pied jusqu'aux boutons d'action, et contrôle les jambes du cavalier et le sens du cheval.
+- Non vérifié dans Roblox : les corrections ci-dessus.
+
+## 2026-12-23 — Version 20 : un vrai cheval, et un joueur qui fait n'importe quoi
+- **Cheval sculpté dans Blender** (`mondes/sculpture/`) : muscles, crinière, selle, bride et étriers. La forme est écrite dans le code (122 ko) : rien à envoyer chez Roblox.
+- **Cheval de travers** : dans la visite, il avançait de côté. Corrigé. D'après le code, le vrai jeu n'avait pas ce défaut.
+- **Cavalier enfoncé** : il était assis dans sa monture, dans la visite et dans le vrai jeu. Chaque monture dit maintenant où est sa selle ; le pingouin, qui se tient debout, a la sienne derrière les épaules. Les jambes passent de chaque côté.
+- **Joueur imprévisible** : deux robots font 260 gestes dans le désordre dans chaque monde, un autre 400 dans la visite. Défaut trouvé : on pouvait être en barque sous l'aile du planeur. En relisant le code autour, deux autres cas ont été fermés : la barque emmenée à terre par la carte, et la monture appelée sur la tyrolienne. Liste de tout ce qu'un joueur peut faire : `mondes/ESSAIS-JOUEUR.md`.
+- **Émojis invisibles dans Roblox** : l'oie sortait en carré vide, et la pièce du compteur d'argent en blanc. Neuf émojis trop récents remplacés partout, avec un test qui interdit les suivants.
+- **Essai pour le vrai Roblox** : `mondes/studio/essai-joueur.luau` refait ces gestes dans Studio, avec la vraie physique.
+- Enclos et potagers libres : « Libre · Open » au lieu de « … ». Lavande plus basse au village. Plus de « +0 par seconde » pendant que l'œuf éclot.
+- Non vérifié dans Roblox : tout ce qui précède, sauf le constat des émojis.
+
+## 2026-12-23 — Version 19 : ce que le deuxième essai dans Roblox a montré
+- **Correction confirmée dans Studio** : plus d'erreur `Faune:262` en quatre lancements, 17 onglets dans le carnet, enseigne lisible.
+- **Sol trop haut** : sur les captures, la dalle et les socles de l'enclos n'apparaissent pas, l'herbe les recouvre. D'après la taille des poteaux à l'image, le sol dépasse d'un stud environ (estimation, pas une mesure). `mondes/moteur/Systemes/Sol.luau` mesure au lancement comment Roblox dessine un cube de sol à moitié plein, et corrige le relief. La fiche 📋 affiche l'écart restant.
+- **Premier œuf** : un débutant qui hésitait un peu plus d'une seconde le perdait à coup sûr. Le premier nid laisse maintenant 4 secondes, et la gardienne court moins vite que lui tant qu'il n'a rien rapporté. Un test joue la scène avec hésitation et arrêt, pour les trois œufs. Que ce soit la cause des œufs perdus dans Studio est probable, pas prouvé : la console de Studio dit maintenant quand et où chaque œuf est perdu.
+- **Première image** : dans les mondes à enclos et à potagers, le joueur apparaissait sous son enseigne. Il apparaît maintenant dans l'allée, face à l'arche ou à son potager, à une place vérifiée pour chacun des huit terrains.
+- **Lisibilité** : onglets du carnet sur deux rangées, croix de fermeture visible, trois messages à la fois au plus, titre au-dessus de la tête montré aux autres joueurs seulement, herbe du terrain plus courte.
+- Un vieux défaut trouvé en route : un changement de corps sans mort signalée livrait l'œuf tout seul à l'enclos.
+- Non vérifié dans Roblox : toutes ces corrections.
+
+## 2026-12-23 — Version 18 : la PR 9 réunie avec la fabrique, et premier essai dans Roblox
+- **Visite dans le navigateur ouverte aux mondes de la fabrique** (`./mondes/visite/visite.sh <nom>`) : créatures animées, jeux courts, météo et prénoms compris. Un monde neuf se juge sur un téléphone, sans Roblox.
+- Défaut trouvé en visitant : le joueur apparaissait dans un étal (mine), une tente (nuits), un banc (ville) ou un lampadaire (cerisiers). `mondes/lib/depart.luau` choisit la place libre la plus proche ; un contrôle le vérifie dans chaque monde.
+- Premier nid : la gardienne va un peu moins vite (17,5 au lieu de 19). Il ne restait qu'environ 4 studs d'avance à un débutant ; un test en garde 12.
+- Défaut de la visite corrigé : chaque touffe de lavande y arrêtait le joueur comme un arbre. On ne pouvait pas atteindre le « Mas des Oies », et l'œuf se perdait en route. Le vrai jeu n'avait pas ce défaut.
+- **Premier essai dans le vrai Roblox** (`oasis-oeufs`, par l'agent relié à Studio) : le monde se charge, l'interface s'affiche. Une erreur trouvée et corrigée : Roblox démarre les scripts d'écran dans un ordre libre, et cinq d'entre eux pouvaient ajouter leur onglet avant que le carnet existe. Un test démarre maintenant chaque monde dans sept ordres différents et compare les écrans.
+- Vu sur la même capture : le nom sur l'enseigne de l'enclos était minuscule (une vraie taille est maintenant écrite sur chaque panneau, `mondes/lib/textes.luau`) et l'enseigne bouchait la première image du monde (le joueur apparaît face à une vue dégagée).
+- Non vérifié dans Roblox : ces trois corrections, les déplacements, le vol d'œuf, les autres mondes.
+
+## 2026-12-23 — Version 17 : les jardins, un contrôle de types, et tout réuni
+- **Mode Jardin** (`mondes/moteur/Modes/jardin.luau`) : huit potagers autour d'un marché, dix plantes qui poussent même en l'absence du joueur, quatre serres oubliées où trouver les graines rares, entraide entre voisins, marché qui réclame une plante, sept mutations selon le temps qu'il fait.
+- **Plantes en peau lisse** (`mondes/moteur/Cultures.luau`) : sept silhouettes ; pièces simples gardées en secours (`mondes/lib/potager.luau`).
+- **Fabrique** : sixième mode, 33 mélanges. Deux mondes gardés : `lavande-jardin` et `pastel-jardin`, avec images et page Roblox. Première renaissance vers 34 minutes de jeu parfait, d'après le robot de rythme.
+- **Visite dans le navigateur** : les deux jardins y sont jouables, et les plantes y poussent aussi page fermée.
+- **Contrôle de types** (`pipeline/types/controler.sh`, étape 6 du pipeline) : tous les scripts confrontés à l'API officielle. Aucune faute trouvée dans le jeu ; une page de fautes volontaires vérifie l'outil à chaque lancement.
+- **PR 7 et 8 réunies** : chacune passait seule, ensemble quatre mondes échouaient à leurs contrôles. Dans deux d'entre eux, un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon. Dans les deux autres, un test attendait une maison ou un phare que ces mondes n'ont pas.
+- **Essai dans Studio plus court** : le bilan 📋 dit quoi essayer ensuite, et son bouton ⏩ montre la suite sans attendre (plantes mûres, monnaie). Studio seulement, avec un test qui le vérifie. Les fichiers à ouvrir se téléchargent à part sur GitHub (« jeux »).
+- **Visite réparée** : la réunion des PR avait laissé des gestes de côté : trois mondes ne s'y préparaient plus, et les œufs de `dinos` ne se prenaient plus. Le pipeline compare maintenant la visite au jeu, pour tous les mondes (`mondes/visite/gestes.sh`), et un robot y joue sur GitHub à chaque pull request qui touche aux mondes. Dès son premier passage, il a trouvé que la musique, absente pour les deux jardins, y arrêtait la partie : corrigé.
+- **Fuite dégagée** : dans les mondes à œufs, un rocher simple du sentier pouvait barrer la route tout droit entre un nid et les enclos. Plus aucun, avec un test. Cela touchait la visite et les appareils où Roblox refuse les modèles 3D.
+- **Terrains des joueurs dégagés** : dans les cinq mondes à terrains (œufs, dinosaures, jardins), le classement, le moulin ou un feu de camp pouvaient tomber dans l'enclos ou le potager d'un joueur. Corrigé, avec un test. Plantes mûres moitié plus grandes : elles se perdaient dans leur carré.
+- Non vérifié : tout cela dans le vrai moteur Roblox.
+
+## 2026-12-22 — Version 15 : des mondes en continu, avec leur boutique
+- **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
+- **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
+- **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
+- **Boutique dans chaque monde** (`mondes/moteur/Boutique.luau`) : passes, bonus d'un quart d'heure, fête pour tout le serveur, et monnaie là où elle n'améliore aucune chance. Cachée, bouton compris, tant que les articles n'existent pas sur Roblox. Rien n'est tiré au sort ; en survie, on ne vend que du style.
+- **Une page Roblox par monde** : `opencloud.py` refuse de publier un monde sans la sienne ; `mondes/lancement/<nom>.md` contient tout ce qu'il faut recopier.
+- **Beauté mesurée** : cadres choisis sur le relief (sujet entier, pas de câble ni de panneau devant l'objectif), puis images contrôlées (clarté, contraste, couleur, aplats).
+- **Quinze créatures en peau lisse** (`mondes/moteur/Bestiaire.luau`) : pingouin, oie, autruche, phénix, dragon, licorne, griffon, quatre bêtes de la nuit, quatre monstres marins. Même squelette que les animaux de la version 13 : elles clignent des yeux, ouvrent la gueule, galopent ou se dandinent, et s'allègent de loin. Planche : `mondes/apercus/bestiaire.jpg`.
+- **Villages et coins de vie** des versions 12 et 13 dans les huit paysages de la fabrique : places pavées à leurs couleurs, neige ou sable entre les maisons, objets choisis pour chaque paysage.
+- Museau du cheval refait : il ressemblait à un fourmilier sur les affiches.
+- **De vrais œufs** dans le mode « Vole un œuf » : coquille lisse à pois, zigzag ou étoiles selon la rareté, qui frémit de temps en temps ; l'œuf doré se voit au nid et dans les mains.
+- Défaut trouvé dans les mondes déjà écrits : les yeux brillants du dinosaure et du cerf de nuit restaient sur place quand la tête tournait. Corrigé.
+- Défaut trouvé par l'essai à blanc sur GitHub : l'agent ne trouvait pas Playwright et n'aurait livré aucun monde. Corrigé ; les outils d'image sont vérifiés avant de composer.
+- **Relecture indépendante** (agent `relecteur`), défauts trouvés et corrigés : refaire un monde par son nom pouvait en changer l'idée ; les chances affichées à la forge ignoraient le marteau porté ; la monnaie vendue améliorait des chances à la pêche et à la mine ; le bouton de la boutique restait visible quand rien n'était en vente ; une page promettait de cuisiner ses poissons ; le travail du jeudi finissait en vert même si GitHub refusait la pull request.
+- Défaut plus ancien, dans le noyau commun : un achat dont le reçu revenait pendant la sauvegarde était accordé avant d'être enregistré. Corrigé, avec un test (`src/ServerScriptService/Noyau/Achats.luau`).
+- Un test relance la commande écrite en tête de chaque monde fabriqué et compare : le même monde, à la lettre près.
+- Les montagnes, maisons, prix, créatures et objets des versions 8 à 16 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
+- Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
+- Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
 ## 2026-12-23 — En cours, arrêté à la demande du propriétaire : l'aventure dans la visite
 - Boucle automatique arrêtée. La douzième liste (551 à 600) n'est ni écrite ni cochée.
 - Code écrit (`mondes/visite/aventure.luau`, `aventure.js`) : histoire, courses, trésors, compagnons, cuisine, missions du jour, merveilles. Lu dans le vrai jeu.

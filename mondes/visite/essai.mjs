@@ -1,15 +1,19 @@
-// Essai de la visite comme sur un téléphone : node mondes/visite/essai.mjs [monde…]
+// Essai de la visite comme sur un téléphone : node mondes/visite/essai.mjs [monde…] (tous ceux du site par défaut)
 // Doigts, carte, visite guidée, avis, panne de réseau, mise en page à trois tailles, marche vers chaque lieu.
+import { readFile } from "node:fs/promises";
 import { base, erreurs, finir, nav, ouvrir, pannes, surveiller, vrai } from "./serveur.mjs";
+
+const presents = JSON.parse(await readFile("build/visite/site/mondes.json", "utf8")).map((m) => m.nom);
+const premier = presents.includes("dinos") ? "dinos" : presents[0], dernier = presents.includes("nuits") ? "nuits" : presents.at(-1);
 
 const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"] });
 const p = await ctx.newPage(); surveiller(p);
 await p.goto(base); await p.waitForSelector("#mondes a");
-vrai("accueil : dix mondes", await p.locator("#mondes a").count() === 10);
-pannes.coupe = true; await p.locator("#mondes a").nth(1).tap(); await p.waitForFunction(() => /n'a pas pu/.test(document.getElementById("attente-etat").textContent));
+vrai(`accueil : ${presents.length} monde${presents.length > 1 ? "s" : ""}`, await p.locator("#mondes a").count() === presents.length);
+pannes.coupe = true; await p.locator("#mondes a").last().tap(); await p.waitForFunction(() => /n'a pas pu/.test(document.getElementById("attente-etat").textContent));
 vrai("panne de réseau : message clair et retour", await p.locator("#attente-retour").isVisible());
 await p.locator("#attente-retour").tap(); vrai("retour à l'accueil", await p.locator("#accueil").waitFor({ timeout: 3000 }).then(() => true, () => false)); pannes.coupe = false;
-await ouvrir(p, "dinos"); await p.evaluate(() => { visite.auto = 0; visite.regler(0); });
+await ouvrir(p, premier); await p.evaluate(() => { visite.auto = 0; visite.regler(0); });
 vrai("mode d'emploi au premier passage", await p.locator("#aide").isVisible()); await p.locator("#aide-ok").tap();
 const cdp = await ctx.newCDPSession(p), doigts = (type, ...l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map(([x, y, id]) => ({ x, y, id })) });
 const etat = () => p.evaluate(() => ({ x: visite.x, y: visite.y, z: visite.z, l: visite.lacet, d: visite.distance, vy: visite.vy }));
@@ -54,13 +58,13 @@ for (const [nom, l, h] of [["téléphone debout", 390, 844], ["petit téléphone
 const PLEINS = { jungle: ["Temple du jaguar"], automne: ["Vieux moulin"], fjord: ["Église en bois debout"], peche: ["Fosse noire"] };
 await p.setViewportSize({ width: 200, height: 120 });
 const voulus = process.argv.slice(2);
-for (const nom of voulus.length ? voulus : ["dinos", "mine", "peche", "nuits", "ville", "automne", "fjord", "canyon", "jungle", "volcan"]) {
+for (const nom of voulus.length ? voulus : presents) {
 	await ouvrir(p, nom);
 	const loin = await p.evaluate(() => {
 		const V = globalThis.visite, L = []; V.fini = true; V.commande = () => [0, 1, 1];
 		for (const l of V.E.lieux) {
-			V.visiter(l); let min = 1e9;
-			for (let k = 0; k < 300 && min > 8; k++) { V.lacet = Math.atan2(V.x - l.x, V.z - l.z); const x = V.x, z = V.z; V.marcher(0.05); if (Math.hypot(V.x - x, V.z - z) < 0.1) { V.lacet += 1.2; for (let q = 0; q < 6; q++) V.marcher(0.05); } min = Math.min(min, Math.hypot(V.x - l.x, V.z - l.z)); if (!Number.isFinite(V.y) || V.y < V.E.y0) L.push(`${l.nom} : tombé`); }
+			V.visiter(l); let min = 1e9, bute = 1; // un côté puis l'autre, de plus en plus loin
+			for (let k = 0; k < 300 && min > 8; k++) { V.lacet = Math.atan2(V.x - l.x, V.z - l.z); const x = V.x, z = V.z; V.marcher(0.05); if (Math.hypot(V.x - x, V.z - z) < 0.1) { if (V.auSol && bute % 3 === 0) V.sauter(); V.lacet += bute % 2 ? 1.2 : -1.2; for (let q = 0; q < 6 + bute; q++) V.marcher(0.05); if (++bute > 24) bute = 0; } min = Math.min(min, Math.hypot(V.x - l.x, V.z - l.z)); if (!Number.isFinite(V.y) || V.y < V.E.y0) L.push(`${l.nom} : tombé`); }
 			if (min > 20) L.push(l.nom);
 		}
 		return L;
@@ -72,6 +76,6 @@ pannes.strict = true;
 const q = await (await nav.newContext({ viewport: { width: 390, height: 700 } })).newPage();
 await q.addInitScript(() => Object.defineProperty(globalThis, "localStorage", { get() { throw new Error("interdit"); } }));
 q.on("pageerror", (e) => erreurs.push(`hébergement sévère : ${e.message}`));
-await ouvrir(q, "nuits"); await q.waitForTimeout(1500);
+await ouvrir(q, dernier); await q.waitForTimeout(1500);
 vrai("hébergement sévère : le monde s'ouvre quand même", await q.evaluate(async () => { const w = await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => true, () => false); return !w && visite.monde && !document.getElementById("jeu").hidden; }));
 await finir();

@@ -5,7 +5,7 @@ local Histoires = require(script.Parent.Parent:WaitForChild("Histoires"))
 local M = {}
 
 function M.preparer(ctx)
-	M.chapitres = Histoires.chapitres(ctx.def.nom)
+	M.chapitres = Histoires.chapitres(ctx.def)
 end
 
 local function verifier(ctx, s)

@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Description officielle de l'API Roblox, traduite pour le contrôle de types",
+  "dependencies": {
+    "@rbxts/types": "1.0.966",
+    "typescript": "5.9.3"
+  }
+}

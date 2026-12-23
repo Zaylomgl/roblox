@@ -192,7 +192,7 @@ local function panneau(titre: string)
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 10),
 		Size = UDim2.new(0, 44, 0, 44),
-		Text = "✕",
+		Text = "X",
 		BackgroundColor3 = COULEURS.fondClair,
 		TextColor3 = COULEURS.texte,
 		Parent = cadre,
@@ -273,7 +273,7 @@ for i, gain in Configuration.RECOMPENSES_QUOTIDIENNES do
 		_max = 18,
 		Parent = case,
 	})
-	texte({
+	local montant = texte({
 		Position = UDim2.fromScale(0, 0.4),
 		Size = UDim2.fromScale(1, 0.5),
 		Text = tostring(gain),
@@ -281,7 +281,7 @@ for i, gain in Configuration.RECOMPENSES_QUOTIDIENNES do
 		_max = 22,
 		Parent = case,
 	})
-	cases[i] = { cadre = case, trait = trait }
+	cases[i] = { cadre = case, trait = trait, montant = montant }
 end
 local boutonReclamer = bouton({
 	AnchorPoint = Vector2.new(0.5, 1),
@@ -302,6 +302,7 @@ local function afficherRecompense()
 		local actuelle = i == indice
 		c.trait.Color = if actuelle then COULEURS.or_ else COULEURS.fondClair
 		c.cadre.BackgroundColor3 = if i < indice then COULEURS.fond else COULEURS.fondClair
+		c.montant.Text = tostring(etat.recompenses and etat.recompenses[i] or Configuration.RECOMPENSES_QUOTIDIENNES[i])
 	end
 	if r.disponible then
 		texteSerie.Text = string.format(T.serieDisponible, r.serieSiReclamee)
@@ -353,6 +354,7 @@ local liste = creer("ScrollingFrame", {
 }, { creer("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
 local boutonsPasses = {}
+local aChiffrer = {} -- { bouton, id, genre } : articles dont il faut lire le prix
 
 local function ligneBoutique(ordre: number, prefixe: string, article: { [string]: any }, action: () -> ())
 	local ligne = creer("Frame", {
@@ -393,42 +395,41 @@ local nbArticles = 0
 for i, pass in Configuration.PASSES do
 	if pass.id ~= 0 then
 		nbArticles += 1
-		boutonsPasses[pass.cle] = ligneBoutique(i, "⭐ ", pass, function()
+		local b = ligneBoutique(i, "⭐ ", pass, function()
 			if etat and etat.passes[pass.cle] then
 				return
 			end
 			MarketplaceService:PromptGamePassPurchase(joueur, pass.id)
 		end)
+		boutonsPasses[pass.cle] = b
+		table.insert(aChiffrer, { bouton = b, cle = pass.cle, id = pass.id, genre = Enum.InfoType.GamePass })
 	end
 end
 for i, produit in Configuration.PRODUITS do
 	if produit.id ~= 0 then
 		nbArticles += 1
-		ligneBoutique(100 + i, "", produit, function()
+		local b = ligneBoutique(100 + i, "", produit, function()
 			MarketplaceService:PromptProductPurchase(joueur, produit.id)
 		end)
+		table.insert(aChiffrer, { bouton = b, id = produit.id, genre = Enum.InfoType.Product })
 	end
 end
-if nbArticles == 0 then
-	texte({
-		Size = UDim2.new(1, 0, 0, 40),
-		Text = T.boutiqueVide,
-		TextColor3 = COULEURS.texteDoux,
-		Parent = liste,
-	})
-end
+boutonBoutique.Visible = nbArticles > 0 -- rien en vente : pas de bouton
 
--- Prix réels lus sur Roblox (affichés sur les boutons).
+-- Prix réels, lus sur Roblox depuis l'appareil du joueur : un prix peut dépendre de sa région.
+local function prixReel(id: number, genre: Enum.InfoType): number?
+	local ok, infos = pcall(function()
+		return MarketplaceService:GetProductInfoAsync(id, genre)
+	end)
+	return if ok and infos then infos.PriceInRobux else nil
+end
 task.spawn(function()
-	for _, pass in Configuration.PASSES do
-		local b = boutonsPasses[pass.cle]
-		if b then
-			local ok, infos = pcall(function()
-				return MarketplaceService:GetProductInfoAsync(pass.id, Enum.InfoType.GamePass)
-			end)
-			if ok and infos and infos.PriceInRobux then
-				b:SetAttribute("Prix", infos.PriceInRobux)
-				b.Text = `R$ {infos.PriceInRobux}`
+	for _, a in aChiffrer do
+		local prix = prixReel(a.id, a.genre)
+		if prix then
+			a.bouton:SetAttribute("Prix", prix)
+			if not (a.cle and etat and etat.passes[a.cle]) then
+				a.bouton.Text = `R$ {prix}`
 			end
 		end
 	end

@@ -34,9 +34,21 @@ return {
 			return "Snow"
 		elseif d < 80 and v > 0.05 then
 			return "CrackedLava"
-		elseif d < 400 then
-			if pente > 0.6 then
-				return if h < 60 then "Basalt" elseif h < 100 then "Slate" else "Rock"
+		elseif d < 170 and h < 40 and math.abs(N.collines(x, z, 70, 2, 21)) < 0.035 * (1.9 - d / 100) then
+			return "CrackedLava" -- veines de lave qui rayonnent du cœur
+		elseif d < 430 then
+			if pente > 0.45 then -- parois : une couche de roche par gradin, un filet clair entre deux
+				local y = h + N.collines(x, z, 120, 2, 23) * 9 + v * 2
+				if y < 52 then
+					return "Basalt"
+				elseif y > 96 and y < 100 then
+					return "Limestone"
+				elseif y < 82 then
+					return "Slate"
+				elseif y < 122 then
+					return "Sandstone"
+				end
+				return "Rock"
 			end
 			return if h < 60 then "Basalt" elseif v > 0.2 then "Rock" else "Ground"
 		elseif pente > 0.95 + v * 0.2 then
@@ -48,7 +60,22 @@ return {
 	end,
 
 	mailleArbres = 28,
+	nature = {
+		hiver = true,
+		flore = {
+			{ "mousse", { Grass = 0.015, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
+	},
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 126, 116, 106 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Rock",
+			couleurTronc = { 126, 116, 106 },
+		},
 		sapin = {
 			essence = "epicea",
 			port = "cone",
@@ -62,9 +89,11 @@ return {
 		if math.sqrt(x * x + (z + 180) ^ 2) < 470 or pente > 0.95 or h > 330 then
 			return 0
 		end
-		return N.lisse(-0.3, 0.2, N.collines(x, z, 220, 3, 13)) * 0.85, "sapin"
+		return N.lisse(-0.3, 0.2, N.collines(x, z, 220, 3, 13)) * 0.85,
+			if N.hasard(x, z, 9) < 0.05 then "mort" else "sapin"
 	end,
 
+	photos = { { photo = { -40, 27, -40, 24, 18, -150, 62 } } }, -- le cœur de magma
 	vues = { { de = { 330, 330, 330 }, vers = { -40, 60, -200 } } },
 	lieux = {
 		{
@@ -192,7 +221,7 @@ return {
 			{ "Bouclier", "Shield" },
 		},
 	},
-	monnaie = { nom = "Or", nomEn = "Gold", icone = "🪙" },
+	monnaie = { nom = "Or", nomEn = "Gold", icone = "💰" },
 	style = {
 		murs = { { 226, 212, 186 }, { 206, 186, 156 }, { 214, 200, 180 } },
 		mur = { 226, 212, 186 },
@@ -211,6 +240,8 @@ return {
 		Ground = { 122, 100, 78 },
 		Rock = { 120, 112, 106 },
 		Slate = { 88, 90, 104 },
+		Sandstone = { 158, 92, 62 },
+		Limestone = { 176, 140, 98 },
 		Basalt = { 52, 48, 58 },
 		Mud = { 48, 70, 52 },
 		Snow = { 236, 242, 250 },

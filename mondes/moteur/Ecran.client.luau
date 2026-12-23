@@ -460,7 +460,7 @@ function noter(m)
 			table.insert(notes, e)
 		end
 	end
-	if #notes > (if O.petit then 3 else 5) then
+	if #notes > 3 then -- plus bas, ils cacheraient le personnage
 		table.sort(notes, function(a, b)
 			return a.LayoutOrder < b.LayoutOrder
 		end)
@@ -717,20 +717,45 @@ end)
 -- Boucle d'images
 --------------------------------------------------------------------------------
 
-local ASSIS = {
+local ASSIS = { -- au volant
 	LeftHip = CFrame.Angles(1.35, 0, -0.25),
 	RightHip = CFrame.Angles(1.35, 0, 0.25),
 	LeftKnee = CFrame.Angles(-1.2, 0, 0),
 	RightKnee = CFrame.Angles(-1.2, 0, 0),
 }
+local AU_BANC = { -- dans une barque : genoux moins pliés, sinon les pieds traversent le fond
+	LeftHip = CFrame.Angles(1.35, 0, -0.18),
+	RightHip = CFrame.Angles(1.35, 0, 0.18),
+	LeftKnee = CFrame.Angles(-0.4, 0, 0),
+	RightKnee = CFrame.Angles(-0.4, 0, 0),
+}
+local EN_SELLE = { -- une jambe de chaque côté, comme la tenue « cheval » de Chair.luau
+	LeftHip = CFrame.Angles(0.79, 0, -0.96),
+	RightHip = CFrame.Angles(0.79, 0, 0.96),
+	LeftKnee = CFrame.Angles(-1.03, 0, 0.42),
+	RightKnee = CFrame.Angles(-1.03, 0, -0.42),
+}
+local SUR_LE_DOS = { -- bête ronde (oie, pingouin…) : jambes posées devant soi, de part et d'autre du cou
+	LeftHip = CFrame.Angles(1.6, 0, -0.75),
+	RightHip = CFrame.Angles(1.6, 0, 0.75),
+	LeftKnee = CFrame.Angles(-0.5, 0, 0.1),
+	RightKnee = CFrame.Angles(-0.5, 0, -0.1),
+}
 
 RunService.Stepped:Connect(function() -- jambes pliées à cheval et en voiture, après l'animation de marche
 	for _, j in Players:GetPlayers() do
 		local perso = j.Character
-		if perso and perso:GetAttribute("Monture") then
+		local sur = perso and perso:GetAttribute("Monture")
+		if sur then
+			local pose = if sur == "voiture"
+				then ASSIS
+				elseif sur == "barque" then AU_BANC
+				elseif sur == "dino" then SUR_LE_DOS
+				else EN_SELLE
 			for _, m in perso:GetDescendants() do
-				if m:IsA("Motor6D") and ASSIS[m.Name] then
-					m.Transform = ASSIS[m.Name]
+				-- Roblox remplace les Motor6D des personnages R15 par des AnimationConstraint : même nom, même réglage
+				if pose[m.Name] and (m:IsA("AnimationConstraint") or m:IsA("Motor6D")) then
+					m.Transform = pose[m.Name]
 				end
 			end
 		end
@@ -796,9 +821,15 @@ end)
 -- Boutons d'action du monde, dans la langue du joueur
 --------------------------------------------------------------------------------
 
-ProximityPromptService.PromptShown:Connect(function(p)
+local function ecrireGeste(p)
 	if fr and p:GetAttribute("Fr") then
 		p.ActionText, p.ObjectText = p:GetAttribute("Fr"), p:GetAttribute("ObjetFr") or ""
+	end
+	local maitre = p:GetAttribute("Maitre") -- chez quelqu'un d'autre, le même bouton dit autre chose
+	if maitre and maitre ~= joueur.UserId then
+		p.ActionText = dire(p:GetAttribute("VoisinFr"), p:GetAttribute("VoisinEn"))
+	elseif maitre then
+		p.ActionText = dire(p:GetAttribute("Fr"), p:GetAttribute("En"))
 	end
 	local outil, voulu = p:GetAttribute("Outil"), p:GetAttribute("Niveau")
 	if outil and etat then -- pas encore assez fort : on dit ce qu'il manque au lieu de laisser essayer
@@ -808,6 +839,26 @@ ProximityPromptService.PromptShown:Connect(function(p)
 				p.ActionText = if dur
 					then `🔒 {dire(a.fr, a.en)} {dire("niveau", "level")} {voulu}`
 					else dire(p:GetAttribute("Fr"), p:GetAttribute("En") or p.ActionText)
+			end
+		end
+	end
+end
+
+local montres = {} -- boutons à l'écran : le serveur peut en changer le geste pendant qu'on les regarde
+ProximityPromptService.PromptShown:Connect(function(p)
+	montres[p] = true
+	ecrireGeste(p)
+end)
+ProximityPromptService.PromptHidden:Connect(function(p)
+	montres[p] = nil
+end)
+task.spawn(function()
+	while task.wait(0.3) do
+		for p in montres do
+			if p.Parent then
+				ecrireGeste(p)
+			else
+				montres[p] = nil
 			end
 		end
 	end
@@ -822,7 +873,7 @@ local function afficherEtat(m)
 	etat = m
 	objectif.Text = "  " .. dire(m.fr, m.en) .. "  "
 	boutonMonture.Visible = m.monture ~= nil
-	boutonMonture.Text = ({ voiture = "🚗", dino = "🦖" })[m.monture] or "🐎"
+	boutonMonture.Text = m.iconeMonture or ({ voiture = "🚗", dino = "🦖" })[m.monture] or "🐎"
 	action.Visible = m.action ~= nil
 	if m.action then
 		action.Text = dire(m.action.fr, m.action.en)
@@ -849,7 +900,8 @@ local function afficherEtat(m)
 			BackgroundTransparency = 0.35,
 			Parent = cadre,
 		}, { arrondi(10) })
-		texte({ Size = UDim2.fromScale(1, 1), Text = `{j.icone} {j.valeur}/{j.max}`, ZIndex = 3, Parent = cadre }, 16)
+		local lu = if j.minutes then `{j.icone} {j.valeur} min` else `{j.icone} {j.valeur}/{j.max}`
+		texte({ Size = UDim2.fromScale(1, 1), Text = lu, ZIndex = 3, Parent = cadre }, 16)
 	end
 	if ouvert then
 		dessinerPanneau()

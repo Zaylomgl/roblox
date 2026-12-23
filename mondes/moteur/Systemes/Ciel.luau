@@ -46,8 +46,13 @@ function M.preparer(ctx)
 	M.changer(ctx, "clair")
 end
 
+-- Un monde fabriqué (mondes/fabrique/) porte ses temps dans sa définition.
+function M.climat(def)
+	return def.climat or M.CLIMATS[def.nom] or { clair = 1 }
+end
+
 local function tirer(ctx)
-	local climat = M.CLIMATS[ctx.def.nom] or { clair = 1 }
+	local climat = M.climat(ctx.def)
 	local noms, total = {}, 0
 	for nom, poids in climat do
 		if nom ~= M.temps then

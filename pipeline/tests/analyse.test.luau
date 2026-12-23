@@ -203,6 +203,21 @@ M["pièce non ancrée : signalée dans le monde, pas dans une réserve"] = funct
 	t.vrai(codes(analyse.analyser(game, "test")).PIECES_NON_ANCREES)
 end
 
+M["pièce non ancrée mais soudée, même de proche en proche, à une pièce ancrée : pas signalée"] = function(t)
+	local game = nouvellePlace()
+	local monde = game:GetService("Workspace")
+	local socle, corps, tete = Instance.new("Part"), Instance.new("Part"), Instance.new("Part")
+	socle.Anchored, corps.Anchored, tete.Anchored = true, false, false
+	socle.Parent, corps.Parent, tete.Parent = monde, monde, monde
+	local soudure, cou = Instance.new("WeldConstraint"), Instance.new("Motor6D")
+	soudure.Part0, soudure.Part1 = corps, socle
+	cou.Part0, cou.Part1 = corps, tete
+	soudure.Parent, cou.Parent = corps, corps
+	t.faux(codes(analyse.analyser(game, "test")).PIECES_NON_ANCREES)
+	socle.Anchored = false -- plus rien ne tient l'ensemble
+	t.vrai(codes(analyse.analyser(game, "test")).PIECES_NON_ANCREES)
+end
+
 M["Terrain n'est pas compté comme une pièce"] = function(t)
 	local game = nouvellePlace()
 	local rapport = analyse.analyser(game, "test")

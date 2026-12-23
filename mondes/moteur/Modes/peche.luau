@@ -54,8 +54,9 @@ M.ameliorations = {
 		max = 10,
 		base = 30,
 		facteur = 2.1,
-		effet = function(n)
-			return `{8 + n * 4} poissons`, `{8 + n * 4} fish`
+		effet = function(n, fois) -- `fois` : pass Panier géant
+			local places = (8 + n * 4) * (fois or 1)
+			return `{places} poissons`, `{places} fish`
 		end,
 	},
 	{
@@ -73,18 +74,26 @@ M.ameliorations = {
 }
 
 function M.capacite(ctx, s)
-	return 8 + 4 * ctx.niveau(s, "sac")
+	return (8 + 4 * ctx.niveau(s, "sac")) * ctx.achat(s, "sac")
 end
 
--- Rareté tirée au sort : `v` entre 0 et 1, la canne augmente la part des raretés élevées.
-function M.rarete(ctx, niveau, v)
+-- Chance de chaque rareté pour une canne de ce niveau, entre 0 et 1 ; affichées dans la fiche.
+function M.chances(ctx, niveau)
 	local total, poids = 0, {}
 	for k, r in ctx.def.jeu.raretes do
 		poids[k] = r.chance * (if k == 1 then 1 else 1 + 0.2 * niveau)
 		total += poids[k]
 	end
-	local seuil = v * total
 	for k, p in poids do
+		poids[k] = p / total
+	end
+	return poids
+end
+
+-- Rareté tirée au sort : `v` entre 0 et 1, la canne augmente la part des raretés élevées.
+function M.rarete(ctx, niveau, v)
+	local seuil = v
+	for k, p in M.chances(ctx, niveau) do
 		seuil -= p
 		if seuil < 0 then
 			return k
@@ -451,6 +460,15 @@ function M.fiche(ctx, s)
 			part = n / 5,
 		})
 	end
+	table.insert(
+		lignes,
+		ctx.Contenu.ligneChances(
+			"🎲 Tes chances à chaque prise",
+			"🎲 Your odds on every catch",
+			ctx.def.jeu.raretes,
+			M.chances(ctx, ctx.niveau(s, "canne"))
+		)
+	)
 	return { lignes = lignes }
 end
 
@@ -608,12 +626,17 @@ M.evenements = {
 	monstre = function(ctx, s)
 		local evenements, defis = ctx.systemes.Evenements, ctx.systemes.Defis
 		local modele = ctx.montures:FindFirstChild("monstre")
+		local m = ctx.def.jeu.monstre or {}
+		local nom, nomEn, icone = m.nom or "Monstre marin", m.nomEn or "Sea monster", m.emoji or "🐙"
 		local _, lieu = evenements.place(ctx, s, 0.5, 1)
 		local mer, mieux, point = ctx.def.mer, math.huge, nil
-		for k = 0, 35 do -- eau franche la plus proche du lieu
+		for k = 0, 35 do -- eau franche la plus proche du lieu, jusque sous le monstre
 			local a = k * math.pi / 18
+			local function profond(d)
+				return ctx.R.hauteur(lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d) < mer - 5
+			end
 			for d = lieu.r * 0.5, lieu.r + 200, 6 do
-				if ctx.R.hauteur(lieu.x + math.cos(a) * d, lieu.z + math.sin(a) * d) < mer - 5 then
+				if profond(d) and profond(d + 14) then
 					if d < mieux then
 						mieux = d
 						point = Vector3.new(lieu.x + math.cos(a) * (d + 14), mer, lieu.z + math.sin(a) * (d + 14))
@@ -639,24 +662,24 @@ M.evenements = {
 			duree = 110,
 			fr = "Tirer la ligne",
 			en = "Pull the line",
-			objetFr = "Monstre marin",
-			objetEn = "Sea monster",
+			objetFr = nom,
+			objetEn = nomEn,
 			distance = 48,
 			payer = function(j, part)
 				local gain = ctx.gagner(j, ctx.echelle(j) * (1.1 + 0.6 * part), "monstre")
 				ctx.signaler(j, "monstre", 1)
 				ctx.noter(
 					j,
-					`🐙 Le monstre abandonne son trésor +{gain}`,
-					`🐙 The monster drops its treasure +{gain}`,
+					`{icone} Le monstre abandonne son trésor +{gain}`,
+					`{icone} The monster drops its treasure +{gain}`,
 					"rare"
 				)
 			end,
 		})
 		evenements.annoncer(
 			ctx,
-			`🐙 Monstre marin : {lieu.nom} ! Tirez ensemble`,
-			`🐙 Sea monster: {lieu.nomEn}! Pull together`,
+			`{icone} {nom} : {lieu.nom} ! Tirez ensemble`,
+			`{icone} {nomEn}: {lieu.nomEn}! Pull together`,
 			e.duree,
 			point + Vector3.new(0, 20, 0)
 		)

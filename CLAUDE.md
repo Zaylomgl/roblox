@@ -29,10 +29,20 @@ propriétaire : y ajouter tout nouveau besoin, ne pas en créer un autre.
 - Tout vérifier : `./pipeline/run.sh` (tests, lint, formatage, construction, validation).
 - Créer un jeu : `./fabrique/nouveau-jeu.sh` (options dans `fabrique/README.md`).
 - Mondes ouverts : `./mondes/verifier.sh [noms]`, mode d'emploi dans `mondes/README.md`.
+- Fabriquer un monde de plus : `./mondes/nouveau-monde.sh`, mode d'emploi dans `mondes/fabrique/README.md`.
 - Sortir un jeu en une journée : `/jour-j`, déroulé dans `JOUR-J.md`.
 - Grille de qualité d'un jeu : `lune run fabrique/qualite -- <nom>`. Ne jamais cocher une case « en jouant » à la place du propriétaire.
 - Outils : `cargo install --locked lune@0.11.1 selene@0.31.0`, puis
   `cargo install --locked stylua@2.6.0 --features luau` (l'option est obligatoire).
+
+## Essais dans le vrai Roblox
+
+Une autre conversation Claude, reliée au PC de Théo et à Roblox Studio, essaie les mondes. Elle écrit
+dans le dépôt `claude-amelioration`, branche `claude/structure-initiale`, dossier `projets/roblox/agent/`.
+- Relire ce dossier avant chaque nouvelle série d'améliorations, et traiter la section la plus récente.
+- Confirmer la cause d'une erreur avant de la corriger, pousser, puis écrire sous la section
+  « Corrigé : commit … », la branche et le monde à retester.
+- Ce que la session de code veut voir essayer dans Studio s'écrit aussi là, dans « À essayer ».
 
 ## Règles
 

@@ -35,7 +35,7 @@ return {
 	matiere = function(x, z, h, pente, N, px, pz)
 		local v = N.bruit(x, z, 32, 7) + 0.5 * N.bruit(x, z, 12, 8)
 		if h < 3 + v * 2 then
-			return if v > 0 then "Pavement" else "Mud"
+			return if v > 0 then "Slate" else "Mud"
 		end
 		if h > 240 and N.neige(x, z, h, pente, px, pz, 325) then
 			return "Snow"
@@ -51,6 +51,14 @@ return {
 
 	mailleArbres = 27,
 	nature = {
+		flore = {
+			{
+				"tournesol",
+				{ Grass = 0.025 },
+				{ H = 2.8, corolle = 0.55, nb = 6, couleur = { 232, 126, 34 }, seconde = { 150, 50, 24 } },
+			},
+			{ "mousse", { Grass = 0.01, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
 		nenuphars = true,
 		herbe = {
 			couleurs = { { 146, 132, 66 }, { 124, 114, 58 }, { 172, 150, 82 } },
@@ -111,7 +119,10 @@ return {
 		return bois, if melange > 0.18 then "bouleau" elseif N.bruit(x, z, 46, 17) > 0.1 then "erableOr" else "erable"
 	end,
 
-	photos = { { photo = { 420, 8, 20, -120, 22, 330, 50 } } },
+	photos = {
+		{ photo = { 381, 7, 936, 295, 15, 910, 56 } },
+		{ photo = { 489, 6, 753, 296, 24, 983, 58 } },
+	},
 	vues = { { de = { 430, 170, 560 }, vers = { -180, 30, -220 } } },
 	lieux = {
 		{

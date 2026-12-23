@@ -150,6 +150,11 @@ function ctx.niveau(s, cle)
 	return s.donnees.niveaux[cle] or 0
 end
 
+-- Facteur d'un pass acheté (« sac », « selle »… voir Boutique.luau), 1 sinon.
+function ctx.achat(s, effet)
+	return s.achats[effet] or 1
+end
+
 -- Tous les gains passent ici : amis, repos, compagnon, heure dorée… s'y multiplient.
 function ctx.gagner(s, montant, raison)
 	for _, fois in s.bonus do
@@ -244,6 +249,22 @@ function ctx.accrocher(s, nom, decalage, partie: string?)
 	return copie
 end
 
+-- Agrandit un modèle soudé, bâti autour de l'origine, avant de le poser. Sa peau suit (« Echelle »).
+function ctx.agrandir(modele, fois: number)
+	modele:SetAttribute("Echelle", fois * (modele:GetAttribute("Echelle") or 1))
+	for _, p in modele:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Size *= fois
+			local w = p:FindFirstChildOfClass("Weld")
+			if w then
+				w.C0 = CFrame.new(w.C0.Position * fois) * w.C0.Rotation
+			end
+		end
+	end
+	local c = modele.PrimaryPart.CFrame
+	modele.PrimaryPart.CFrame = CFrame.new(c.Position * fois) * c.Rotation
+end
+
 function ctx.ajusterVitesse(s)
 	local perso = s.joueur.Character
 	local h = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -252,11 +273,20 @@ function ctx.ajusterVitesse(s)
 		if s.monture then
 			-- jamais plus lent en selle qu'à pied, même avec une vitesse très améliorée
 			v = math.max(v * 1.2, (if Definition.monture == "voiture" then 62 else 40) + ctx.niveau(s, "monture") * 7)
+				* ctx.achat(s, "selle")
 		end
 		for _, fois in s.allures do
 			v *= fois
 		end
 		h.WalkSpeed = v * (s.facteur or 1)
+	end
+end
+
+-- Replie l'aile du planeur : on ne monte ni n'embarque avec elle.
+function ctx.replier(s)
+	if s.aile then
+		s.aile:Destroy()
+		s.aile = nil
 	end
 end
 
@@ -280,9 +310,10 @@ local function monter(s)
 	if s.monture or s.barque then
 		return ctx.descendre(s)
 	end
-	if not Definition.monture or not ctx.vivant(s) or (Mode.aPied and Mode.aPied(s)) then
+	if not Definition.monture or s.tyro or not ctx.vivant(s) or (Mode.aPied and Mode.aPied(s)) then
 		return
 	end
+	ctx.replier(s)
 	local voiture = Definition.monture == "voiture"
 	local nom = if voiture then "voiture" .. math.min(4, ctx.niveau(s, "monture") + 1) else Definition.monture
 	if Mode.selle then -- le mode choisit la monture, ou explique pourquoi il n'y en a pas encore
@@ -291,9 +322,14 @@ local function monter(s)
 			return
 		end
 	end
-	s.elevation = if voiture then 0.9 else 3.1
-	s.monture =
-		ctx.accrocher(s, nom, CFrame.new(if voiture then -1.4 else 0, -3 - s.elevation, if voiture then -0.4 else 0))
+	local modele = montures:FindFirstChild(nom) -- chaque monture dit à quelle hauteur est sa selle
+	s.elevation = if voiture then 0.9 else modele and modele:GetAttribute("Assise") or 3.1
+	local recul = modele and modele:GetAttribute("Recul") or 0
+	s.monture = ctx.accrocher(
+		s,
+		nom,
+		CFrame.new(if voiture then -1.4 else 0, -3 - s.elevation, if voiture then -0.4 else -recul)
+	)
 	if s.monture then
 		s.joueur.Character:FindFirstChildOfClass("Humanoid").HipHeight += s.elevation
 		s.joueur.Character:SetAttribute("Monture", Definition.monture)
@@ -305,7 +341,7 @@ local function monter(s)
 end
 
 --------------------------------------------------------------------------------
--- Améliorations : { cle, icone, nom, nomEn, max, base, facteur, effet(niveau) → fr, en }
+-- Améliorations : { cle, icone, nom, nomEn, max, base, facteur, effet(niveau, fois du pass) → fr, en }
 --------------------------------------------------------------------------------
 
 local AMELIORATIONS, MAXIMUMS = {}, {}
@@ -459,13 +495,17 @@ local function voyager(s, cle)
 	if not l or not s.donnees.lieux[cle] or not ctx.vivant(s) then
 		return
 	end
-	if Mode.aPied and Mode.aPied(s) then
+	if s.tyro or (Mode.aPied and Mode.aPied(s)) then
 		return ctx.noter(s, "Impossible maintenant", "You can't do that now", "mal")
 	end
 	if os.clock() - (s.voyage or -10) < 3 then
 		return
 	end
 	s.voyage = os.clock()
+	if s.barque then -- la barque reste sur l'eau
+		ctx.descendre(s)
+	end
+	ctx.replier(s)
 	local arrivee = monde.Balises["Balise_" .. cle]:GetAttribute("Arrivee")
 	pcall(function() -- demande au client de charger la zone d'abord (StreamingEnabled)
 		s.joueur:RequestStreamAroundAsync(arrivee, 3)
@@ -539,7 +579,7 @@ local function envoyerEtat(s)
 	local ameliorations, lieux = {}, {}
 	for _, a in Mode.ameliorations do
 		local n = ctx.niveau(s, a.cle)
-		local fr, en = a.effet(n)
+		local fr, en = a.effet(n, ctx.achat(s, a.cle))
 		table.insert(ameliorations, {
 			cle = a.cle,
 			icone = a.icone,
@@ -573,6 +613,7 @@ local function envoyerEtat(s)
 		lieux = lieux,
 		conseil = conseille,
 		monture = Definition.monture,
+		iconeMonture = Definition.jeu and Definition.jeu.bete and Definition.jeu.bete.icone,
 		planeur = Mode.planeur == true,
 		action = Mode.bouton,
 		course = not Mode.sansCourse,
@@ -656,6 +697,7 @@ local function accueillir(joueur)
 		signaux = {},
 		bonus = {}, -- multiplicateurs de gains, par cause
 		allures = {}, -- multiplicateurs de vitesse, par cause
+		achats = {}, -- effets des passes achetés, voir Systemes/Achats
 		change = true,
 		messages = 0,
 		pret = false,
@@ -731,11 +773,8 @@ versServeur.OnServerEvent:Connect(function(joueur, action, argument)
 	elseif action == "monter" then
 		monter(s)
 	elseif action == "planer" and Mode.planeur then
-		if s.aile then
-			s.aile:Destroy()
-			s.aile = nil
-		end
-		if argument == true and not s.monture and not s.barque then
+		ctx.replier(s)
+		if argument == true and not s.monture and not s.barque and not s.tyro and ctx.vivant(s) then
 			s.aile = ctx.accrocher(s, "planeur", CFrame.new(0, -3, 0))
 		end
 	else
@@ -851,7 +890,8 @@ end
 local function preparerArbres(terrain)
 	for nom, c in Definition.couleurs or {} do
 		pcall(function() -- tous les matériaux ne se colorent pas
-			terrain:SetMaterialColor(Enum.Material[nom], Color3.fromRGB(c[1], c[2], c[3]))
+			local v = Nature.teinteSol(nom, c)
+			terrain:SetMaterialColor(Enum.Material[nom], Color3.fromRGB(v[1], v[2], v[3]))
 		end)
 	end
 	local palette = setmetatable({}, {
@@ -923,6 +963,11 @@ local function creerRelief()
 			end
 		end
 	end)
+	local corriger = nil
+	etape("Hauteur du sol", function()
+		corriger = ctx.systemes.Sol.calibrer(ctx)
+		monde:SetAttribute("SolMesure", corriger ~= nil)
+	end)
 	local limite = monde:GetAttribute("RayonRelief") or math.huge -- réglage d'essai : monde réduit
 	local d = R.lieux.depart
 	local ordre = R.ordre(d.x, d.z)
@@ -932,7 +977,7 @@ local function creerRelief()
 			break
 		end
 		local ecrit, faute = pcall(function()
-			local b = R.bloc(o.i, o.j, palette, remplaces)
+			local b = R.bloc(o.i, o.j, palette, remplaces, corriger)
 			local region =
 				Region3.new(Vector3.new(b.x, b.y, b.z), Vector3.new(b.x + b.nx * 4, b.y + b.ny * 4, b.z + b.nz * 4))
 			terrain:WriteVoxels(region, 4, b.matieres, b.occupations)

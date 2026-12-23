@@ -165,7 +165,7 @@ end
 
 M["missions, premiers pas et succès : phrases complètes dans les deux langues"] = function(t)
 	local Contenu = require("../../mondes/moteur/Contenu")
-	for _, mode in { "exploration", "peche", "mine", "oeufs", "nuits", "ville" } do
+	for _, mode in { "exploration", "peche", "mine", "oeufs", "nuits", "ville", "jardin" } do
 		local listes = { Contenu.guide(mode), Contenu.missions(mode, 3), { Contenu.semaine(mode, 2) } }
 		for jour = 0, 30 do
 			table.insert(listes, Contenu.missions(mode, jour))

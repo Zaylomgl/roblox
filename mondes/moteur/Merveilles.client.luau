@@ -73,7 +73,7 @@ function DESSINS.sommets(o, d)
 	for n = 0, 4 do -- étoffe en bandes, prête à onduler
 		local b = piece({
 			Name = "Etoffe",
-			Material = Enum.Material.Fabric,
+			Material = Enum.Material.Carpet,
 			Color = couleur,
 			Size = Vector3.new(1.1, 3 - n * 0.12, 0.12),
 			CFrame = CFrame.new(o.p + Vector3.new(0.75 + n * 1.05, 9.6, 0)),
@@ -358,13 +358,13 @@ local function naviguer(r, dt, temps)
 		barque.v *= 1 - math.min(1, dt * 0.7)
 	end
 	local pas = avant * barque.v * dt
-	local proue = barque.p + pas + avant * 6
+	local proue = barque.p + pas + avant * 6.9
 	if navigable(proue.X, proue.Z) then
 		barque.p += pas
 	else
 		barque.v = -barque.v * 0.25 -- petit choc contre la rive
 	end
-	local y = barque.eau + 2.9 + math.sin(temps * 1.7) * 0.22
+	local y = barque.eau + 2.54 + math.sin(temps * 1.7) * 0.12
 	barque.p = Vector3.new(barque.p.X, y, barque.p.Z)
 	r.CFrame = CFrame.new(barque.p)
 		* CFrame.Angles(0, barque.cap, 0)
@@ -547,7 +547,7 @@ local DECOUVERTES = {
 		"Climb to the very top and plant your flag",
 	},
 	perles = {
-		"🫧",
+		"💧",
 		"Perles",
 		"Pearls",
 		"Au fond de l'eau, là où ça brille",

@@ -11,11 +11,20 @@ un jeu complet, construit, testé et validé. Un jeu de plus, en une commande :
 **[Jour J](JOUR-J.md) : sortir un jeu de qualité en une journée.** Le déroulé heure par
 heure : ce que fait la machine, ce que vous faites, quand s'arrêter.
 
-**[Les mondes ouverts](mondes/README.md) : dix grands jeux sur un vrai relief.** Cinq pensés
-pour plaire (dinosaures, mine, pêche, survie, ville), cinq paysages à explorer (fjord,
-canyon, jungle, automne, volcan).
+**[Les mondes ouverts](mondes/README.md) : de grands jeux sur un vrai relief.** Dix écrits un
+par un : cinq pensés pour plaire (dinosaures, mine, pêche, survie, ville), cinq paysages à
+explorer (fjord, canyon, jungle, automne, volcan). Chacun a sa boutique et sa page Roblox prête
+à recopier.
 
-![Aperçu de « Maple Valley »](mondes/apercus/automne.jpg)
+**[La fabrique de mondes](mondes/fabrique/README.md) : un monde de plus, sans rien écrire.** Elle
+choisit une idée de jeu qui monte dans les classements et un paysage peu vu, compose le monde,
+garde sa plus belle version, le teste, dessine son icône et prépare sa boutique :
+
+```bash
+./mondes/nouveau-monde.sh
+```
+
+![Les premiers mondes de la fabrique](mondes/apercus/serie.jpg)
 
 ## Les jeux de la Fabrique
 
@@ -48,7 +57,7 @@ Ce dont le projet a besoin de votre part est réuni dans un seul document :
 | Dossier / fichier | Contenu |
 |---|---|
 | [`fabrique/`](fabrique/) | La Fabrique : choix d'après les tendances, thèmes, obstacles, script de jeu, aperçu ([mode d'emploi](fabrique/README.md)) |
-| [`mondes/`](mondes/) | Les dix mondes ouverts et leur moteur de relief ([mode d'emploi](mondes/README.md)) |
+| [`mondes/`](mondes/) | Les mondes ouverts et leur moteur de relief ([mode d'emploi](mondes/README.md)), et la fabrique qui en crée de nouveaux ([mode d'emploi](mondes/fabrique/README.md)) |
 | [`jeux/`](jeux/) | Fiche et aperçu de chaque jeu créé, catalogue |
 | [`src/`](src/) | Noyau commun à tous les jeux : sauvegarde (avec verrou de session), récompense quotidienne, achats, boutique, interface |
 | [`maps/`](maps/) | Scripts de construction des jeux (à coller dans la barre de commande de Roblox Studio, ou à construire avec le pipeline) |

@@ -260,7 +260,7 @@ local boutonListe = O.bouton({
 	Size = UDim2.fromOffset(104, 36),
 	BackgroundColor3 = O.FOND_CLAIR,
 	TextColor3 = O.BLANC,
-	Text = dire("☰ Liste", "☰ List"),
+	Text = dire("Liste", "List"),
 	Parent = panneau,
 }, function()
 	fermer()
@@ -473,7 +473,7 @@ boutonPhoto("Declencher", "📸", 4, function()
 	end)
 end)
 boutonPhoto("Plus", "➕", 5, zoomer(-8))
-boutonPhoto("Quitter", "✖️", 6, quitterPhoto)
+boutonPhoto("Quitter", "X", 6, quitterPhoto)
 O.boutonColonne("Photo", "📷", 6, entrerPhoto, "P")
 O.raccourci({ Enum.KeyCode.P }, entrerPhoto)
 

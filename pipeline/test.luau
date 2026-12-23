@@ -1,14 +1,28 @@
 --[[
 	Lance tous les tests du pipeline : lune run pipeline/test
 	Un seul fichier : lune run pipeline/test mondes. Tous sauf un : lune run pipeline/test -mondes
-	Certains tests : TEST=bilan lune run pipeline/test mondes (mot contenu dans le nom du test).
+	Seulement les tests dont le nom contient un texte : lune run pipeline/test boutique "élan"
+	(ou TEST=élan lune run pipeline/test boutique).
+	Une part sur quatre, pour en lancer quatre à la fois : PART=1/4 lune run pipeline/test
 	Chaque fichier pipeline/tests/*.test.luau renvoie une table { [nom] = function(t) }.
 ]]
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
-local echecs, reussites = 0, 0
+local echecs, reussites, rang = 0, 0, 0
+local motif = process.args[2] or process.env.TEST
+local part, parts = string.match(process.env.PART or "1/1", "^(%d+)/(%d+)$")
+assert(part, "PART doit s'écrire 1/4")
+
+-- Ce test est-il à lancer ici ? Appelée une fois par test, dans l'ordre.
+local function retenu(nom: string): boolean
+	if motif and not string.find(nom, motif, 1, true) then
+		return false
+	end
+	rang += 1
+	return rang % tonumber(parts) == tonumber(part) % tonumber(parts)
+end
 
 local function verificateur()
 	local t = {}
@@ -46,12 +60,13 @@ for _, fichier in fichiers do
 	print(`▶ {fichier}`)
 	local noms = {}
 	for nom in module do
-		if not process.env.TEST or string.find(nom, process.env.TEST, 1, true) then
-			table.insert(noms, nom)
-		end
+		table.insert(noms, nom)
 	end
 	table.sort(noms)
 	for _, nom in noms do
+		if not retenu(nom) then
+			continue
+		end
 		local ok, err = pcall(module[nom], verificateur())
 		if ok then
 			reussites += 1

@@ -5,6 +5,9 @@ un **thème visuel**, puis écrit un jeu complet : map détaillée, obstacles,
 étapes sauvegardées, gemmes, victoire. Chaque jeu est ensuite construit, testé
 et validé par le pipeline du dépôt.
 
+Pour de grands mondes sur un vrai relief (montagnes, mer, forêts), voir l'autre fabrique :
+[`mondes/fabrique/`](../mondes/fabrique/README.md).
+
 Deux jeux créés avec des réglages différents ne se ressemblent pas : le format,
 le thème et la **graine** (un nombre) changent le tracé, l'ordre des obstacles
 et le décor. La même graine redonne exactement le même jeu.

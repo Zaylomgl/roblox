@@ -48,6 +48,13 @@ return {
 	end,
 
 	mailleArbres = 30,
+	nature = {
+		rivage = "Sand",
+		flore = {
+			{ "bananier", { Grass = 0.006, LeafyGrass = 0.012 } },
+			{ "mousse", { Grass = 0.004, LeafyGrass = 0.008, Rock = 0.02 } },
+		},
+	},
 	especes = {
 		fougere = {
 			essence = "palmier",
@@ -99,7 +106,6 @@ return {
 			y = 16,
 			fixe = true,
 			genre = "enclos",
-			sol = "Ground",
 		},
 		{
 			cle = "nid1",
@@ -183,7 +189,7 @@ return {
 				tache = { 92, 140, 70 },
 				revenu = 1,
 				eclosion = 8,
-				vitesse = 19,
+				vitesse = 17.5,
 				taille = 1,
 			},
 			{
@@ -229,7 +235,7 @@ return {
 		},
 		dinos = { { 122, 134, 84 }, { 84, 124, 106 }, { 104, 84, 120 }, { 166, 112, 66 }, { 88, 52, 50 } },
 	},
-	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "🪙" },
+	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "💰" },
 	style = {
 		mur = { 214, 196, 160 },
 		murM = "Wood",

@@ -46,8 +46,12 @@ return function(B, Details)
 			piece({ 0.14, 2.7, 0.14 }, q * CFrame.new(-3.3 + k * 1.65, -1.9, -2.55), METAL, "Metal", FIN)
 		end
 		if alea(0, 1) < 0.5 then -- jardinière
-			piece({ 4.4, 0.7, 0.7 }, q * CFrame.new(0, -2.9, -2.1), { 150, 92, 66 }, "Brick", FIN)
-			piece({ 4.2, 0.9, 0.8 }, q * CFrame.new(0, -2.2, -2.1), { 82, 118, 58 }, "LeafyGrass", FIN)
+			local plan = { g = "facade", large = 4, haut = 1, volets = 0, bois = { 150, 92, 66 }, accent = METAL }
+			plan.fleur, plan.fleur2 = { 226, 74, 84 }, { 246, 176, 196 }
+			B.objet("Jardiniere", q * CFrame.new(0, -1.9, -1.2), plan, function()
+				piece({ 4.4, 0.7, 0.7 }, q * CFrame.new(0, -2.9, -2.1), { 150, 92, 66 }, "Brick", FIN)
+				piece({ 4.2, 0.9, 0.8 }, q * CFrame.new(0, -2.2, -2.1), { 82, 118, 58 }, "LeafyGrass", FIN)
+			end)
 		end
 	end
 
@@ -86,7 +90,7 @@ return function(B, Details)
 						({ { 196, 92, 70 }, { 222, 184, 96 }, { 96, 138, 150 }, { 120, 150, 92 } })[1 + math.floor(
 							alea(0, 3.99)
 						)],
-						"Fabric",
+						"Carpet",
 						FIN
 					)
 				end
@@ -225,8 +229,8 @@ return function(B, Details)
 			for k = 0, n - 1 do -- store rayé et son lambrequin
 				local q = o * CFrame.new(-l / 2 + 1.5 + (k + 0.5) * (l - 3) / n, 11.2, -p / 2 - 2.2)
 				local c = if k % 2 == 0 then a else { 244, 240, 232 }
-				piece({ (l - 3) / n, 0.2, 4.4 }, q * CFrame.Angles(-0.35, 0, 0), c, "Fabric", LIBRE)
-				piece({ (l - 3) / n, 0.9, 0.15 }, q * CFrame.new(0, -1.15, -2.05), c, "Fabric", FIN)
+				piece({ (l - 3) / n, 0.2, 4.4 }, q * CFrame.Angles(-0.35, 0, 0), c, "Carpet", LIBRE)
+				piece({ (l - 3) / n, 0.9, 0.15 }, q * CFrame.new(0, -1.15, -2.05), c, "Carpet", FIN)
 			end
 		end
 		return o * CFrame.new(0, 0, -p / 2 - 5)
@@ -299,7 +303,7 @@ return function(B, Details)
 				piece({ 0.18, 2.1, 0.26 }, v * CFrame.new(x, 0, 0), chrome, "Metal", FIN)
 			end
 			-- habitacle : plancher sombre, tableau de bord, volant, sièges
-			piece({ 4.8, 0.2, 5 }, o * CFrame.new(0, 2.7, 0.5), { 38, 32, 30 }, "Fabric", LIBRE)
+			piece({ 4.8, 0.2, 5 }, o * CFrame.new(0, 2.7, 0.5), { 38, 32, 30 }, "Carpet", LIBRE)
 			piece({ 4.8, 0.8, 0.9 }, o * CFrame.new(0, 3.3, -1.7), { 44, 38, 36 }, "Leather", LIBRE)
 			local r = o * CFrame.new(-1.4, 3.7, -1.05) * CFrame.Angles(-0.45, 0, 0)
 			for k = 0, 5 do
@@ -462,7 +466,7 @@ return function(B, Details)
 				end
 				if k ~= 0 then
 					B.colonne(0.12, 8.6, q * CFrame.new(0, 0, 0), { 232, 228, 220 }, "Metal", FIN)
-					B.cone(q * CFrame.new(0, 7.2, 0), 4.4, 1.7, couleur, "Fabric", LIBRE)
+					B.cone(q * CFrame.new(0, 7.2, 0), 4.4, 1.7, couleur, "Carpet", LIBRE)
 				end
 			end)
 		end

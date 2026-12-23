@@ -129,7 +129,7 @@ local function inviter()
 	end)
 end
 
-O.onglet(5, "ensemble", "👥", "Ensemble", "Together", function(l)
+O.onglet(5.5, "ensemble", "👥", "Ensemble", "Together", function(l)
 	local e = etat and etat.ensemble
 	l(1, {
 		nom = "Inviter",

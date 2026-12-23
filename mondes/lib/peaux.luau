@@ -6,7 +6,8 @@ local roblox = require("@lune/roblox")
 
 local M = {}
 
--- Peaux de toutes les créatures sous `racine`, placées : { { f = "Peau", p, n, k, t } }.
+-- Peaux de toutes les créatures sous `racine`, placées : { { f = "Peau", p, n, k, t, m, a } }.
+-- m : matériau (« Neon » : yeux, flammes, runes, dessinés sans ombre) ; a : transparence.
 function M.liste(racine, place)
 	local liste = {}
 	local function ajouter(m)
@@ -41,13 +42,20 @@ function M.liste(racine, place)
 				u, v, w = q.n[k], q.n[k + 1], q.n[k + 2]
 				n[k], n[k + 1], n[k + 2] = a * u + b * v + c * w, d * u + e * v + f * w, g * u + hh * v + i * w
 			end
+			local couleurs = q.c
+			if q.lueur then
+				couleurs = table.create(#q.c)
+				for k, v in q.c do
+					couleurs[k] = v * q.lueur[(k - 1) % 3 + 1] / 255
+				end
+			end
 			table.insert(liste, {
 				f = "Peau",
 				p = p,
 				n = n,
-				k = q.c,
+				k = couleurs,
 				t = q.t,
-				m = q.matiere or (monde.Chair.CHOSES[plan.g] and "lisse" or nil),
+				m = if q.lueur then "Neon" else q.matiere or (monde.Chair.CHOSES[plan.g] and "lisse" or nil),
 				a = q.transparence,
 			})
 		end

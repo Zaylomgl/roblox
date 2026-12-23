@@ -99,11 +99,12 @@ function M.apparu(_, s, perso)
 	local g = Instance.new("BillboardGui")
 	g.Name = "Titre"
 	g.Size, g.StudsOffset, g.MaxDistance = UDim2.fromScale(6, 0.8), Vector3.new(0, 3.7, 0), 70
+	g.PlayerToHideFrom = s.joueur -- les autres le voient ; chez lui, il se mêlait aux messages
 	g.Adornee = perso:FindFirstChild("Head") or perso:FindFirstChild("HumanoidRootPart")
 	local t = Instance.new("TextLabel")
 	t.Size, t.BackgroundTransparency, t.TextScaled = UDim2.fromScale(1, 1), 1, true
 	t.Font, t.TextStrokeTransparency = Enum.Font.FredokaOne, 0.4
-	t.Text = `⭐{s.niveau} {titre.en}`
+	t.Text = `{if s.achats.soutien then "💛 " else ""}⭐{s.niveau} {titre.en}`
 	t.TextColor3 = Color3.fromRGB(titre.couleur[1], titre.couleur[2], titre.couleur[3])
 	t.Parent = g
 	g.Parent = perso

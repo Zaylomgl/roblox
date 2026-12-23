@@ -1,5 +1,5 @@
 --[[
-	L'aventure commune aux dix mondes, lue dans le vrai jeu pour la visite : histoire, courses,
+	L'aventure commune à tous les mondes, lue dans le vrai jeu pour la visite : histoire, courses,
 	trésors, merveilles, cuisine, compagnons, niveaux et missions du jour. Rien n'est réécrit ici.
 ]]
 
@@ -103,7 +103,7 @@ function M.lire(game, R, Mode)
 	end
 
 	local chapitres = {}
-	for k, c in Histoires.chapitres(def.nom) do
+	for k, c in Histoires.chapitres(def) do
 		chapitres[k] = { titre = c.fr, recit = c.recitFr, fait = c.fait, n = c.n, but = c.butFr }
 	end
 	local plats = {}
@@ -120,7 +120,7 @@ function M.lire(game, R, Mode)
 		}
 	end
 	local plantes = {}
-	for k, e in Histoires.PLANTES[def.nom] do
+	for k, e in Histoires.plantes(def) do
 		plantes[k] = { nom = e[1], couleur = e[3] }
 	end
 

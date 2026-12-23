@@ -13,7 +13,13 @@ local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 
 local Moteur = require("../lib/moteur")
+local Creatures = require("../../mondes/lib/creatures")
+local Decor = require("../../mondes/lib/decor")
+local Monstres = require("../../mondes/lib/monstres")
+local Depart = require("../../mondes/lib/depart")
 local assembler = require("../../mondes/lib/assembler")
+local batir = require("../../mondes/lib/batir")
+local boutique = require("../../mondes/lib/boutique")
 local peauxApercu = require("../../mondes/lib/peaux")
 local miseEnPage = require("../lib/miseEnPage")
 local monde = require("../../mondes/lib/monde")
@@ -25,6 +31,11 @@ local Vector3, CFrame, Instance = roblox.Vector3, roblox.CFrame, roblox.Instance
 local choix = process.env.MONDES
 local function retenu(nom: string): boolean
 	return not choix or table.find(string.split(choix, ","), nom) ~= nil
+end
+
+local MODES = {} -- [nom du monde] = son mode de jeu
+for _, nom in monde.noms() do
+	MODES[nom] = monde.definition(nom).mode
 end
 
 --------------------------------------------------------------------------------
@@ -82,7 +93,7 @@ for _, nom in monde.noms() do
 			local R = monde.relief(nom)
 			local relies = { depart = true }
 			for _, chemin in R.def.chemins do
-				local touche = nom == "ville" -- les rues relient tout
+				local touche = MODES[nom] == "ville" -- les rues relient tout
 				for _, p in ipairs(chemin) do
 					touche = touche or relies[p] == true
 				end
@@ -210,16 +221,18 @@ for _, nom in monde.noms() do
 					end
 				end
 			end
-			-- dans une pente raide, la surface s'étale sur plusieurs voxels au lieu de sauter d'un coup
+			-- dans une pente raide, la surface s'étale sur plusieurs voxels au lieu de sauter d'un coup ;
+			-- au sec seulement : sous l'eau, l'eau prend la place des voxels à moitié pleins
 			local cas, marches = 0, 0
 			for i = -6, 5, 3 do
 				for j = -6, 5, 3 do
 					if math.max(math.abs(i), math.abs(j)) * 128 < R.demi - 140 then
 						local b = R.bloc(i, j, monde.PALETTE)
-						for a = 2, 31, 3 do
-							for c = 2, 31, 3 do
-								local p = R.pente(b.x + (a - 0.5) * 4, b.z + (c - 0.5) * 4)
-								if p > 1.2 and p < 2.5 then
+						for a = 2, 31 do
+							for c = 2, 31 do
+								local x, z = b.x + (a - 0.5) * 4, b.z + (c - 0.5) * 4
+								local p, eau = R.pente(x, z), R.niveauEau(x, z)
+								if p > 1.2 and p < 2.5 and not (eau and R.hauteur(x, z) < eau) then
 									local partiels = 0
 									for k = 1, b.ny do
 										local o = b.occupations[a][k][c]
@@ -233,7 +246,7 @@ for _, nom in monde.noms() do
 					end
 				end
 			end
-			if marches > cas * 0.6 then
+			if marches > cas * 0.5 then
 				error(`paroi en escalier : {marches} colonnes sur {cas}`)
 			end
 			t.vrai(#R.blocs > 0)
@@ -249,14 +262,14 @@ end
 --------------------------------------------------------------------------------
 
 local function partie(nom: string, donnees, reglages)
-	local game, R = assembler.place(nom)
+	local game, R = assembler.place(nom, { boutique = reglages and reglages.boutique })
 	local ws = game:GetService("Workspace")
 	ws.Monde:SetAttribute("RayonRelief", 170) -- relief réduit autour du départ : le reste a ses propres tests
 	local m = Moteur.nouveau(game, { debut = reglages and reglages.debut })
 	m.sol = R.hauteur
 	m.modeles3d = reglages and reglages.modeles3d
 	if donnees then
-		m:_datastore("Joueurs_v1").donnees["joueur_1"] = donnees
+		m:_datastore(`Monde_{nom}_v1`).donnees["joueur_1"] = donnees
 	end
 	m:demarrerServeur()
 	local p = {
@@ -391,66 +404,65 @@ local function vitesse(joueur)
 	return joueur.Character.Humanoid.WalkSpeed
 end
 
+-- Une partie par mode de jeu, jouée dans chaque monde de ce mode : JEUX[mode](t, nom du monde).
 local JEUX = {}
 
-for _, nom in { "fjord", "canyon", "jungle", "automne", "volcan" } do
-	JEUX[nom] = function(t)
-		local p = partie(nom)
-		local a = p.arrive("Lina", 1)
-		p.sansErreur()
-		local etats = p.messages("etat")
-		t.vrai(#etats > 0)
-		t.faux(a.PlayerGui.Accueil.Accueil.Visible)
-		-- découvrir un lieu : payé une seule fois, puis on peut y voyager
-		local cle = p.R.def.lieux[2].cle
-		p.demander(a, "voyager", cle)
-		t.vrai(
-			(a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(
-				p.R.lieux[cle].x,
-				p.R.lieux[cle].y,
-				p.R.lieux[cle].z
-			)).Magnitude > 200
-		)
-		p.vers(a, cle)
-		t.vrai(p.profil(a).lieux[cle])
-		t.vrai(p.note(p.R.lieux[cle].nom))
-		p.vers(a, "depart")
-		p.m:avancer(4)
-		p.demander(a, "voyager", cle)
-		local l = p.R.lieux[cle]
-		t.vrai((a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(l.x, l.y, l.z)).Magnitude < l.r * 1.4 + 12)
-		-- trente éclats, au sec, ramassables une fois
-		local eclats = p.messages("monde")[1].eclats
-		t.egal(#eclats, 30)
-		p.aller(a, eclats[1].X, eclats[1].Y, eclats[1].Z)
-		t.vrai(p.profil(a).eclats["1"])
-		-- monture : plus vite, puis à pied
-		local pied = vitesse(a)
-		p.demander(a, "monter")
-		t.vrai(vitesse(a) > pied * 1.8)
-		t.vrai(a.Character:FindFirstChild("Accroche_cheval") ~= nil)
-		p.libre(a)
-		p.demander(a, "monter")
-		t.egal(vitesse(a), pied)
-		t.vrai(a.Character:FindFirstChild("Accroche_cheval") == nil)
-		-- amélioration : refusée sans argent, puis payée
-		p.demander(a, "planer", true)
-		t.vrai(a.Character:FindFirstChild("Accroche_planeur") ~= nil)
-		p.donner(a, 5000)
-		p.demander(a, "ameliorer", "vitesse")
-		t.egal(p.profil(a).niveaux.vitesse, 1)
-		t.vrai(vitesse(a) > pied)
-		-- demandes absurdes : ignorées sans erreur
-		p.demander(a, "ameliorer", "nimporte")
-		p.demander(a, "ameliorer", 12)
-		p.demander(a, "voyager", {})
-		p.demander(a, "voyager", "ailleurs")
-		p.sansErreur()
-	end
+function JEUX.exploration(t, nom)
+	local p = partie(nom)
+	local a = p.arrive("Lina", 1)
+	p.sansErreur()
+	local etats = p.messages("etat")
+	t.vrai(#etats > 0)
+	t.faux(a.PlayerGui.Accueil.Accueil.Visible)
+	-- découvrir un lieu : payé une seule fois, puis on peut y voyager
+	local cle = p.R.def.lieux[2].cle
+	p.demander(a, "voyager", cle)
+	t.vrai(
+		(a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(
+			p.R.lieux[cle].x,
+			p.R.lieux[cle].y,
+			p.R.lieux[cle].z
+		)).Magnitude > 200
+	)
+	p.vers(a, cle)
+	t.vrai(p.profil(a).lieux[cle])
+	t.vrai(p.note(p.R.lieux[cle].nom))
+	p.vers(a, "depart")
+	p.m:avancer(4)
+	p.demander(a, "voyager", cle)
+	local l = p.R.lieux[cle]
+	t.vrai((a.Character.HumanoidRootPart.CFrame.Position - Vector3.new(l.x, l.y, l.z)).Magnitude < l.r * 1.4 + 12)
+	-- trente éclats, au sec, ramassables une fois
+	local eclats = p.messages("monde")[1].eclats
+	t.egal(#eclats, 30)
+	p.aller(a, eclats[1].X, eclats[1].Y, eclats[1].Z)
+	t.vrai(p.profil(a).eclats["1"])
+	-- monture : plus vite, puis à pied
+	local pied = vitesse(a)
+	p.demander(a, "monter")
+	t.vrai(vitesse(a) > pied * 1.8)
+	t.vrai(a.Character:FindFirstChild("Accroche_cheval") ~= nil)
+	p.libre(a)
+	p.demander(a, "monter")
+	t.egal(vitesse(a), pied)
+	t.vrai(a.Character:FindFirstChild("Accroche_cheval") == nil)
+	-- amélioration : refusée sans argent, puis payée
+	p.demander(a, "planer", true)
+	t.vrai(a.Character:FindFirstChild("Accroche_planeur") ~= nil)
+	p.donner(a, 5000)
+	p.demander(a, "ameliorer", "vitesse")
+	t.egal(p.profil(a).niveaux.vitesse, 1)
+	t.vrai(vitesse(a) > pied)
+	-- demandes absurdes : ignorées sans erreur
+	p.demander(a, "ameliorer", "nimporte")
+	p.demander(a, "ameliorer", 12)
+	p.demander(a, "voyager", {})
+	p.demander(a, "voyager", "ailleurs")
+	p.sansErreur()
 end
 
-function JEUX.dinos(t)
-	local p = partie("dinos")
+function JEUX.oeufs(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	p.sansErreur()
 	local def = p.R.def
@@ -459,6 +471,38 @@ function JEUX.dinos(t)
 	end
 	local serveur = p.game:GetService("ServerScriptService").Monde
 	local mode = p.m:requerir(serveur.Mode)
+	-- premier œuf, comme un débutant : il hésite deux secondes et demie, puis court vers son enclos, avec un arbre
+	-- à contourner (une seconde de plus). Les trois œufs du nid doivent pouvoir être rapportés.
+	local function courir(rang, k, hesite, arret)
+		p.m:actionner(p.jeu["Nid" .. rang]["Oeuf" .. k].Coquille, a)
+		p.libre(a)
+		p.m:avancer(hesite)
+		local but = p.jeu.Enclos.Enclos1.Dalle.CFrame.Position
+		local ici = a.Character.HumanoidRootPart.CFrame.Position
+		local loin = Vector3.new(but.X - ici.X, 0, but.Z - ici.Z)
+		local fait, temps, arrete = 0, 0, false
+		while a.Character:FindFirstChild("Accroche_oeuf" .. rang) and temps < 60 do
+			if temps >= 2 and not arrete then
+				arrete = true
+				p.m:avancer(arret)
+			end
+			fait += vitesse(a) * 0.25
+			temps += 0.25
+			local q = ici + loin.Unit * math.min(fait, loin.Magnitude)
+			p.poser(a, CFrame.new(q.X, p.R.hauteur(q.X, q.Z) + 3, q.Z))
+			p.m:avancer(0.25)
+		end
+		p.m:avancer(0.5)
+		return #p.profil(a).dinos == 1
+	end
+	local oublier = p.profil(a)
+	for k = 1, 3 do
+		assert(courir(1, k, 2.5, 1), `œuf {k} du premier nid perdu en route`)
+		table.clear(oublier.dinos)
+		table.clear(oublier.index)
+	end
+	p.sansErreur()
+	p.m:avancer(20)
 	-- attrapé : l'œuf est perdu, retour à l'enclos
 	voler(1)
 	t.vrai(a.Character:FindFirstChild("Accroche_oeuf1") ~= nil)
@@ -485,14 +529,40 @@ function JEUX.dinos(t)
 	p.m:avancer(def.jeu.rangs[1].eclosion + 6)
 	t.vrai(mien:FindFirstChild("petit1") ~= nil)
 	t.vrai(p.note("Voler") == false)
+	-- l'œuf doré : reconnaissable au nid, puis dans les mains ; il repousse ordinaire
+	mode.prochainDore = 0
+	p.m:avancer(1)
+	local dore, rangDore
+	for r = 1, #def.jeu.rangs do
+		for k = 1, 3 do
+			local oeuf = p.jeu["Nid" .. r]["Oeuf" .. k]
+			if oeuf:GetAttribute("Robe") == "dore" then
+				t.egal(dore, nil) -- un seul à la fois
+				dore, rangDore = oeuf, r
+			end
+		end
+	end
+	t.vrai(dore ~= nil and p.note("Œuf DORÉ"))
+	local ordinaire = dore.Parent["Oeuf" .. (if dore.Name == "Oeuf1" then 2 else 1)].Coquille.Color
+	t.vrai(dore.Coquille.Color ~= ordinaire)
+	p.m:actionner(dore.Coquille, a)
+	t.egal(a.Character["Accroche_oeuf" .. rangDore]:GetAttribute("Robe"), "dore")
+	p.libre(a)
+	p.m:avancer(40)
+	t.egal(dore:GetAttribute("Robe"), nil)
+	t.egal(dore.Coquille.Color, ordinaire)
 	-- la vitesse ouvre les nids un par un : fuite possible seulement après amélioration
 	local function fuite(rang, niveau)
 		local v = (18 + 2.4 * niveau) * mode.CHARGE
-		local avance = 15 + v * mode.REVEIL
+		local avance = 15 + v * mode.reveil(rang)
 		local ecart = def.jeu.rangs[rang].vitesse - v
 		return ecart <= 0 or avance - (9 + rang) > ecart * (mode.TERRITOIRE / v)
 	end
 	t.vrai(fuite(1, 0))
+	-- premier œuf : contourner un arbre (12 studs perdus) ne doit pas suffire à le perdre
+	local v = 18 * mode.CHARGE
+	local reste = 15 + v * mode.reveil(1) - 10 - (def.jeu.rangs[1].vitesse - v) * mode.TERRITOIRE / v
+	assert(reste > 40, `première fuite : {reste} studs de marge`)
 	t.faux(fuite(2, 0))
 	t.faux(fuite(5, 6))
 	for rang = 1, 5 do
@@ -509,8 +579,192 @@ function JEUX.dinos(t)
 	p.sansErreur()
 end
 
-function JEUX.mine(t)
-	local p = partie("mine")
+function JEUX.jardin(t, nom)
+	local p = partie(nom)
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2, "en-us")
+	p.sansErreur()
+	local serveur = p.game:GetService("ServerScriptService").Monde
+	local mode = p.m:requerir(serveur.Mode)
+	local cultures = p.R.def.jeu.cultures
+	local function potager(prenom)
+		for _, e in p.jeu.Potagers:GetChildren() do
+			for _, d in e.Enseigne:GetDescendants() do
+				if d.Name == "Nom" and d.Text == prenom then
+					return e
+				end
+			end
+		end
+		error(`{prenom} n'a pas de potager`)
+	end
+	local mien, sien = potager("Lina"), potager("Tom")
+	t.vrai(mien ~= sien)
+	for _, e in p.jeu.Potagers:GetChildren() do -- sans jardinier, un potager n'invite personne
+		t.egal(e.Carre1:FindFirstChildOfClass("ProximityPrompt").Enabled, e == mien or e == sien)
+	end
+	local d = p.profil(a)
+	local function invite(e, k)
+		return e["Carre" .. k]:FindFirstChildOfClass("ProximityPrompt")
+	end
+	t.vrai(invite(mien, 4).Enabled)
+	t.faux(invite(mien, 5).Enabled) -- à acheter avec « Terrain »
+	-- mutations coupées : elles ont leur propre partie du test
+	local chances = {}
+	for k, m in mode.MUTATIONS do
+		chances[k], m.chance = m.chance, 0
+	end
+	-- à la main : semer, arroser une seule fois, récolter
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 1)
+	t.egal(invite(mien, 1):GetAttribute("Fr"), "Arroser")
+	local avant = d.semis["1"].f
+	p.m:actionner(mien.Carre1, a)
+	local apres = d.semis["1"].f
+	t.vrai(apres < avant)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].f, apres)
+	t.vrai(mien:FindFirstChild("culture1") ~= nil)
+	t.vrai(string.find(mien.culture1:GetAttribute("Chair"), "jeune=1", 1, true) ~= nil)
+	p.m:avancer(cultures[1].duree + 2)
+	t.egal(invite(mien, 1):GetAttribute("Fr"), "Récolter")
+	t.egal(string.find(mien.culture1:GetAttribute("Chair"), "jeune=1", 1, true), nil)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(#d.recoltes, 1)
+	t.egal(d.semis["1"], nil)
+	t.vrai(d.index["1-simple"])
+	-- le bouton : tout semer, tout arroser, puis dire que ça pousse ; seulement dans son potager
+	p.vers(a, "serre1")
+	p.demander(a, "jardiner")
+	t.vrai(p.note("Rentre d'abord"))
+	local porte = mien:GetAttribute("Porte")
+	p.aller(a, porte.X, porte.Y + 3, porte.Z)
+	p.demander(a, "jardiner")
+	for k = 1, 4 do
+		t.egal(d.semis[tostring(k)].c, 1)
+	end
+	t.egal(d.semis["5"], nil)
+	p.demander(a, "jardiner")
+	t.vrai(d.semis["4"].a)
+	p.demander(a, "jardiner")
+	t.vrai(p.note("Tout pousse"))
+	-- un voisin arrose, il est remercié ; il ne peut ni récolter ni semer chez les autres
+	p.m:actionner(sien.Carre1, b)
+	local solde = b.leaderstats:GetChildren()[1].Value
+	t.egal(p.profil(b).semis["1"].a, nil)
+	p.m:actionner(sien.Carre1, a)
+	t.vrai(p.profil(b).semis["1"].a)
+	t.vrai(p.note("Merci de la part de Tom"))
+	p.m:avancer(cultures[1].duree + 2)
+	p.m:actionner(sien.Carre1, a)
+	t.vrai(p.profil(b).semis["1"] ~= nil)
+	p.m:actionner(sien.Carre2, a)
+	t.egal(p.profil(b).semis["2"], nil)
+	t.egal(b.leaderstats:GetChildren()[1].Value, solde)
+	-- panier plein, puis vente au marché
+	d.recoltes = {}
+	for k = 1, 10 do
+		d.recoltes[k] = { c = 1 }
+	end
+	p.m:actionner(mien.Carre1, a)
+	t.vrai(p.note("Panier plein"))
+	t.egal(#d.recoltes, 10)
+	local bourse = a.leaderstats:GetChildren()[1]
+	local avantVente = bourse.Value
+	p.m:actionner(p.jeu.Marchand, a)
+	t.vrai(bourse.Value >= avantVente + 10 * cultures[1].valeur)
+	t.egal(#d.recoltes, 0)
+	-- une graine inconnue ne se choisit pas ; trouvée dans sa serre, si
+	p.demander(a, "choisir", 3)
+	t.egal(d.choix, 1)
+	p.m:actionner(p.jeu.Graine2.PrimaryPart, a)
+	t.egal(d.choix, 3)
+	t.vrai(p.note("Nouvelles graines"))
+	p.demander(a, "choisir", 99)
+	p.demander(a, "choisir", "3")
+	t.egal(d.choix, 3)
+	-- trop chère, la graine choisie est remplacée par la première, offerte : jamais bloqué, rien dépensé
+	p.m:requerir(p.game:GetService("ServerScriptService").Noyau.API).depenserMonnaie(a, bourse.Value, "test")
+	d.semis["1"] = nil
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 1)
+	t.egal(d.choix, 3)
+	t.egal(bourse.Value, 0)
+	d.semis["1"] = nil
+	p.donner(a, cultures[2].prix)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 1)
+	t.egal(bourse.Value, cultures[2].prix)
+	d.semis["1"] = nil
+	p.donner(a, 100)
+	local avantGraine = bourse.Value
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 3)
+	t.egal(bourse.Value, avantGraine - cultures[3].prix)
+	-- la pluie arrose tout, l'orage fait muter ; une mutation plus précieuse remplace, jamais l'inverse
+	for _, m in mode.MUTATIONS do
+		m.chance = if m.temps == "orage" or m.temps == "pluie" then 100 else 0
+	end
+	p.monde:SetAttribute("Meteo", "orage")
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.vrai(d.semis["1"].a)
+	t.egal(d.semis["1"].m, "foudre")
+	p.monde:SetAttribute("Meteo", "pluie")
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.egal(d.semis["1"].m, "foudre")
+	t.egal(mien.culture3:GetAttribute("Robe"), "foudre")
+	p.monde:SetAttribute("Meteo", "clair")
+	local ctx = {
+		def = p.R.def,
+		compter = function()
+			return 0
+		end,
+		niveau = function()
+			return 0
+		end,
+	}
+	t.egal(mode.valeur(ctx, { donnees = d }, { c = 3, m = "foudre" }), cultures[3].valeur * 10)
+	for k, m in mode.MUTATIONS do
+		m.chance = chances[k]
+	end
+	-- le marché réclame une culture connue, et la paie deux fois plus
+	mode.marche.reste = 0
+	p.m:avancer(1)
+	local voulue = mode.marche.culture
+	t.vrai(voulue ~= nil and cultures[voulue].rang <= 2)
+	t.egal(mode.valeur(ctx, { donnees = d }, { c = voulue }), cultures[voulue].valeur * 2)
+	-- plus de terrain
+	p.donner(a, 1000)
+	p.demander(a, "ameliorer", "terrain")
+	t.vrai(invite(mien, 5).Enabled)
+	-- chacun sa place, même pour le neuvième
+	for k = 3, 9 do
+		p.m:ajouterJoueur("J" .. k, k)
+	end
+	p.m:avancer(2)
+	t.vrai(p.m.expulses[9] ~= nil)
+	-- parti, le potager se vide ; et le joueur retrouve ses plantes mûres à son retour
+	p.m:retirerJoueur(a)
+	p.m:avancer(1)
+	t.egal(mien:FindFirstChild("culture3"), nil)
+	p.sansErreur()
+
+	local plantes = { ["1"] = { c = 1, d = 1, f = 2 }, ["2"] = { c = 77, d = 1, f = 2 }, y = { c = 1, d = 1, f = 2 } }
+	local jeu = { semis = plantes, recoltes = { { c = 88 }, { c = 2, m = "doree" }, 5 }, choix = 9 }
+	local retour = partie(nom, { donnees = { version = 1, monnaie = 0, jeu = jeu } })
+	local c = retour.arrive("Lina", 1)
+	retour.m:avancer(4)
+	t.vrai(retour.note("Pendant ton absence, 1 plante a mûri"))
+	t.egal(retour.profil(c).semis["2"], nil) -- culture disparue du jeu
+	t.egal(retour.profil(c).semis.y, nil) -- place qui n'existe pas
+	t.egal(#retour.profil(c).recoltes, 1) -- le panier revient, sans la culture disparue
+	t.egal(retour.profil(c).recoltes[1].m, "doree")
+	t.egal(retour.profil(c).choix, 1) -- graine jamais trouvée
+	retour.sansErreur()
+end
+
+function JEUX.mine(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2, "en-us")
 	p.sansErreur()
 	local filon = p.jeu.Filons1:GetChildren()[1]
@@ -573,8 +827,8 @@ function JEUX.mine(t)
 	p.sansErreur()
 end
 
-function JEUX.peche(t)
-	local p = partie("peche")
+function JEUX.peche(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	p.sansErreur()
 	-- au milieu de l'île : pas d'eau devant
@@ -639,8 +893,8 @@ function JEUX.peche(t)
 	p.sansErreur()
 end
 
-function JEUX.nuits(t)
-	local p = partie("nuits")
+function JEUX.nuits(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	p.sansErreur()
 	local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
@@ -726,8 +980,8 @@ function JEUX.nuits(t)
 	p.sansErreur()
 end
 
-function JEUX.ville(t)
-	local p = partie("ville")
+function JEUX.ville(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	p.sansErreur()
 	local ville = p.monde.Ville
@@ -810,7 +1064,7 @@ end
 -- Nature en modèles 3D
 --------------------------------------------------------------------------------
 
-for nom in JEUX do
+for nom in MODES do
 	if retenu(nom) then
 		M[`{nom} : maillages et textures valides`] = function(t)
 			local Nature = monde.Nature
@@ -872,7 +1126,15 @@ for nom in JEUX do
 				rayon += 100
 				proches = p.R.arbres(-rayon, -rayon, rayon, rayon)
 			end
-			local arbre = proches[1]
+			local arbre = nil
+			while not arbre do -- un arbre feuillu : un cactus n'a pas de branches à effacer
+				for _, x in proches do
+					arbre = arbre or (if p.R.def.especes[x.espece].modele ~= "cactus" then x else nil)
+				end
+				rayon += 100
+				assert(arbre or rayon < p.R.demi, "aucun arbre feuillu")
+				proches = p.R.arbres(-rayon, -rayon, rayon, rayon)
+			end
 			p.aller(a, arbre.x + 6, arbre.y + 3, arbre.z)
 			p.m:avancer(3)
 			p.sansErreur()
@@ -896,6 +1158,26 @@ for nom in JEUX do
 			end
 			t.vrai(modeles > 100)
 			t.vrai(troncs > 0)
+			-- la caméra dans les branches : elles s'effacent, puis reviennent (vu dans Studio, nuits, 23/12/2026)
+			local function voile(o)
+				local lu, v = pcall(function()
+					return o.LocalTransparencyModifier -- Lune n'a pas de valeur par défaut pour cette propriété
+				end)
+				return if lu then v else 0
+			end
+			local camera, efface = p.game:GetService("Workspace").CurrentCamera, nil
+			for _, o in scene:GetChildren() do
+				local c = o.CFrame.Position
+				if not efface and o.ClassName == "MeshPart" and (c.X - arbre.x) ^ 2 + (c.Z - arbre.z) ^ 2 < 64 then
+					camera.CFrame = CFrame.new(c)
+					p.m:avancer(0.5)
+					efface = if voile(o) == 1 then o else nil
+				end
+			end
+			assert(efface, "la caméra reste derrière le feuillage")
+			camera.CFrame = CFrame.new(efface.CFrame.Position + Vector3.new(0, 300, 0))
+			p.m:avancer(0.5)
+			t.egal(voile(efface), 0)
 		end
 
 		M[`{nom} : appareil sans modèles 3D, arbres simples`] = function(t)
@@ -944,8 +1226,8 @@ end
 
 local PROFONDEUR = {}
 
-function PROFONDEUR.dinos(t)
-	local p = partie("dinos")
+function PROFONDEUR.oeufs(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	local mode = leMode(p)
 	-- tirage des mutations : bornes et proportions
@@ -1061,8 +1343,151 @@ function PROFONDEUR.dinos(t)
 	renaitre(t, p, a, leMode(p).renaissance)
 end
 
-function PROFONDEUR.mine(t)
-	local p = partie("mine")
+function PROFONDEUR.jardin(t, nom)
+	local p = partie(nom)
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
+	local d, mode = p.profil(a), leMode(p)
+	local cultures = p.R.def.jeu.cultures
+	local ctx = {
+		def = p.R.def,
+		systemes = { Ciel = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Ciel) },
+	}
+	local function carre(prenom, k)
+		for _, q in p.jeu.Potagers:GetChildren() do
+			for _, x in q.Enseigne:GetDescendants() do
+				if x.Name == "Nom" and x.Text == prenom then
+					return q["Carre" .. k]
+				end
+			end
+		end
+		error("potager introuvable")
+	end
+	local function semis(c, reste) -- une pousse posée à la main, mûre dans `reste` secondes
+		local t0 = p.m:maintenant()
+		return { c = c, d = t0 - 10, f = t0 + reste }
+	end
+	-- mutations possibles : celles du climat, plus la nuit et la chance
+	local chances, possibles = {}, {}
+	for _, m in mode.possibles(ctx) do
+		possibles[m.cle] = true
+		t.vrai(m.temps == nil or m.temps == "nuit" or p.R.def.climat[m.temps] ~= nil)
+	end
+	t.vrai(possibles.geante and possibles.lunaire and possibles.perlee)
+	t.faux(possibles.givree) -- il ne neige dans aucun des jardins
+	for k, m in mode.MUTATIONS do
+		chances[k], m.chance = m.chance, 0
+	end
+	local function toujours(cle)
+		for _, m in mode.MUTATIONS do
+			m.chance = if m.cle == cle then 100 else 0
+		end
+	end
+	-- la pluie seule arrose, et peut perler ; la nuit seule rend lunaire
+	p.monde:SetAttribute("Meteo", "pluie")
+	d.semis = { ["1"] = semis(5, 500) }
+	toujours("perlee")
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.vrai(d.semis["1"].a)
+	t.egal(d.semis["1"].m, "perlee")
+	p.monde:SetAttribute("Meteo", "clair")
+	d.semis = { ["1"] = semis(5, 500) }
+	toujours("lunaire")
+	p.game:GetService("Lighting").ClockTime = 12
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.egal(d.semis["1"].m, nil)
+	p.game:GetService("Lighting").ClockTime = 23
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.egal(d.semis["1"].m, "lunaire")
+	t.egal(d.semis["1"].a, nil)
+	-- récoltée à l'instant où elle mûrit, avant le passage du jeu : la surprise n'est pas perdue
+	toujours("geante")
+	d.recoltes, d.semis = {}, { ["1"] = semis(1, -1) }
+	p.m:actionner(carre("Lina", 1), a)
+	t.egal(d.recoltes[1].m, "geante")
+	toujours(nil)
+	-- un voisin moins bien équipé n'abîme pas l'arrosage, et son merci reste à sa mesure
+	d.niveaux.arrosoir = 8
+	d.semis = { ["1"] = semis(10, 10000) }
+	p.m:avancer(1.5) -- le bouton du carré suit
+	local bouton = carre("Lina", 1):FindFirstChildOfClass("ProximityPrompt")
+	t.egal(bouton:GetAttribute("VoisinFr"), "Arroser")
+	t.egal(bouton:GetAttribute("Maitre"), 1)
+	local avant = b.leaderstats:GetChildren()[1].Value
+	p.m:actionner(carre("Lina", 1), b)
+	t.vrai(d.semis["1"].f - p.m:maintenant() <= 4000)
+	local merci = b.leaderstats:GetChildren()[1].Value - avant
+	t.vrai(merci >= 2 and merci < 30)
+	t.vrai(string.find(bouton:GetAttribute("VoisinFr"), "Chez", 1, true) ~= nil)
+	-- renaître : graines et herbier gardés, plantes et panier partis comme annoncé, et jamais bloqué
+	d.graines, d.choix, d.niveaux.terrain = { ["2"] = true, ["5"] = true }, 10, 8
+	d.semis = { ["1"] = semis(10, 500), ["12"] = semis(1, 500) }
+	d.recoltes = { { c = 1 } }
+	local herbier = 0
+	for _ in d.index do
+		herbier += 1
+	end
+	p.donner(a, mode.renaissance * 2)
+	p.m:avancer(1)
+	local ligne
+	for _, l in p.etat(a).jeu.lignes do
+		ligne = if l.cle == "Renaissance" then l else ligne
+	end
+	t.vrai(string.find(ligne.basFr, "plantes et panier", 1, true) ~= nil)
+	t.vrai(string.find(ligne.basEn, "plants and basket", 1, true) ~= nil)
+	p.demander(a, "renaissance")
+	t.egal(d.renaissances, 1)
+	t.egal(next(d.semis), nil)
+	t.egal(#d.recoltes, 0)
+	t.vrai(d.graines["5"])
+	local apres = 0
+	for _ in d.index do
+		apres += 1
+	end
+	t.egal(apres, herbier)
+	local porte = carre("Lina", 1).Parent:GetAttribute("Porte")
+	p.aller(a, porte.X, porte.Y + 3, porte.Z)
+	p.demander(a, "jardiner")
+	t.vrai(d.semis["1"] ~= nil and d.semis["4"] ~= nil)
+	t.egal(d.semis["5"], nil)
+	-- la graine choisie est trop chère : la première, offerte, et la bourse ne bouge pas ; dit une seule fois
+	local bourse = a.leaderstats:GetChildren()[1]
+	local reste = bourse.Value
+	t.vrai(reste < cultures[10].prix)
+	d.semis = {}
+	p.demander(a, "jardiner")
+	for k = 1, 4 do
+		t.egal(d.semis[tostring(k)].c, 1)
+	end
+	t.egal(bourse.Value, reste)
+	local dites = 0
+	for _, n in p.messages("note") do
+		dites += if string.find(n.fr, "En attendant", 1, true) then 1 else 0
+	end
+	t.egal(dites, 1)
+	-- ce que lit un joueur français devant son carré suit ce qui s'y passe, même sans s'éloigner
+	bouton = carre("Lina", 1):FindFirstChildOfClass("ProximityPrompt")
+	local prompts = p.game:GetService("ProximityPromptService")
+	p.m:signal(prompts, "PromptShown"):Fire(bouton)
+	t.egal(bouton.ActionText, "Arroser")
+	p.demander(a, "jardiner")
+	p.m:avancer(1.5)
+	t.egal(bouton.ActionText, "Ça pousse…")
+	p.m:signal(prompts, "PromptHidden"):Fire(bouton)
+	-- parti : ses carrés n'invitent plus personne
+	p.m:retirerJoueur(a)
+	p.m:avancer(1)
+	t.faux(bouton.Enabled)
+	for k, m in mode.MUTATIONS do
+		m.chance = chances[k]
+	end
+	p.sansErreur()
+end
+
+function PROFONDEUR.mine(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	local d, mode = p.profil(a), leMode(p)
 	-- porter une pièce : elle quitte le sac, donne son bonus, se voit, et n'est pas vendue
@@ -1151,8 +1576,8 @@ function PROFONDEUR.mine(t)
 	t.egal(d.equipe["3"].r, 2)
 end
 
-function PROFONDEUR.peche(t)
-	local p = partie("peche")
+function PROFONDEUR.peche(t, nom)
+	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2)
 	local d, mode = p.profil(a), leMode(p)
 	local depart = p.R.lieux.depart
@@ -1254,8 +1679,8 @@ function PROFONDEUR.peche(t)
 	renaitre(t, p, a, leMode(p).renaissance)
 end
 
-function PROFONDEUR.nuits(t)
-	local p = partie("nuits")
+function PROFONDEUR.nuits(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	local mode = leMode(p)
 	local E = mode.etat
@@ -1367,8 +1792,8 @@ function PROFONDEUR.nuits(t)
 	renaitre(t, p, a, leMode(p).renaissance)
 end
 
-function PROFONDEUR.ville(t)
-	local p = partie("ville")
+function PROFONDEUR.ville(t, nom)
+	local p = partie(nom)
 	local a = p.arrive("Lina", 1)
 	local d, mode = p.profil(a), leMode(p)
 	local maisons = p.monde.Ville.Maisons
@@ -1420,9 +1845,11 @@ function PROFONDEUR.ville(t)
 	p.sansErreur()
 end
 
-for nom, f in PROFONDEUR do
-	if retenu(nom) then
-		M[`{nom} : collections, défis et renaissance`] = f
+for nom, mode in MODES do
+	if retenu(nom) and PROFONDEUR[mode] then
+		M[`{nom} : collections, défis et renaissance`] = function(t)
+			PROFONDEUR[mode](t, nom)
+		end
 	end
 end
 
@@ -1443,7 +1870,7 @@ local function merveilles(nom)
 			p.poser(a, CFrame.new(o.x, o.y + (dy or 3), o.z))
 			p.m:avancer(0.6)
 		end
-		if nom == "nuits" then
+		if MODES[nom] == "nuits" then
 			local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 			mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 9000, 100
 		end
@@ -1559,7 +1986,7 @@ local function merveilles(nom)
 		aller(places.sommets[1])
 		p.demander(a, "photo")
 		t.vrai(d.photos.sommet)
-		t.vrai(d.photos.coucher or nom == "nuits") -- là-bas, le jeu règle lui-même l'heure
+		t.vrai(d.photos.coucher or MODES[nom] == "nuits") -- là-bas, le jeu règle lui-même l'heure
 		t.egal(d.photos.eau, nil)
 		p.demander(a, "photo") -- trop vite, et déjà faits
 		local b = p.arrive("Bob", 2, "en-us")
@@ -1581,7 +2008,13 @@ local function merveilles(nom)
 			p.m:avancer(2)
 			local ici = a.Character.HumanoidRootPart.CFrame.Position
 			t.vrai((ici - depart).Magnitude > 12)
-			t.vrai(math.abs(ici.Y - o.eau - 2.9) < 0.5)
+			t.vrai(math.abs(ici.Y - o.eau - 2.54) < 0.5)
+			-- assis sur le banc du milieu (1,69 de haut, 0,9 en arrière), pas debout au-dessus
+			local coque = a.Character:FindFirstChild("Accroche_barque").PrimaryPart
+			local w = coque:FindFirstChildOfClass("Weld")
+			local origine = w.C0 * p.game:GetService("ServerStorage").Montures.barque.PrimaryPart.CFrame:Inverse()
+			local banc = origine * Vector3.new(0, 1.69, 0.9)
+			t.vrai(math.abs(banc.Y + 1.3) < 0.15 and math.abs(banc.Z) < 0.15)
 			a.Character.Humanoid.MoveDirection = Vector3.new()
 			p.demander(a, "debarquer")
 			t.egal(a.Character:GetAttribute("Monture"), nil)
@@ -1616,6 +2049,9 @@ local function solidite(nom)
 					lieux = "oups",
 					eclats = 12,
 					dinos = "rex",
+					semis = { ["1"] = "x", ["2"] = { c = 1 }, y = { c = 1, d = 1, f = 2 } },
+					recoltes = { { m = 3 }, "x" },
+					graines = 7,
 					sac = 3,
 					panier = false,
 					objets = { 1, "a" },
@@ -1760,6 +2196,16 @@ local function budget(nom)
 			return table_[k]
 		end
 		local serrees, lumieres = 0, 0
+		-- une position qui n'est pas un nombre (barre verticale mal orientée) rend la pièce invisible
+		for _, service in { "Workspace", "ReplicatedStorage", "ServerStorage" } do
+			for _, o in p.game:GetService(service):GetDescendants() do
+				if o:IsA("BasePart") then
+					local c = o.CFrame
+					local somme = c.X + c.Y + c.Z + c.LookVector.X + c.RightVector.X + c.UpVector.X
+					assert(somme == somme and math.abs(somme) < 1e6, `{o:GetFullName()} n'a pas de position`)
+				end
+			end
+		end
 		for _, o in p.monde:GetDescendants() do
 			if o:IsA("BasePart") then
 				pieces += 1
@@ -2116,7 +2562,7 @@ local function aventure(nom)
 		for _, l in p.R.def.lieux do
 			nombre += if habitants.liste[l.cle] then 1 else 0
 		end
-		t.vrai(nombre >= (if nom == "nuits" or nom == "dinos" then 1 else #p.R.def.lieux - 1))
+		t.vrai(nombre >= (if MODES[nom] == "nuits" or MODES[nom] == "oeufs" then 1 else #p.R.def.lieux - 1))
 		p.m:actionner(habitants.liste.depart.piece, a)
 		local dit = p.messages("dialogue")
 		t.vrai(#dit == 1 and #dit[1].fr > 0 and #dit[1].en > 0 and dit[1].offreFr ~= nil)
@@ -2162,12 +2608,12 @@ local function aventure(nom)
 		for _, genre in { "etoiles", "doree", "esprit" } do -- les autres : voir « défis à plusieurs »
 			evenements.actuel = nil
 			evenements.attente = 0
-			if nom == "peche" then -- le concours de pêche a priorité : ici, il est loin
+			if MODES[nom] == "peche" then -- le concours de pêche a priorité : ici, il est loin
 				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 				t.vrai(mode.sansEvenement() == (mode.concours.attente < 100))
 				mode.concours.attente = 1e6
 			end
-			if nom == "nuits" then -- jamais d'événement la nuit : on se place le matin
+			if MODES[nom] == "nuits" then -- jamais d'événement la nuit : on se place le matin
 				local mode = p.m:requerir(p.game:GetService("ServerScriptService").Monde.Mode)
 				mode.etat.phase, mode.etat.reste, mode.etat.feu = "jour", 900, 100
 				p.m:avancer(8)
@@ -2229,7 +2675,7 @@ local function aventure(nom)
 
 		-- météo : annoncée, visible par les écrans, et les fenêtres s'allument le soir
 		local ciel = systeme(p, "Ciel")
-		for temps in ciel.CLIMATS[nom] do
+		for temps in ciel.climat(p.R.def) do
 			t.vrai(ciel.NOMS[temps] ~= nil)
 			ciel.changer({ monde = p.monde }, temps)
 			p.m:avancer(1)
@@ -2283,6 +2729,7 @@ local function aventure(nom)
 		t.vrai(#p.messages("classement") > 0)
 		local l1 = p.monde.Classement:FindFirstChild("Ligne1", true)
 		t.vrai(l1 ~= nil and #l1.Text > 3)
+		t.egal(p.monde.Classement:FindFirstChild("Ligne3", true).Text, "3. Toi ? · You?") -- une place à prendre
 		p.m:retirerJoueur(a)
 		p.m:avancer(1)
 		p.sansErreur()
@@ -2486,6 +2933,50 @@ local function equipe(nom)
 end
 
 -- Mourir au pire moment : rien ne reste accroché, et tout remarche ensuite.
+-- Le sol écrit dans Roblox est à la hauteur prévue, quelle que soit sa façon de dessiner un cube à moitié
+-- plein ; et une mesure impossible ou absurde laisse le monde comme avant.
+local function solJuste(nom)
+	return function(t)
+		local function essayer(solReel)
+			local game, R = assembler.place(nom)
+			local ws = game:GetService("Workspace")
+			ws.Monde:SetAttribute("RayonRelief", 170)
+			local m = Moteur.nouveau(game, {})
+			m.sol, m.solReel = R.hauteur, solReel
+			m:demarrerServeur()
+			m:avancer(4)
+			t.egal(#m.erreurs, 0)
+			local Sol = m:requerir(game:GetService("ServerScriptService").Monde.Systemes.Sol)
+			return math.abs(Sol.ecart({ R = R })), ws.Monde:GetAttribute("SolMesure")
+		end
+		local function bombe(v) -- comme sur les captures de Studio : à moitié plein, un stud trop haut
+			return v + 1.2 * v * (1 - v)
+		end
+		for _, courbe in
+			{
+				bombe,
+				function(v)
+					return v
+				end,
+				function(v)
+					return v * v
+				end,
+				function(v)
+					return v + 0.3
+				end,
+			}
+		do
+			local ecart, mesure = essayer(courbe)
+			t.vrai(mesure)
+			assert(ecart < 0.35, `sol à {ecart} stud(s) de la hauteur prévue`)
+		end
+		local _, mesure = essayer(function()
+			return 5
+		end)
+		t.faux(mesure)
+	end
+end
+
 local function mourir(nom)
 	return function(t)
 		local p = partie(nom)
@@ -2557,6 +3048,360 @@ local function mourir(nom)
 	end
 end
 
+-- Le cavalier est assis sur sa monture : ni enfoncé dedans, ni au-dessus, et elle regarde devant (-Z).
+local function enSelle(nom)
+	return function(t)
+		local vus = 0
+		for _, m in assembler.place(nom):GetService("ServerStorage").Montures:GetChildren() do
+			local chair = m:GetAttribute("Chair")
+			if chair and (m.Name == "cheval" or string.find(m.Name, "^selle")) then
+				vus += 1
+				local ech, assise = m:GetAttribute("Echelle") or 1, m:GetAttribute("Assise")
+				assert(assise, `{m.Name} : pas de hauteur de selle`)
+				local z0, dessus, tete, nez = -(m:GetAttribute("Recul") or 0), 0, 0, 0
+				for _, q in monde.Chair.creature(monde.Chair.lire(chair), 1) do
+					for k = 1, #q.p, 3 do
+						local x, y, z = q.p[k] * ech, q.p[k + 1] * ech, q.p[k + 2] * ech
+						if q.nom == "tete" then
+							tete, nez = tete + 1, nez + z
+						elseif math.abs(x) < 0.5 and math.abs(z + z0) < 0.45 then
+							dessus = math.max(dessus, y)
+						end
+					end
+				end
+				t.vrai(tete > 0)
+				assert(nez / tete < -1, `{m.Name} ne regarde pas devant`)
+				-- le bassin est à 1,7 stud au-dessus des pieds du cavalier, que « Assise » soulève
+				local ecart = assise + 1.7 - dessus
+				assert(math.abs(ecart) < 0.75, `{m.Name} : cavalier à {ecart} stud(s) du dos ({dessus})`)
+			end
+		end
+		local monture = monde.relief(nom).def.monture
+		t.egal(vus > 0, monture == "cheval" or monture == "dino")
+	end
+end
+
+-- Pose écrite dans le script d'écran : { hanche x, hanche z, genou x, genou z } de la jambe droite.
+local function poseDe(nom)
+	local bloc = string.match(fs.readFile("mondes/moteur/Ecran.client.luau"), `local {nom} = (%b\{\})`)
+	local pose = {}
+	for _, joint in { "RightHip", "RightKnee" } do
+		local x, z = string.match(bloc, joint .. " = CFrame%.Angles%(([%d%.%-]+), 0, ([%d%.%-]+)%)")
+		table.insert(pose, tonumber(x))
+		table.insert(pose, tonumber(z))
+	end
+	assert(#pose == 4, "pose illisible")
+	return pose
+end
+
+-- En selle, on voit les jambes : vues de côté, elles ne sont pas dans le corps de la bête. Et le jeu plie
+-- les deux sortes d'articulations que Roblox donne aux personnages (vu dans Studio le 23/12/2026).
+local function jambes(nom)
+	return function(t)
+		local def = monde.relief(nom).def
+		if def.monture ~= "cheval" and def.monture ~= "dino" then
+			return
+		end
+		local function tourne(a, b, v)
+			local x, y = v[1] * math.cos(b) - v[2] * math.sin(b), v[1] * math.sin(b) + v[2] * math.cos(b)
+			return { x, y * math.cos(a) - v[3] * math.sin(a), y * math.sin(a) + v[3] * math.cos(a) }
+		end
+		local pose = poseDe(if def.monture == "dino" then "SUR_LE_DOS" else "EN_SELLE")
+		local essayees = 0
+		for _, m in assembler.place(nom):GetService("ServerStorage").Montures:GetChildren() do
+			local chair = m:GetAttribute("Chair")
+			if not chair or not (m.Name == "cheval" or m.Name == "selle1") then
+				continue
+			end
+			local ech, faces = m:GetAttribute("Echelle") or 1, {}
+			for _, q in monde.Chair.creature(monde.Chair.lire(chair), 1) do
+				if q.nom == "corps" or q.nom == "cou" then
+					for k = 1, #q.t do
+						local i = q.t[k] * 3
+						table.insert(faces, { q.p[i - 2] * ech, q.p[i - 1] * ech, q.p[i] * ech })
+					end
+				end
+			end
+			local function dehors(p) -- rien du corps entre ce point et qui regarde de côté
+				for k = 1, #faces, 3 do
+					local a, b, c = faces[k], faces[k + 1], faces[k + 2]
+					local uy, uz, vy, vz = b[2] - a[2], b[3] - a[3], c[2] - a[2], c[3] - a[3]
+					local d = uy * vz - uz * vy
+					if math.abs(d) > 1e-9 then
+						local y, z = p[2] - a[2], p[3] - a[3]
+						local u, v = (y * vz - z * vy) / d, (uy * z - uz * y) / d
+						if u >= 0 and v >= 0 and u + v <= 1 and a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]) > p[1] then
+							return false
+						end
+					end
+				end
+				return true
+			end
+			local hanche = { 0.8, m:GetAttribute("Assise") + 1.85, m:GetAttribute("Recul") or 0 }
+			local cuisse = tourne(pose[1], pose[2], { 0, -0.95, 0 })
+			local mollet = tourne(pose[1], pose[2], tourne(pose[3], pose[4], { 0, -0.95, 0 }))
+			local vus = 0
+			for _, f in { { 0.5, 0 }, { 1, 0 }, { 1, 0.5 }, { 1, 1 } } do
+				local p = {}
+				for k = 1, 3 do
+					p[k] = hanche[k] + cuisse[k] * f[1] + mollet[k] * f[2]
+				end
+				vus += if dehors(p) then 1 else 0
+			end
+			essayees += 1
+			assert(vus >= 3, `{m.Name} : {vus} point(s) de la jambe sur 4 hors du corps`)
+		end
+		t.vrai(essayees > 0)
+		local p = partie(nom)
+		local a = p.arrive("Lina", 1)
+		p.m:avancer(3)
+		local joints = {}
+		for joint, classe in { LeftHip = "AnimationConstraint", RightHip = "Motor6D" } do
+			local o = Instance.new(classe)
+			o.Name, o.Parent = joint, a.Character
+			joints[joint] = o
+		end
+		a.Character:SetAttribute("Monture", def.monture)
+		p.m:avancer(0.2)
+		for joint, o in joints do
+			assert(o.Transform ~= CFrame.new(), `{joint} ({o.ClassName}) reste droit en selle`)
+		end
+	end
+end
+
+-- Joueur imprévisible : deux robots font tout ce qu'un joueur peut faire, dans le désordre (cliquer
+-- sur chaque bouton visible, actionner ce qui est à portée, monter, planer, voyager, embarquer, tomber
+-- à l'eau, mourir, partir et revenir). Après chaque geste, leur état doit rester sain. La graine rend
+-- la suite rejouable : l'erreur donne les derniers gestes.
+local NB_GESTES = tonumber(process.env.GESTES or "") or 260
+local GRAINE = tonumber(process.env.GRAINE or "") or 11
+local function imprevisible(nom)
+	return function(t)
+		-- mode œufs : Lina a déjà de quoi monter, sinon aucun robot ne serait jamais en selle
+		local p = partie(
+			nom,
+			MODES[nom] == "oeufs"
+					and { donnees = { version = 1, monnaie = 500, jeu = { dinos = { { r = 3, f = 1, e = true } } } } }
+				or nil
+		)
+		local m, R = p.m, p.R
+		local alea = GRAINE
+		local function hasard(n)
+			alea = (alea * 1103515245 + 12345) % 2147483648
+			return alea // 65536 % n + 1
+		end
+		local robots = { p.arrive("Lina", 1), p.arrive("Max", 2, "en-us") }
+		m:avancer(4)
+		local journal, faits = {}, {}
+		local function boutons(joueur)
+			local liste = {}
+			local function parcourir(o)
+				for _, e in o:GetChildren() do
+					if e:IsA("ScreenGui") then
+						if e.Enabled then
+							parcourir(e)
+						end
+					elseif not e:IsA("GuiObject") then
+						parcourir(e)
+					elseif e.Visible then
+						if e:IsA("GuiButton") then
+							table.insert(liste, e)
+						end
+						parcourir(e)
+					end
+				end
+			end
+			parcourir(joueur.PlayerGui)
+			return liste
+		end
+		local function invites()
+			local liste = {}
+			for _, d in p.game:GetService("Workspace"):GetDescendants() do
+				if d:IsA("ProximityPrompt") and d.Enabled and d.Parent and d.Parent:IsA("BasePart") then
+					table.insert(liste, d)
+				end
+			end
+			return liste
+		end
+		local G = {}
+		function G.bouton(j)
+			local liste = boutons(j)
+			local b = liste[hasard(math.max(1, #liste))]
+			if b then
+				local nomBouton = b.Name -- le clic peut effacer le bouton lui-même
+				m:signal(b, "Activated"):Fire()
+				return nomBouton
+			end
+			return "aucun"
+		end
+		G.bouton2, G.bouton3 = G.bouton, G.bouton -- le geste le plus courant
+		function G.actionner(j)
+			local liste = invites()
+			local i = liste[hasard(math.max(1, #liste))]
+			if not i then
+				return "rien"
+			end
+			local nomInvite = i.Parent.Name .. " " .. i.ActionText
+			m.avantDeplacement(j)
+			j.Character:PivotTo(CFrame.new(i.Parent.CFrame.Position + Vector3.new(3, 0, 0)))
+			m:signal(i, "Triggered"):Fire(j)
+			if hasard(3) == 1 then -- double appui
+				m:signal(i, "Triggered"):Fire(j)
+			end
+			return nomInvite
+		end
+		G.actionner2 = G.actionner
+		function G.monter(j)
+			for _ = 1, hasard(3) do
+				m:signal(p.remote, "OnServerEvent"):Fire(j, "monter")
+			end
+		end
+		function G.planer(j)
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "planer", hasard(3) > 1)
+		end
+		function G.voyager(j)
+			local l = R.def.lieux[hasard(#R.def.lieux)]
+			local avant = j.Character.HumanoidRootPart.CFrame.Position
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "voyager", l.cle)
+			if (j.Character.HumanoidRootPart.CFrame.Position - avant).Magnitude > 60 then
+				assert(not j.Character:FindFirstChild("Accroche_barque"), "barque emmenée à terre par le voyage")
+			end
+			return l.cle
+		end
+		function G.debarquer(j)
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "debarquer")
+		end
+		function G.marcher(j)
+			local l = R.def.lieux[hasard(#R.def.lieux)]
+			local x, z = l.x + hasard(80) - 40, l.z + hasard(80) - 40
+			p.poser(j, CFrame.new(x, R.hauteur(x, z) + 3, z))
+			return l.cle
+		end
+		function G.nager(j)
+			for _ = 1, 40 do
+				local x, z = hasard(R.demi * 2) - R.demi, hasard(R.demi * 2) - R.demi
+				local eau = R.niveauEau(x, z)
+				if eau and R.hauteur(x, z) < eau - 4 then
+					p.poser(j, CFrame.new(x, eau, z))
+					return
+				end
+			end
+		end
+		function G.mourir(j)
+			local h = j.Character:FindFirstChildOfClass("Humanoid")
+			h.Health = 0
+			m:signal(h, "Died"):Fire()
+			m:avancer(0.3)
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "monter") -- on insiste, même mort
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "planer", true)
+			m:avancer(7)
+			if j.Character:FindFirstChildOfClass("Humanoid").Health <= 0 then
+				m:reapparaitre(j)
+			end
+			m:avancer(1)
+		end
+		function G.argent(j)
+			p.donner(j, 10 ^ hasard(5))
+		end
+		function G.attendre()
+			m:avancer(hasard(8))
+		end
+		function G.revenir(j)
+			if hasard(3) > 1 then
+				return
+			end
+			local k = table.find(robots, j)
+			m:retirerJoueur(j)
+			m:avancer(1.5)
+			robots[k] = p.arrive(j.Name, j.UserId, j.LocaleId)
+			m:avancer(3)
+		end
+		local noms = {}
+		for g in G do
+			table.insert(noms, g)
+		end
+		table.sort(noms)
+
+		local function sain(j)
+			local c = j.Character
+			assert(c and c.Parent, "plus de personnage")
+			local compte = {}
+			for _, o in c:GetChildren() do
+				if string.find(o.Name, "^Accroche_") then
+					compte[o.Name] = (compte[o.Name] or 0) + 1
+					assert(compte[o.Name] == 1, `{o.Name} accroché deux fois`)
+				end
+			end
+			for a in compte do
+				faits[a] = (faits[a] or 0) + 1
+			end
+			local sur = c:GetAttribute("Monture")
+			local barque, aile = compte.Accroche_barque, compte.Accroche_planeur
+			local bete = nil
+			for a in compte do
+				if
+					string.find(a, "^Accroche_selle")
+					or a == "Accroche_cheval"
+					or string.find(a, "^Accroche_voiture")
+				then
+					assert(not bete, `{a} et {bete} ensemble`)
+					bete = a
+				end
+			end
+			assert(not (bete and barque), "monté ET en barque")
+			assert(not (bete and aile), "monté ET sous l'aile")
+			assert(not (barque and aile), "en barque ET sous l'aile")
+			assert((sur ~= nil) == ((bete or barque) ~= nil), `Monture = {sur}, porté par {bete or barque}`)
+			p.libre(j)
+			local h, r = c:FindFirstChildOfClass("Humanoid"), c:FindFirstChild("HumanoidRootPart")
+			assert(h.WalkSpeed == h.WalkSpeed and h.WalkSpeed >= 0 and h.WalkSpeed < 400, `vitesse {h.WalkSpeed}`)
+			local q = r.CFrame.Position
+			assert(q.X == q.X and q.Y == q.Y and q.Magnitude < 1e5, `position {q}`)
+			local v = j.leaderstats:GetChildren()[1].Value
+			assert(v == v and v >= 0 and v == math.floor(v), `argent {v}`)
+		end
+
+		for k = 1, NB_GESTES do
+			local j = robots[hasard(#robots)]
+			local g = noms[hasard(#noms)]
+			local ok, detail = pcall(G[g], j)
+			table.insert(journal, `{k}. {j.Name} {g} {detail or ""}`)
+			local ok2, message = true, nil
+			if ok then
+				m:avancer(0.4)
+				ok2, message = pcall(function()
+					for _, x in robots do
+						sain(x)
+					end
+					p.sansErreur()
+				end)
+			end
+			if not ok or not ok2 then
+				error(
+					`{message or detail}\n  derniers gestes : {table.concat(journal, " | ", math.max(1, #journal - 7))}`
+				)
+			end
+		end
+		-- à la fin, chacun peut de nouveau marcher : personne ne reste figé
+		m:avancer(45)
+		for _, j in robots do
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "debarquer")
+			m:avancer(12)
+			sain(j)
+			t.vrai(vitesse(j) > 0)
+		end
+		p.sansErreur()
+		if process.env.GESTES then -- ce que les robots ont vraiment vécu
+			local vus = {}
+			for a, n in faits do
+				table.insert(vus, `{a}={n}`)
+			end
+			table.sort(vus)
+			print(`  {nom} : {table.concat(vus, " ")}`)
+		end
+	end
+end
+
 -- Serveur ouvert longtemps : des joueurs vont et viennent, la mémoire ne grossit pas.
 local function longue(nom)
 	return function(_)
@@ -2589,10 +3434,11 @@ local function longue(nom)
 	end
 end
 
--- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit.
+-- Chaque fenêtre, du petit téléphone à l'ordinateur : rien ne se chevauche, tout se lit. Tous les
+-- articles de la boutique sont en vente, comme sur une page Roblox complète.
 local function ecrans(nom, langue)
 	return function(_)
-		local p = partie(nom)
+		local p = partie(nom, nil, { boutique = boutique.fictifs(nom) })
 		local a = p.arrive("Lina", 1, langue)
 		p.m:avancer(8)
 		local fautes = {}
@@ -2757,95 +3603,124 @@ local function volume(m)
 	return v / 6
 end
 
+-- Ces genres nagent ou volent : leur zéro n'est pas le sol.
+local SANS_PIEDS = {
+	poisson = true,
+	oiseau = true,
+	pieuvre = true,
+	loch = true,
+	serpent = true,
+	baleine = true,
+	pilier = true,
+}
+-- Ces objets se portent, flottent ou penchent.
+local SUSPENDUS = {
+	molette = true, -- en haut du chevalement (sa hauteur est vérifiée avec les mines)
+	facade = true,
+	applique = true,
+	planeur = true,
+	chapeau = true,
+	cape = true,
+	casier = true,
+	epave = true,
+	avion = true,
+	-- posés sur un mur ou sur une charpente
+	ecailles = true,
+	rosace = true,
+	couverture = true,
+}
+
+-- Le plan écrit sur un modèle donne une peau saine : de près, sur téléphone, et de loin.
+local function peauSaine(t, m)
+	local texte = m:GetAttribute("Chair")
+	local Chair = monde.Chair
+	t.vrai(m:HasTag("Chair") and m.PrimaryPart ~= nil and m:GetAttribute("Repere") ~= nil)
+	local plan = Chair.lire(texte)
+	t.egal(Chair.ecrire(plan), texte) -- le plan voyage sans se déformer
+	local haut = -math.huge
+	local de_pres, taille = nil, nil
+	for _, fin in { 1, 0.6, 0.35 } do
+		local total, bas = 0, math.huge
+		local etendue = { 0, 0, 0 }
+		for _, q in Chair.creature(plan, fin) do
+			t.egal(#q.p, q.nb * 3)
+			t.egal(#q.n, q.nb * 3)
+			t.egal(#q.c, q.nb * 3)
+			t.vrai(q.nb <= 60000 and #q.t / 3 <= 20000) -- limites de Roblox
+			if volume(q) <= 0 then -- faces vers l'extérieur : sinon la peau est invisible
+				error(`{m.Name} : {q.nom} est retourné`)
+			end
+			for _, i in q.t do
+				t.vrai(i >= 1 and i <= q.nb and i % 1 == 0)
+			end
+			for k = 1, #q.p, 3 do
+				local x, y, z = q.p[k], q.p[k + 1], q.p[k + 2]
+				t.vrai(x == x and y == y and z == z)
+				bas, haut = math.min(bas, y), math.max(haut, y)
+				for axe, v in { x, y, z } do
+					etendue[axe] = math.max(etendue[axe], math.abs(v))
+				end
+				local n = q.n[k] ^ 2 + q.n[k + 1] ^ 2 + q.n[k + 2] ^ 2
+				t.vrai(math.abs(n - 1) < 0.02)
+			end
+			for _, c in q.c do
+				t.vrai(c >= 0 and c <= 1)
+			end
+			for _, allure in { 0, 1 } do
+				for instant = 0, 12 do
+					for _, angle in { Chair.pose(q.nom, q.phase, instant * 1.7, instant * 0.6, allure, 0.5, plan) } do
+						t.vrai(angle == angle and math.abs(angle) < (if q.nom == "roue" then 3.15 else 2.2))
+					end
+				end
+			end
+			if q.lueur then -- yeux, flammes : une couleur, sur du blanc à peine ombré pour ne pas l'éteindre
+				t.egal(#q.lueur, 3)
+				for _, c in q.c do
+					t.vrai(c > 0.6)
+				end
+			end
+			total += #q.t / 3
+		end
+		if fin == 0.35 then -- vue de loin : bien plus légère, même silhouette
+			if (total > de_pres * 0.75 + 60 and math.max(table.unpack(taille)) > 2) or total < 90 or total > 6000 then
+				error(`{m.Name} ({plan.g}) de loin : {total} triangles pour {de_pres} de près`)
+			end
+			for axe = 1, 3 do
+				local r = etendue[axe] / math.max(0.4, taille[axe])
+				if r < 0.6 or r > 1.4 then
+					error(`{m.Name} ({plan.g}) de loin : silhouette × {r} sur l'axe {axe}`)
+				end
+			end
+			continue
+		end
+		if fin == 1 then
+			de_pres, taille = total, etendue
+		end
+		if total > 16000 or total < (if Chair.CHOSES[plan.g] then 200 else 300) then
+			error(`{m.Name} : {total} triangles`)
+		end
+		if Chair.CHOSES[plan.g] then -- objet : rien ne flotte, sauf ce qui se porte ou flotte vraiment
+			local enfoui = if plan.g == "menhir" or plan.g == "filon" then -1.8 else -0.95
+			if not SUSPENDUS[plan.g] and (bas > 0.3 or bas < enfoui) then
+				error(`{m.Name} ({plan.g}) : base à {bas} du sol`)
+			end
+		elseif not SANS_PIEDS[plan.g] and math.abs(bas) > 0.45 then
+			error(`{m.Name} : pieds à {bas} du sol`)
+		end
+	end
+	return plan, haut
+end
+
 local function creatures(nom)
 	return function(t)
 		local game = assembler.place(nom)
-		local Chair, vus, nombre = monde.Chair, {}, 0
+		local vus, nombre = {}, 0
 		for _, m in game:GetDescendants() do
 			local texte = m:IsA("Model") and m:GetAttribute("Chair")
 			if texte and not vus[texte] then
 				vus[texte] = true
 				nombre += 1
-				t.vrai(m:HasTag("Chair") and m.PrimaryPart ~= nil and m:GetAttribute("Repere") ~= nil)
-				local plan = Chair.lire(texte)
-				t.egal(Chair.ecrire(plan), texte) -- le plan voyage sans se déformer
-				local de_pres, taille = nil, nil
-				for _, fin in { 1, 0.6, 0.35 } do
-					local total, bas = 0, math.huge
-					local etendue = { 0, 0, 0 }
-					for _, q in Chair.creature(plan, fin) do
-						t.egal(#q.p, q.nb * 3)
-						t.egal(#q.n, q.nb * 3)
-						t.egal(#q.c, q.nb * 3)
-						t.vrai(q.nb <= 60000 and #q.t / 3 <= 20000) -- limites de Roblox
-						t.vrai(volume(q) > 0) -- faces vers l'extérieur : sinon la peau est invisible
-						for _, i in q.t do
-							t.vrai(i >= 1 and i <= q.nb and i % 1 == 0)
-						end
-						for k = 1, #q.p, 3 do
-							local x, y, z = q.p[k], q.p[k + 1], q.p[k + 2]
-							t.vrai(x == x and y == y and z == z)
-							bas = math.min(bas, y)
-							for axe, v in { x, y, z } do
-								etendue[axe] = math.max(etendue[axe], math.abs(v))
-							end
-							local n = q.n[k] ^ 2 + q.n[k + 1] ^ 2 + q.n[k + 2] ^ 2
-							t.vrai(math.abs(n - 1) < 0.02)
-						end
-						for _, c in q.c do
-							t.vrai(c >= 0 and c <= 1)
-						end
-						for _, allure in { 0, 1 } do
-							for instant = 0, 12 do
-								for _, angle in
-									{ Chair.pose(q.nom, q.phase, instant * 1.7, instant * 0.6, allure, 0.5, plan) }
-								do
-									t.vrai(angle == angle and math.abs(angle) < (if q.nom == "roue" then 3.15 else 2.2))
-								end
-							end
-						end
-						total += #q.t / 3
-					end
-					if fin == 0.35 then -- vue de loin : bien plus légère, même silhouette
-						if
-							(total > de_pres * 0.75 + 60 and math.max(table.unpack(taille)) > 2)
-							or total < 90
-							or total > 6000
-						then
-							error(`{m.Name} ({plan.g}) de loin : {total} triangles pour {de_pres} de près`)
-						end
-						for axe = 1, 3 do
-							local r = etendue[axe] / math.max(0.4, taille[axe])
-							if r < 0.6 or r > 1.4 then
-								error(`{m.Name} ({plan.g}) de loin : silhouette × {r} sur l'axe {axe}`)
-							end
-						end
-						continue
-					end
-					if fin == 1 then
-						de_pres, taille = total, etendue
-					end
-					if total > 16000 or total < (if Chair.CHOSES[plan.g] then 200 else 300) then
-						error(`{m.Name} : {total} triangles`)
-					end
-					if Chair.CHOSES[plan.g] then -- objet : rien ne flotte, sauf ce qui se porte ou flotte vraiment
-						local suspendu =
-							{ planeur = true, chapeau = true, cape = true, casier = true, epave = true, avion = true }
-						if
-							not suspendu[plan.g]
-							and (bas > 0.3 or bas < (if plan.g == "menhir" or plan.g == "filon" then -1.8 else -0.95))
-						then
-							error(`{m.Name} ({plan.g}) : base à {bas} du sol`)
-						end
-					elseif
-						plan.g ~= "poisson"
-						and plan.g ~= "oiseau"
-						and plan.g ~= "pieuvre"
-						and math.abs(bas) > 0.45
-					then
-						error(`{m.Name} : pieds à {bas} du sol`)
-					end
-				end
+				peauSaine(t, m)
 			end
 		end
 		t.vrai(nombre >= 8)
@@ -2854,6 +3729,53 @@ end
 
 -- Articulations : chaque membre tient au précédent, dans toutes les attitudes ; et pas de jumeaux
 local GESTES = { "salut", "parle", "broute", "assis", "cri", "picore", "leve" }
+-- Une créature : ses membres connus, et de combien chacun bouge en marchant.
+local function articulee(t, m, plan)
+	local Chair = monde.Chair
+	local connus, bouge = {}, {}
+	for _, q in Chair.creature(plan, 1) do
+		local tronc = connus[q.parent]
+		assert(tronc or not q.parent, `{m.Name} : {q.nom} avant {q.parent}`)
+		if tronc and not q.lueur then -- l'articulation est dans la chair de son parent, ou tout contre
+			local d = math.huge
+			for k = 1, #tronc.p, 3 do
+				d = math.min(
+					d,
+					(tronc.p[k] - q.pivot[1]) ^ 2
+						+ (tronc.p[k + 1] - q.pivot[2]) ^ 2
+						+ (tronc.p[k + 2] - q.pivot[3]) ^ 2
+				)
+			end
+			local haut, bas = 0, 0 -- `bas` : ce qu'un monstre marin a sous l'eau
+			for k = 2, #tronc.p, 3 do
+				haut, bas = math.max(haut, tronc.p[k]), math.min(bas, tronc.p[k])
+			end
+			assert(math.sqrt(d) < (haut - bas) * 0.22, `{m.Name} : {q.nom} décroché de {q.parent} ({math.sqrt(d)})`)
+		end
+		connus[q.nom] = q
+		for _, geste in GESTES do
+			if (geste == "broute" or geste == "assis") and plan.g ~= "quadrupede" and plan.g ~= "lapin" then
+				continue -- réservé aux bêtes à quatre pattes (Betes.client)
+			end
+			if geste == "broute" and plan.g == "lapin" then
+				continue
+			end
+			for instant = 0, 8 do
+				local x, y, z, h = Chair.pose(q.nom, q.phase, instant * 1.3, 0, 0, 0.4, plan, { [geste] = 1 })
+				assert(
+					math.abs(x) < 2.6 and math.abs(y) < 1.6 and math.abs(z) < 2.6,
+					`{m.Name} : {q.nom} se tord ({geste})`
+				)
+				t.vrai(h == h and math.abs(h or 0) < 6)
+			end
+		end
+		for pas = 0, 6 do
+			bouge[q.nom] = math.max(bouge[q.nom] or 0, math.abs((Chair.pose(q.nom, q.phase, 1, pas, 0.6, 0, plan))))
+		end
+	end
+	return connus, bouge
+end
+
 local function articulations(nom)
 	return function(t)
 		local game = assembler.place(nom)
@@ -2868,48 +3790,7 @@ local function articulations(nom)
 			if Chair.CHOSES[plan.g] then
 				continue
 			end
-			local connus, bouge = {}, {}
-			for _, q in Chair.creature(plan, 1) do
-				if q.parent then -- posé après son parent, l'articulation dans la chair ou tout contre
-					local tronc = connus[q.parent]
-					assert(tronc, `{m.Name} : {q.nom} avant {q.parent}`)
-					local d = math.huge
-					for k = 1, #tronc.p, 3 do
-						d = math.min(
-							d,
-							(tronc.p[k] - q.pivot[1]) ^ 2
-								+ (tronc.p[k + 1] - q.pivot[2]) ^ 2
-								+ (tronc.p[k + 2] - q.pivot[3]) ^ 2
-						)
-					end
-					local haut = 0
-					for k = 2, #tronc.p, 3 do
-						haut = math.max(haut, tronc.p[k])
-					end
-					assert(math.sqrt(d) < haut * 0.22, `{m.Name} : {q.nom} décroché de {q.parent} ({math.sqrt(d)})`)
-				end
-				connus[q.nom] = q
-				for _, geste in GESTES do
-					if (geste == "broute" or geste == "assis") and plan.g ~= "quadrupede" and plan.g ~= "lapin" then
-						continue -- réservé aux bêtes à quatre pattes (Betes.client)
-					end
-					if geste == "broute" and plan.g == "lapin" then
-						continue
-					end
-					for instant = 0, 8 do
-						local x, y, z, h = Chair.pose(q.nom, q.phase, instant * 1.3, 0, 0, 0.4, plan, { [geste] = 1 })
-						assert(
-							math.abs(x) < 2.6 and math.abs(y) < 1.6 and math.abs(z) < 2.6,
-							`{m.Name} : {q.nom} se tord ({geste})`
-						)
-						t.vrai(h == h and math.abs(h or 0) < 6)
-					end
-				end
-				for pas = 0, 6 do
-					bouge[q.nom] =
-						math.max(bouge[q.nom] or 0, math.abs((Chair.pose(q.nom, q.phase, 1, pas, 0.6, 0, plan))))
-				end
-			end
+			local connus, bouge = articulee(t, m, plan)
 			genres[plan.g] = true
 			if plan.g == "humain" then -- coudes et genoux plient, les yeux se ferment
 				t.vrai(bouge.molletG > 0.3 and bouge.molletD > 0.3)
@@ -2954,6 +3835,74 @@ local function articulations(nom)
 	end
 end
 
+-- Toute la ménagerie de la fabrique, même celle qu'aucun monde n'utilise encore : un monde composé
+-- cette nuit ne doit pas découvrir une créature cassée.
+local SANS_PAUPIERES =
+	{ oeuf = true, pieuvre = true, loup = true, renarde = true, lion = true, veilleur = true, pilier = true }
+local function menagerie(t)
+	local reserve = Instance.new("Folder")
+	batir.dans(reserve)
+	local o = CFrame.new(12, 7, -30) * CFrame.Angles(0, 0.7, 0)
+	local modeles = {}
+	for _, nom in Creatures.NOMS do
+		for _, k in { 1.4, 0.34 } do
+			local m = Creatures.batir(
+				nom,
+				o,
+				k,
+				{ 90, 120, 160 },
+				{ 240, 190, 80 },
+				reserve,
+				{ petit = if k < 1 then 1 else nil }
+			)
+			m.Name = nom
+			table.insert(modeles, { m, k })
+		end
+	end
+	for _, nom in Creatures.RODEURS do
+		local m = Creatures.rodeur(nom, o, reserve)
+		m.Name = nom
+		table.insert(modeles, { m, 1.18 })
+	end
+	for _, genre in Monstres.GENRES do
+		table.insert(modeles, { Monstres.poser("monstre " .. genre, o, { genre = genre }), 1 })
+	end
+	for motif = 0, 3 do -- 0 : œuf moucheté, sans dessin
+		local m = batir.oeuf(o, 1.5, { 90, 120, 160 }, { 240, 190, 80 }, if motif > 0 then motif else nil)
+		m.Name = "oeuf " .. motif
+		table.insert(modeles, { m, 1.5 })
+	end
+	t.vrai(#modeles >= 8 * 2 + 4 + 5 + 4)
+	for _, q in modeles do
+		local m, k = q[1], q[2]
+		local plan, haut = peauSaine(t, m)
+		local connus = articulee(t, m, plan)
+		t.vrai(connus.paupieres ~= nil or SANS_PAUPIERES[plan.g] ~= nil)
+		haut *= m:GetAttribute("Echelle") or 1
+		-- peau et pièces simples ont la même taille : le joueur ne voit pas la créature changer
+		local simple = 0
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				t.egal(p:GetAttribute("Chair"), true) -- rien ne dépasse de la peau
+				local c, s = o:ToObjectSpace(p.CFrame), p.Size
+				local _, _, _, _, _, _, a, b, d = c:GetComponents()
+				simple = math.max(simple, c.Y + (math.abs(a) * s.X + math.abs(b) * s.Y + math.abs(d) * s.Z) / 2)
+			end
+		end
+		if plan.g ~= "dino" and math.abs(haut / simple - 1) > 0.25 then
+			error(`{m.Name} (échelle {k}) : peau haute de {haut}, pièces de {simple}`)
+		end
+		if k < 1 or plan.g == "dino" then
+			continue
+		end
+		-- un modèle doré reste une peau saine (compagnons légendaires)
+		plan.robe = "dore"
+		for _, membre in monde.Chair.creature(plan, 0.6) do
+			t.vrai(volume(membre) > 0)
+		end
+	end
+end
+
 -- Passants : tous différents, ils marchent, s'arrêtent face à face pour discuter, puis repartent
 local function passants(nom)
 	return function()
@@ -2961,6 +3910,7 @@ local function passants(nom)
 		p.vers(p.arrive("Lina", 1), "depart")
 		local ws = p.game:GetService("Workspace")
 		local places, causent, repartent, face = {}, {}, 0, 0
+		local R = monde.relief(nom)
 		for _ = 1, 150 do
 			p.m:avancer(1)
 			local gens = {}
@@ -2972,6 +3922,10 @@ local function passants(nom)
 			end
 			for cle, m in gens do
 				local ici = m.PrimaryPart.CFrame
+				if not places[cle] then -- vu dans le vrai Roblox : une habitante apparue sur un toit
+					local sol = R.hauteur(ici.Position.X, ici.Position.Z)
+					assert(ici.Position.Y - sol < 8, `{m.Name} marche {ici.Position.Y - sol} studs au-dessus du sol`)
+				end
 				places[cle] = places[cle] or ici.Position
 				if m:GetAttribute("Parle") then
 					causent[cle] = true
@@ -3028,19 +3982,29 @@ local function peaux(nom)
 		for k, w in soudures do
 			avant[k] = w.C0
 		end
-		local plus = {} -- le plus grand écart vu en chemin : une patte peut finir où elle a commencé
+		local bouge, nombre = {}, 0
 		for k = 1, 10 do
 			c.PrimaryPart.CFrame = ici * CFrame.new(6, 0, -k * 0.7)
 			p.m:avancer(0.05)
-			for n, w in soudures do
-				plus[n] = math.max(plus[n] or 0, (w.C0.LookVector - avant[n].LookVector).Magnitude)
+			for i, w in soudures do -- à chaque pas : au dernier, une patte peut être revenue à son départ
+				if not bouge[i] and (w.C0.LookVector - avant[i].LookVector).Magnitude > 0.02 then
+					bouge[i] = true
+					nombre += 1
+				end
 			end
 		end
-		local bouge = 0
-		for _, ecart in plus do
-			bouge += if ecart > 0.02 then 1 else 0
+		t.vrai(nombre >= 4)
+		-- changer de robe refait la peau, sans laisser l'ancienne
+		local premiere = c:FindFirstChild("Peau")
+		c:SetAttribute("Robe", "dore")
+		p.m:avancer(3)
+		p.sansErreur()
+		local restantes = 0
+		for _, d in c:GetChildren() do
+			restantes += if d.Name == "Peau" then 1 else 0
 		end
-		t.vrai(bouge >= 4)
+		t.egal(restantes, #soudures)
+		t.vrai(premiere.Parent == nil)
 		-- appareil qui refuse : les pièces simples restent visibles, sans erreur
 		local q = partie(nom)
 		q.arrive("Lina", 1)
@@ -3230,6 +4194,95 @@ local function eloignement(nom)
 	end
 end
 
+-- On apparaît debout au sol, sans tente, étal ni lampadaire sur soi ; la nuit, autour du feu aussi
+-- Voyager par la carte : à l'arrivée, aucun mur dans le dos du joueur, sinon la caméra se colle à sa tête.
+local function arrivees(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local m = game:GetService("Workspace").Monde
+		local vues = 0
+		for _, b in m.Balises:GetChildren() do
+			local a = b:GetAttribute("Arrivee")
+			local n = Depart.cameraBloquee(
+				R,
+				Depart.pieces(m, a.X, a.Z, 10),
+				a.X,
+				a.Y - 3.4,
+				a.Z,
+				R.lieux[string.sub(b.Name, #"Balise_" + 1)].genre == "ville"
+			)
+			assert(n <= 3, `{b.Name} : caméra bloquée dans {n} directions sur 24`)
+			vues += 1
+		end
+		t.vrai(vues > 0)
+	end
+end
+
+local function apparition(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local m = game:GetService("Workspace").Monde
+		local pieces = {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p ~= m.Depart and (p.Transparency < 0.9 or p.CanCollide) then
+				table.insert(pieces, p)
+			end
+		end
+		local function degage(quoi, x, y, z, voulu)
+			for _, p in pieces do
+				local c, r = p.CFrame, p.Size / 2
+				if (c.Position - Vector3.new(x, y, z)).Magnitude < r.Magnitude + 10 then
+					for h = 1.3, 6.1, 0.6 do -- des genoux au-dessus de la tête
+						local l = c:PointToObjectSpace(Vector3.new(x, y + h, z))
+						local e = Vector3.new(
+							math.max(0, math.abs(l.X) - r.X),
+							math.max(0, math.abs(l.Y) - r.Y),
+							math.max(0, math.abs(l.Z) - r.Z)
+						)
+						-- ce qui est sous les pieds est un sol
+						assert(
+							e.Magnitude > math.min(voulu, h - 0.6),
+							`{quoi} : {p.Parent.Name} à {e.Magnitude} stud(s)`
+						)
+					end
+				end
+			end
+		end
+		local d = m.Depart.CFrame.Position
+		local sol = if nom == "ville" then 14 else R.hauteur(d.X, d.Z)
+		assert(math.abs(d.Y - 1 - sol) < 0.6, `départ à {d.Y - 1 - sol} du sol`)
+		degage("départ", d.X, sol, d.Z, 3.5)
+		-- première image du monde : rien de grand devant ; et des textes lisibles sur chaque panneau
+		t.vrai(m:GetAttribute("PremiereVue") >= 9)
+		local bases = m.Jeu:FindFirstChild("Enclos") or m.Jeu:FindFirstChild("Potagers")
+		for _, base in if bases then bases:GetChildren() else {} do -- là où les joueurs apparaissent vraiment
+			local ici = base:GetAttribute("Arrivee")
+			assert(ici, `{base.Name} : aucune place dégagée devant`)
+			local q = ici.Position
+			degage(base.Name, q.X, q.Y - 4, q.Z, 2.5)
+			assert(base:GetAttribute("PremiereVue") >= 14, `{base.Name} : première image bouchée`)
+		end
+		for _, x in m:GetDescendants() do
+			if x:IsA("TextLabel") and x.TextScaled and x:FindFirstAncestorWhichIsA("SurfaceGui") then
+				local toile = x:FindFirstAncestorWhichIsA("SurfaceGui")
+				assert(
+					x.TextWrapped and x.TextSize >= 16,
+					`{toile.Parent.Name} : « {x.Text} » en taille {x.TextSize}`
+				)
+			end
+		end
+		if R.def.mode == "nuits" then
+			local places = string.split(m.Depart:GetAttribute("Places"), ";")
+			t.vrai(#places >= 8)
+			for k, texte in places do
+				local p = string.split(texte, ",")
+				local x, z = tonumber(p[1]), tonumber(p[2])
+				degage(`place {k}`, x, R.hauteur(x, z), z, 2.5)
+			end
+		end
+	end
+end
+
 -- Coins de vie : posés, variés, sans gêner personne ; et la vue la plus chargée reste supportable
 local PLAFOND_TRIANGLES = 175000
 local function coins(nom)
@@ -3260,21 +4313,12 @@ local function coins(nom)
 					end
 				end
 			end
-			assert(nombre >= (if nom == "nuits" then 4 else 10), `seulement {nombre} sortes d'objets sur les places`)
+			local assez = if R.def.mode == "nuits" then 4 else 10
+			assert(nombre >= assez, `seulement {nombre} sortes d'objets sur les places`)
 		end
 		-- vue la plus chargée, finesse « Belle » (voir Betes.client : 90 et 330 studs)
 		local Chair, poids, liste = monde.Chair, {}, {}
-		local LOIN = {
-			ballon = 1500,
-			voilier = 1500,
-			phare = 1500,
-			moulin = 1500,
-			avion = 700,
-			epave = 700,
-			torii = 500,
-			voiture = 420,
-		}
-		local GRANDS = { humain = 0.55, ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
+		local LOIN, GRANDS = Chair.LOIN, Chair.GRANDS
 		for _, o in m:GetDescendants() do
 			local c = o:IsA("Model") and o:GetAttribute("Chair")
 			if c and o.PrimaryPart then
@@ -3309,8 +4353,28 @@ end
 -- Un village : place pavée, terre et herbe entre les maisons
 local function village(nom)
 	return function(t)
-		local _, R = assembler.place(nom)
+		local game, R = assembler.place(nom)
 		for _, l in R.def.lieux do
+			if R.MAISONS[l.genre] or l.genre == "cabane" or l.genre == "phare" then
+				-- l'herbe de Roblox passait à travers le plancher des porches (capture du 23/12/2026)
+				local points, herbe = 0, 0
+				for _, p in game:GetService("Workspace").Monde.Lieux[l.cle]:GetDescendants() do
+					local plancher = p:IsA("BasePart")
+						and p.Material.Name == "WoodPlanks"
+						and p.Size.Y < 0.75
+						and math.min(p.Size.X, p.Size.Z) > 4
+						and p.CFrame.UpVector.Y > 0.99
+						and p.CFrame.Position.Y - l.y < 3
+					for k = 0, if plancher then 24 else -1 do
+						local dx, dz = (k % 5) * 0.2 - 0.4, k // 5 * 0.2 - 0.4
+						local q = (p.CFrame * roblox.CFrame.new(dx * p.Size.X, 0, dz * p.Size.Z)).Position
+						local _, _, _, _, m = R.surface(q.X, q.Z)
+						points += 1
+						herbe += if m == "Grass" or m == "LeafyGrass" then 1 else 0
+					end
+				end
+				assert(herbe <= points * 0.1, `{l.cle} : herbe sous {herbe} points de plancher sur {points}`)
+			end
 			if ({ village = true, bourg = true, port = true })[l.genre] then
 				local vus = {}
 				for k = 1, 400 do
@@ -3324,7 +4388,7 @@ local function village(nom)
 					end
 				end
 				t.vrai((vus.Cobblestone or 0) > 60)
-				t.vrai((vus.Grass or 0) > 25)
+				t.vrai((vus[R.def.herbeVillage or "Grass"] or 0) > 25)
 			end
 		end
 	end
@@ -3375,6 +4439,7 @@ local function aPied(nom)
 			elseif o:IsA("Model") and string.find(o.Name, "^Course%d") then
 				departs += 1
 				assert(o:FindFirstChild("Depart"), `{o.Name} : départ en planches`)
+				assert(o:FindFirstChild("Cloche"), `{o.Name} : cloche de départ absente`)
 				assert(o.PrimaryPart and o.PrimaryPart.Parent == o, `{o.Name} : borne à toucher perdue`)
 			end
 		end
@@ -3383,20 +4448,22 @@ local function aPied(nom)
 		-- monuments : leur belle version, jamais un tas de cylindres
 		local compte = {}
 		for _, o in place:GetDescendants() do
-			if o:IsA("Model") and o:GetAttribute("Chair") then
+			if o:IsA("Model") and o:GetAttribute("Chair") or o.Name == "LampeDeGuet" then
 				compte[o.Name] = (compte[o.Name] or 0) + 1
 			end
 		end
 		local ATTENDUS = {
 			ruines = { Colonne = 13, Pierre = 11 },
 			pierres = { Menhir = 9, Pierre = 3 },
-			phare = { Phare = 1 },
+			phare = if R.def.style.tour then { LampeDeGuet = 1 } else { Phare = 1 }, -- phare, ou tour de guet
 			station = { Solaire = 4 },
 			eglise = { Tombe = 9, Dragon = 2 },
 			belvedere = { LongueVue = 1 },
 		}
 		for _, l in R.def.lieux do
-			for objet, nb in ATTENDUS[l.genre] or {} do
+			-- loin de la mer, une tour de guet remplace le phare
+			local tour = l.genre == "phare" and R.def.style.tour
+			for objet, nb in if tour then {} else ATTENDUS[l.genre] or {} do
 				assert((compte[objet] or 0) >= nb, `{l.cle} : {compte[objet] or 0} {objet} sur {nb}`)
 			end
 		end
@@ -3449,9 +4516,91 @@ local function aPied(nom)
 				end
 			end
 		end
+		-- le terrain d'un joueur (potager, enclos) reste à lui : ni banc, ni feu, ni habitant dedans
+		local tout = place:GetDescendants()
+		for _, dalle in place.Jeu:GetDescendants() do
+			for _, p in if dalle.Name == "Dalle" then tout else {} do
+				if p:IsA("BasePart") and p.Transparency < 1 and not p:IsDescendantOf(dalle.Parent) then
+					local c, taille = dalle.CFrame:PointToObjectSpace(p.CFrame.Position), dalle.Size
+					local dedans = math.abs(c.X) < taille.X / 2
+						and math.abs(c.Z) < taille.Z / 2
+						and c.Y > 0
+						and c.Y < 12
+					assert(not dedans, `{p:GetFullName()} posé dans {dalle.Parent.Name}`)
+				end
+			end
+		end
+		-- fuir un nid tout droit : aucun rocher du sentier sur la route
+		for _, m in place.Bords:GetChildren() do
+			local q = if m:IsA("Model") then m.PrimaryPart.CFrame.Position else m.CFrame.Position
+			assert(Decor.horsFuite(R, q.X, q.Z) > 9, `rocher sur une ligne de fuite ({q})`)
+		end
+		-- pas de mousse sur un rocher posé près de la lave
+		for _, m in place.Bords:GetChildren() do
+			local plan = m:GetAttribute("Chair")
+			plan = plan and monde.Chair.lire(plan)
+			local p = plan and plan.g == "rocher" and m.PrimaryPart.CFrame.Position
+			if p and Decor.solBrule(R, p.X, p.Z) then
+				assert(not plan.mousse and not plan.lichen, `rocher moussu près de la lave ({p.X // 1}, {p.Z // 1})`)
+			end
+		end
+		-- mines : un chevalement debout par veine, son fanion à la couleur du minerai, et sa roue qui tourne
+		if R.def.mode == "mine" then
+			local couleurs, roues, tours = {}, 0, {}
+			for _, m in place.Lieux:GetDescendants() do
+				local plan = m.Name == "Chevalement" and monde.Chair.lire(m:GetAttribute("Chair"))
+				if plan then
+					couleurs[table.concat(plan.couleur, ",")] = true
+					table.insert(tours, m:GetAttribute("Pied") or m.PrimaryPart.CFrame.Position)
+				end
+			end
+			for _, minerai in R.def.jeu.minerais do
+				assert(couleurs[table.concat(minerai.couleur, ",")], `pas de chevalement : {minerai.nom}`)
+			end
+			for _, m in place.Tournants:GetChildren() do
+				if m.Name == "Molette" then
+					roues += 1
+					t.vrai(m:GetAttribute("Axe").Magnitude > 0 and m.PrimaryPart.Anchored)
+					-- posée debout, dans l'axe de la tour
+					local axe = m.PrimaryPart.CFrame.Position
+					t.vrai((m:GetAttribute("Base").Position - axe).Magnitude < 0.01)
+					local portee = false
+					for _, tour in tours do
+						portee = portee or (Vector3.new(tour.X, axe.Y, tour.Z) - axe).Magnitude < 6
+					end
+					assert(portee, "molette sans tour")
+					local sol = R.hauteur(axe.X, axe.Z)
+					assert(math.abs(axe.Y - sol - 36.2) < 1.5, `molette à {axe.Y - sol} du sol`)
+				end
+			end
+			t.egal(roues, #R.def.jeu.minerais)
+		end
+		-- barques au mouillage : à flot tout autour, jamais sous un pont ni contre une autre
+		local barques = place.Bateaux:GetChildren()
+		if R.def.mode == "peche" or (R.def.bateaux or 0) > 0 then
+			t.vrai(#barques >= 3)
+		else
+			t.egal(#barques, 0)
+		end
+		for rang, m in barques do
+			local p = m.PrimaryPart.CFrame.Position
+			for k = 0, 11 do
+				local x, z = p.X + math.cos(k * math.pi / 6) * 10, p.Z + math.sin(k * math.pi / 6) * 10
+				assert(R.hauteur(x, z) < R.def.mer - 3, `{m.Name} {rang} échouée ({p.X // 1}, {p.Z // 1})`)
+			end
+			for _, points in R.chemins do
+				for k = 1, #points do
+					local loin = math.sqrt((points[k].x - p.X) ^ 2 + (points[k].z - p.Z) ^ 2)
+					assert(loin > 25, `{m.Name} {rang} sous un pont ({p.X // 1}, {p.Z // 1})`)
+				end
+			end
+			for autre = rang + 1, #barques do
+				t.vrai((barques[autre].PrimaryPart.CFrame.Position - p).Magnitude > 30)
+			end
+		end
 		-- rien ne pousse à travers une maison
 		local emprises = monde.Nature.emprises(place:GetAttribute("Emprises"))
-		t.vrai(#emprises > 0)
+		t.vrai(#emprises > 0 or batir.maisons == 0) -- certains camps n'ont aucune maison
 		R.def.emprises = emprises
 		local fautes = {}
 		for _, e in emprises do
@@ -3498,6 +4647,15 @@ local function aPied(nom)
 						if string.sub(p.modele, 1, 6) == "rocher" then
 							rochers += 1
 							assert(p.ny > 0.6, `{l.cle} : rocher sur une paroi ({p.ny})`)
+						end
+						-- au départ, l'herbe reste rase : on voit ses pieds et le chemin
+						local loin = math.sqrt((p.x - l.x) ^ 2 + (p.z - l.z) ^ 2)
+						if
+							l.cle == "depart"
+							and loin < l.r * 0.75
+							and (p.modele == "touffe" or p.modele == "fleurs")
+						then
+							assert(p.echelle < 0.69, `herbe haute au départ ({p.echelle})`)
 						end
 					end
 				end
@@ -3577,16 +4735,73 @@ local function lancement(nom)
 	end
 end
 
+-- Roblox démarre les scripts d'écran dans l'ordre qu'il veut (vu dans Studio le 23/12/2026 : Faune avant
+-- Carnet). Quel que soit cet ordre : aucune erreur, et le même écran avec les mêmes onglets.
+local function ordres(nom)
+	return function(t)
+		local function ecran(ordre)
+			local m, a, _, game = lancer(nom, function(q)
+				q.ordreEcrans = ordre
+			end)
+			assert(#m.erreurs == 0, m.erreurs[1])
+			local O = m:requerir(game:GetService("ReplicatedStorage").MondeEcran.Outils).pour(a)
+			local noms = {}
+			for _, o in O.onglets do
+				table.insert(noms, "onglet " .. o.cle)
+			end
+			local function lire(objet, chemin, reste)
+				for _, e in objet:GetChildren() do
+					table.insert(noms, chemin .. e.Name)
+					if reste > 1 then
+						lire(e, chemin .. e.Name .. ".", reste - 1)
+					end
+				end
+			end
+			lire(a.PlayerGui, "", 3)
+			table.sort(noms)
+			return table.concat(noms, "\n"), #O.onglets
+		end
+		local reference, onglets = ecran(nil)
+		t.vrai(onglets >= 15)
+		local function essayer(titre, ordre)
+			local vu = ecran(ordre)
+			assert(vu == reference, `{titre} : l'écran n'est pas le même`)
+		end
+		essayer("ordre inverse", function(l)
+			for i = 1, #l // 2 do
+				l[i], l[#l + 1 - i] = l[#l + 1 - i], l[i]
+			end
+		end)
+		for graine = 1, 5 do
+			essayer(`ordre au hasard n° {graine}`, function(l)
+				math.randomseed(graine * 7919)
+				for i = #l, 2, -1 do
+					local j = math.random(i)
+					l[i], l[j] = l[j], l[i]
+				end
+			end)
+		end
+	end
+end
+
 local function bilan(nom)
 	return function(t)
 		-- jamais dans le jeu publié
-		local _, x = lancer(nom, function() end)
+		local publie, x, _, enLigne = lancer(nom, function() end)
 		t.vrai(x.PlayerGui:FindFirstChild("Bilan") == nil)
+		local function avancer(moteur, joueur, place) -- argent avant et après la demande « avancer »
+			local argent = joueur.leaderstats:GetChildren()[1]
+			local avant = argent.Value
+			moteur:demander(place:GetService("ReplicatedStorage").MondeMessages.VersServeur, joueur, "avancer")
+			return avant, argent.Value
+		end
+		local avant, apres = avancer(publie, x, enLigne)
+		t.egal(apres, avant)
 		local k = 0
 		local m, a, _, jeu = lancer(nom, function(q)
 			function q.refuseSol()
 				k += 1
-				return k == 2
+				return k == 4 -- 1 et 2 : la mesure de la hauteur du sol
 			end
 		end, { studio = true })
 		m:avancer(6)
@@ -3596,11 +4811,22 @@ local function bilan(nom)
 		m:avancer(4)
 		t.vrai(fiche.Visible)
 		local lignes = fiche.Lignes.Text
-		for _, mot in { "Sol : 1 morceaux manquent", "Arbres", "Animaux", "Fluidité", "Mémoire", "Aucune erreur" } do
+		for _, mot in
+			{ "Sol : 1 morceaux manquent", "Arbres", "Animaux", "Fluidité", "Mémoire", "Aucune erreur", "À essayer" }
+		do
 			if not string.find(lignes, mot, 1, true) then
 				error(`« {mot} » absent du bilan :\n{lignes}`)
 			end
 		end
+		-- « Avancer » : de quoi voir la suite, une fois par seconde au plus
+		local semis = m:requerir(jeu:GetService("ServerScriptService").Noyau.API).donneesJeu(a).semis
+		if semis then -- jardin : une plante qui en avait pour une heure est mûre
+			semis["1"] = { c = 1, d = m:maintenant(), f = m:maintenant() + 3600 }
+		end
+		avant, apres = avancer(m, a, jeu)
+		t.vrai(apres > avant)
+		t.vrai(not semis or semis["1"].f <= m:maintenant())
+		t.egal(select(2, avancer(m, a, jeu)), apres)
 		-- une erreur du jeu s'y lit en clair
 		m:signal(jeu:GetService("LogService"), "MessageOut")
 			:Fire("Porte coincée", roblox.Enum.MessageType.MessageError)
@@ -3619,7 +4845,425 @@ local function bilan(nom)
 	end
 end
 
-for nom, jeu in JEUX do
+M["fabrique : toute la ménagerie est bien formée"] = menagerie
+
+-- Pierres et statues sculptées dans Blender : lisibles, posées au sol, à chaque niveau de détail.
+M["fabrique : pierres et statues sculptées"] = function(t)
+	local P = require("../../mondes/moteur/Pierres")
+	local sortes = 0
+	for _, formes in { P.FORMES, require("../../mondes/moteur/Statues") } do
+		for nom, forme in formes do
+			sortes += 1
+			local avant = math.huge
+			for detail in forme.niveaux do
+				local f = P.lire(forme, detail)
+				local nb, bas, haut = #f.o, math.huge, -math.huge
+				t.egal(#f.p, nb * 3)
+				t.egal(#f.n, nb * 3)
+				t.egal(#f.t % 3, 0)
+				for i = 1, nb do
+					bas, haut = math.min(bas, f.p[i * 3 - 1]), math.max(haut, f.p[i * 3 - 1])
+					t.vrai(f.o[i] >= 0 and f.o[i] <= 1)
+					local x, y, z = f.n[i * 3 - 2], f.n[i * 3 - 1], f.n[i * 3]
+					t.vrai(math.abs(x * x + y * y + z * z - 1) < 1e-6)
+				end
+				for _, i in f.t do
+					t.vrai(i >= 1 and i <= nb)
+				end
+				if #f.t / 3 >= avant or haut - bas < 0.5 then
+					error(`{nom}, niveau {detail} : {#f.t / 3} triangles, {haut - bas} de haut`)
+				end
+				avant = #f.t / 3
+				-- un menhir garde son signe gravé, qui brille même de loin
+				t.egal(table.find(f.m, 1) ~= nil, string.find(nom, "menhir") ~= nil)
+			end
+		end
+	end
+	t.egal(sortes, 17)
+end
+
+-- Grands monuments bâtis seuls : leurs sculptures sont là, et un linteau repose sur ses deux pierres.
+M["fabrique : monuments sculptés"] = function(t)
+	local function bati(genre, nom)
+		local d = Decor.seul(genre, monde.definition(nom).style)
+		local n = {}
+		for _, m in d:GetDescendants() do
+			local plan = m:IsA("Model") and m:GetAttribute("Chair")
+			if plan then
+				plan = monde.Chair.lire(plan)
+				local cle = plan.sorte or plan.g
+				n[cle] = n[cle] or {}
+				table.insert(n[cle], m)
+				if
+					table.find({
+						"statue",
+						"toitjaponais",
+						"ecailles",
+						"fleche",
+						"rosace",
+						"epave",
+						"avion",
+						"couverture",
+						"guet",
+					}, plan.g)
+				then
+					peauSaine(t, m)
+				end
+			end
+		end
+		return n
+	end
+	local pagode = bati("pagode", "automne")
+	t.egal(#pagode.toitjaponais, 5)
+	t.egal(#pagode.lion, 2)
+	local sanctuaire = bati("sanctuaire", "automne")
+	t.egal(#sanctuaire.toitjaponais, 1)
+	t.egal(#sanctuaire.lion, 2)
+	t.egal(#bati("temple", "jungle").serpent, 2)
+	t.egal(#bati("ruines", "jungle").geant, 1)
+
+	for g = 1, 4 do -- un rocher de loin reste léger (il reprenait sa version complète)
+		local n = 0
+		for _, q in monde.Chair.creature({ g = "rocher", graine = g, couleur = { 120, 120, 120 } }, 0.35) do
+			n += #q.t / 3
+		end
+		t.vrai(n >= 90 and n < 300)
+	end
+	local eglise = bati("eglise", "fjord")
+	t.egal(#eglise.ecailles, 3)
+	t.egal(#eglise.fleche, 2) -- clocher et abside
+	t.egal(#eglise.rosace, 2)
+	-- une maison par sorte de toit : tuile, planches et neige, chaume, ardoise à trous
+	for _, nom in { "automne", "boreal-oeufs", "jungle", "landes-nuits" } do
+		local maison = bati("cabane", nom)
+		t.vrai(#maison.couverture >= 2) -- grand toit, lucarne ou appentis
+		t.egal(#maison.applique, 1)
+	end
+	bati("epave", "fjord")
+	bati("avion", "volcan")
+	-- tours de guet : l'échelle longe le plancher sans passer dessous, et dépasse assez pour y poser le pied
+	for _, nom in { "savane-nuits", "lavande-jardin" } do
+		local tour = bati("phare", nom).guet
+		t.egal(#tour, 1)
+		local echelle, plancher = tour[1]:FindFirstChildWhichIsA("TrussPart", true), nil
+		t.egal(echelle ~= nil, nom == "savane-nuits")
+		if echelle then
+			for _, q in tour[1]:GetDescendants() do
+				if q:IsA("BasePart") and q.Size.X > 13 and q.Size.Z > 13 and q.Size.Y < 1 then
+					plancher = q
+				end
+			end
+			local d = plancher.CFrame:PointToObjectSpace(echelle.CFrame.Position)
+			t.vrai(-d.Z - echelle.Size.Z / 2 >= plancher.Size.Z / 2 - 0.05)
+			t.vrai(d.Y + echelle.Size.Y / 2 > 1)
+		end
+	end
+	-- vases et margelles restent creux : aucune facette ne traverse l'objet d'un bord à l'autre
+	for _, plan in { { g = "bassin", couleur = { 200, 200, 200 } }, { g = "fontaine" } } do
+		local m = monde.Chair.creature(plan, 1)[1]
+		local large = 0
+		for k = 1, #m.p, 3 do
+			large = math.max(large, math.abs(m.p[k]))
+		end
+		for k = 1, #m.t, 3 do
+			local a, b = m.t[k] * 3 - 2, m.t[k + 1] * 3 - 2
+			local d = math.sqrt((m.p[a] - m.p[b]) ^ 2 + (m.p[a + 2] - m.p[b + 2]) ^ 2)
+			assert(d < large * 1.05, `{plan.g} : une facette le traverse`)
+		end
+	end
+
+	local cercle = bati("pierres", "nuits")
+	t.egal(#cercle.menhir, 9)
+	t.egal(#cercle.cristaux, 1)
+	t.egal(#cercle.pierre, 3)
+	for _, linteau in cercle.pierre do
+		local p, soutiens = linteau.PrimaryPart, 0
+		local dessous = p.CFrame.Position.Y - p.Size.Y / 2
+		for _, m in cercle.menhir do
+			local q = m.PrimaryPart
+			local d = p.CFrame:PointToObjectSpace(q.CFrame.Position)
+			if math.abs(d.X) < p.Size.X / 2 and math.abs(d.Z) < 2.5 then
+				local ecart = dessous - (q.CFrame.Position.Y + q.Size.Y / 2)
+				if ecart > 0 or ecart < -1.5 then
+					error(`linteau à {ecart} de sa pierre`)
+				end
+				soutiens += 1
+			end
+		end
+		t.egal(soutiens, 2)
+	end
+end
+
+-- Dans le vrai Roblox, « Pavement » et « Cobblestone » ont l'aspect de pavés posés (capture du 23/12/2026) :
+-- bons pour une place ou une rue, jamais pour une rive, une prairie ou une falaise.
+local function sansPaves(nom)
+	return function()
+		local R = monde.relief(nom)
+		local def, N = R.def, R.N
+		local POSES = { Pavement = true, Cobblestone = true, Brick = true, WoodPlanks = true }
+		for x = -900, 900, 36 do
+			for z = -900, 900, 36 do
+				for _, h in { 1, 2.5, 4, 10, 40, 140, 240, 340 } do
+					for _, pente in { 0.1, 0.8, 0.95, 1.4 } do
+						local m = def.matiere(x, z, h, pente, N, 1, 0)
+						local rue = nom == "ville" and m == "Pavement" and math.max(math.abs(x), math.abs(z)) < 480
+						assert(rue or not POSES[m], `{m} en pleine nature ({x}, {z}, hauteur {h}, pente {pente})`)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Autour de chaque lieu : les plantes du paysage sont là, et le sous-bois reste léger.
+local function plantes(nom)
+	return function(t)
+		local N, R = monde.Nature, monde.relief(nom)
+		local def = R.def
+		local cat = N.catalogue(def)
+		local poids, vus = {}, 0
+		local rayon, ordinaires, enneigees, exemple = {}, 0, 0, ""
+		for cle, m in cat.modeles do
+			poids[cle], rayon[cle] = 0, 0
+			for _, maille in N.modele(m, 1) do
+				poids[cle] += #maille.t / 3
+				for k = 1, #maille.p, 3 do -- étalement mesuré sur la forme elle-même
+					rayon[cle] = math.max(rayon[cle], math.sqrt(maille.p[k] ^ 2 + maille.p[k + 2] ^ 2))
+				end
+			end
+		end
+		for _, l in def.lieux do
+			local total = 0
+			for i = -4, 3 do
+				for j = -4, 3 do
+					for _, p in
+						N.semis(def, cat, math.floor(l.x / 32) + i, math.floor(l.z / 32) + j, function(x, z)
+							return R.surface(x, z)
+						end)
+					do
+						if (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2 < 118 ^ 2 then
+							total += poids[p.modele]
+							vus += if string.find(p.modele, "^flore") then 1 else 0
+							if
+								(def.couleurs or {}).Snow
+								and not string.find(p.modele, "^rocher")
+								and p.modele ~= "nenuphar"
+								and not cat.modeles[p.modele].essence.hiver
+							then
+								ordinaires += 1
+								for k = 0, 11 do
+									local large = rayon[p.modele] * p.echelle * 0.9
+									local x, z =
+										p.x + math.cos(k * math.pi / 6) * large, p.z + math.sin(k * math.pi / 6) * large
+									local _, _, _, _, m = R.surface(x, z)
+									if m == "Snow" or m == "Glacier" then
+										enneigees += 1
+										exemple = `{l.cle} : {p.modele} ({p.x // 1}, {p.z // 1})`
+										break
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			assert(total < 215000, `{l.cle} : {total // 1000} k triangles de plantes autour du joueur`)
+		end
+		-- (un grain de neige isolé, plus petit que la maille du guetteur, peut échapper)
+		assert(enneigees <= ordinaires * 0.0005, `{enneigees} plantes sur {ordinaires} contre la neige, dont {exemple}`)
+		-- téléphone (moitié des plantes) : guetter la neige ne coûte pas plus de quatre lectures du sol par plante
+		if cat.neige then
+			local function lectures(guet)
+				local mobile, n, plantes = N.catalogue(def), 0, 0
+				mobile.neige = guet
+				for i = -4, 3 do
+					for j = -4, 3 do
+						plantes += #N.semis(def, mobile, i, j, function(x, z)
+							n += 1
+							return R.surface(x, z)
+						end, 0.5)
+					end
+				end
+				return n, plantes
+			end
+			local avec, sans = lectures(true), lectures(false)
+			local _, plantes = lectures(false)
+			assert(avec - sans <= plantes * 4, `{avec - sans} lectures du sol pour {plantes} plantes`)
+		end
+		t.vrai(vus >= 5) -- les plantes du paysage se voient près des lieux
+		if def.nature and def.nature.hiver then -- neige habillée : congères, tiges rouges et jeunes sapins, là seulement
+			local poses, n = { congere = 0, cornouiller = 0, pousse = 0 }, R.demi // 32
+			for i = -n, n - 1, 3 do
+				for j = -n, n - 1, 3 do
+					for _, p in N.semis(def, cat, i, j, R.surface) do
+						if poses[p.modele] then
+							poses[p.modele] += 1
+							local _, _, _, _, m = R.surface(p.x, p.z)
+							assert(m == "Snow", `{p.modele} sur {m} ({p.x // 1}, {p.z // 1})`)
+						end
+					end
+				end
+			end
+			for cle, combien in poses do
+				assert(combien >= 3, `{cle} : {combien} dans tout le monde`)
+			end
+		end
+		-- ni algue, ni oyat, ni congère en travers d'un sentier (vu en relisant : 129 dans le volcan)
+		if def.nature and (def.nature.rivage or def.nature.hiver) then
+			local sentiers = N.emprises(nil, N.sentiers(R))
+			local surveillees = { varech = 0, coquillages = 0, etoile = 0, oyat = 0, boisflotte = 0 }
+			surveillees.congere, surveillees.cornouiller, surveillees.pousse = 0, 0, 0
+			def.emprises = sentiers
+			local faits = {}
+			for _, points in R.chemins do
+				for k = 1, #points - 1 do
+					local a, b = points[k], points[k + 1]
+					local ci, cj = a.x // 32, a.z // 32
+					if not (a.pont and b.pont) and not faits[`{ci},{cj}`] then
+						faits[`{ci},{cj}`] = true
+						for _, p in N.semis(def, cat, ci, cj, R.surface) do
+							local sur = surveillees[p.modele] and R.surSentier(p.x, p.z)
+							assert(not sur, `{p.modele} sur un sentier ({p.x // 1}, {p.z // 1})`)
+						end
+					end
+				end
+			end
+		end
+		if not (def.nature and def.nature.rivage) then
+			return
+		end
+		-- bord de mer : ni roseaux ni nénuphars dans l'eau salée, mais une laisse de marée
+		local depots, n = 0, R.demi // 32
+		for i = -n, n - 1, 4 do
+			for j = -n, n - 1, 4 do
+				for _, p in N.semis(def, cat, i, j, R.surface) do
+					local lac = false
+					for _, l in def.lacs or {} do
+						lac = lac or (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2 < (l.r * 1.4) ^ 2
+					end
+					if not lac and (p.modele == "roseau" or p.modele == "nenuphar") then
+						error(`{p.modele} au bord de la mer ({p.x // 1}, {p.z // 1})`)
+					end
+					depots += if p.modele == "varech" or p.modele == "coquillages" then 1 else 0
+				end
+			end
+		end
+		t.vrai(depots >= 5)
+	end
+end
+
+-- Le toit de l'abri du camp ne laisse pas voir le ciel : un rayon qui monte rencontre toujours une planche.
+-- Vu dans le vrai Roblox le 2026-12-23 : la queue de l'avion était montée sur le nez, et l'eau du lac
+-- se voyait au fond de la barque.
+M["fabrique : monuments, avion à l'endroit et barque au sec"] = function(t)
+	local Chair = monde.Chair
+	local function points(plan)
+		local tous = {}
+		for _, q in Chair.creature(plan, 1) do
+			for k = 1, #q.p, 3 do
+				table.insert(tous, { q.p[k], q.p[k + 1], q.p[k + 2] })
+			end
+		end
+		return tous
+	end
+	local nez, queue, gauche, droite = 0, 0, 0, 0
+	for _, p in points({ g = "avion", accent = { 190, 40, 40 } }) do
+		if p[3] < -15 then
+			nez = math.max(nez, math.abs(p[1]))
+		elseif p[3] > 15 then
+			queue = math.max(queue, math.abs(p[1]))
+		end
+		gauche, droite = math.max(gauche, -p[1]), math.max(droite, p[1])
+	end
+	t.vrai(nez < 4.5) -- rien ne dépasse du nez
+	t.vrai(queue > 7) -- l'empennage est derrière
+	t.vrai(gauche > 25 and droite < 15) -- l'aile entière est du côté du moteur, l'autre est cassée
+
+	-- la quille plonge de 0,45 + 0,12 de houle : plancher continu au-dessus, d'un bord à l'autre
+	local plancher = {}
+	for _, p in points({ g = "barque", couleur = { 120, 84, 56 }, rames = 1 }) do
+		if p[2] > 0.8 and p[2] < 1 and math.abs(p[3]) < 4 and math.abs(p[1]) < 2 then
+			plancher[math.floor(p[3])] = (plancher[math.floor(p[3])] or 0) + 1
+		end
+	end
+	for z = -4, 3 do
+		t.vrai((plancher[z] or 0) >= 8)
+	end
+end
+
+M["fabrique : abri du camp sans trou"] = function(t)
+	local Chair = monde.Chair
+	local plan = { g = "abri", demi = 9.6, bas = 14.4, haut = 20.4, bois = { 104, 78, 56 }, toit = { 122, 90, 62 } }
+	local mailles = Chair.creature(plan, 1)
+	local trous = 0
+	for i = -6, 6 do
+		for j = -6, 6 do
+			local x, z = i * 1.37 + 0.11, j * 1.37 + 0.07
+			local couvert = false
+			for _, m in mailles do
+				for k = 1, #m.t, 3 do
+					local a, b, c = m.t[k] * 3 - 2, m.t[k + 1] * 3 - 2, m.t[k + 2] * 3 - 2
+					local p = m.p
+					local d1 = (p[b] - p[a]) * (z - p[a + 2]) - (p[b + 2] - p[a + 2]) * (x - p[a])
+					local d2 = (p[c] - p[b]) * (z - p[b + 2]) - (p[c + 2] - p[b + 2]) * (x - p[b])
+					local d3 = (p[a] - p[c]) * (z - p[c + 2]) - (p[a + 2] - p[c + 2]) * (x - p[c])
+					if p[a + 1] > 12 and (d1 >= 0) == (d2 >= 0) and (d2 >= 0) == (d3 >= 0) then
+						couvert = true
+						break
+					end
+				end
+			end
+			trous += if couvert then 0 else 1
+		end
+	end
+	t.egal(trous, 0)
+end
+
+-- Plantes propres à chaque paysage : présentes, variées, sans alourdir le sol autour du joueur.
+M["fabrique : flore de chaque paysage"] = function(t)
+	local N = monde.Nature
+	local familles = {}
+	for nom in MODES do
+		local def = monde.definition(nom)
+		local flore = def.nature and def.nature.flore
+		assert(flore and #flore > 0, `{nom} : aucune plante à lui`)
+		for _, f in flore do
+			assert(N.FLORE[f[1]], `{nom} : plante inconnue « {f[1]} »`)
+			for sol, dens in f[2] do
+				assert(dens > 0 and dens <= 0.7, `{nom} : densité de {f[1]} sur {sol} = {dens}`)
+			end
+			familles[f[1]] = true
+			t.vrai(next(f[2]) ~= nil)
+		end
+	end
+	for cle in N.FLORE do
+		assert(familles[cle], `« {cle} » ne pousse nulle part`)
+	end
+end
+
+-- Le vrai Roblox assombrit certains sols et noircit certaines matières (nuancier du 23/12/2026).
+M["fabrique : couleurs corrigées pour le vrai Roblox"] = function(t)
+	local N = monde.Nature
+	local herbe = N.teinteSol("Grass", { 100, 140, 60 })
+	t.vrai(herbe[2] > 140 and herbe[2] > herbe[1] and herbe[1] > herbe[3])
+	local lavande = N.teinteSol("LeafyGrass", { 142, 112, 198 })
+	t.vrai(lavande[3] - lavande[2] < 198 - 112) -- moins criard, toujours violet
+	t.vrai(lavande[3] > lavande[1] and lavande[1] > lavande[2])
+	t.egal(N.teinteSol("Rock", { 10, 20, 30 })[3], 30) -- les autres ne bougent pas
+	for _, c in N.teinteSol("Grass", { 255, 255, 255 }) do
+		t.egal(c, 255)
+	end
+	-- plus une seule pièce dans une matière qui sort presque noire
+	for _, genre in { "camp", "phare", "belvedere", "pagode" } do
+		for _, p in Decor.seul(genre, monde.definition("automne").style):GetDescendants() do
+			local m = p:IsA("BasePart") and p.Material.Name
+			if m == "Fabric" or m == "LeafyGrass" or m == "Ground" then
+				error(`{genre} : {p.Name} en {m}`)
+			end
+		end
+	end
+end
+for nom, mode in MODES do
 	if retenu(nom) then
 		M[`{nom} : créatures bien formées`] = creatures(nom)
 		if nom == "ville" or nom == "automne" then
@@ -3629,22 +5273,33 @@ for nom, jeu in JEUX do
 		M[`{nom} : créatures en peau lisse, animées`] = peaux(nom)
 		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
 		M[`{nom} : versions proche et lointaine`] = eloignement(nom)
+		M[`{nom} : départ dégagé`] = apparition(nom)
+		M[`{nom} : arrivées dégagées`] = arrivees(nom)
 		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
 		M[`{nom} : sol des villages`] = village(nom)
+		M[`{nom} : sol réel à la hauteur prévue`] = solJuste(nom)
 		M[`{nom} : vu à pied, bornes, départs et rochers`] = aPied(nom)
 		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
+		M[`{nom} : scripts d'écran démarrés dans n'importe quel ordre`] = ordres(nom)
 		M[`{nom} : bilan d'essai dans Studio`] = bilan(nom)
 		M[`{nom} : aventure commune`] = aventure(nom)
 		M[`{nom} : merveilles et histoire`] = merveilles(nom)
 		M[`{nom} : défis à plusieurs`] = defis(nom)
 		M[`{nom} : budget de performance et parcours du débutant`] = budget(nom)
+		M[`{nom} : plantes du paysage, sans surcharge`] = plantes(nom)
+		M[`{nom} : aucun pavé dans la nature`] = sansPaves(nom)
 		M[`{nom} : solidité et jeu entre amis`] = solidite(nom)
-		M[`{nom} : partie jouée`] = jeu
+		M[`{nom} : partie jouée`] = function(t)
+			JEUX[mode](t, nom) -- un mode sans partie écrite échoue : aucun monde n'échappe aux tests
+		end
 		M[`{nom} : écrans lisibles à toutes les tailles, en français`] = ecrans(nom, "fr-fr")
 		M[`{nom} : écrans lisibles à toutes les tailles, en anglais`] = ecrans(nom, "en-us")
 		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
 		M[`{nom} : envie de revenir`] = retour(nom)
 		M[`{nom} : mourir au pire moment`] = mourir(nom)
+		M[`{nom} : cavalier bien en selle`] = enSelle(nom)
+		M[`{nom} : jambes du cavalier visibles`] = jambes(nom)
+		M[`{nom} : joueur imprévisible`] = imprevisible(nom)
 		M[`{nom} : serveur ouvert longtemps`] = longue(nom)
 		M[`{nom} : équipes, mercis et buts`] = equipe(nom)
 	end

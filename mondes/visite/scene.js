@@ -4,9 +4,10 @@ import * as M from "./rendu.js";
 import { Terrain } from "./terrain.js";
 
 const souffle = () => new Promise((r) => setTimeout(r));
-const GENRE_PETIT = /^(touffe|fleurs|fougere|rocher|buisson|souche|champignons|chicot|roseau)/;
+// Ce que l'on traverse sans buter ; tout le reste reçoit un tronc solide.
+const GENRE_PETIT = /^(touffe|massif|nenuphar|fleurs|fougere|rocher|buisson|souche|champignons|chicot|roseau)/;
 // Roblox : quel motif pour quelle matière (voir le dessin des pièces dans rendu.js)
-const MOTIF = { Pavement: 14, Asphalt: 15, Pebble: 15, Ground: 16, Mud: 16, Grass: 17, LeafyGrass: 18, DiamondPlate: 9, Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
+const MOTIF = { Pavement: 14, Asphalt: 15, Pebble: 15, Ground: 16, Mud: 16, Grass: 17, LeafyGrass: 18, DiamondPlate: 9, Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Carpet: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
 
 function formes() {
 	const lire = (F) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(F.flat(2), 3)); g.computeVertexNormals(); return g; };
@@ -319,7 +320,7 @@ export async function construire(paquet, avance) {
 	}
 	avance(1);
 	const feuillage = (x, y, z, r) => { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of cases.get(`${Math.floor(x / CASE) + i},${Math.floor(z / CASE) + j}`)?.l ?? []) if (Math.hypot(p[0] - x, p[2] - z) < r * p[4] && y < p[1] + 60 * p[5]) n++; return n; };
-	const cacher = (n, oui) => { const [o, k] = E.poses[n - 1].ou; o.cache[k] = oui; }; // un œuf volé, un filon vidé
+	const cacher = (n, oui) => { const p = E.poses[n - 1]; if (p.ou) p.ou[0].cache[p.ou[1]] = oui; else p.vif.pris = oui; }; // un œuf volé, un filon vidé
 	const ciel = (rendu) => { U.cielCube.value = null; oeilCiel.update(rendu, sceneCiel); U.cielCube.value = cube.texture; };
 	return { cacher, ciel, feuillage, E, U, scene, ombres, terrain, niveauEau, peaux, vivants, garnir, ombrer, lumiere };
 }

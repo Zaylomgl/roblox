@@ -36,7 +36,21 @@ return {
 	end,
 
 	mailleArbres = 23,
+	nature = {
+		flore = {
+			{ "mousse", { Grass = 0.015, LeafyGrass = 0.03, Rock = 0.03 } },
+		},
+	},
 	especes = {
+		mort = {
+			essence = "mort",
+			nature = { ecorce = { couleur = { 120, 112, 106 } } },
+			port = "boule",
+			hauteur = { 16, 28 },
+			rayon = { 6, 10 },
+			matiere = "Rock",
+			couleurTronc = { 120, 112, 106 },
+		},
 		sapin = {
 			essence = "epicea",
 			port = "cone",
@@ -61,10 +75,10 @@ return {
 		-- un peu plus clairsemée autour du village abandonné, l'endroit le plus chargé de la carte
 		local clair = if (x - 160) ^ 2 + (z + 640) ^ 2 < 150 ^ 2 then 0.88 else 1
 		return clair * (0.5 + 0.42 * N.lisse(-0.3, 0.2, N.collines(x, z, 160, 3, 13))),
-			if N.collines(x, z, 120, 2, 14) > 0.3 then "chene" else "sapin"
+			if N.hasard(x, z, 9) < 0.05 then "mort" elseif N.collines(x, z, 120, 2, 14) > 0.3 then "chene" else "sapin"
 	end,
 
-	photos = { { photo = { 22, 5, 26, -40, 14, -60, 60 } } },
+	photos = { { photo = { 191, 6, -596, 384, -76, -826, 58 } }, { photo = { 22, 5, 26, -40, 14, -60, 60 } } },
 	vues = {
 		{ lieu = "depart", recul = 70, haut = 22, cap = 200 },
 		{ de = { 430, 190, 560 }, vers = { 60, 40, -60 } },

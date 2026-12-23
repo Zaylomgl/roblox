@@ -131,6 +131,7 @@ local function outils(graine: number)
 	return N
 end
 Relief.outils = outils
+Relief.MAISONS = { village = 6, hameau = 5, port = 5, bourg = 7 } -- maisons en cercle autour de la place
 
 --------------------------------------------------------------------------------
 -- Volumes : distance signée (négative à l'intérieur) d'un point à une forme
@@ -199,7 +200,7 @@ end
 
 function Relief.nouveau(def)
 	local N = outils(def.graine)
-	local R = { def = def, N = N, demi = def.taille / 2 }
+	local R = { def = def, N = N, MAISONS = Relief.MAISONS, demi = def.taille / 2 }
 	local mer = def.mer
 	local forme, matiere, foret = def.forme, def.matiere, def.foret
 	local lieux, lacs = def.lieux or {}, def.lacs or {}
@@ -527,6 +528,12 @@ function Relief.nouveau(def)
 		return sqrt(a * a + b * b) / VOXEL
 	end
 
+	-- Sommes-nous sur la bande de roulement d'un sentier ?
+	function R.surSentier(x, z): boolean
+		local d, _, troncon = versSentier(x, z, cases[cle(floor(x / CASE), floor(z / CASE))])
+		return troncon ~= nil and d < troncon.largeur * 0.85
+	end
+
 	-- Distance au sentier ou au bord du lieu le plus proche (négative dans un lieu).
 	function R.degagement(x, z)
 		local case = cases[cle(floor(x / CASE), floor(z / CASE))]
@@ -546,6 +553,35 @@ function Relief.nouveau(def)
 			end
 		end
 		return mer
+	end
+
+	-- Volume d'une arche, et ce qu'il en reste au-dessus du sentier. La roche est rugueuse : une
+	-- voûte basse peut descendre sur la tête des joueurs, on demande 16 studs libres.
+	local function voute(a)
+		return {
+			genre = "arche",
+			x = a.x,
+			y = a.y - 5,
+			z = a.z,
+			rx = 30,
+			ry = a.haut + 5,
+			r2 = 9,
+			cap = a.cap,
+			rugueux = 5,
+			grain = 17,
+			matiere = def.rocheArche or def.sousSol or "Rock",
+		}
+	end
+	local function onPasse(a)
+		local f = voute(a)
+		local x, z = (floor(a.x / VOXEL) + 0.5) * VOXEL, (floor(a.z / VOXEL) + 0.5) * VOXEL
+		for k = 1, 4 do
+			local y = (floor(a.y / VOXEL + k) + 0.5) * VOXEL
+			if DISTANCES.arche(f, x, y, z) + bruit(x / f.grain, y / f.grain, z / f.grain) * f.rugueux * 1.6 <= 0 then
+				return false
+			end
+		end
+		return true
 	end
 
 	-- Grottes : un couloir dans une pente raide, puis une salle ronde. Cherchées toujours aux
@@ -609,7 +645,11 @@ function Relief.nouveau(def)
 					end
 					if libre then
 						local haut = 28 + 11 * N.hasard(i, #R.arches, 93)
-						table.insert(R.arches, { x = p.x, y = p.y, z = p.z, haut = haut, cap = math.atan2(nz, nx) })
+						local a = { x = p.x, y = p.y, z = p.z, haut = haut, cap = math.atan2(nz, nx) }
+						while not onPasse(a) and a.haut < haut + 16 do
+							a.haut += 1
+						end
+						table.insert(R.arches, a)
 					end
 				end
 			end
@@ -894,41 +934,95 @@ function Relief.nouveau(def)
 		rangerVolume(salle)
 	end
 	for _, a in R.arches do
-		rangerVolume({
-			genre = "arche",
-			x = a.x,
-			y = a.y - 5,
-			z = a.z,
-			rx = 30,
-			ry = a.haut + 5,
-			r2 = 9,
-			cap = a.cap,
-			rugueux = 5,
-			grain = 17,
-			matiere = def.rocheArche or def.sousSol or "Rock",
-		})
+		rangerVolume(voute(a))
 	end
 
-	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
-	-- Sol d'un village : place pavée au centre, puis terre battue et herbe entre les maisons.
+	-- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
+	function R.capArrivee(lieu)
+		local mieux, dx, dz = math.huge, 0, -1
+		for _, points in R.chemins do
+			for _, p in ipairs(points) do
+				local d = sqrt((p.x - lieu.x) ^ 2 + (p.z - lieu.z) ^ 2)
+				if d > lieu.r * 0.7 and d < mieux then
+					mieux, dx, dz = d, (p.x - lieu.x) / d, (p.z - lieu.z) / d
+				end
+			end
+		end
+		return math.atan2(-dx, -dz)
+	end
+
+	-- Terre battue sous les maisons et leur porche : l'herbe de Roblox passerait à travers le plancher.
+	-- bâtiments seuls : { décalage x, z, rayon } dans le repère du lieu (maison du gardien, pour le phare)
+	local PIEDS = { cabane = { 0, 0, 15 }, phare = { -19, 8, 14 }, sanctuaire = { 0, 0, 18 }, pagode = { 0, 0, 16 } }
+	local caps = {}
+	local function sousUneMaison(lieu, x, z, d)
+		local pied = PIEDS[lieu.genre]
+		if pied then
+			if d > 40 then
+				return false
+			end
+			caps[lieu] = caps[lieu] or R.capArrivee(lieu)
+			local c, q = math.cos(caps[lieu]), math.sin(caps[lieu])
+			local dx = x - lieu.x - (pied[1] * c + pied[2] * q)
+			local dz = z - lieu.z - (pied[2] * c - pied[1] * q)
+			return sqrt(dx * dx + dz * dz) < pied[3] + 2 * N.bruit(x, z, 7, 28)
+		end
+		local n = Relief.MAISONS[lieu.genre]
+		if not n or d < lieu.r - 34 or d > lieu.r then
+			return false
+		end
+		caps[lieu] = caps[lieu] or R.capArrivee(lieu)
+		-- la maison k est à l'angle (k + 0,5) × 2π / n, à r - 14 du centre (B.village)
+		local a = math.atan2(-(x - lieu.x), -(z - lieu.z)) - caps[lieu]
+		local part = 2 * math.pi / n
+		local ecart = (a % part) - part / 2
+		return abs(math.sin(ecart)) * d < 14 and abs(math.cos(ecart) * d - (lieu.r - 17)) < 15
+	end
+
+	-- Sol d'un village : place pavée au centre, puis terre battue et herbe (ou neige, sable) entre les maisons.
 	local VILLAGES = { village = true, hameau = true, bourg = true, port = true }
 	local function solDeVillage(lieu, x, z, d, surSentier)
 		if d < lieu.r * (0.36 + 0.07 * N.bruit(x, z, 9, 26)) then
 			return "Cobblestone"
 		elseif not surSentier and d > lieu.r * 0.42 and N.bruit(x, z, 19, 27) > 0.02 then
-			return "Grass"
+			return def.herbeVillage or "Grass"
 		end
 		return if lieu.sol == "Cobblestone" then "Ground" else lieu.sol
 	end
 
+	-- Sous les dalles des enclos et des potagers : de la terre, car l'herbe de Roblox traverse les pièces.
+	local terrains = nil
+	for _, l in R.lieux do
+		if l.genre == "enclos" or l.genre == "potager" then
+			terrains = l
+		end
+	end
+	local function sousUneDalle(x, z)
+		local rang = floor((terrains.z + 82 + 28 - z) / 56)
+		return rang >= 0
+			and rang < 4
+			and abs(abs(x - terrains.x) - 62) < 23
+			and abs(z - (terrains.z + 82 - rang * 56)) < 25
+	end
+
+	-- Bord de mer : la matière de sa grève remplace la vase des étangs (def.nature.rivage).
+	local rivage = def.nature and def.nature.rivage
+	local function salee(eau)
+		return eau == mer and rivage or nil
+	end
+
+	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
 	local function matiereDuSol(x, z, h, pente, distance, troncon, case, px, pz)
+		if terrains and sousUneDalle(x, z) then
+			return "Ground"
+		end
 		local surface
 		if troncon and distance < troncon.largeur * (0.85 + 0.3 * N.bruit(x, z, 14, 23)) then
 			surface = troncon.sol
 			if surface == "Ground" then -- sentier de terre : l'herbe revient par plaques, la boue près de l'eau
 				local eau = R.niveauEau(x, z)
 				local usure = N.bruit(x, z, 21, 60)
-				if eau and h < eau + 3.5 then
+				if eau and h < eau + 3.5 and not salee(eau) then
 					surface = "Mud"
 				elseif pente > 0.5 and usure > 0 then
 					surface = "Slate" -- marches de pierre dans les raidillons
@@ -942,7 +1036,7 @@ function Relief.nouveau(def)
 				local eau = R.niveauEau(x, z)
 				local limon = N.bruit(x, z, 26, 61)
 				if eau and h < eau + 1.6 + limon * 1.8 then
-					surface = if limon > 0.05 then "Slate" else "Mud"
+					surface = if limon > 0.05 then "Slate" else salee(eau) or "Mud"
 				end
 			end
 		end
@@ -952,6 +1046,16 @@ function Relief.nouveau(def)
 				surface = if VILLAGES[lieu.genre]
 					then solDeVillage(lieu, x, z, dl, troncon and distance < troncon.largeur)
 					else lieu.sol
+			end
+			if (surface == "Grass" or surface == "LeafyGrass") and sousUneMaison(lieu, x, z, dl) then
+				surface = "Ground"
+			end
+		end
+		if surface == "Cobblestone" then -- la place s'arrête avant l'eau : galets et vase, pas de pavés noyés
+			local eau = R.niveauEau(x, z)
+			local limon = N.bruit(x, z, 26, 61)
+			if eau and h < eau + 1.8 + limon * 1.6 then
+				surface = if limon > 0.05 then "Slate" else salee(eau) or "Mud"
 			end
 		end
 		return surface
@@ -978,8 +1082,9 @@ function Relief.nouveau(def)
 		tableaux [x][y][z] au format de Terrain:WriteVoxels. `palette` traduit un nom de
 		matériau en ce que veut l'appelant (Enum.Material dans le jeu, un numéro pour l'aperçu).
 		`sansHouppier[espece]` : espèce remplacée par un modèle 3D, donc pas dessinée en Terrain.
+		`corriger(plein)` : remplissage à écrire pour que Roblox dessine le sol à cette hauteur (Sol.luau).
 	]]
-	function R.bloc(i, j, palette, sansHouppier)
+	function R.bloc(i, j, palette, sansHouppier, corriger)
 		if not R.blocs then
 			R.semerBlocs()
 		end
@@ -1047,6 +1152,9 @@ function Relief.nouveau(def)
 				local dessus = palette[surface]
 				local eau = if #lacs > 0 then R.niveauEau(x, z) else mer
 				local plein = (h / VOXEL) - y0 -- hauteur du sol en voxels depuis le bas du bloc
+				if corriger then
+					plein = corriger(plein)
+				end
 				-- Remplissage selon la distance à la surface, pas seulement selon la hauteur : dans
 				-- une pente raide il s'étale sur plusieurs voxels, sinon la paroi se couvre de marches.
 				local raideur = 1 / sqrt(1 + min(pente, 3) ^ 2)

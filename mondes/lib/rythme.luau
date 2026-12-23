@@ -10,6 +10,8 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
+local monde = require("./monde")
+
 local M = {}
 local DETOUR = 1.25 -- on ne marche pas en ligne droite
 local REUSSITE = 0.85 -- part des ferrages réussis
@@ -77,6 +79,27 @@ local GAINS = {
 		end
 		return mieux
 	end,
+	jardin = function(def, _, n, e, dt)
+		-- des tournées : semer, arroser, attendre, récolter, vendre ; et une serre trouvée de temps en temps.
+		-- Les pousses de plus de dix minutes sont ignorées : elles servent aux joueurs qui s'en vont.
+		local carres, part = 4 + n.terrain, 0.2 + 0.05 * n.arrosoir
+		local place = 10 + 5 * n.sac
+		local mieux = 0
+		e.rang = e.rang or 1
+		e.temps = (e.temps or 0) + dt
+		for _, c in def.jeu.cultures do
+			local attente = c.duree * (1 - part)
+			if c.rang <= e.rang and attente <= 600 then
+				local plants = math.min(carres, place)
+				local tour = math.max(attente, plants * 1.5) + 14 + plants
+				mieux = math.max(mieux, plants * (c.valeur * (1 + 0.15 * n.engrais) * 1.25 - c.prix) / tour)
+			end
+		end
+		if e.rang < 5 and e.temps > 240 * e.rang then -- chercher une serre occupe un temps d'attente
+			e.rang += 1
+		end
+		return mieux
+	end,
 	ville = function(_, _, n)
 		local temps = 420 / ((62 + 7 * n.monture) * 0.55) + 40 / (18 + 1.5 * n.vitesse) + 5 + 3
 		return (28 / temps + 23 / 60) * (1 + 0.25 * n.metier)
@@ -88,10 +111,11 @@ local GAINS = {
 		local mieux, nid = 0, nil
 		for _, l in def.lieux do
 			local r = l.rang and def.jeu.rangs[l.rang]
-			-- même règle que le jeu : la gardienne part après `REVEIL`, puis rattrape son retard
+			-- même règle que le jeu : la gardienne part après `reveil`, puis rattrape son retard
 			local v = vitesse * Mode.CHARGE
 			local ecart = if r then r.vitesse - v else 0
-			local fuit = r and (ecart <= 0 or 15 + v * Mode.REVEIL - (9 + l.rang) > ecart * (Mode.TERRITOIRE / v))
+			local fuit = r
+				and (ecart <= 0 or 15 + v * Mode.reveil(l.rang) - (9 + l.rang) > ecart * (Mode.TERRITOIRE / v))
 			if fuit and l.rang > mieux then
 				mieux, nid = l.rang, l
 			end
@@ -114,7 +138,13 @@ local GAINS = {
 	end,
 }
 
-M.MONDES = { "dinos", "mine", "peche", "ville" }
+-- Tous les mondes dont le mode a une progression à prix, y compris ceux de la fabrique.
+M.MONDES = {}
+for _, nom in monde.noms() do
+	if GAINS[monde.definition(nom).mode] then
+		table.insert(M.MONDES, nom)
+	end
+end
 
 --[[ Simule `heures` de jeu. Renvoie { achats = { { t, cle, niveau } }, renaissances = { t }, niveaux }. ]]
 function M.jouer(nom: string, heures: number)
@@ -130,7 +160,9 @@ function M.jouer(nom: string, heures: number)
 			n[a.cle] = 0
 		end
 		solde = 0
+		local rang = e.rang
 		table.clear(e)
+		e.rang = rang -- les graines trouvées se gardent en renaissant
 	end
 	zero()
 	local function prix(a)

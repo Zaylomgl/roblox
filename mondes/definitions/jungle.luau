@@ -51,7 +51,12 @@ return {
 
 	mailleArbres = 28,
 	nature = {
-		nenuphars = true,
+		flore = {
+			{ "bananier", { LeafyGrass = 0.03, Grass = 0.009 } },
+			{ "mousse", { Limestone = 0.04, Slate = 0.05, LeafyGrass = 0.015 } },
+		},
+		nenuphars = true, -- dans les étangs seulement
+		rivage = "Sand",
 		champignons = { 230, 150, 60 },
 		herbe = {
 			couleurs = { { 82, 112, 46 }, { 66, 96, 40 }, { 106, 128, 56 } },
@@ -83,6 +88,14 @@ return {
 		},
 	},
 	especes = {
+		bambou = {
+			essence = "bambou",
+			port = "boule",
+			hauteur = { 26, 42 },
+			rayon = { 6, 9 },
+			matiere = "LeafyGrass",
+			couleurTronc = { 138, 162, 82 },
+		},
 		geant = {
 			essence = "jungle",
 			port = "boule",
@@ -105,6 +118,9 @@ return {
 			return if h > 4 and pente < 0.5 then 0.42 else 0, "palmier"
 		elseif pente > 1.4 then
 			return 0.25, "geant"
+		end
+		if h < 150 and pente < 0.75 and N.bruit(x, z, 130, 31) > 0.3 then
+			return 0.75, "bambou"
 		end
 		return 0.35 + 0.6 * N.lisse(-0.4, 0.2, N.collines(x, z, 260, 3, 13)), "geant"
 	end,
@@ -193,12 +209,18 @@ return {
 		}
 	end,
 
-	photos = { { photo = { -60, 6, -560, -170, 20, -655, 60 } }, { photo = { 330, 8, 480, 605, 90, -205, 60 } } },
+	photos = {
+		{ photo = { 1076, 60, -410, 950, 10, -560, 58 } },
+		{ photo = { 638, 17, -295, 605, 10, -205, 58 } },
+		{ photo = { -307, 7, 872, -421, 15, 938, 56 } },
+		{ photo = { -1019, 95, -103, -820, 10, -340, 58 } },
+	},
 	vues = {
 		{ de = { -560, 170, 1010 }, vers = { 60, 40, 200 } },
 		{ lieu = "depart", recul = 84, haut = 34, cap = 150 },
 	},
 	cascades = 6,
+	bateaux = 3, -- barques de pêche au mouillage
 	lieux = {
 		{
 			cle = "depart",

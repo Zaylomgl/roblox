@@ -11,7 +11,7 @@ const $ = (i) => document.getElementById(i);
 const COURIR = 1.45; // Systemes/Corps.luau
 const PAR_SOL = ["pierre", "herbe", "neige", "herbe", "pierre", "pierre", "sable", "herbe", "pierre"];
 const MER = { peche: 1, fjord: 0.7, volcan: 0.6, jungle: 0.5, dinos: 0.6, ville: 0.6, nuits: 0.2, automne: 0.1, canyon: 0, mine: 0.1 };
-const BOISES = new Set(["automne", "nuits", "jungle", "fjord", "dinos", "peche"]);
+const BOISES = new Set(["lavande-jardin", "pastel-jardin", "automne", "nuits", "jungle", "fjord", "dinos", "peche"]);
 export const nombre = (n) => Math.floor(n).toLocaleString("fr-FR");
 
 export class Partie {
@@ -20,7 +20,7 @@ export class Partie {
 		Object.assign(this, { jeu, E, monde, J: E.jeu, P: E.jeu.propre, garder, sons, annoncer, cle: `visite-partie-${E.nom}`, objets: [], figurants: [], lent: 0, temps: 0, chemin: 0, monture: null, aile: null, geste: null, offre: null, fini: false });
 		this.e = Object.assign({ bourse: 0, gagne: 0, niveaux: {}, eclats: [], parles: [], n: {}, faits: [], temps: 0 }, garder(this.cle) ?? {});
 		this.gerbes = new Gerbes(monde.scene); this.meteo = new Meteo(monde, this.J.temps);
-		this.lucioles = BOISES.has(E.nom) ? lucioles(monde.scene, monde.U, [0.75, 1, 0.35]) : null;
+		this.lucioles = BOISES.has(E.nom) || (E.numero && E.jeu.mode !== "mine") ? lucioles(monde.scene, monde.U, [0.75, 1, 0.35]) : null;
 		this.colonne = colonne(monde.scene, monde.U);
 		// éclats cachés
 		const mat = simple(monde.U, [90, 220, 255], 0.85), forme = new THREE.OctahedronGeometry(1.3); forme.scale(0.75, 1.4, 0.75);
@@ -96,9 +96,9 @@ export class Partie {
 	monter() {
 		if (this.monture) return this.descendre();
 		const r = this.reserve(this.selle()); if (!r || this.mode.aPied || this.fige || this.aile) return;
-		const etre = this.jeu.vie.creer(r); this.monture = { etre, haut: this.J.voiture ? 0.9 : 3.1, cote: this.J.voiture ? -1.4 : 0 };
+		const etre = this.jeu.vie.creer(r); this.monture = { etre, haut: this.J.voiture ? 0.9 : r.assise ?? 3.1, cote: this.J.voiture ? -1.4 : 0, recul: r.recul ?? 0 };
 		etre.groupe.visible = true; etre.monte = true; etre.cap = this.jeu.moi.cap; etre.poser(this.jeu.x, this.jeu.y, this.jeu.z); etre.avant.set(this.jeu.x, this.jeu.y, this.jeu.z);
-		this.jeu.moi.assis = true; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
+		this.jeu.moi.assis = this.J.voiture ? "volant" : this.J.mode === "oeufs" ? "dos" : "selle"; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
 		this.sons.jouer(this.J.voiture ? "moteur" : this.J.mode === "oeufs" ? "cri" : "hennit"); this.signaler("monture");
 	}
 	descendre() { if (!this.monture) return; this.retirer(this.monture.etre); this.monture = null; this.jeu.moi.assis = false; }
@@ -125,7 +125,7 @@ export class Partie {
 		this.gerbes.avancer(dt, h);
 		if (this.lucioles) { this.lucioles.visible = U.nuit.value > 0.5 && this.meteo.pluie < 0.3; this.lucioles.ici.set(J.x, J.y, J.z); this.lucioles.ecran.value = h / 800; }
 		if (this.libre) { this.mode.avancer(dt); this.aventure.avancer(dt); }
-		if (this.monture) { const e = this.monture.etre, c = Math.cos(J.moi.cap), s = Math.sin(J.moi.cap); e.cap = J.moi.cap; e.poser(J.x - this.monture.cote * c, J.y, J.z + this.monture.cote * s); e.situer(); e.animer(dt, oeil); }
+		if (this.monture) { const e = this.monture.etre, c = Math.cos(J.moi.cap), s = Math.sin(J.moi.cap); e.cap = J.moi.cap; e.poser(J.x - this.monture.cote * c - this.monture.recul * s, J.y, J.z + this.monture.cote * s - this.monture.recul * c); e.situer(); e.animer(dt, oeil); }
 		if (this.aile) { this.aile.cap = J.moi.cap; this.aile.poser(J.x, J.y, J.z); this.aile.situer(); }
 		for (const f of this.figurants) { const d = Math.hypot(f.x - oeil.x, f.z - oeil.z); f.groupe.visible = d < J.q.vie; if (f.groupe.visible) { f.situer(); f.animer(dt, oeil); } }
 		for (const e of this.eclats) { const d = Math.hypot(e.p[0] - J.x, e.p[2] - J.z), pris = this.e.eclats.includes(e.k); e.o.visible = !pris && d < 260; if (!e.o.visible) continue; e.o.position.y = e.p[1] + Math.sin(this.temps * 2 + e.p[0]) * 0.4; e.o.rotation.set(0.35, this.temps * 1.6, 0); if (this.libre && this.loin(e.p) < 9 + this.niveau("aimant") * 3) this.prendreEclat(e); }
@@ -144,7 +144,7 @@ export class Partie {
 		if (this.aCiel?.length && this.meteo.part >= this.aCiel[0]) { this.aCiel.shift(); this.monde.ciel(J.rendu); }
 		if (!this.mode.sansMeteo?.()) { this.meteo.reste -= dt; if (this.meteo.reste <= 0 && !this.meteoFixe) this.meteo.changer(this.meteo.tirer()); if (this.meteo.reste <= 0) this.meteo.reste = 60; }
 		const eau = this.monde.niveauEau(J.x, J.z), rive = [[40, 0], [-40, 0], [0, 40], [0, -40]].reduce((n, [a, b]) => n + (this.monde.niveauEau(J.x + a, J.z + b) > T.sol(J.x + a, J.z + b, 5000, {}).y ? 0.25 : 0), 0);
-		this.sons.ambiance(dt, this.E.nom, { vent: 0.35 + 0.5 * this.meteo.gris + borne((J.y - 100) / 300, 0, 0.6), mer: Math.max(rive, 0.15) * (MER[this.E.nom] ?? 0), pluie: this.meteo.pluie * (this.abri ? 0.5 : 1), foyer: this.mode.chaleur?.() ?? 0, nuit: U.nuit.value > 0.5, vie: BOISES.has(this.E.nom) ? 0.8 : 0.35, eau });
+		this.sons.ambiance(dt, this.E.nom, { vent: 0.35 + 0.5 * this.meteo.gris + borne((J.y - 100) / 300, 0, 0.6), mer: Math.max(rive, 0.15) * (MER[this.E.nom] ?? (this.J.mode === "peche" ? 1 : 0.4)), pluie: this.meteo.pluie * (this.abri ? 0.5 : 1), foyer: this.mode.chaleur?.() ?? 0, nuit: U.nuit.value > 0.5, vie: BOISES.has(this.E.nom) ? 0.8 : 0.35, eau });
 		if (!$("parole").hidden && this.temps > this.finParole) $("parole").hidden = true;
 		if (this.offre && this.temps > this.offre.fin) this.offre = null;
 		// bouton d'action : la chose la plus proche
@@ -158,7 +158,7 @@ export class Partie {
 		const b = $("agir"), t = this.action ? (typeof this.action.nom === "function" ? this.action.nom() : this.action.nom) : "";
 		if (b.textContent !== t) b.textContent = t; b.hidden = !t;
 		const m = $("monture"), peut = this.libre && (this.monture || (!this.mode.aPied && !this.fige && this.reserve(this.selle())));
-		m.hidden = !peut; if (peut) { const n = this.monture ? "Descendre" : this.J.voiture ? "Voiture" : this.J.mode === "oeufs" ? "Dinosaure" : "Cheval"; if (m.textContent !== n) m.textContent = n; }
+		m.hidden = !peut; if (peut) { const n = this.monture ? "Descendre" : this.J.voiture ? "Voiture" : this.J.mode === "oeufs" ? this.P.bete.fr[0].toLocaleUpperCase("fr") + this.P.bete.fr.slice(1) : "Cheval"; if (m.textContent !== n) m.textContent = n; }
 		this.aventure.regarder(dt); this.montrerBut();
 	}
 	agir() { if (this.action && this.libre) { this.action.faire(); this.lent = 0; } }

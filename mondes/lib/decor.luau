@@ -2,9 +2,12 @@
 
 local roblox = require("@lune/roblox")
 local B = require("./batir")
+local K = require("./creatures")
+local Monstres = require("./monstres")
 local Mondes = require("./monde")
 local V = require("./voyage")
 local Places = require("./places")
+local Potager = require("./potager")
 
 local CFrame, Vector3, Instance = roblox.CFrame, roblox.Vector3, roblox.Instance
 
@@ -18,18 +21,24 @@ local function dossier(nom, parent)
 	return f
 end
 
--- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
-local function capArrivee(R, lieu)
-	local mieux, dx, dz = math.huge, 0, -1
-	for _, points in R.chemins do
-		for _, p in ipairs(points) do
-			local d = math.sqrt((p.x - lieu.x) ^ 2 + (p.z - lieu.z) ^ 2)
-			if d > lieu.r * 0.7 and d < mieux then
-				mieux, dx, dz = d, (p.x - lieu.x) / d, (p.z - lieu.z) / d
-			end
+-- Distance à la ligne de fuite la plus proche : d'un nid tout droit vers les enclos, tant que la gardienne
+-- poursuit (150 studs). Un rocher posé là ferait attraper un débutant à son premier œuf.
+function D.horsFuite(R, x: number, z: number): number
+	local d, pres = R.lieux.depart, math.huge
+	for _, l in R.def.lieux do
+		if l.genre == "nid" then
+			local vers = Vector3.new(d.x - l.x, 0, d.z - l.z).Unit
+			local dx, dz = x - l.x, z - l.z
+			local le = math.clamp(dx * vers.X + dz * vers.Z, 0, 150)
+			pres = math.min(pres, math.sqrt((dx - vers.X * le) ^ 2 + (dz - vers.Z * le) ^ 2))
 		end
 	end
-	return math.atan2(-dx, -dz)
+	return pres
+end
+
+-- Direction d'arrivée du sentier : l'avant (-Z) d'une construction regarde le visiteur.
+function D.capArrivee(R, lieu)
+	return R.capArrivee(lieu)
 end
 
 --------------------------------------------------------------------------------
@@ -248,7 +257,7 @@ local function ville(s, monde, def)
 			(place * CFrame.new(k[1] * 45, 0.5, k[2] * 45)).Position,
 			(place * CFrame.new(0, 0.5, 0)).Position
 		)
-		B.etal(q, s, k[4])
+		B.etal(q, s, k[4], k[5])
 		B.ecriteau(q * CFrame.new(-7.6, 0, -1), k[3], s)
 		local borne = B.colonne(
 			2.2,
@@ -355,7 +364,7 @@ end
 local GENRES = {}
 
 function GENRES.village(o, s, l)
-	B.village(o, l.r, s)
+	B.village(o, l.r, s, 6)
 end
 function GENRES.hameau(o, s, l)
 	B.village(o, l.r, s, 5)
@@ -381,10 +390,19 @@ end
 function GENRES.camp(o, s)
 	B.camp(o, s)
 end
+-- Loin de la mer, une tour de guet remplace le phare rayé : style.tour = "bois" ou "pierre".
 function GENRES.phare(o, s)
-	B.phare(o * CFrame.new(0, 0, 6), s)
+	if s.tour then
+		B.tourGuet(o * CFrame.new(0, 0, 6), s)
+		for k = 0, 2 do
+			B.caisse(o * CFrame.new(12 + k * 2.6, 0, -4 - k * 0.8) * CFrame.Angles(0, k * 0.5, 0), s, 2.6)
+		end
+		B.banc(o * CFrame.new(11, 0, 9) * CFrame.Angles(0, -0.8, 0), s)
+	else
+		B.phare(o * CFrame.new(0, 0, 6), s)
+		B.barque(o * CFrame.new(15, 0, -8) * CFrame.Angles(0, 0.8, 0), s)
+	end
 	B.maison(o * CFrame.new(-19, 0, 8) * CFrame.Angles(0, 0.5, 0), 16, 13, s)
-	B.barque(o * CFrame.new(15, 0, -8) * CFrame.Angles(0, 0.8, 0), s)
 end
 function GENRES.ruines(o, s)
 	B.ruines(o, s)
@@ -412,6 +430,28 @@ function GENRES.pagode(o, s)
 end
 function GENRES.source(o, s)
 	B.sourceChaude(o, s)
+end
+
+-- Un lieu bâti seul, à l'origine : pour le mesurer ou le dessiner (apercu/monuments.luau).
+function D.seul(genre: string, style, r: number?)
+	local d = Instance.new("Folder")
+	B.dans(d)
+	B.graine(1)
+	GENRES[genre](CFrame.new(), style, { r = r or 40 })
+	return d
+end
+
+-- Hauteur d'un monument bâti seul, du sol à sa pointe : sert à le cadrer (fabrique/cadrage.luau).
+function D.hauteur(genre: string, style): number
+	local haut = 0
+	for _, p in D.seul(genre, style):GetDescendants() do
+		if p:IsA("BasePart") then
+			local _, y, _, _, _, _, a, b, c = p.CFrame:GetComponents()
+			local s = p.Size
+			haut = math.max(haut, y + (math.abs(a) * s.X + math.abs(b) * s.Y + math.abs(c) * s.Z) / 2)
+		end
+	end
+	return haut
 end
 function GENRES.station(o, s)
 	B.station(o, s)
@@ -444,7 +484,7 @@ function GENRES.plage(o)
 					* CFrame.new(0, -0.6, -2.4)
 					* CFrame.Angles(-0.3, 0, 0),
 				if m % 2 == 0 then toiles[k % 3 + 1] else { 246, 242, 232 },
-				"Fabric",
+				"Carpet",
 				{ solide = false }
 			)
 		end
@@ -471,7 +511,6 @@ function GENRES.port(o, s, l, monde, _, R)
 	B.dans(monde.Jeu)
 	local a = B.modele("Aquarium", function()
 		local q = o * CFrame.Angles(0, 0.96, 0) * CFrame.new(0, 0, -44)
-		B.piece({ 23, 2.6, 11 }, q * CFrame.new(0, 0.5, 0), s.pierre, s.pierreM)
 		local eau = B.piece(
 			{ 20.4, 9, 8.4 },
 			q * CFrame.new(0, 6.3, 0),
@@ -479,38 +518,30 @@ function GENRES.port(o, s, l, monde, _, R)
 			"Glass",
 			{ transparence = 0.72 }
 		)
-		B.piece({ 20.2, 0.7, 8.2 }, q * CFrame.new(0, 2.2, 0), { 226, 206, 160 }, "Sand")
-		for _, x in { -10.6, 10.6 } do
-			for _, z in { -4.6, 4.6 } do
-				B.piece({ 0.8, 10, 0.8 }, q * CFrame.new(x, 6.6, z), B.nuance(s.bois, 0.8), "Wood")
-			end
-		end
-		B.piece({ 23, 0.9, 10.6 }, q * CFrame.new(0, 11.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")
-		B.piece({ 20, 0.2, 0.5 }, q * CFrame.new(0, 11, -4), { 200, 240, 250 }, "Neon")
-		for n = 0, 8 do -- algues et coraux
-			local x, z = -8.6 + n * 2.1, (n % 3 - 1) * 2.4
-			if n % 2 == 0 then
-				for k = 0, 2 do
-					B.piece(
-						{ 0.3, 1.7, 0.14 },
-						q * CFrame.new(x + math.sin(k) * 0.3, 3.2 + k * 1.5, z),
-						{ 76, 150 + k * 12, 88 },
-						"Fabric"
-					)
+		B.objet("Bassin", q, { g = "aquarium", pierre = s.pierre, matiere = s.pierreM, bois = s.bois }, function()
+			B.piece({ 23, 2.6, 11 }, q * CFrame.new(0, 0.5, 0), s.pierre, s.pierreM)
+			B.piece({ 20.2, 0.7, 8.2 }, q * CFrame.new(0, 2.2, 0), { 226, 206, 160 }, "Sand")
+			for _, x in { -10.6, 10.6 } do
+				for _, z in { -4.6, 4.6 } do
+					B.piece({ 0.8, 10, 0.8 }, q * CFrame.new(x, 6.6, z), B.nuance(s.bois, 0.8), "Wood")
 				end
-			else
-				local rose =
-					{ g = "corail", couleur = ({ { 238, 110, 100 }, { 246, 166, 84 } })[n % 4 // 2 + 1], graine = n }
-				B.objet("Corail", q * CFrame.new(x, 2.5, z), rose, function()
-					B.boule(
-						0.9,
-						q * CFrame.new(x, 2.9, z),
-						({ { 238, 120, 110 }, { 246, 176, 90 } })[n % 4 // 2 + 1],
-						"Fabric"
-					)
-					B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Fabric")
-				end)
 			end
+			B.piece({ 23, 0.9, 10.6 }, q * CFrame.new(0, 11.6, 0), B.nuance(s.bois, 0.9), "WoodPlanks")
+		end)
+		B.piece({ 20, 0.2, 0.5 }, q * CFrame.new(0, 11, -4), { 200, 240, 250 }, "Neon")
+		for n = 1, 7, 2 do -- coraux
+			local x, z = -8.6 + n * 2.1, (n % 3 - 1) * 2.4
+			local rose =
+				{ g = "corail", couleur = ({ { 238, 110, 100 }, { 246, 166, 84 } })[n % 4 // 2 + 1], graine = n }
+			B.objet("Corail", q * CFrame.new(x, 2.7, z), rose, function()
+				B.boule(
+					0.9,
+					q * CFrame.new(x, 2.9, z),
+					({ { 238, 120, 110 }, { 246, 176, 90 } })[n % 4 // 2 + 1],
+					"Carpet"
+				)
+				B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Carpet")
+			end)
 		end
 		return eau
 	end)
@@ -518,8 +549,8 @@ function GENRES.port(o, s, l, monde, _, R)
 	B.dans(monde.Lieux[l.cle])
 end
 
--- Étal du marchand et ponton orienté vers l'eau la plus proche.
-function GENRES.ponton(o, s, l, monde, _, R)
+-- Ponton d'un lieu, orienté vers l'eau la plus proche : repère de son départ, longueur.
+function D.jetee(R, l)
 	local mieux, cap, bord = math.huge, 0, l.r
 	for k = 0, 35 do
 		local a = k * math.pi / 18
@@ -539,7 +570,13 @@ function GENRES.ponton(o, s, l, monde, _, R)
 	local debut = math.max(l.r * 0.7, bord - 30)
 	local q = CFrame.new(l.x, 0, l.z) * CFrame.Angles(0, cap, 0) * CFrame.new(0, 0, -debut)
 	local sol = R.hauteur(q.X, q.Z)
-	B.ponton(CFrame.new(q.X, math.max(sol + 0.4, R.def.mer + 4), q.Z) * CFrame.Angles(0, cap, 0), bord - debut + 64, s)
+	return CFrame.new(q.X, math.max(sol + 0.4, R.def.mer + 4), q.Z) * CFrame.Angles(0, cap, 0), bord - debut + 64
+end
+
+-- Étal du marchand, et le ponton.
+function GENRES.ponton(o, s, l, monde, _, R)
+	local q, longueur = D.jetee(R, l)
+	B.ponton(q, longueur, s)
 	local e = o * CFrame.new(l.r * 0.45, 0, l.r * 0.2) * CFrame.Angles(0, 0.8, 0)
 	B.etal(e, s, s.accent)
 	local m = B.colonne(
@@ -594,12 +631,8 @@ function GENRES.filons(o, s, l, monde, def)
 			minerai.couleur
 		)
 	end
-	-- treuil et rails
-	for _, x in { -3, 3 } do
-		B.barre((o * CFrame.new(x, 0, 0)).Position, (o * CFrame.new(x * 0.4, 13, 0)).Position, 0.8, s.bois, "Wood")
-	end
-	B.tuyau((o * CFrame.new(-2, 12.6, 0)).Position, (o * CFrame.new(2, 12.6, 0)).Position, 0.8, s.bois, "Wood")
-	B.piece({ 0.2, 10, 0.2 }, o * CFrame.new(0, 7.4, 0), { 150, 130, 100 }, "Fabric", { solide = false })
+	V.chevalement(o, s, minerai.couleur, B.tournants)
+	-- rails
 	for k = 0, 9 do
 		B.piece({ 5, 0.3, 0.8 }, o * CFrame.new(0, 0.1, -8 - k * 2), B.nuance(s.bois, 0.8), "Wood")
 	end
@@ -623,7 +656,7 @@ function GENRES.filons(o, s, l, monde, def)
 	B.lampadaire(o * CFrame.new(-9, 0, -20) * CFrame.Angles(0, 2, 0), s)
 end
 
-function GENRES.enclos(_, s, l, monde)
+function GENRES.enclos(_, s, l, monde, def)
 	local bases = dossier("Enclos", monde.Jeu)
 	local couleurs = {
 		{ 226, 84, 74 },
@@ -643,6 +676,33 @@ function GENRES.enclos(_, s, l, monde)
 		B.enclos(q, s, couleurs[k + 1]).Name = "Enclos" .. (k + 1)
 	end
 	B.dans(monde.Lieux[l.cle])
+	-- allée en fête : guirlandes d'un enclos à l'autre, bacs à fleurs, statue au milieu
+	local fetes, feuille = {}, (def.nature and def.nature.herbe and def.nature.herbe.couleurs[1]) or { 96, 132, 70 }
+	for k, r in def.jeu.rangs do
+		fetes[k] = r.couleur
+	end
+	for rang = 0, 4 do
+		local z = l.z + 110 - rang * 56
+		local g, d = CFrame.new(l.x - 31, l.y, z), CFrame.new(l.x + 31, l.y, z)
+		for _, c in { g, d } do
+			B.colonne(0.5, 15, c * CFrame.new(0, -0.5, 0), s.bois, "Wood")
+			B.boule(0.9, c * CFrame.new(0, 14.9, 0), fetes[rang + 1], "SmoothPlastic", { solide = false })
+		end
+		B.guirlande((g * CFrame.new(0, 14, 0)).Position, (d * CFrame.new(0, 14, 0)).Position, fetes, s)
+	end
+	for k = 0, 7 do
+		local cote = if k % 2 == 0 then -1 else 1
+		for _, dz in { -14, 14 } do
+			B.bac(
+				CFrame.new(l.x + cote * 38, l.y, l.z + 82 - math.floor(k / 2) * 56 + dz)
+					* CFrame.Angles(0, math.pi / 2, 0),
+				fetes,
+				feuille,
+				s
+			)
+		end
+	end
+	B.fontaineOeuf(CFrame.new(l.x, l.y, l.z + 54), def.jeu.rangs[4].couleur, def.jeu.rangs[4].tache, s)
 	-- arche d'entrée de la vallée
 	local q = CFrame.new(l.x, l.y, l.z - 128)
 	for _, x in { -17, 17 } do
@@ -651,18 +711,68 @@ function GENRES.enclos(_, s, l, monde)
 	end
 	B.barre((q * CFrame.new(-21, 24, 0)).Position, (q * CFrame.new(21, 24, 0)).Position, 2.6, s.bois, "Wood")
 	B.ecriteau(q * CFrame.new(24, 0, 6) * CFrame.Angles(0, math.pi, 0), "→ 🥚", s)
-	local crane = q * CFrame.new(0, 27.5, 1) * CFrame.Angles(0, math.pi, 0)
-	B.piece({ 6, 5, 7 }, crane, { 232, 222, 200 }, "Limestone")
-	B.piece({ 4.6, 3, 7 }, crane * CFrame.new(0, -0.8, -6), { 232, 222, 200 }, "Limestone")
-	for _, x in { -1.7, 1.7 } do
-		B.boule(0.9, crane * CFrame.new(x, 0.9, -3.2), { 255, 150, 60 }, "Neon")
+	if def.jeu.creature then -- l'œuf le plus rare du monde, posé sur l'arche
+		local r = def.jeu.rangs[5]
+		B.oeuf(q * CFrame.new(0, 25, 0), 4.2, r.couleur, r.tache, 2)
+	else
+		local crane = q * CFrame.new(0, 27.5, 1) * CFrame.Angles(0, math.pi, 0)
+		B.piece({ 6, 5, 7 }, crane, { 232, 222, 200 }, "Limestone")
+		B.piece({ 4.6, 3, 7 }, crane * CFrame.new(0, -0.8, -6), { 232, 222, 200 }, "Limestone")
+		for _, x in { -1.7, 1.7 } do
+			B.boule(0.9, crane * CFrame.new(x, 0.9, -3.2), { 255, 150, 60 }, "Neon")
+		end
 	end
 	B.puits(CFrame.new(l.x, l.y, l.z + 122), s)
 end
 
-function GENRES.nid(o, _, l, monde, def)
+-- Huit potagers de part et d'autre d'une allée, le marché au bout.
+function GENRES.potager(_, s, l, monde, def)
+	local dossierPotagers = dossier("Potagers", monde.Jeu)
+	local teintes = {}
+	for k = 0, 7 do
+		local cote, rang = if k % 2 == 0 then -1 else 1, k // 2
+		teintes[k + 1] = def.jeu.cultures[k + 1].couleur
+		B.dans(dossierPotagers)
+		local q = CFrame.new(l.x + cote * 62, l.y, l.z + 82 - rang * 56) * CFrame.Angles(0, cote * math.pi / 2, 0)
+		Potager.potager(q, s, teintes[k + 1]).Name = "Potager" .. (k + 1)
+	end
+	B.dans(monde.Lieux[l.cle])
+	local feuille = def.jeu.cultures[1].feuille
+	for rang = 0, 4 do
+		local z = l.z + 110 - rang * 56
+		local g, d = CFrame.new(l.x - 31, l.y, z), CFrame.new(l.x + 31, l.y, z)
+		for _, c in { g, d } do
+			B.colonne(0.5, 15, c * CFrame.new(0, -0.5, 0), s.bois, "Wood")
+			B.bac(c * CFrame.new(0, 0, 5) * CFrame.Angles(0, math.pi / 2, 0), teintes, feuille, s)
+		end
+		B.guirlande((g * CFrame.new(0, 14, 0)).Position, (d * CFrame.new(0, 14, 0)).Position, teintes, s)
+	end
+	B.puits(CFrame.new(l.x + 24, l.y, l.z + 122), s)
+	-- le marché au milieu : un étal de chaque côté, et le tapis où l'on vend tout
+	local m = CFrame.new(l.x, l.y, l.z - 2)
+	for _, x in { -16, 16 } do
+		local etal = m * CFrame.new(x, 0, 0) * CFrame.Angles(0, if x < 0 then -math.pi / 2 else math.pi / 2, 0)
+		B.etal(etal, s, teintes[if x < 0 then 3 else 5])
+	end
+	local options = { nom = "Marchand", solide = false, transparence = 0.3 }
+	local tapis = B.colonne(3, 0.3, m * CFrame.new(0, 0.1, 0), { 255, 205, 90 }, "Neon", options)
+	tapis.Parent = monde.Jeu
+end
+
+function GENRES.serre(o, s, l, monde, def)
+	for _, c in def.jeu.cultures do
+		if c.rang == l.rang then
+			local graine = Potager.serre(o, s, c)
+			graine.Name = "Graine" .. l.rang
+			graine.Parent = monde.Jeu
+			return
+		end
+	end
+end
+
+function GENRES.nid(o, s, l, monde, def)
 	local rang = def.jeu.rangs[l.rang]
-	B.nid(o, rang.couleur, { 150, 116, 70 })
+	B.nid(o, rang.couleur, { 150, 116, 70 }, s.pierre)
 	local f = dossier("Nid" .. l.rang, monde.Jeu)
 	B.dans(f)
 	for k = 0, 2 do
@@ -670,14 +780,21 @@ function GENRES.nid(o, _, l, monde, def)
 			o * CFrame.Angles(0, k * 2.09, 0) * CFrame.new(0, 0.6, -3.6),
 			1.7 + l.rang * 0.12,
 			rang.couleur,
-			rang.tache
+			rang.tache,
+			(l.rang - 1) % 3 + 1
 		)
 		oeuf.Name = "Oeuf" .. (k + 1)
 		B.souder(oeuf)
 	end
-	local g = B.dinosaure(o * CFrame.new(0, 0, 15), 1.5 + l.rang * 0.28, def.jeu.dinos[l.rang], rang.couleur, nil, {
-		motif = (l.rang - 1) % 3 + 1,
-	})
+	local g = K.batir(
+		def.jeu.creature,
+		o * CFrame.new(0, 0, 15),
+		1.5 + l.rang * 0.28,
+		def.jeu.dinos[l.rang],
+		rang.couleur,
+		nil,
+		{ motif = (l.rang - 1) % 3 + 1 }
+	)
 	g.Name = "Gardienne"
 	B.souder(g)
 end
@@ -723,42 +840,63 @@ function GENRES.feu(o, s, l, monde)
 			local q = o * CFrame.Angles(0, k * math.pi / 30, 0) * CFrame.new(0, 0, -l.r * 0.86 - 2.6)
 			B.colonne(0.55, 9, q * CFrame.Angles(-0.6, 0, 0), { 132, 104, 76 }, "Wood", noir)
 			if k % 4 == 0 then
-				B.lumiere(
-					B.boule(0.7, q * CFrame.new(0, 9.6, 3), { 255, 170, 80 }, "Neon", noir),
-					{ 255, 170, 80 },
-					22,
-					1.2
-				)
+				-- lanterne pendue à la pointe du pieu
+				local fer = { 46, 44, 46 }
+				local lampe = B.piece({ 0.7, 1, 0.7 }, q * CFrame.new(0, 6.1, 5.3), { 255, 176, 92 }, "Neon", noir)
+				B.piece({ 1.1, 0.2, 1.1 }, q * CFrame.new(0, 6.7, 5.3), fer, "Metal", noir)
+				B.piece({ 0.9, 0.16, 0.9 }, q * CFrame.new(0, 5.54, 5.3), fer, "Metal", noir)
+				B.piece({ 0.1, 0.8, 0.1 }, q * CFrame.new(0, 7.15, 5.3), fer, "Metal", noir)
+				B.lumiere(lampe, { 255, 170, 80 }, 22, 1.2)
 			end
 		end
 	end
 	B.dans(dossier("Abri", chantiers))
-	for k = 0, 3 do
-		local q = o * CFrame.Angles(0, k * math.pi / 2 + math.pi / 4, 0)
-		B.colonne(0.55, 15, q * CFrame.new(0, 0, -11), { 104, 78, 56 }, "Wood")
-		B.piece(
-			{ 17, 0.5, 9 },
-			q * CFrame.Angles(0, math.pi / 4, 0) * CFrame.new(0, 17, -6.4) * CFrame.Angles(-0.5, 0, 0),
-			{ 116, 84, 58 },
-			"WoodPlanks",
-			noir
-		)
-	end
+	local rondin, bardeau = { 104, 78, 56 }, { 122, 90, 62 }
+	B.objet(
+		"AbriDeRondins",
+		o,
+		{ g = "abri", demi = 9.6, bas = 14.4, haut = 20.4, bois = rondin, toit = bardeau },
+		function()
+			for k = 0, 3 do
+				local q = o * CFrame.Angles(0, k * math.pi / 2, 0)
+				B.colonne(0.62, 15, q * CFrame.new(7.78, 0, 7.78), rondin, "Wood")
+				B.piece({ 18, 0.8, 0.8 }, q * CFrame.new(0, 14.7, 7.78), rondin, "Wood", noir)
+			end
+			B.pyramide(o * CFrame.new(0, 14.8, 0), 9.6, 6, bardeau, "WoodPlanks", noir)
+		end
+	)
 	B.dans(dossier("Tour", chantiers))
 	local tour = o * CFrame.new(l.r * 0.5, 0, l.r * 0.42)
-	for _, x in { -4, 4 } do
-		for _, z in { -4, 4 } do
-			B.colonne(0.6, 30, tour * CFrame.new(x, -1, z), { 104, 78, 56 }, "Wood")
+	B.objet("TourDeGuet", tour, {
+		g = "guet",
+		haut = 21.35,
+		pied = 4.6,
+		tete = 3.9,
+		plate = 5.5,
+		bois = rondin,
+		toit = bardeau,
+	}, function()
+		for _, x in { -4, 4 } do
+			for _, z in { -4, 4 } do
+				B.colonne(0.6, 30, tour * CFrame.new(x, -1, z), { 104, 78, 56 }, "Wood")
+			end
 		end
-	end
-	B.piece({ 11, 0.7, 11 }, tour * CFrame.new(0, 21, 0), { 132, 100, 70 }, "WoodPlanks")
-	for k = 0, 3 do
-		local q = tour * CFrame.Angles(0, k * math.pi / 2, 0)
-		B.piece({ 11, 0.5, 0.5 }, q * CFrame.new(0, 24.4, -5.2), { 104, 78, 56 }, "Wood")
-		B.piece({ 0.4, 12, 0.4 }, q * CFrame.new(0, 10, -4) * CFrame.Angles(0, 0, 0.75), { 104, 78, 56 }, "Wood", noir)
-	end
-	B.piece({ 13, 0.5, 13 }, tour * CFrame.new(0, 29.4, 0), { 92, 70, 52 }, "WoodPlanks")
-	B.piece({ 2, 24, 1 }, tour * CFrame.new(0, 11, -6), { 150, 116, 82 }, "Wood", { classe = "TrussPart" })
+		B.piece({ 11, 0.7, 11 }, tour * CFrame.new(0, 21, 0), { 132, 100, 70 }, "WoodPlanks")
+		for k = 0, 3 do
+			local q = tour * CFrame.Angles(0, k * math.pi / 2, 0)
+			B.piece({ 11, 0.5, 0.5 }, q * CFrame.new(0, 24.4, -5.2), { 104, 78, 56 }, "Wood")
+			B.piece(
+				{ 0.4, 12, 0.4 },
+				q * CFrame.new(0, 10, -4) * CFrame.Angles(0, 0, 0.75),
+				{ 104, 78, 56 },
+				"Wood",
+				noir
+			)
+		end
+		B.piece({ 13, 0.5, 13 }, tour * CFrame.new(0, 29.4, 0), { 92, 70, 52 }, "WoodPlanks")
+		B.pyramide(tour * CFrame.new(0, 29.6, 0), 7.2, 4.2, { 112, 82, 58 }, "WoodPlanks")
+		B.piece({ 2, 24, 1 }, tour * CFrame.new(0, 11, -6), { 150, 116, 82 }, "Wood", { classe = "TrussPart" })
+	end)
 	B.lumiere(B.boule(0.8, tour * CFrame.new(0, 27.6, 0), { 255, 200, 120 }, "Neon", noir), { 255, 200, 120 }, 50, 1.6)
 	B.dans(chantiers)
 	for k, cle in { "Palissade", "Abri", "Tour" } do
@@ -823,10 +961,10 @@ local function suspendre(R, s, points, i1, i2, w)
 			local haut = 15.4 - 11.2 * 4 * t * (1 - t) -- le câble plonge jusqu'à la main courante
 			local c = (o * CFrame.new(x, 0, 0)).Position + Vector3.new(0, p.y + haut, 0)
 			if avant then
-				B.barre(avant, c, 0.4, { 92, 80, 66 }, "Fabric", { solide = false })
+				B.barre(avant, c, 0.4, { 92, 80, 66 }, "Carpet", { solide = false })
 			end
 			if i > i1 and i < i2 then
-				B.piece({ 0.16, haut, 0.16 }, CFrame.new(c - Vector3.new(0, haut / 2, 0)), { 92, 80, 66 }, "Fabric", {
+				B.piece({ 0.16, haut, 0.16 }, CFrame.new(c - Vector3.new(0, haut / 2, 0)), { 92, 80, 66 }, "Carpet", {
 					solide = false,
 				})
 			end
@@ -893,11 +1031,15 @@ local function ponts(R, s, parent)
 	end
 end
 
--- Balise d'un lieu : pierre gravée et cristal ; s'allume quand le joueur découvre le lieu.
-local function poserBalise(R, l, cap, s)
+function D.placeBalise(l, cap: number): (number, number, number) -- x, z, orientation
 	local d = if l.genre == "ville" then 34 else l.r * 0.82
 	local a = cap + 0.32
-	local x, z = l.x - math.sin(a) * d, l.z - math.cos(a) * d
+	return l.x - math.sin(a) * d, l.z - math.cos(a) * d, a
+end
+
+-- Balise d'un lieu : pierre gravée et cristal ; s'allume quand le joueur découvre le lieu.
+local function poserBalise(R, l, cap, s)
+	local x, z, a = D.placeBalise(l, cap)
 	local o = CFrame.new(x, if l.genre == "ville" then 14.4 else R.hauteur(x, z), z) * CFrame.Angles(0, a, 0)
 	return B.modele("Balise_" .. l.cle, function(m)
 		B.objet("Stele", o, { g = "stele", couleur = B.nuance(s.pierre, 0.94) }, function()
@@ -931,6 +1073,12 @@ local function placeLibre(R, l, cap, dossierLieu, marge, evites)
 			if p.Y + ey / 2 > h + 0.8 and p.Y - ey / 2 < h + 8 then
 				table.insert(boites, { p.X, p.Z, ex / 2 + marge, ez / 2 + marge })
 			end
+		end
+	end
+	for _, o in dossierLieu.Parent.Parent.Jeu:GetDescendants() do -- le terrain d'un joueur n'est jamais libre
+		if o.Name == "Dalle" then
+			local cote = math.max(o.Size.X, o.Size.Z) / 2 + marge
+			table.insert(boites, { o.CFrame.Position.X, o.CFrame.Position.Z, cote, cote })
 		end
 	end
 	for _, e in evites do
@@ -992,11 +1140,20 @@ local GARDE_ROBES = {
 	dinos = { tenues = { "chemise", "salopette", "pull", "robe" }, tetes = { "chapeau" }, bottes = 2, legers = true },
 	ville = { tenues = { "veste", "chemise", "pull", "robe" }, tetes = { "echarpe" }, bottes = 5 },
 	nuits = { tenues = { "pull", "chemise" }, tetes = { "bonnet" }, bottes = 1 },
+	-- paysages de la fabrique (mondes/fabrique/biomes)
+	boreal = { tenues = { "pull", "veste", "pull", "salopette", "robe" }, tetes = { "bonnet", "echarpe" }, bottes = 2 },
+	cerisiers = { tenues = { "veste", "robe", "chemise", "pull" }, tetes = { "echarpe", "chapeau" }, bottes = 5 },
+	karst = { tenues = { "chemise", "robe", "pull", "salopette" }, tetes = { "chapeau" }, legers = true },
+	landes = { tenues = { "pull", "veste", "robe", "salopette" }, tetes = { "echarpe", "bonnet" }, bottes = 2 },
+	lavande = { tenues = { "chemise", "robe", "salopette", "veste" }, tetes = { "chapeau" }, bottes = 4, legers = true },
+	oasis = { tenues = { "robe", "chemise", "veste" }, tetes = { "chapeau", "echarpe" }, legers = true },
+	pastel = { tenues = { "robe", "pull", "salopette", "chemise" }, tetes = { "chapeau" }, legers = true },
+	savane = { tenues = { "chemise", "robe", "pull" }, tetes = { "chapeau" }, legers = true },
 }
 
--- La personne numéro k de ce monde : silhouette, âge, coiffure et tenue ; `plus` impose certains choix.
-local function personne(def, k, plus)
-	local g = GARDE_ROBES[def.nom] or GARDE_ROBES.ville
+-- Une allure parmi d'autres : silhouette, âge, coiffure et tenue ; `plus` impose certains choix.
+local function silhouette(def, k, plus)
+	local g = GARDE_ROBES[def.nom] or GARDE_ROBES[Mondes.paysage(def)] or GARDE_ROBES.ville
 	k += string.byte(def.nom, 1) * 2 + #def.nom * 6 -- les mêmes gens n'habitent pas partout
 	local deux = k % 2 == 0
 	local tenue = g.tenues[k * 3 % #g.tenues + 1]
@@ -1031,12 +1188,31 @@ local function personne(def, k, plus)
 		local quoi = g.tetes[k % #g.tetes + 1]
 		p[quoi] = if quoi == "chapeau" then { 206, 178, 116 } else COULEURS[k * 2 % #COULEURS + 1]
 	end
+	if p.chapeau then -- avec une barbe ou des lunettes en plus, trop de détails sur une seule tête
+		p.lunettes, p.barbe = nil, nil
+	end
 	for cle, v in plus or {} do
 		p[cle] = if v == false then nil else v
 	end
 	if p.tenue == "salopette" then -- pas de tablier par-dessus la bavette
 		p.tablier = nil
 	end
+	return p
+end
+
+-- La personne numéro k de ce monde. Si quelqu'un a déjà cette allure, la suivante : pas de jumeaux,
+-- même dans un monde que la fabrique vient de composer.
+local prises = {}
+local function personne(def, k, plus)
+	local p, cle
+	for autre = k, k + 40 do
+		p = silhouette(def, autre, plus)
+		cle = `{p.coiffure}/{p.tenue}/{table.concat(p.haut, "-")}/{table.concat(p.peau, "-")}/{p.enfant}`
+		if not prises[cle] then
+			break
+		end
+	end
+	prises[cle] = true
 	return p
 end
 
@@ -1049,7 +1225,7 @@ function vie(R, s, monde, game)
 	for k, l in def.lieux do
 		local balise = monde.Balises["Balise_" .. l.cle]
 		table.insert(evites, balise.PrimaryPart.CFrame.Position)
-		local cap = capArrivee(R, l)
+		local cap = D.capArrivee(R, l)
 		if Mondes.Paroles.GENRES[l.genre] and (def.mode ~= "nuits" or l.cle == "depart") then
 			local zone = if l.genre == "ville" then nil else monde.Lieux[l.cle]
 			local o = if zone then placeLibre(R, l, cap, zone, 2.4, evites) else enVille(balise, 7)
@@ -1071,7 +1247,7 @@ function vie(R, s, monde, game)
 	end
 	-- feu où se reposer et tableau du classement, près du départ
 	local d = R.lieux.depart
-	local cap = capArrivee(R, d)
+	local cap = D.capArrivee(R, d)
 	if d.genre ~= "ville" then
 		local zone = monde.Lieux.depart
 		if not zone:FindFirstChild("Flamme", true) and not monde.Jeu:FindFirstChild("Feu") then
@@ -1144,7 +1320,7 @@ function vie(R, s, monde, game)
 					{ large * 2, 2.6, 0.3 },
 					q * CFrame.new(0, 11.6, 0),
 					s.accent,
-					"Fabric",
+					"Carpet",
 					{ solide = false }
 				)
 				for k = 0, 11 do -- damier d'arrivée
@@ -1152,14 +1328,26 @@ function vie(R, s, monde, game)
 						{ large / 6, 0.7, 0.34 },
 						q * CFrame.new(-large + (k + 0.5) * large / 6, 9.9 + 0.7 * (k % 2), 0),
 						if k % 2 == 0 then { 240, 240, 240 } else { 30, 30, 34 },
-						"Fabric",
+						"Carpet",
 						{ solide = false }
 					)
 				end
 				return toile
 			end)
 			-- borne basse : c'est elle que le joueur touche
-			local borne = B.piece({ 1.6, 3.4, 1.6 }, q * CFrame.new(large - 2.4, 1.7, 2), s.accent, "SmoothPlastic")
+			local pied = q * CFrame.new(large - 2.4, 0, 2)
+			local cloche = { g = "cloche", bois = s.bois, couleur = s.accent, pierre = s.pierre }
+			B.objet("Cloche", pied, cloche, function()
+				return B.piece({ 1.6, 3.4, 1.6 }, pied * CFrame.new(0, 1.7, 0), s.bois, "Wood", { solide = false })
+			end)
+			-- ce que le joueur touche : une pièce invisible autour de la cloche, toujours présente
+			local borne = B.piece(
+				{ 1.7, 3.6, 1.7 },
+				pied * CFrame.new(0, 1.8, 0),
+				s.accent,
+				"SmoothPlastic",
+				{ transparence = 1 }
+			)
 			banderole.Name = "Toile"
 			return borne
 		end)
@@ -1167,9 +1355,9 @@ function vie(R, s, monde, game)
 	return evites
 end
 
--- Panneaux aux sorties des lieux : « où mène ce sentier ? »
-local function panneaux(R, s, monde)
-	B.dans(dossier("Panneaux", monde))
+-- Panneaux aux sorties des lieux : « où mène ce sentier ? » Rend { cf, but, metres }.
+function D.panneaux(R)
+	local r = {}
 	for n, chemin in R.def.chemins or {} do
 		local points = R.chemins[n]
 		-- un sentier passe par des lieux et par de simples points : on ne garde que les lieux
@@ -1203,12 +1391,11 @@ local function panneaux(R, s, monde)
 							local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(p.x, 0, p.z) - vers)
 								* CFrame.new((points.largeur or 7) + 3, 0, 0)
 							if R.pente(o.X, o.Z) < 0.8 then
-								local metres = math.floor(math.sqrt((but.x - l.x) ^ 2 + (but.z - l.z) ^ 2) / 10) * 10
-								B.direction(
-									CFrame.new(o.X, R.hauteur(o.X, o.Z), o.Z) * o.Rotation,
-									{ { `{but.nom} · {metres} m`, `{but.nomEn} · {metres} m`, 1 } },
-									s
-								)
+								table.insert(r, {
+									cf = CFrame.new(o.X, R.hauteur(o.X, o.Z), o.Z) * o.Rotation,
+									but = but,
+									metres = math.floor(math.sqrt((but.x - l.x) ^ 2 + (but.z - l.z) ^ 2) / 10) * 10,
+								})
 							end
 						end
 					end
@@ -1216,6 +1403,7 @@ local function panneaux(R, s, monde)
 			end
 		end
 	end
+	return r
 end
 
 -- Cherche les plus belles chutes près des sentiers : grande dénivelée, courte distance.
@@ -1282,19 +1470,39 @@ function D.chutes(R)
 	return gardees
 end
 
+-- Lave ou basalte ici ou à quelques pas ?
+function D.solBrule(R, x, z): boolean
+	for _, v in { { 0, 0 }, { 9, 0 }, { -9, 0 }, { 0, 9 }, { 0, -9 } } do
+		local _, _, _, _, sol = R.surface(x + v[1], z + v[2])
+		if sol == "CrackedLava" or sol == "Basalt" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Bâtit tout ce qui n'est pas du Terrain. Renvoie le dossier Workspace.Monde.
 function D.batir(game, R)
 	local def = R.def
 	local s = def.style
 	B.graine(def.graine * 7 + 5)
+	-- ce qui pousse sur les pierres du monde, d'après sa nature
+	local nature = def.nature or {}
+	B.lichen, B.mousse = nature.roche and nature.roche.lichen, nil
+	for _, f in nature.flore or {} do
+		if f[1] == "mousse" then
+			B.mousse = f[3] and f[3].couleur or { 96, 110, 58 }
+		end
+	end
 	B.nombre = 0
+	table.clear(prises)
 	local monde = dossier("Monde", game:GetService("Workspace"))
 	local lieux, balises = dossier("Lieux", monde), dossier("Balises", monde)
 	dossier("Jeu", monde)
 	B.tournants = dossier("Tournants", monde) -- modèles que chaque écran fait tourner
 	for _, l in def.lieux do
 		local d = dossier(l.cle, lieux)
-		local cap = capArrivee(R, l)
+		local cap = D.capArrivee(R, l)
 		B.dans(d)
 		local construire = GENRES[l.genre]
 		assert(construire, `genre de lieu inconnu : {l.genre}`)
@@ -1308,8 +1516,19 @@ function D.batir(game, R)
 	V.pierres(R, s, monde)
 	V.amarres(R, s, monde)
 	V.reperes(R, monde)
+	local jetees = {}
+	for _, l in def.lieux do
+		if l.genre == "port" or l.genre == "ponton" then
+			local cf, long = D.jetee(R, l)
+			table.insert(jetees, { cf = cf, long = long })
+		end
+	end
+	V.bateaux(R, s, monde, jetees)
 	local evites = vie(R, s, monde, game)
-	panneaux(R, s, monde)
+	B.dans(dossier("Panneaux", monde))
+	for _, p in D.panneaux(R) do
+		B.direction(p.cf, { { `{p.but.nom} · {p.metres} m`, `{p.but.nomEn} · {p.metres} m`, 1 } }, s)
+	end
 	if def.mode == "exploration" and def.cascades ~= 0 then
 		B.dans(dossier("Cascades", monde))
 		for _, c in D.chutes(R) do
@@ -1343,14 +1562,33 @@ function D.batir(game, R)
 				local o = CFrame.lookAt(Vector3.new(p.x, 0, p.z), Vector3.new(q.x, 0, q.z))
 					* CFrame.new(cote * (points.largeur + B.hasard(4, 11)), 0, 0)
 				local h = R.hauteur(o.X, o.Z)
-				if R.degagement(o.X, o.Z) > 2 and (not def.mer or h > def.mer + 1) then
-					B.rocher(CFrame.new(o.X, h, o.Z), B.hasard(1.6, 4.4), (def.couleurs.Rock or s.pierre), "Slate")
+				if
+					R.degagement(o.X, o.Z) > 2
+					and (not def.mer or h > def.mer + 1)
+					and D.horsFuite(R, o.X, o.Z) > 12
+				then
+					local _, _, _, _, sol = R.surface(o.X, o.Z)
+					local vert = nature.herbe and (sol == "Grass" or sol == "LeafyGrass")
+					local brule = D.solBrule(R, o.X, o.Z)
+					local mousse, lichen = B.mousse, B.lichen
+					if brule then -- ni mousse ni lichen près de la lave, et la couleur du basalte
+						B.mousse, B.lichen = nil, nil
+					end
+					B.rocher(
+						CFrame.new(o.X, h, o.Z),
+						B.hasard(1.6, 4.4),
+						brule and def.couleurs.Basalt or def.couleurs.Rock or s.pierre,
+						"Slate",
+						if vert then nature.herbe.couleurs[1] else nil
+					)
+					B.mousse, B.lichen = mousse, lichen
 				end
 			end
 		end
 	end
 	Places.garnir(R, s, monde, evites)
 	monde:SetAttribute("Emprises", table.concat(B.emprises, ";"))
+	monde:SetAttribute("Sentiers", Mondes.Nature.sentiers(R))
 	return monde
 end
 
@@ -1648,7 +1886,7 @@ function D.ajoutsMaison(s)
 				for n = 0, 13 do
 					local q = o * CFrame.new(x - 3.8 + n * 0.58, 1.1, -15.4 + ((n * 7) % 5 - 2) * 0.35)
 					B.colonne(0.06, 0.9, q, { 84, 130, 62 }, "Grass")
-					B.boule(0.34, q * CFrame.new(0, 1, 0), FLEURS_JARDIN[n % 5 + 1], "Fabric")
+					B.boule(0.34, q * CFrame.new(0, 1, 0), FLEURS_JARDIN[n % 5 + 1], "Carpet")
 				end
 			end)
 		end
@@ -1688,7 +1926,7 @@ function D.ajoutsMaison(s)
 				{ 3, 0.15, 3.9 },
 				a * CFrame.new(0, -0.5, -1.8) * CFrame.Angles(-0.3, 0, 0),
 				if n % 2 == 0 then s.accent else { 246, 242, 232 },
-				"Fabric"
+				"Carpet"
 			)
 		end
 		for n = 0, 3 do
@@ -1700,8 +1938,8 @@ function D.ajoutsMaison(s)
 		"trampoline",
 		objet(o * CFrame.new(21, 0, -2), { g = "trampoline" }, function()
 			local q = o * CFrame.new(21, 0, -2)
-			B.colonne(4.3, 0.3, q * CFrame.new(0, 1.5, 0), { 60, 120, 190 }, "Fabric")
-			B.colonne(3.6, 0.36, q * CFrame.new(0, 1.5, 0), { 34, 36, 42 }, "Fabric")
+			B.colonne(4.3, 0.3, q * CFrame.new(0, 1.5, 0), { 60, 120, 190 }, "Carpet")
+			B.colonne(3.6, 0.36, q * CFrame.new(0, 1.5, 0), { 34, 36, 42 }, "Carpet")
 			for n = 0, 5 do
 				B.colonne(
 					0.16,
@@ -1824,21 +2062,21 @@ function D.tenues(o)
 		B.souder(B.habiller(m, o, { g = "chapeau", sorte = if cle == "haut_de_forme" then "haut" else cle }), false)
 	end
 	chapeau("paille", function()
-		local p = B.colonne(1.15, 0.1, o * CFrame.new(0, 0.42, 0), { 226, 194, 120 }, "Fabric")
-		B.colonne(0.66, 0.5, o * CFrame.new(0, 0.5, 0), { 232, 202, 132 }, "Fabric")
-		B.colonne(0.69, 0.16, o * CFrame.new(0, 0.52, 0), { 176, 62, 52 }, "Fabric")
+		local p = B.colonne(1.15, 0.1, o * CFrame.new(0, 0.42, 0), { 226, 194, 120 }, "Carpet")
+		B.colonne(0.66, 0.5, o * CFrame.new(0, 0.5, 0), { 232, 202, 132 }, "Carpet")
+		B.colonne(0.69, 0.16, o * CFrame.new(0, 0.52, 0), { 176, 62, 52 }, "Carpet")
 		return p
 	end)
 	chapeau("bonnet", function()
-		local p = B.colonne(0.72, 0.36, o * CFrame.new(0, 0.26, 0), { 238, 238, 240 }, "Fabric")
-		B.boule(0.68, o * CFrame.new(0, 0.52, 0), { 196, 58, 62 }, "Fabric")
-		B.boule(0.26, o * CFrame.new(0, 1.28, 0), { 244, 244, 246 }, "Fabric")
+		local p = B.colonne(0.72, 0.36, o * CFrame.new(0, 0.26, 0), { 238, 238, 240 }, "Carpet")
+		B.boule(0.68, o * CFrame.new(0, 0.52, 0), { 196, 58, 62 }, "Carpet")
+		B.boule(0.26, o * CFrame.new(0, 1.28, 0), { 244, 244, 246 }, "Carpet")
 		return p
 	end)
 	chapeau("haut_de_forme", function()
-		local p = B.colonne(1, 0.1, o * CFrame.new(0, 0.46, 0), { 30, 30, 36 }, "Fabric")
-		B.colonne(0.64, 1.1, o * CFrame.new(0, 0.52, 0), { 34, 34, 40 }, "Fabric")
-		B.colonne(0.67, 0.2, o * CFrame.new(0, 0.56, 0), { 150, 40, 60 }, "Fabric")
+		local p = B.colonne(1, 0.1, o * CFrame.new(0, 0.46, 0), { 30, 30, 36 }, "Carpet")
+		B.colonne(0.64, 1.1, o * CFrame.new(0, 0.52, 0), { 34, 34, 40 }, "Carpet")
+		B.colonne(0.67, 0.2, o * CFrame.new(0, 0.56, 0), { 150, 40, 60 }, "Carpet")
 		return p
 	end)
 	chapeau("casque", function()
@@ -1856,7 +2094,7 @@ function D.tenues(o)
 		for k = 0, 8 do
 			local c = ({ { 246, 150, 180 }, { 255, 224, 120 }, { 250, 250, 252 } })[k % 3 + 1]
 			local q = o * CFrame.Angles(0, k * 0.698, 0) * CFrame.new(0, 0.46, -0.7)
-			B.boule(0.17, q, c, "Fabric")
+			B.boule(0.17, q, c, "Carpet")
 			B.boule(0.07, q * CFrame.new(0, 0.05, -0.13), { 255, 206, 96 }, "SmoothPlastic")
 		end
 		return p
@@ -1871,7 +2109,13 @@ function D.tenues(o)
 		return p
 	end)
 	for cle, c in
-		{ rouge = { 176, 40, 44 }, foret = { 58, 98, 62 }, ocean = { 44, 98, 160 }, royale = { 104, 52, 150 } }
+		{
+			rouge = { 176, 40, 44 },
+			foret = { 58, 98, 62 },
+			ocean = { 44, 98, 160 },
+			royale = { 104, 52, 150 },
+			etoilee = { 24, 30, 70 },
+		}
 	do
 		local cape = B.modele("cape_" .. cle, function()
 			local haut = B.piece({ 2, 0.24, 0.5 }, o * CFrame.new(0, 0.78, 0.42), OR, "Metal")
@@ -1880,12 +2124,27 @@ function D.tenues(o)
 					{ 1.9 + k * 0.22, 0.96, 0.1 },
 					o * CFrame.new(0, 0.3 - k * 0.88, 0.62 + k * 0.17) * CFrame.Angles(-0.19, 0, 0),
 					B.nuance(c, 1 - k * 0.05),
-					"Fabric"
+					"Carpet"
 				)
+				for n = 1, if cle == "etoilee" then 3 else 0 do -- étoiles dorées sur la nuit
+					B.piece(
+						{ 0.13, 0.13, 0.06 },
+						o
+							* CFrame.new(
+								(n - 2) * 0.58 + (k % 2) * 0.24 - 0.1,
+								0.3 - k * 0.88 + n * 0.16 - 0.3,
+								0.69 + k * 0.17
+							)
+							* CFrame.Angles(-0.19, 0, math.pi / 4),
+						OR,
+						"Neon"
+					)
+				end
 			end
 			return haut
 		end)
-		B.souder(B.habiller(cape, o, { g = "cape", couleur = c }), false)
+		local plan = { g = "cape", couleur = c, etoiles = if cle == "etoilee" then 1 else nil }
+		B.souder(B.habiller(cape, o, plan), false)
 	end
 end
 
@@ -1909,40 +2168,18 @@ function D.modeles(game, def)
 	elseif def.monture == "dino" then
 		for k, r in def.jeu.rangs do -- un par espèce, sellé
 			local e = 0.62 + k * 0.03
-			local m = B.dinosaure(o, e, r.couleur, r.tache, prets, { motif = (k - 1) % 3 + 1, selle = 1 })
+			local motif = (k - 1) % 3 + 1
+			local place = K.place(def.jeu.creature)
+			local m = K.batir(def.jeu.creature, o, e, r.couleur, r.tache, prets, { motif = motif, selle = place })
 			m.Name = "selle" .. k
-			B.dans(m)
-			local cuir = { 118, 74, 46 }
-			local opt = { nom = "Selle", solide = false }
-			B.piece({ 3.3 * e, 0.5, 2.6 * e }, o * CFrame.new(0, 7.75 * e, 0.2), cuir, "Leather", opt)
-			B.piece({ 2.4 * e, 0.9, 0.5 }, o * CFrame.new(0, 8.2 * e, 1.5 * e), cuir, "Leather", opt)
-			for _, x in { -1, 1 } do
-				B.piece({ 0.2, 2.6 * e, 0.5 }, o * CFrame.new(x * 1.62 * e, 6.6 * e, 0.1), cuir, "Leather", opt)
-			end
+			m:SetAttribute("Assise", place[1] * e - 1.7) -- le cavalier s'assoit sur la selle, pas dedans
+			m:SetAttribute("Recul", place[2] * e)
 			B.dans(prets)
 			B.souder(m, false)
 		end
 	elseif def.monture then
-		local c = def.robe
-		local m = B.quadrupede(o, {
-			long = 5.6,
-			haut = 4.6,
-			large = 2.3,
-			cou = 2.2, -- encolure courte et épaisse, tête longue : un cheval, pas un cerf
-			epais = 1.22,
-			tete = 2,
-			queue = 3.4,
-			couleur = c,
-			sabots = 1,
-			fin = 0.27,
-			museau = 0.5,
-			grosses = 1.15,
-			criniere = B.nuance(c, if c[1] + c[2] + c[3] > 420 then 1.25 else 0.35),
-			oreilles = 0.5,
-		}, prets)
+		local m = K.cheval(o, def.robe, def.style.accent, prets)
 		m.Name = "cheval"
-		B.dans(m)
-		B.piece({ 2.4, 0.5, 2.6 }, o * CFrame.new(0, 5.8, 0), def.style.accent, "Leather", { solide = false })
 		B.souder(m, false)
 	end
 	-- compagnons, animés chez chaque joueur (voir Systemes/Compagnons)
@@ -1977,7 +2214,7 @@ function D.modeles(game, def)
 				haut = 1.4,
 				couleur = { 214, 112, 46 },
 				ventre = { 246, 236, 222 },
-				queue = 1.5,
+				queue = 2.3,
 				oreilles = 0.36,
 				fin = 0.12,
 				museau = 0.3,
@@ -1992,8 +2229,8 @@ function D.modeles(game, def)
 				haut = 2.1,
 				couleur = { 132, 138, 150 },
 				ventre = { 214, 216, 220 },
-				queue = 1.3,
-				oreilles = 0.4,
+				queue = 2.4,
+				oreilles = 0.5,
 				fin = 0.15,
 				museau = 0.3,
 				touffue = 1,
@@ -2005,11 +2242,12 @@ function D.modeles(game, def)
 		}
 	do
 		local m = B.quadrupede(o, {
-			long = c.haut * 1.25,
+			long = c.haut * 1.12,
 			haut = c.haut,
-			large = c.haut * 0.5,
-			cou = c.haut * 0.3,
-			tete = c.haut * 0.5,
+			large = c.haut * 0.56,
+			cou = c.haut * 0.26,
+			tete = c.haut * 0.62, -- grosse tête, grands yeux : un petit compagnon
+			mignon = 1,
 			queue = c.queue,
 			couleur = c.couleur,
 			ventre = c.ventre,
@@ -2036,7 +2274,7 @@ function D.modeles(game, def)
 				{ 0.16, c.oreilles, 0.22 },
 				o * tete,
 				B.nuance(c.couleur, 0.85),
-				"Fabric",
+				"Carpet",
 				{ solide = false, attributs = { Chair = true } }
 			)
 		end
@@ -2045,14 +2283,20 @@ function D.modeles(game, def)
 	B.dans(petits)
 	for nom, c in
 		{
-			hibou = { corps = { 142, 104, 72 }, aile = { 110, 78, 54 }, bec = { 240, 180, 70 }, taille = 0.9 },
+			hibou = {
+				corps = { 142, 104, 72 },
+				ventre = { 222, 190, 146 },
+				aile = { 110, 78, 54 },
+				bec = { 240, 180, 70 },
+				taille = 0.9,
+			},
 			dragonnet = { corps = { 86, 168, 122 }, aile = { 236, 128, 72 }, bec = { 250, 226, 150 }, taille = 1.15 },
 		}
 	do
 		local m = B.modele(nom, function()
 			local t = c.taille
-			local corps = B.boule(t * 0.75, o * CFrame.new(0, 1, 0), c.corps, "Fabric")
-			B.boule(t * 0.55, o * CFrame.new(0, 1 + t * 0.95, -t * 0.25), c.corps, "Fabric")
+			local corps = B.boule(t * 0.75, o * CFrame.new(0, 1, 0), c.corps, "Carpet")
+			B.boule(t * 0.55, o * CFrame.new(0, 1 + t * 0.95, -t * 0.25), c.corps, "Carpet")
 			B.piece({ 0.22, 0.2, 0.36 }, o * CFrame.new(0, 1 + t * 0.85, -t * 0.85), c.bec, "SmoothPlastic")
 			for _, x in { -1, 1 } do
 				B.boule(0.13, o * CFrame.new(x * t * 0.24, 1 + t * 1.08, -t * 0.72), { 24, 22, 26 }, "SmoothPlastic")
@@ -2060,10 +2304,10 @@ function D.modeles(game, def)
 					{ t * 1.5, 0.12, t * 0.9 },
 					o * CFrame.new(x * t * 1.25, 1.2, 0) * CFrame.Angles(0, x * 0.25, x * 0.35),
 					c.aile,
-					"Fabric"
+					"Carpet"
 				)
 			end
-			B.piece({ 0.24, 0.2, t * 1.1 }, o * CFrame.new(0, 0.8, t * 1), c.aile, "Fabric")
+			B.piece({ 0.24, 0.2, t * 1.1 }, o * CFrame.new(0, 0.8, t * 1), c.aile, "Carpet")
 			return corps
 		end)
 		local t = c.taille
@@ -2076,11 +2320,12 @@ function D.modeles(game, def)
 			longBec = t * 0.35,
 			crochu = if nom == "hibou" then 0.5 else 0.1,
 			couleur = c.corps,
-			ventre = B.nuance(c.corps, 1.4),
+			ventre = c.ventre or B.nuance(c.corps, 1.4),
 			aile = c.aile,
 			bec = c.bec,
 			ouvertes = 1,
 			chouette = if nom == "hibou" then 1 else nil,
+			dragon = if nom == "dragonnet" then 1 else nil,
 			aigrettes = 1,
 			iris = { 250, 200, 60 },
 		})
@@ -2095,7 +2340,7 @@ function D.modeles(game, def)
 				{ 8, 0.16, 5.6 },
 				o * CFrame.new(x * 3.9, 5.5, 0.6) * CFrame.Angles(0, x * 0.22, x * 0.13),
 				def.style.accent,
-				"Fabric"
+				"Carpet"
 			)
 			B.barre(
 				(o * CFrame.new(0, 5, -3)).Position,
@@ -2118,7 +2363,7 @@ function D.modeles(game, def)
 	B.souder(aile, false)
 	if def.mode == "exploration" then
 		B.dans(animaux)
-		for _, f in FAUNE[def.nom] or {} do
+		for _, f in def.faune or FAUNE[def.nom] or {} do
 			local m
 			if f.oiseau then
 				m = B.echassier(o, f.oiseau, animaux)
@@ -2190,7 +2435,7 @@ function D.modeles(game, def)
 		B.dans(prets)
 		local torche = B.modele("torche", function()
 			local manche = B.colonne(0.28, 5.4, o * CFrame.new(0, -0.4, 0), { 96, 68, 48 }, "Wood")
-			B.colonne(0.55, 1, o * CFrame.new(0, 4.6, 0), { 60, 50, 46 }, "Fabric")
+			B.colonne(0.55, 1, o * CFrame.new(0, 4.6, 0), { 60, 50, 46 }, "Carpet")
 			for k = 0, 4 do
 				local a = k * math.pi * 2 / 5
 				B.rocherSimple(o * CFrame.new(math.cos(a) * 0.9, 0, math.sin(a) * 0.9), 0.55, def.style.pierre, "Slate")
@@ -2204,23 +2449,25 @@ function D.modeles(game, def)
 		end)
 		B.souder(B.habiller(torche, o, { g = "torche", couleur = def.style.pierre }, nil, true))
 		B.dans(prets)
-		local m = B.quadrupede(o, {
-			long = 7.4,
-			haut = 8.4,
-			large = 2.6,
-			cou = 4,
-			tete = 2.6,
-			bois = 5,
-			couleur = { 30, 26, 28 },
-			yeux = { 255, 46, 30 },
-			griffes = 1,
-			fin = 0.16,
-			face = 0.85,
-			museau = 0.3,
-			epais = 1.2,
-			queue = 2.6,
-			ventre = { 52, 44, 46 },
-		}, prets)
+		local m = if def.jeu.rodeur
+			then K.rodeur(def.jeu.rodeur, o, prets)
+			else B.quadrupede(o, {
+				long = 7.4,
+				haut = 8.4,
+				large = 2.6,
+				cou = 4,
+				tete = 2.6,
+				bois = 5,
+				couleur = { 30, 26, 28 },
+				yeux = { 255, 46, 30 },
+				griffes = 1,
+				fin = 0.16,
+				face = 0.85,
+				museau = 0.3,
+				epais = 1.2,
+				queue = 2.6,
+				ventre = { 52, 44, 46 },
+			}, prets)
 		m.Name = "bete"
 		B.souder(m)
 		local hauts = { { 206, 84, 60 }, { 70, 120, 170 }, { 222, 176, 72 }, { 96, 148, 92 } }
@@ -2243,7 +2490,7 @@ function D.modeles(game, def)
 			local flotteur = B.boule(1.5, o * CFrame.new(0, 0.5, 0), { 232, 84, 60 }, "SmoothPlastic")
 			B.colonne(1.52, 0.5, o * CFrame.new(0, 0.3, 0), { 246, 244, 236 }, "SmoothPlastic")
 			B.colonne(0.14, 3.4, o * CFrame.new(0, 1.8, 0), { 240, 236, 220 }, "Wood")
-			B.piece({ 0.1, 1, 1.6 }, o * CFrame.new(0, 4.6, 0.8), { 250, 206, 80 }, "Fabric")
+			B.piece({ 0.1, 1, 1.6 }, o * CFrame.new(0, 4.6, 0.8), { 250, 206, 80 }, "Carpet")
 			B.piece({ 4, 2.4, 4 }, o * CFrame.new(0, -3, 0), { 130, 96, 62 }, "WoodPlanks", { transparence = 0.25 })
 			return flotteur
 		end)
@@ -2283,51 +2530,12 @@ function D.modeles(game, def)
 				g = "poisson",
 				couleur = c,
 				raie = if k >= 3 then ({ { 250, 226, 100 }, { 255, 170, 220 }, { 255, 96, 50 } })[k - 2] else nil,
-			})
+				brille = if k >= 4 then B.nuance(c, 1.25) else nil,
+			}, true)
 			B.souder(m)
 		end
 		B.dans(prets)
-		local monstre = B.modele("monstre", function() -- à moitié sorti de l'eau, regard vers -Z
-			local c, v = { 122, 58, 116 }, { 226, 150, 172 }
-			local tete = B.boule(6.4, o * CFrame.new(0, 3.4, 0), c, "Leather")
-			B.boule(5.6, o * CFrame.new(0, 8.4, 1.4), B.nuance(c, 1.08), "Leather")
-			B.boule(4.2, o * CFrame.new(0, 12, 2.6), B.nuance(c, 1.14), "Leather")
-			for _, x in { -1, 1 } do
-				B.boule(1.35, o * CFrame.new(x * 2.7, 5.4, -5), { 255, 214, 90 }, "Neon")
-				B.boule(0.6, o * CFrame.new(x * 2.75, 5.4, -6.1), { 20, 16, 24 }, "SmoothPlastic")
-				B.piece(
-					{ 3.2, 0.8, 1.4 },
-					o * CFrame.new(x * 2.7, 7, -4.9) * CFrame.Angles(0, 0, x * 0.35),
-					B.nuance(c, 0.8),
-					"Leather"
-				)
-			end
-			for n = 0, 6 do -- tentacules : ils sortent, se courbent et montrent leurs ventouses
-				local a = -1.9 + n * 0.63
-				local base = o * CFrame.Angles(0, -a, 0)
-				local avant = (base * CFrame.new(0, -1.5, -6)).Position
-				local haut = 7 + (n % 3) * 3.4
-				for k = 1, 6 do
-					local t = k / 6
-					local x = math.sin(t * 3 + n) * 1.6
-					local suite = (base * CFrame.new(x, -1.5 + haut * math.sin(t * 2.3), -6 - t * (8 + n % 2 * 3))).Position
-					B.tuyau(avant, suite, 1.35 - t * 0.95, c, "Leather")
-					B.boule(
-						0.42 - t * 0.2,
-						CFrame.new((avant + suite) / 2 + Vector3.new(0, -0.9 * (1.2 - t), 0)),
-						v,
-						"SmoothPlastic"
-					)
-					avant = suite
-				end
-			end
-			return tete
-		end)
-		for _, p in monstre:GetChildren() do -- les yeux aussi font partie de la peau
-			p.Material = roblox.Enum.Material.Leather
-		end
-		B.chair(monstre, o, { g = "pieuvre", couleur = { 122, 58, 116 } })
-		B.souder(monstre)
+		B.souder(Monstres.poser("monstre", o, def.jeu.monstre))
 	elseif def.mode == "mine" then
 		B.dans(prets)
 		local acier, manche = { 190, 194, 204 }, { 104, 74, 50 }
@@ -2348,7 +2556,19 @@ function D.modeles(game, def)
 		B.boule(0.12, o * CFrame.new(0, 5.36, -0.56), { 255, 244, 200 }, "Neon")
 		local outilA = o * CFrame.new(1.15, 3.6, -1.75) * CFrame.Angles(-0.7, 0, 0)
 		B.piece({ 0.26, 3.4, 0.26 }, outilA, manche, "Wood")
-		B.piece({ 0.3, 0.4, 2.8 }, outilA * CFrame.new(0, 1.6, 0), acier, "Metal")
+		B.piece({ 0.42, 0.52, 0.6 }, outilA * CFrame.new(0, 1.62, 0), B.nuance(acier, 0.6), "Metal")
+		for _, s in { -1, 1 } do -- fer de pioche, courbé et effilé
+			for _, m in
+				{
+					{ 0.28, 0.36, 0.95, 1.58, 0.7, 0.2 },
+					{ 0.22, 0.26, 0.85, 1.34, 1.46, 0.45 },
+					{ 0.13, 0.15, 0.6, 0.96, 2.04, 0.7 },
+				}
+			do
+				local q = outilA * CFrame.new(0, m[4], s * m[5]) * CFrame.Angles(s * m[6], 0, 0)
+				B.piece({ m[1], m[2], m[3] }, q, acier, "Metal")
+			end
+		end
 		B.dans(prets)
 		B.souder(apprenti)
 		local function outil(k, long, f)
@@ -2397,13 +2617,20 @@ function D.modeles(game, def)
 			masque = 1,
 			bonnet = { 40, 42, 48 },
 		}))
+	elseif def.mode == "jardin" then
+		for k, c in def.jeu.cultures do
+			B.dans(prets)
+			B.souder(Potager.plante("culture" .. k, o, c))
+		end
 	elseif def.mode == "oeufs" then
 		B.dans(prets)
 		for k, r in def.jeu.rangs do
-			local m = B.dinosaure(o, 0.34 * r.taille, r.couleur, r.tache, prets, { motif = (k - 1) % 3 + 1 })
+			local motif = (k - 1) % 3 + 1
+			local m =
+				K.batir(def.jeu.creature, o, 0.34 * r.taille, r.couleur, r.tache, prets, { motif = motif, petit = 1 })
 			m.Name = "petit" .. k
 			B.souder(m)
-			local e = B.oeuf(o, 1.5, r.couleur, r.tache)
+			local e = B.oeuf(o, 1.5, r.couleur, r.tache, motif)
 			e.Name = "oeuf" .. k
 			B.souder(e, false)
 		end

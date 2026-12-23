@@ -1,7 +1,9 @@
 --[[
 	Mode « Vole un œuf » : prendre un œuf dans un nid, rentrer avant la gardienne, faire
-	éclore. Chaque dinosaure rapporte de l'argent chaque seconde, même un peu hors ligne.
+	éclore. Chaque petit rapporte de l'argent chaque seconde, même un peu hors ligne.
 	Les nids lointains valent plus, mais il faut courir plus vite : c'est la progression.
+	Dinosaures par défaut ; un monde choisit sa bête avec jeu.creature (le modèle, voir
+	lib/creatures.luau) et jeu.bete (son icône et son nom).
 ]]
 
 local M = { pasVitesse = 2.4, gainLieu = 15, sansCourse = true, renaissance = 500000 }
@@ -29,8 +31,31 @@ for _, m in M.MUTATIONS do
 	MUTATION[m.cle] = m
 end
 local FORMES = { "normal", "dore", "geant", "arc", "cosmique" }
+local BETE = { icone = "🦖", fr = "dinosaure", frs = "dinosaures", en = "dinosaur", ens = "dinosaurs" }
 
-M.TERRITOIRE, M.REVEIL, M.CHARGE, M.DORE = TERRITOIRE, REVEIL, CHARGE, DORE
+M.BETE, M.TERRITOIRE, M.REVEIL, M.CHARGE, M.DORE = BETE, TERRITOIRE, REVEIL, CHARGE, DORE
+
+-- Secondes avant que la gardienne parte. Le premier nid pardonne : à 1,3 s, un débutant qui hésitait une
+-- seconde perdait son œuf à coup sûr (elle court plus vite que lui, et dort entre un des œufs et l'enclos).
+M.REVEIL_PREMIER = 4
+function M.reveil(rang: number): number
+	return if rang == 1 then M.REVEIL_PREMIER else REVEIL
+end
+-- Tant qu'on n'a rapporté aucun œuf, elle court moins vite que nous : seul un arrêt fait perdre.
+M.ALLURE_DEBUTANT = 0.85
+local function debutant(s): boolean
+	return #s.donnees.dinos == 0 and next(s.donnees.index) == nil
+end
+
+-- Dans Studio seulement : ce qui arrive à chaque œuf, pour savoir où il a été perdu.
+local function tracer(ctx, s, quoi: string)
+	if ctx.monde:GetAttribute("Essai") and s.porte then
+		local loin = math.floor(ctx.distance(s, s.enclos:GetPivot().Position))
+		print(
+			`[Œuf] {quoi} : {math.floor((os.clock() - (s.porte.debut or 0)) * 10) / 10} s après le vol, à {loin} studs de l'enclos`
+		)
+	end
+end
 
 M.ameliorations = {
 	{
@@ -49,7 +74,7 @@ M.ameliorations = {
 		cle = "nourriture",
 		icone = "🍖",
 		nom = "Nourriture",
-		nomEn = "Dino Food",
+		nomEn = "Tasty Food",
 		max = 25,
 		base = 100,
 		facteur = 2.1,
@@ -76,6 +101,10 @@ local libres = {}
 
 local function rangs(ctx)
 	return ctx.def.jeu.rangs
+end
+
+local function bete(ctx)
+	return ctx.def.jeu.bete or BETE
 end
 
 -- Ce que rapporte un dinosaure par seconde, sans les améliorations.
@@ -116,33 +145,22 @@ local function nommer(ctx, d)
 end
 
 -- Donne à un modèle l'allure de sa mutation.
-local function muter(copie, cle)
+local function muter(ctx, copie, cle)
 	if cle == "geant" then
-		copie:SetAttribute("Echelle", 1.5)
-	else
-		copie:SetAttribute("Robe", cle)
+		return ctx.agrandir(copie, 1.5)
 	end
+	copie:SetAttribute("Robe", cle)
 	local rang = 0
 	for _, p in copie:GetDescendants() do
 		if p:IsA("BasePart") then
 			rang += 1
-			if cle == "geant" then
-				p.Size *= 1.5
-				local w = p:FindFirstChildOfClass("Weld")
-				if w then
-					w.C0 = CFrame.new(w.C0.Position * 1.5) * w.C0.Rotation
-				end
-			elseif cle == "arc" then
+			if cle == "arc" then
 				p.Color = Color3.fromHSV((rang * 0.13) % 1, 0.65, 1)
 			elseif cle == "cosmique" then
 				p.Color = if rang % 3 == 0 then Color3.fromRGB(120, 220, 255) else Color3.fromRGB(58, 30, 110)
 				p.Material = if rang % 3 == 0 then Enum.Material.Neon else Enum.Material.Glass
 			end
 		end
-	end
-	if cle == "geant" then
-		local c = copie.PrimaryPart.CFrame
-		copie.PrimaryPart.CFrame = CFrame.new(c.X, c.Y * 1.5, c.Z) * c.Rotation
 	end
 end
 
@@ -227,7 +245,7 @@ local function dessiner(ctx, s)
 			end
 		end
 		if eclos and MUTATION[d.m] then
-			muter(copie, d.m)
+			muter(ctx, copie, d.m)
 		end
 		local base = CFrame.new(socle.CFrame.Position + Vector3.new(0, 0.4, 0)) * s.enclos:GetPivot().Rotation
 		copie.PrimaryPart.CFrame = base * copie.PrimaryPart.CFrame
@@ -240,14 +258,15 @@ function M.demarrer(ctx)
 	for k = 1, 8 do -- d'abord les places : sans elles, personne n'entre
 		libres[k] = ctx.jeu.Enclos["Enclos" .. k]
 	end
+	local b = bete(ctx)
 	for k = 1, 8 do
 		local e = libres[k]
 		for place = 1, PLACES do
 			ctx.invite(e["Socle" .. place], {
 				fr = "Chiper",
 				en = "Swipe",
-				objetFr = "Dinosaure d'un autre joueur",
-				objetEn = "Another player's dinosaur",
+				objetFr = `{string.upper(string.sub(b.fr, 1, 1))}{string.sub(b.fr, 2)} d'un autre joueur`,
+				objetEn = `Another player's {b.en}`,
 				duree = 2,
 				distance = 8,
 			}, function(s)
@@ -323,8 +342,8 @@ function M.entrer(ctx, s)
 			3,
 			ctx.noter,
 			s,
-			`💤 Tes dinos ont gagné {gain} pendant ton absence`,
-			`💤 Your dinos earned {gain} while you were away`,
+			`💤 Tes {bete(ctx).frs} ont gagné {gain} pendant ton absence`,
+			`💤 Your {bete(ctx).ens} earned {gain} while you were away`,
 			"rare"
 		)
 	end
@@ -346,7 +365,7 @@ function M.sortir(_, s)
 	end
 	for _, t in s.enclos.Enseigne:GetDescendants() do
 		if t.Name == "Nom" then
-			t.Text = "…"
+			t.Text = "Libre · Open"
 		end
 	end
 	libres[s.numero] = s.enclos
@@ -354,7 +373,7 @@ end
 
 function M.apparition(_, s)
 	local porte = s.enclos:GetAttribute("Porte")
-	return CFrame.new(porte + Vector3.new(0, 4, 0)) * s.enclos:GetPivot().Rotation
+	return s.enclos:GetAttribute("Arrivee") or CFrame.new(porte + Vector3.new(0, 4, 0)) * s.enclos:GetPivot().Rotation
 end
 
 local function lacher(ctx, s)
@@ -379,6 +398,11 @@ local function lacher(ctx, s)
 end
 
 function M.mort(ctx, s)
+	lacher(ctx, s)
+end
+
+-- Nouveau corps sans que la mort ait été signalée : l'œuf ne suit pas, et n'arrive pas tout seul à l'enclos.
+function M.nouveauCorps(ctx, s)
 	lacher(ctx, s)
 end
 
@@ -430,11 +454,18 @@ function M.chiper(ctx, s, enclos, place)
 	ctx.noter(s, "🏃 Rentre vite avec lui !", "🏃 Hurry home with it!", "mal")
 	ctx.noter(
 		v,
-		`🚨 {s.joueur.Name} chipe un de tes dinos ! Touche ce joueur pour le récupérer`,
-		`🚨 {s.joueur.Name} is swiping a dino! Touch them to get it back`,
+		`🚨 {s.joueur.Name} chipe dans ton enclos ! Touche ce joueur pour tout récupérer`,
+		`🚨 {s.joueur.Name} is swiping one of your {bete(ctx).ens}! Touch them to get it back`,
 		"mal"
 	)
 	s.change, v.change = true, true
+end
+
+-- L'œuf doré se reconnaît au nid comme dans les mains : sa peau, et sa coquille simple en secours.
+local OR = Color3.fromRGB(255, 205, 70)
+local function dorer(modele, couleur: Color3?)
+	modele:SetAttribute("Robe", if couleur then nil else "dore")
+	modele.PrimaryPart.Color = couleur or OR
 end
 
 function M.prendre(ctx, s, nid, oeuf)
@@ -451,7 +482,7 @@ function M.prendre(ctx, s, nid, oeuf)
 	task.delay(REPOUSSE, function()
 		oeuf.pris = false
 		if dore then
-			oeuf.piece.Color = oeuf.couleur
+			dorer(oeuf.modele, oeuf.couleur)
 		end
 		oeuf.modele.Parent = oeuf.parent
 	end)
@@ -459,9 +490,13 @@ function M.prendre(ctx, s, nid, oeuf)
 		rang = nid.rang,
 		dore = dore,
 		nid = nid,
-		reveil = REVEIL,
+		reveil = M.reveil(nid.rang),
+		debut = os.clock(),
 		modele = ctx.accrocher(s, "oeuf" .. nid.rang, CFrame.new(0, 2.6, 0)),
 	}
+	if dore and s.porte.modele then
+		dorer(s.porte.modele)
+	end
 	s.facteur = CHARGE
 	ctx.ajusterVitesse(s)
 	ctx.repere(s, "maison", s.enclos:GetAttribute("Porte") + Vector3.new(0, 14, 0), "Ton enclos", "Your pen")
@@ -488,8 +523,8 @@ local function ranger(ctx, s, nouveau)
 			local gain = ctx.gagner(s, valeur(nouveau) * 25, "oeuf_vendu")
 			ctx.noter(
 				s,
-				`Enclos plein de meilleurs dinos : vendu +{gain}`,
-				`Pen full of better dinos: sold +{gain}`,
+				`Enclos plein, et tu as déjà mieux : vendu +{gain}`,
+				`Pen full of better {bete(ctx).ens}: sold +{gain}`,
 				"bien"
 			)
 			return false
@@ -519,8 +554,8 @@ local function gagnerLarcin(ctx, s)
 	M.proteger(v, BOUCLIER)
 	ctx.noter(
 		v,
-		`Dino perdu : {fr}. Assurance +{dedommage} et 🛡️`,
-		`Dino lost: {en}. Insurance +{dedommage} and 🛡️`,
+		`Perdu : {fr}. Assurance +{dedommage} et 🛡️`,
+		`Lost: {en}. Insurance +{dedommage} and 🛡️`,
 		"mal"
 	)
 	ctx.signaler(s, "larcin", 1)
@@ -531,6 +566,7 @@ local function gagnerLarcin(ctx, s)
 end
 
 local function deposer(ctx, s)
+	tracer(ctx, s, "déposé")
 	if s.porte.victime then
 		return gagnerLarcin(ctx, s)
 	end
@@ -540,7 +576,7 @@ local function deposer(ctx, s)
 	-- vols réussis d'affilée : chaque œuf éclôt plus vite (−8 % chacun, jusqu'à −40 %)
 	s.serie = (s.serie or 0) + 1
 	local vif = 1 - math.min(0.4, 0.08 * (s.serie - 1))
-	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")) * vif)
+	local duree = math.ceil(rang.eclosion * (1 - 0.1 * ctx.niveau(s, "couveuse")) * vif * ctx.achat(s, "eclosion"))
 	if s.serie >= 2 then
 		ctx.noter(
 			s,
@@ -670,7 +706,7 @@ function M.fiche(ctx, s)
 		basEn = "Each new form: +2% forever",
 		part = n / (#rangs(ctx) * #FORMES),
 	})
-	local NOMS = { normal = "🦖", dore = "✨", geant = "💪", arc = "🌈", cosmique = "🌌" }
+	local NOMS = { normal = bete(ctx).icone, dore = "✨", geant = "💪", arc = "🌈", cosmique = "🌌" }
 	for r, rang in rangs(ctx) do
 		local vus = {}
 		for k, f in FORMES do
@@ -692,6 +728,19 @@ function M.fiche(ctx, s)
 			couleur = rang.couleur,
 		})
 	end
+	local chances = {}
+	for k, m in M.MUTATIONS do
+		chances[k] = m.chance / 100
+	end
+	table.insert(
+		lignes,
+		ctx.Contenu.ligneChances(
+			"🎲 Chances de mutation à l'éclosion",
+			"🎲 Mutation odds when an egg hatches",
+			M.MUTATIONS,
+			chances
+		)
+	)
 	return { lignes = lignes }
 end
 
@@ -710,6 +759,9 @@ function M.objectif(ctx, s)
 		return "Passe sous l'arche et vole un œuf 🥚", "Go through the arch and steal an egg 🥚"
 	end
 	local r = math.floor(M.revenu(ctx, s))
+	if r == 0 then -- rien n'a encore éclos : « +0 par seconde » découragerait
+		return "Ton œuf va éclore dans ton enclos 🐣", "Your egg is hatching in your pen 🐣"
+	end
 	if n < 3 then
 		return `+{r} par seconde. Vole d'autres œufs !`, `+{r} per second. Steal more eggs!`
 	end
@@ -717,8 +769,8 @@ function M.objectif(ctx, s)
 		`+{r} per second. Upgrade speed and try a farther nest`
 end
 
-function M.jauges(_, s)
-	return { { icone = "🦖", valeur = #s.donnees.dinos, max = PLACES } }
+function M.jauges(ctx, s)
+	return { { icone = bete(ctx).icone, valeur = #s.donnees.dinos, max = PLACES } }
 end
 
 -- La gardienne poursuit le voleur le plus proche de son nid, puis rentre.
@@ -730,6 +782,7 @@ local function garder(ctx, nid, dt)
 			local d = ctx.distance(s, nid.repos.Position)
 			if d > TERRITOIRE then
 				s.porte.nid = nil
+				tracer(ctx, s, "la gardienne abandonne")
 				ctx.noter(s, "Elle abandonne ! Rentre vite 😅", "She gave up! Hurry home 😅", "bien")
 			elseif s.porte.reveil <= 0 and d < mieux then
 				cible, mieux = s, d
@@ -747,20 +800,35 @@ local function garder(ctx, nid, dt)
 		return
 	end
 	nid.dehors = true
-	local pas = math.min(vers.Magnitude, rangs(ctx)[nid.rang].vitesse * (if cible then 1 else 0.7) * dt)
+	local allure = rangs(ctx)[nid.rang].vitesse * (if cible then 1 else 0.7)
+	if cible and debutant(cible) then
+		allure = math.min(allure, 18 * CHARGE * M.ALLURE_DEBUTANT)
+	end
+	local pas = math.min(vers.Magnitude, allure * dt)
 	local p = ici + vers.Unit * pas
 	local y = ctx.R.hauteur(p.X, p.Z) + nid.haut
 	nid.gardienne.CFrame = CFrame.lookAt(Vector3.new(p.X, y, p.Z), Vector3.new(but.X, y, but.Z))
 	if cible and vers.Magnitude - pas < PRISE + nid.rang then
+		tracer(ctx, cible, "attrapé, œuf perdu")
 		lacher(ctx, cible)
 		cible.serie = 0
-		ctx.placer(cible, cible.enclos:GetAttribute("Porte") + Vector3.new(0, 4, 0))
-		ctx.noter(
-			cible,
-			"Attrapé ! L'œuf est perdu. Améliore ta vitesse 👟",
-			"Caught! You lost the egg. Upgrade your speed 👟",
-			"mal"
-		)
+		local retour = M.apparition(ctx, cible)
+		ctx.placer(cible, retour.Position, retour.Position + retour.LookVector)
+		if nid.rang == 1 then -- à ce nid, la vitesse suffit : c'est le départ qui compte
+			ctx.noter(
+				cible,
+				"Attrapé ! L'œuf est perdu. Cours dès que tu l'as pris 🏃",
+				"Caught! You lost the egg. Run as soon as you grab it 🏃",
+				"mal"
+			)
+		else
+			ctx.noter(
+				cible,
+				"Attrapé ! L'œuf est perdu. Améliore ta vitesse 👟",
+				"Caught! You lost the egg. Upgrade your speed 👟",
+				"mal"
+			)
+		end
 	end
 end
 
@@ -784,11 +852,11 @@ function M.pas(ctx, dt)
 			local racine = ctx.sessions[v.joueur] == v and ctx.vivant(v) and ctx.racine(v)
 			if ctx.sessions[v.joueur] ~= v then
 				lacher(ctx, s)
-				ctx.noter(s, "Ce joueur est parti avec son dino", "They left with their dino", "mal")
+				ctx.noter(s, "Trop tard : ce joueur a quitté la partie", "Too late: they left the game", "mal")
 			elseif racine and ctx.distance(s, racine.CFrame.Position) < 8 then
 				lacher(ctx, s)
-				ctx.noter(s, "Rattrapé ! Le dino rentre chez lui", "Caught! The dino goes home", "mal")
-				ctx.noter(v, "💪 Tu as récupéré ton dino !", "💪 You got your dino back!", "rare")
+				ctx.noter(s, "Rattrapé ! Ton butin rentre chez lui", "Caught! Your loot goes home", "mal")
+				ctx.noter(v, "💪 Tu as tout récupéré !", "💪 You got it back!", "rare")
 			end
 		end
 	end
@@ -800,7 +868,7 @@ function M.pas(ctx, dt)
 		if not nid.dore and not oeuf.pris then
 			nid.dore = oeuf
 			oeuf.couleur = oeuf.piece.Color
-			oeuf.piece.Color = Color3.fromRGB(255, 205, 70)
+			dorer(oeuf.modele)
 			ctx.noter(
 				nil,
 				`✨ Œuf DORÉ au {nid.lieu.nom} : revenu ×3 !`,

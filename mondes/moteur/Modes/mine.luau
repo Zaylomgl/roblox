@@ -44,8 +44,9 @@ M.ameliorations = {
 		max = 12,
 		base = 40,
 		facteur = 2.1,
-		effet = function(n)
-			return `{12 + n * 5} minerais`, `{12 + n * 5} ores`
+		effet = function(n, fois) -- `fois` : pass Sac géant
+			local places = (12 + n * 5) * (fois or 1)
+			return `{places} minerais`, `{places} ores`
 		end,
 	},
 	{
@@ -87,7 +88,7 @@ function M.force(ctx, s)
 end
 
 function M.capacite(ctx, s)
-	return math.floor((12 + 5 * ctx.niveau(s, "sac")) * (1 + porte(s, 5)))
+	return math.floor((12 + 5 * ctx.niveau(s, "sac")) * (1 + porte(s, 5)) * ctx.achat(s, "sac"))
 end
 
 local function charge(s)
@@ -98,15 +99,28 @@ local function charge(s)
 	return n
 end
 
--- Tirage de la qualité. `v` entre 0 et 1 ; la chance rapproche des pièces rares.
-function M.qualite(ctx, niveau, v)
+-- Niveau de forge qui compte vraiment : l'amélioration, et le marteau porté.
+function M.soin(ctx, s)
+	return ctx.niveau(s, "forge") * (1 + porte(s, 4)) + porte(s, 4) * 5
+end
+
+-- Chance de chaque qualité pour une forge de ce niveau, entre 0 et 1 ; affichées dans la fiche.
+function M.chances(ctx, niveau)
 	local total, poids = 0, {}
 	for k, q in ctx.def.jeu.qualites do
 		poids[k] = q.chance * (if k == 1 then 1 else 1 + 0.15 * niveau)
 		total += poids[k]
 	end
-	local seuil = v * total
 	for k, p in poids do
+		poids[k] = p / total
+	end
+	return poids
+end
+
+-- Tirage de la qualité. `v` entre 0 et 1 ; la chance rapproche des pièces rares.
+function M.qualite(ctx, niveau, v)
+	local seuil = v
+	for k, p in M.chances(ctx, niveau) do
 		seuil -= p
 		if seuil < 0 then
 			return k
@@ -191,7 +205,7 @@ local function forger(ctx, s)
 	if s.donnees.sac[cle] == 0 then
 		s.donnees.sac[cle] = nil
 	end
-	local q = M.qualite(ctx, ctx.niveau(s, "forge") * (1 + porte(s, 4)) + porte(s, 4) * 5, ctx.hasard:NextNumber())
+	local q = M.qualite(ctx, M.soin(ctx, s), ctx.hasard:NextNumber())
 	local o = ctx.hasard:NextInteger(1, #ctx.def.jeu.objets)
 	table.insert(s.donnees.objets, { r = rang, q = q, o = o })
 	ctx.signaler(s, "forge", 1)
@@ -605,6 +619,15 @@ function M.fiche(ctx, s)
 			argument = k,
 		})
 	end
+	table.insert(
+		lignes,
+		ctx.Contenu.ligneChances(
+			"🎲 Tes chances à la forge",
+			"🎲 Your odds at the forge",
+			jeu.qualites,
+			M.chances(ctx, M.soin(ctx, s))
+		)
+	)
 	return { lignes = lignes }
 end
 
@@ -628,7 +651,7 @@ local function vendre(ctx, s)
 	s.donnees.objets = {}
 	local gain = ctx.gagner(s, total, "vente")
 	ctx.signaler(s, "vente", 1)
-	ctx.noter(s, `🪙 Vendu pour {gain}`, `🪙 Sold for {gain}`, "bien")
+	ctx.noter(s, `💰 Vendu pour {gain}`, `💰 Sold for {gain}`, "bien")
 	s.change = true
 end
 
@@ -707,8 +730,8 @@ end
 
 function M.objectif(ctx, s)
 	if #s.donnees.objets > 0 and not trois(s) then
-		return `Vends tes {#s.donnees.objets} pièce(s) au marchand 🪙`,
-			`Sell your {#s.donnees.objets} item(s) to the merchant 🪙`
+		return `Vends tes {#s.donnees.objets} pièce(s) au marchand 💰`,
+			`Sell your {#s.donnees.objets} item(s) to the merchant 💰`
 	elseif charge(s) >= M.capacite(ctx, s) or (trois(s) and #s.donnees.objets > 0) then
 		return "Forge tes minerais à l'enclume 🔨", "Forge your ores at the anvil 🔨"
 	end

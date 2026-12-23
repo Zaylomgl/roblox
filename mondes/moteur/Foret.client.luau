@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Nature = require(dossier:WaitForChild("Nature"))
+Nature.pierres = require(dossier:WaitForChild("Pierres")) -- rochers sculptés dans Blender
 local Maille = require(dossier:WaitForChild("Maille"))
 local Definition = require(dossier:WaitForChild("Definition"))
 local message = ReplicatedStorage:WaitForChild("MondeMessages"):WaitForChild("Foret")
@@ -83,14 +84,14 @@ local function apparence(nom, t)
 end
 
 local catalogue = Nature.catalogue(Definition)
-Definition.emprises = Nature.emprises(monde:GetAttribute("Emprises"))
+Definition.emprises = Nature.emprises(monde:GetAttribute("Emprises"), monde:GetAttribute("Sentiers"))
 local modeles = {} -- [nom] = { [détail] = { { piece, centre, taille, feuillage } } }
 
 local function fabriquer(nom, detail)
 	local m = catalogue.modeles[nom]
 	local parties = {}
 	for _, maille in Nature.modele(m, detail) do
-		local roche = m.essence.port == "rocher"
+		local roche = m.essence.port == "rocher" or m.essence.solide
 		local p, centre =
 			Maille.piece(maille, { collision = if roche then Enum.CollisionFidelity.Hull else nil }, souffler)
 		p.Name = nom
@@ -137,6 +138,7 @@ end
 local function rendre(liste)
 	for _, o in liste do
 		if o.cle then
+			o.piece.LocalTransparencyModifier = 0
 			o.piece.CFrame = CFrame.new(0, -5000, 0) -- déplacer coûte moins cher que détruire
 			reserve[o.cle] = reserve[o.cle] or {}
 			table.insert(reserve[o.cle], o.piece)
@@ -154,7 +156,10 @@ local function planter(liste, nom, detail, cf, ex, ey, solide)
 		p.Size = q.taille * echelle
 		p.CFrame = cf * CFrame.new(q.centre * echelle)
 		p.CanCollide = solide == true
-		table.insert(liste, { piece = p, cle = cle, cf = p.CFrame, pied = cf, balance = q.feuillage and detail == 1 })
+		table.insert(
+			liste,
+			{ piece = p, cle = cle, cf = p.CFrame, pied = cf, balance = q.feuillage and detail == 1, voile = 0 }
+		)
 	end
 end
 
@@ -324,7 +329,8 @@ local function majSousBois(p)
 						if axe.Magnitude > 1e-3 then
 							cf *= CFrame.fromAxisAngle(axe.Unit, math.asin(math.min(1, axe.Magnitude)))
 						end
-						local gros = string.sub(s.modele, 1, 6) == "rocher" and s.echelle > 1.2
+						local gros = catalogue.modeles[s.modele].essence.solide
+							or string.sub(s.modele, 1, 6) == "rocher" and s.echelle > 1.2
 						planter(
 							c.objets,
 							s.modele,
@@ -356,6 +362,35 @@ local function vent()
 					local a = 0.006 * math.sin(t * 1.1 + phase) + 0.003 * math.sin(t * 2.7 + phase * 3)
 					local pied = CFrame.new(o.pied.Position)
 					o.piece.CFrame = pied * CFrame.Angles(a, 0, a * 0.7) * pied:Inverse() * o.cf
+				end
+			end
+		end
+	end
+end
+
+-- La caméra passe à travers les branches : le houppier où elle se trouve s'efface, le tronc reste.
+local attente = 0
+local function degagerVue(dt)
+	attente += dt
+	local camera = workspace.CurrentCamera
+	if not camera or attente < 0.04 then
+		return
+	end
+	dt, attente = attente, 0
+	local c = camera.CFrame.Position
+	for _, case in cases do
+		if case.detail == 1 and math.max(math.abs(case.x - c.X), math.abs(case.z - c.Z)) < CASE / 2 + 24 then
+			for _, o in case.objets do
+				if o.balance then
+					local l, t = o.cf:PointToObjectSpace(c), o.piece.Size
+					local haut = l.Y / (t.Y / 2) -- -1 au bas des branches, 1 à la cime, où l'arbre est étroit
+					local large = math.max(t.X, t.Z) / 2 * (if haut > 0 then 1 - 0.8 * math.min(1, haut) else 1) + 1.5
+					local dedans = math.abs(haut) < 1.1 and l.X ^ 2 + l.Z ^ 2 < large ^ 2
+					local voile = math.clamp(o.voile + (if dedans then 6 else -6) * dt, 0, 1)
+					if voile ~= o.voile then
+						o.voile = voile
+						o.piece.LocalTransparencyModifier = voile
+					end
 				end
 			end
 		end
@@ -394,6 +429,7 @@ message.OnClientEvent:Connect(function(tampon, noms)
 	end
 	lire(tampon, noms)
 	RunService.Heartbeat:Connect(mesurer)
+	RunService.RenderStepped:Connect(degagerVue)
 	task.spawn(function()
 		local ordre = {}
 		for nom in catalogue.modeles do

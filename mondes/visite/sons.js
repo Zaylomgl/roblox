@@ -1,10 +1,12 @@
 // Sons de la visite, fabriqués par le navigateur : aucun fichier à télécharger.
 // Le téléphone n'autorise le son qu'après un premier toucher : voir `reveiller`.
 const alea = (a, b) => a + Math.random() * (b - a);
-const GAMMES = { // notes d'une gamme de cinq sons, note de base, durée d'un temps : un air calme par monde
+export const GAMMES = { // notes d'une gamme de cinq sons, note de base, durée d'un temps : un air calme par monde
 	fjord: [[0, 2, 3, 7, 10], 196, 0.62], canyon: [[0, 3, 5, 7, 10], 165, 0.56], jungle: [[0, 2, 4, 7, 9], 220, 0.42], automne: [[0, 2, 5, 7, 9], 233, 0.6], volcan: [[0, 1, 5, 7, 8], 147, 0.6],
 	dinos: [[0, 2, 4, 7, 9], 196, 0.38], mine: [[0, 3, 5, 7, 10], 147, 0.46], peche: [[0, 2, 4, 7, 9], 247, 0.5], nuits: [[0, 2, 3, 7, 8], 131, 0.72], ville: [[0, 2, 4, 7, 9], 262, 0.36],
+	"lavande-jardin": [[0, 2, 4, 7, 9], 208, 0.52], "pastel-jardin": [[0, 2, 4, 6, 9], 247, 0.58],
 };
+const PAR_NOM = { oeufs: "dinos", mine: "mine", peche: "peche", nuits: "nuits", jardin: "lavande-jardin" }; // mondes de la fabrique : `lavande-oeufs`…
 // [forme, note de départ, note d'arrivée, durée, force, retard]
 const EFFETS = {
 	piece: [["triangle", 990, 990, 0.07, 0.3], ["triangle", 1480, 1480, 0.2, 0.3, 0.07]],
@@ -81,7 +83,7 @@ export class Sons {
 		while (this.air.quand < t + 0.4) this.mesure(monde, a.nuit);
 	}
 	mesure(monde, nuit) { // un pas de l'air : une basse tous les huit temps, une mélodie qui se promène
-		const [gamme, base, duree] = GAMMES[monde], A = this.air, r = A.quand - this.c.currentTime, note = (n) => base * 2 ** ((gamme[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
+		const [gamme, base, duree] = GAMMES[monde] ?? GAMMES[PAR_NOM[/[a-z]+$/.exec(monde)]] ?? GAMMES.automne, A = this.air, r = A.quand - this.c.currentTime, note = (n) => base * 2 ** ((gamme[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5)) / 12);
 		if (A.k % 8 === 0) { const b = [0, 3, 1, 2][(A.k / 8) % 4]; this.ton("sine", note(b) / 2, note(b) / 2, duree * 7, 0.09, r); this.ton("triangle", note(b + 2) / 2, note(b + 2) / 2, duree * 6, 0.03, r); }
 		if (A.k % 64 < 48 && Math.random() < (A.k % 2 ? 0.34 : 0.72)) { A.note = Math.max(-1, Math.min(9, A.note + Math.round(alea(-2.4, 2.4)))); this.ton("triangle", note(A.note), note(A.note), duree * 2.4, nuit ? 0.035 : 0.05, r); }
 		A.k++; A.quand += duree;

@@ -15,7 +15,7 @@ class Etre {
 		const S = monde.E.sortes[s];
 		Object.assign(this, { S, e, haut, ecart, g: {}, t: Math.random() * 60, pas: Math.random() * 6, allure: 0, regard: 0, calme: 0, repos: 0, salue: 0, cap: Math.random() * PI2, place: new THREE.Matrix4(), avant: new THREE.Vector3() });
 		const plan = S.plan;
-		this.foulee = Math.max(0.2, (plan.g === "dino" ? 5.6 * (plan.k ?? 1) : typeof plan.haut === "number" ? plan.haut : 2.3) * (plan.enfant ? 0.7 : 1) * e);
+		this.foulee = Math.max(0.2, (plan.g === "dino" ? 5.6 * (plan.k ?? 1) : plan.jambes ? plan.jambes * (plan.k ?? 1) : typeof plan.haut === "number" ? plan.haut : 2.3) * (plan.enfant ? 0.7 : 1) * e);
 		this.os = S.os.map(() => new THREE.Matrix4());
 		this.rang = new Map(S.os.map((o, k) => [o.nom, k]));
 		this.groupe = new THREE.Group();
@@ -38,7 +38,8 @@ class Etre {
 	}
 	// En selle, ou les bras occupés : ce que les gestes ordinaires ne savent pas faire.
 	attitude(nom) {
-		if (this.assis) { if (nom.startsWith("jamb")) return [1.35, 0, nom.endsWith("G") ? -0.25 : 0.25, 0]; if (nom.startsWith("moll")) return [-1.2, 0, 0, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.75, 0, 0, 0]; }
+		if (this.assis === "selle" || this.assis === "dos") { const c = nom.endsWith("G") ? -1 : 1, rond = this.assis === "dos"; if (nom.startsWith("jamb")) return rond ? [1.6, 0, 0.75 * c, 0] : [0.79, 0, 0.96 * c, 0]; if (nom.startsWith("moll")) return rond ? [-0.5, 0, -0.1 * c, 0] : [-1.03, 0, -0.42 * c, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.62, 0, -0.12 * c, 0]; if (nom.startsWith("avan") && !this.tenir) return [0.7, 0, 0, 0]; }
+		else if (this.assis) { if (nom.startsWith("jamb")) return [1.35, 0, nom.endsWith("G") ? -0.25 : 0.25, 0]; if (nom.startsWith("moll")) return [-1.2, 0, 0, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.75, 0, 0, 0]; }
 		if (this.tenir) { const x = this.tenir[nom.endsWith("D") ? 0 : 1]; if (x != null && nom.startsWith("bras")) return [x, 0, 0, 0]; if (x != null && nom.startsWith("avan")) return [0.25, 0, 0, 0]; }
 	}
 	detruire() { this.groupe.traverse((o) => { if (o.material && o !== this.rond) o.material.dispose(); }); }
@@ -61,7 +62,7 @@ class Etre {
 			this.salue = Math.max(0, this.salue - dt);
 			but.salut = this.salue > 0 && plan.poseBras === undefined ? 1 : 0;
 			but.parle = !this.salue && ((devant && loin < 16) || parle) && this.t % 6 < 3.4 ? 1 : 0;
-		} else if (plan.g === "dino" || (plan.g === "quadrupede" && plan.griffes)) but.cri = this.t % 17 < 1.3 ? 1 : 0;
+		} else if (plan.g === "dino" || (plan.g === "quadrupede" && plan.griffes) || plan.jambes) but.cri = this.t % 17 < 1.3 ? 1 : 0;
 		if (plan.g === "quadrupede" && !plan.yeux) {
 			if (plan.sabots) but.broute = !this.monte && this.calme > 1.5 && loin > 9 && this.t % 19 < 13 ? 1 : 0;
 			else if (!plan.grosses) but.assis = !this.monte && this.calme > 4 ? 1 : 0;
@@ -104,7 +105,7 @@ export class Vie {
 		const { E } = monde;
 		this.fixes = monde.vivants.map((p) => { // habitants à leur poste
 			const e = new Etre(monde, p.s - 1, p.e, new THREE.Matrix4(), 0);
-			e.fixe = true; e.place.copy(matrice(p.c)); e.x = p.c[0]; e.z = p.c[2];
+			p.vif = e; e.fixe = true; e.place.copy(matrice(p.c)); e.x = p.c[0]; e.z = p.c[2];
 			e.y = monde.terrain.appui(p.c[0], p.c[2], p.c[1]).y; e.rond.position.set(e.x, e.y + 0.12, e.z);
 			e.genre = E.sortes[p.s - 1].plan.g === "dino" ? "Dinosaure de l'enclos" : E.sortes[p.s - 1].plan.g === "humain" ? "Habitant" : "Animal";
 			return e;
@@ -128,12 +129,13 @@ export class Vie {
 	// Une créature de chaque sorte, pour la liste « Qui est là ? »
 	catalogue() {
 		const vus = new Set(), l = [];
-		const seconds = { selle: "Dinosaure n° ", petit: "Bébé dinosaure n° ", passant: "Habitant n° ", campeur: "Campeur n° " };
+		const seconds = { selle: "Dinosaure n° ", petit: "Bébé dinosaure n° ", oeuf: "Œuf n° ", passant: "Habitant n° ", campeur: "Campeur n° " };
 		for (const r of this.monde.E.reserve) {
 			if (vus.has(r.s) || /^poisson/.test(r.cle) || this.monde.E.sortes[r.s - 1].plan.chose) continue;
 			vus.add(r.s);
 			const m = /^([a-z]+)(\d+)$/.exec(r.cle);
-			l.push({ r, nom: r.nom ?? (m && seconds[m[1]] ? seconds[m[1]] + m[2] : NOMS[r.cle] ?? NOMS[r.groupe] ?? r.cle) });
+			const nom = r.nom ?? (m && seconds[m[1]] ? seconds[m[1]] + m[2] : NOMS[r.cle] ?? NOMS[r.groupe] ?? r.cle);
+			l.push({ r, nom: nom[0].toLocaleUpperCase("fr") + nom.slice(1) });
 		}
 		return l.sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric: true })); // les habitants numérotés à la suite
 	}
@@ -170,7 +172,7 @@ export class Vie {
 			if (d < portee) { e.reste = (e.reste ?? 0) + dt; if (d < 70 || (this.tour + anime) % 3 === 0) { e.animer(e.reste, oeil, parle); e.reste = 0; } anime++; }
 		};
 		this.tour = (this.tour ?? 0) + 1;
-		for (const e of this.fixes) { if (e.libre) e.situer(); montrer(e); }
+		for (const e of this.fixes) { if (e.pris) { e.groupe.visible = false; continue; } if (e.libre) e.situer(); montrer(e); }
 		if (this.invite) montrer(this.invite);
 		// passants du lieu habité le plus proche
 		const lieu = this.lieux.map((l) => [Math.hypot(l.x - p.x, l.z - p.z) - l.r, l]).sort((a, b) => a[0] - b[0])[0];

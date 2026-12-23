@@ -1,4 +1,4 @@
-// L'aventure commune aux dix mondes : histoire, courses, trésors, merveilles, cuisine, compagnons,
+// L'aventure commune à tous les mondes : histoire, courses, trésors, merveilles, cuisine, compagnons,
 // niveaux, missions du jour. Textes, places, prix et chances viennent du vrai jeu (aventure.luau).
 import * as THREE from "three";
 import { echelle } from "./regles.js";

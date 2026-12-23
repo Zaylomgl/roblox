@@ -200,7 +200,7 @@ function V.tyroliennes(R, s, monde)
 				end
 				B.piece({ 7.6, 0.9, 0.9 }, o * CFrame.new(0, haut + 0.2, 2), s.bois, "Wood")
 				local plancher = B.piece({ 9, 0.8, 9 }, o * CFrame.new(0, 0.2, 5), B.nuance(s.bois, 1.15), "WoodPlanks")
-				B.piece({ 2.6, 2, 0.14 }, o * CFrame.new(3.6, 6, 1.3), s.accent, "Fabric", { solide = false })
+				B.piece({ 2.6, 2, 0.14 }, o * CFrame.new(3.6, 6, 1.3), s.accent, "Carpet", { solide = false })
 				if n == 1 then
 					prise = B.piece({ 1.4, 1.4, 1.4 }, o * CFrame.new(3.2, 3.6, 3), s.accent, "SmoothPlastic")
 				end
@@ -303,11 +303,113 @@ function V.amarres(R, s, monde)
 			end
 			B.lanterne(o * CFrame.new(-2.2, 0.2, -17), s)
 			local bitte = B.colonne(1, 2.4, o * CFrame.new(2.2, 0.2, -16), B.nuance(s.bois, 0.7), "Wood")
-			B.barque(o * CFrame.new(6.4, -2.2, -14), s)
+			B.barque(o * CFrame.new(6.4, -2.05, -14), s)
 			return bitte
 		end)
 		m:SetAttribute("Depart", Vector3.new(a.x + a.dx * 32, a.eau, a.z + a.dz * 32))
 		m:SetAttribute("Vers", Vector3.new(a.dx, 0, a.dz))
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Bateaux de pêche au mouillage, dans l'eau franche près des lieux du bord de mer
+--------------------------------------------------------------------------------
+
+V.BATEAUX = 6 -- dans un monde de pêche ; ailleurs, `bateaux` dans la définition (0 par défaut)
+local COQUES = {
+	{ { 58, 116, 164 }, { 240, 196, 84 } },
+	{ { 196, 74, 60 }, { 246, 240, 226 } },
+	{ { 70, 142, 118 }, { 236, 128, 70 } },
+	{ { 238, 232, 214 }, { 52, 104, 156 } },
+	{ { 232, 172, 72 }, { 60, 92, 120 } },
+}
+
+-- Où mouillent-ils ? Assez d'eau sous la coque, loin des ponts, des pontons et des trajets des voiliers.
+function V.mouillages(R, large, jetees)
+	local def, N, liste = R.def, R.N, {}
+	local nombre = def.bateaux or (if def.mode == "peche" then V.BATEAUX else 0)
+	if not def.mer or nombre == 0 then
+		return liste
+	end
+	local function libre(x, z)
+		for k = 0, 7 do -- le bateau tourne sur son ancre : tout le cercle doit être en eau
+			local a = k * math.pi / 4
+			local px, pz = x + math.cos(a) * 13, z + math.sin(a) * 13
+			if R.hauteur(px, pz) > def.mer - 4 or R.niveauEau(px, pz) ~= def.mer then
+				return false
+			end
+		end
+		for _, points in R.chemins do -- ponts et sentiers
+			for k = 1, #points do
+				if (points[k].x - x) ^ 2 + (points[k].z - z) ^ 2 < 32 ^ 2 then
+					return false
+				end
+			end
+		end
+		for _, a in R.merveilles.amarres do
+			if (a.x + a.dx * 20 - x) ^ 2 + (a.z + a.dz * 20 - z) ^ 2 < 45 ^ 2 then
+				return false
+			end
+		end
+		for _, p in R.merveilles.perles do
+			if (p.x - x) ^ 2 + (p.z - z) ^ 2 < 24 ^ 2 then
+				return false
+			end
+		end
+		for _, j in jetees do
+			for d = 0, j.long, 10 do
+				local q = j.cf * CFrame.new(0, 0, -d)
+				if (q.X - x) ^ 2 + (q.Z - z) ^ 2 < 24 ^ 2 then
+					return false
+				end
+			end
+		end
+		for k = 1, 3 do
+			local v = large:GetAttribute("L" .. k)
+			if v and math.abs(math.sqrt((v.X - x) ^ 2 + (v.Z - z) ^ 2) - v.Y) < 34 then
+				return false
+			end
+		end
+		for _, b in liste do
+			if (b.x - x) ^ 2 + (b.z - z) ^ 2 < 46 ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+	for tour = 1, 3 do -- d'abord un par lieu, puis un deuxième, puis un troisième
+		for rang, l in def.lieux do
+			for essai = 1, 60 do
+				if #liste >= nombre then
+					return liste
+				end
+				local a = N.hasard(essai, rang * 7 + tour, 141) * 2 * math.pi
+				local d = l.r + 24 + N.hasard(essai, rang * 7 + tour, 142) * 90
+				local x, z = l.x + math.cos(a) * d, l.z + math.sin(a) * d
+				if libre(x, z) then
+					local cap = N.hasard(essai, rang * 7 + tour, 143) * 0.9 -- tous à peu près face au même vent
+					table.insert(liste, { x = x, z = z, cap = cap })
+					break
+				end
+			end
+		end
+	end
+	return liste
+end
+
+function V.bateaux(R, s, monde, jetees)
+	local d = dossier("Bateaux", monde)
+	for k, b in V.mouillages(R, monde.Large, jetees) do
+		B.dans(d)
+		local t = COQUES[(k - 1) % #COQUES + 1]
+		local o = CFrame.new(b.x, R.def.mer - 0.9, b.z) * CFrame.Angles(0, b.cap, 0)
+		B.objet("Pointu", o, { g = "pointu", couleur = t[1], accent = t[2], graine = k }, function()
+			B.piece({ 5, 2.6, 13 }, o * CFrame.new(0, 1.5, 1.5), t[1], "WoodPlanks")
+			B.piece({ 2.6, 2.4, 4 }, o * CFrame.new(0, 1.8, -6.6), t[1], "WoodPlanks")
+			B.piece({ 3, 3.2, 3.8 }, o * CFrame.new(0, 4.2, 0.6), { 244, 240, 228 }, "WoodPlanks")
+			B.piece({ 3.8, 0.3, 5 }, o * CFrame.new(0, 5.9, 0.4), t[2], "WoodPlanks")
+			B.colonne(0.2, 10.4, o * CFrame.new(0, 2, 3.4), s.bois, "Wood")
+		end)
 	end
 end
 
@@ -402,7 +504,7 @@ function V.moulin(o, s, tournants)
 		for k = 0, 3 do
 			local q = axe * CFrame.Angles(0, 0, k * math.pi / 2)
 			B.piece({ 0.6, 19, 0.5 }, q * CFrame.new(0, 9.6, 0), s.bois, "Wood", { solide = false })
-			B.piece({ 2.6, 13, 0.1 }, q * CFrame.new(1.5, 12, 0.12), { 226, 216, 192 }, "Fabric", { solide = false })
+			B.piece({ 2.6, 13, 0.1 }, q * CFrame.new(1.5, 12, 0.12), { 226, 216, 192 }, "Carpet", { solide = false })
 			B.piece({ 0.2, 15.6, 0.24 }, q * CFrame.new(4, 11, 0), s.bois, "Wood", { solide = false })
 			for n = 0, 8 do -- treillis
 				B.piece({ 4.4, 0.2, 0.24 }, q * CFrame.new(2, 3.4 + n * 1.9, 0), s.bois, "Wood", { solide = false })
@@ -412,6 +514,33 @@ function V.moulin(o, s, tournants)
 	end)
 	m:SetAttribute("Base", axe)
 	m:SetAttribute("Axe", Vector3.new(0, 0, 0.5)) -- radians par seconde autour de chaque axe
+end
+
+-- Chevalement au-dessus d'une veine : la tour est fixe, sa roue tourne. Rien ne barre le passage entre ses pieds.
+function V.chevalement(o, s, couleur, tournants)
+	B.emprise(o, 6.5, 6.5, 6.5)
+	local plan = { g = "chevalement", bois = s.bois, pierre = s.pierre, couleur = couleur }
+	B.objet("Chevalement", o, plan, function()
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local bas, haut = o * CFrame.new(x * 5, -0.6, z * 5), o * CFrame.new(x * 2.4, 33, z * 2.4)
+				B.barre(bas.Position, haut.Position, 1, s.bois, "Wood")
+			end
+			local bas, haut = o * CFrame.new(x * 4.4, -0.6, 13.5), o * CFrame.new(x * 2.3, 34, 2.4)
+			B.barre(bas.Position, haut.Position, 1, s.bois, "Wood")
+		end
+		B.colonne(3.6, 1.6, o * CFrame.new(0, -0.3, 0), s.pierre, s.pierreM)
+		B.piece({ 7, 0.4, 7.4 }, o * CFrame.new(0, 33.7, 0), s.bois, "WoodPlanks")
+		B.piece({ 4.4, 3.6, 2.6 }, o * CFrame.new(0, 1.8, 11.8), B.nuance(s.bois, 0.9), "WoodPlanks")
+	end)
+	B.dans(tournants)
+	local axe = o * CFrame.new(0, 36.2, 0)
+	local m = B.modele("Molette", function()
+		return B.piece({ 0.8, 6.4, 6.4 }, axe, { 86, 84, 90 }, "Metal", { solide = false, forme = "Cylinder" })
+	end)
+	B.souder(B.habiller(m, axe, { g = "molette", couleur = couleur }))
+	m:SetAttribute("Base", m.PrimaryPart.CFrame)
+	m:SetAttribute("Axe", Vector3.new(0.8, 0, 0))
 end
 
 --------------------------------------------------------------------------------
@@ -456,9 +585,9 @@ function V.marchand(o, s)
 			for n = 0, 5 do -- bâche rayée, légèrement bombée
 				local x = -5 + n * 2
 				local c = if n % 2 == 0 then s.accent else { 246, 238, 220 }
-				B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 0) * CFrame.Angles(0.28, 0, 0), c, "Fabric")
-				B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 3.2) * CFrame.Angles(-0.28, 0, 0), c, "Fabric")
-				B.piece({ 2.02, 1, 0.16 }, o * CFrame.new(x, 7.9, -1.66), c, "Fabric")
+				B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 0) * CFrame.Angles(0.28, 0, 0), c, "Carpet")
+				B.piece({ 2.02, 0.2, 3.4 }, o * CFrame.new(x, 8.9, 3.2) * CFrame.Angles(-0.28, 0, 0), c, "Carpet")
+				B.piece({ 2.02, 1, 0.16 }, o * CFrame.new(x, 7.9, -1.66), c, "Carpet")
 			end
 			return fond
 		end)
@@ -483,7 +612,7 @@ function V.marchand(o, s)
 				{ 1.9, 1.5, 2 },
 				o * CFrame.new(-3.6 + n * 2.4, 3.7, 2.2) * CFrame.Angles(0, n * 0.4, 0),
 				t,
-				"Fabric"
+				"Carpet"
 			)
 		end
 		local lampe = B.boule(0.42, o * CFrame.new(0, 7.3, -1), s.lumiere, "Neon")
@@ -520,17 +649,17 @@ function V.lointain(game, def)
 	do
 		B.dans(d)
 		local ballon = B.modele("ballon" .. k, function()
-			local centre = B.boule(12, o * CFrame.new(0, 26, 0), c[1], "Fabric")
+			local centre = B.boule(12, o * CFrame.new(0, 26, 0), c[1], "Carpet")
 			for n = 0, 7 do -- fuseaux de couleur, puis le col resserré
-				B.boule(9.4, o * CFrame.Angles(0, n * math.pi / 4, 0) * CFrame.new(0, 26, 3.3), c[n % 2 + 1], "Fabric")
+				B.boule(9.4, o * CFrame.Angles(0, n * math.pi / 4, 0) * CFrame.new(0, 26, 3.3), c[n % 2 + 1], "Carpet")
 			end
 			for n = 0, 5 do
-				B.colonne(9 - n * 1.25, 1.7, o * CFrame.new(0, 17.4 - n * 1.6, 0), c[n % 2 + 1], "Fabric")
+				B.colonne(9 - n * 1.25, 1.7, o * CFrame.new(0, 17.4 - n * 1.6, 0), c[n % 2 + 1], "Carpet")
 			end
 			B.piece({ 3.6, 2.8, 3.6 }, o * CFrame.new(0, 1.4, 0), { 150, 108, 66 }, "WoodPlanks")
 			for _, x in { -1.6, 1.6 } do
 				for _, z in { -1.6, 1.6 } do
-					B.barre(Vector3.new(x, 2.6, z), Vector3.new(x * 1.3, 9.6, z * 1.3), 0.16, { 90, 74, 60 }, "Fabric")
+					B.barre(Vector3.new(x, 2.6, z), Vector3.new(x * 1.3, 9.6, z * 1.3), 0.16, { 90, 74, 60 }, "Carpet")
 				end
 			end
 			local flamme = B.boule(0.7, o * CFrame.new(0, 7.4, 0), { 255, 170, 80 }, "Neon")
@@ -570,7 +699,7 @@ function V.lointain(game, def)
 				{ 0.16, 3.2, 11 - n * 1.5 },
 				o * CFrame.new(0.5 + math.sin(n * 0.5) * 0.5, 6 + n * 3.05, 3.8 - n * 0.75),
 				if n == 2 then s.accent else { 246, 242, 230 },
-				"Fabric"
+				"Carpet"
 			)
 		end
 		for n = 0, 4 do
@@ -578,7 +707,7 @@ function V.lointain(game, def)
 				{ 0.14, 3, 6.4 - n * 1.2 },
 				o * CFrame.new(0.4, 5.6 + n * 2.9, -6.2 + n * 0.65),
 				{ 238, 234, 222 },
-				"Fabric"
+				"Carpet"
 			)
 		end
 		return coque
@@ -624,8 +753,8 @@ function SAISONS.noel(o, s)
 	for k, c in { { 214, 58, 62 }, { 70, 130, 210 }, { 96, 170, 100 }, { 232, 186, 80 } } do
 		local q = o * CFrame.Angles(0, k * 1.4, 0) * CFrame.new(0, 0, -5.6) * CFrame.Angles(0, k, 0)
 		local t = 1.4 + (k % 3) * 0.5
-		B.piece({ t, t, t }, q * CFrame.new(0, t / 2, 0), c, "Fabric")
-		B.piece({ t + 0.06, t + 0.06, 0.3 }, q * CFrame.new(0, t / 2, 0), { 250, 246, 236 }, "Fabric")
+		B.piece({ t, t, t }, q * CFrame.new(0, t / 2, 0), c, "Carpet")
+		B.piece({ t + 0.06, t + 0.06, 0.3 }, q * CFrame.new(0, t / 2, 0), { 250, 246, 236 }, "Carpet")
 	end
 end
 
@@ -672,13 +801,13 @@ function SAISONS.printemps(o)
 		local a = k * math.pi / 10
 		local q = o * CFrame.new(math.cos(a) * 6, math.sin(a) * 9, 0)
 		B.boule(1.05, q, { 92, 146, 78 }, "Grass", { solide = false })
-		B.boule(0.6, q * CFrame.new(0, 0.3, -0.7), COULEURS[k % 5 + 1], "Fabric", { solide = false })
-		B.boule(0.6, q * CFrame.new(0.3, -0.3, 0.7), COULEURS[(k + 2) % 5 + 1], "Fabric", { solide = false })
+		B.boule(0.6, q * CFrame.new(0, 0.3, -0.7), COULEURS[k % 5 + 1], "Carpet", { solide = false })
+		B.boule(0.6, q * CFrame.new(0.3, -0.3, 0.7), COULEURS[(k + 2) % 5 + 1], "Carpet", { solide = false })
 	end
 	for k = 0, 13 do
 		local q = o * CFrame.Angles(0, k * 0.449, 0) * CFrame.new(0, 0, -6 - (k % 3))
 		B.colonne(0.1, 1.5, q, { 90, 150, 80 }, "Grass", { solide = false })
-		B.boule(0.46, q * CFrame.new(0, 1.7, 0), COULEURS[k % 5 + 1], "Fabric", { solide = false })
+		B.boule(0.46, q * CFrame.new(0, 1.7, 0), COULEURS[k % 5 + 1], "Carpet", { solide = false })
 	end
 end
 
@@ -695,7 +824,7 @@ function SAISONS.ete(o, s)
 					* CFrame.Angles(-0.24, 0, 0)
 					* CFrame.new(0, 0, -1.8),
 				if n % 2 == 0 then c else { 250, 246, 236 },
-				"Fabric",
+				"Carpet",
 				{ solide = false }
 			)
 		end

@@ -24,6 +24,19 @@ Le validateur lui-même est testé (`pipeline/tests/`) sur des places artificiel
 dont on connaît la réponse : saut faisable, vide trop large, marche trop haute,
 rampe, pad de saut, zone mortelle, etc.
 
+## Contrôle de types (`./pipeline/types/controler.sh`)
+
+Le vérificateur du langage de Roblox (Luau) lit tous les scripts avec la description officielle du moteur,
+et signale ce qui échouerait au premier lancement : propriété absente de cet objet, valeur du mauvais type,
+écriture interdite, méthode mal nommée ou abandonnée par Roblox, arguments en trop.
+
+- Il commence par se contrôler lui-même : `types/essai.luau` contient des fautes volontaires.
+- Ce qui vient de nos propres tables, ou d'un objet cherché par son nom, reste libre : une ligne affichée
+  est une vraie contradiction.
+- Outils : cargo, un compilateur C++ et Node.js. La première fois, 2 à 3 minutes de compilation ; ensuite,
+  quelques secondes. Pour suivre une nouvelle version de Roblox : changer `@rbxts/types` dans `types/package.json`.
+- Limite : ni la physique, ni l'image, ni les droits du compte. L'essai dans Studio reste nécessaire.
+
 ## Tests du jeu (`lune run pipeline/test`)
 
 | Fichier | Ce qui est testé |
@@ -32,8 +45,18 @@ rampe, pad de saut, zone mortelle, etc.
 | `tests/noyau.test.luau` | Les modules purs du noyau (`src/ServerScriptService/Noyau`) : profil, récompense quotidienne (jours UTC, séries), achats (jamais de double crédit, jamais de perte), sauvegarde (verrou de session, pannes du DataStore) |
 | `tests/integration.test.luau` | Les **vrais scripts** du jeu (serveur, interface, map) exécutés dans un **moteur Roblox simulé** (`lib/moteur.luau`) avec des joueurs simulés : arrivée, interface, récompense le lendemain, achats, pass x2, collecte de cristaux, départ/retour, panne du DataStore, fermeture du serveur |
 | `tests/evolution.test.luau` | Le format « +1 / évolution » : règles, durée de la partie, îles des six thèmes, partie complète, robot, sabotages |
+| `tests/mondes.test.luau` | Chaque monde ouvert, écrit ou fabriqué : relief, sentiers, une partie complète, tricheurs et pannes, écrans du téléphone à l'ordinateur avec la boutique pleine, budget de performance |
+| `tests/composition.test.luau` | La fabrique de mondes ([`mondes/fabrique/`](../mondes/fabrique/README.md)) : même graine, même monde ; variété de la série ; demande des joueurs ; textes dans les deux langues |
+| `tests/boutique.test.luau` | Les boutiques des mondes : règles d'honnêteté, puis chaque article acheté une fois et son effet mesuré |
+| `tests/rythme.test.luau` | Un robot joue chaque monde à progression avec les vrais prix : ni attente trop longue, ni jeu fini en dix minutes |
+| `tests/lancement.test.luau`, `tests/textes.test.luau` | Pages Roblox prêtes à recopier et images au bon format ; textes lisibles en français et en anglais |
+| `tests/reel.test.luau` | Répétition hors de Roblox des contrôles prévus pour le vrai moteur (`reel/tests-monde.luau`) : le script va au bout et repère un relief différent |
 | `tests/opencloud_test.py` | `opencloud.py` sans réseau : une expérience par jeu, refus de publier par-dessus un autre jeu, boutiques séparées |
 | `tests/fabrique.test.luau` | La Fabrique ([`fabrique/`](../fabrique/README.md)) : choix d'après les tendances, les 12 combinaisons parcours × thème construites et validées, parcours joueur complet (bornes, mort, chute, victoire, sauvegarde), reliques, record, pièges, sabotages volontaires |
+
+Un seul fichier : `lune run pipeline/test mondes`. Un seul test : ajouter un morceau de son nom,
+`lune run pipeline/test mondes "écrans"`. Quelques mondes : `MONDES=dinos,mine` devant la commande. Un
+quart des tests, pour en lancer quatre à la fois : `PART=1/4`.
 
 Le moteur simulé utilise les vraies instances Roblox de Lune : un nom de
 propriété mal écrit ou une valeur du mauvais type fait échouer le test, comme
@@ -61,7 +84,7 @@ repo ; les identifiants de l'expérience sont dans `pipeline/experience.json`.
 | `python3 pipeline/opencloud.py publier build/iles-celestes.rbxl` | Publie la place (version « Published », **visible des joueurs**) et note le numéro de version dans `build/derniere-publication.json` |
 | `python3 pipeline/opencloud.py publier build/iles-celestes.rbxl --brouillon` | Envoie la place en version « Saved » : enregistrée mais **pas publiée**, pour la tester dans le vrai moteur avant les joueurs |
 | `python3 pipeline/opencloud.py tester` | Lance `pipeline/reel/tests.luau` dans le vrai moteur sur la version publiée, affiche le journal du serveur Roblox, écrit `reports/<map>-moteur-reel.md` et `.json`. Code de sortie 1 si un test échoue |
-| `python3 pipeline/opencloud.py tester --map <nom>` | Même chose pour une map donnée. Un jeu de la Fabrique (présent dans `jeux/catalogue.json`) est testé avec `pipeline/reel/tests-parcours.luau`, sauf le format « évolution », refusé car ses tests restent à écrire |
+| `python3 pipeline/opencloud.py tester --map <nom>` | Même chose pour une map donnée. Un jeu de la Fabrique (présent dans `jeux/catalogue.json`) est testé avec `pipeline/reel/tests-parcours.luau`, sauf le format « évolution », refusé car ses tests restent à écrire. Un monde ouvert l'est avec `pipeline/reel/tests-monde.luau` (relief identique, sol sous les pieds, arbres fabriqués), écrit et répété hors de Roblox mais **jamais lancé dans le vrai moteur** |
 
 Ordre habituel : `boutique` → `./pipeline/run.sh` → `publier --brouillon` →
 `tester` → si tout est vert, `publier` (puis `tester` à nouveau).

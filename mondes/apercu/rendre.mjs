@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { charger } from "./relief.mjs";
 
-const require = createRequire(import.meta.url);
+const require = createRequire(new URL("../../fabrique/apercu/", import.meta.url)); // là où les outils sont installés
 const { chromium } = require("playwright");
 const ici = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));

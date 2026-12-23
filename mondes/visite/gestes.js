@@ -20,6 +20,7 @@ function pencher(plan) { // de combien l'encolure descend pour brouter
 export function pose(nom, phase, t, pas, allure, regard, plan, g = RIEN) {
 	const debut = nom.slice(0, 4), genre = plan.g, arriere = nom.at(-2) === "P", gauche = nom.endsWith("G");
 	const marche = min(1, allure * 6), cycle = pas + (phase ?? 0), assis = g.assis ?? 0;
+	if (debut === "lueu") return [0, 0, 0, 0]; // ce qui brille suit simplement son porteur
 	if (debut === "roue") return [reste(pi - pas, 2 * pi) - pi, 0, 0, 0];
 	if (debut === "paup") return [-ferme(t) * 0.95, 0, 0, 0];
 	if (debut === "mach") return [-0.025 * (1 + sin(t * 1.4)) - (g.cri ?? 0) * 0.5 - (g.broute ?? 0) * (0.1 + 0.1 * sin(t * 7)), 0, 0, 0];
@@ -52,7 +53,7 @@ export function pose(nom, phase, t, pas, allure, regard, plan, g = RIEN) {
 		if (debut === "tete") return [(g.leve ?? 0) * 0.45 + sin(t * 0.9) * 0.03 + parle * sin(t * 3.4) * 0.05, regard + sin(t * 0.37) * 0.12 * (1 - allure), sin(t * 0.53) * 0.03, 0];
 		return [-0.1 * allure + sin(t * 1.4) * 0.008, sin(cycle) * 0.07 * marche, sin(t * 0.45) * 0.018 * (1 - marche), abs(sin(pas)) * 0.05 * marche];
 	}
-	if (debut === "patt") {
+	if (debut === "patt" || debut === "jamb") {
 		const a = sin(cycle) * (0.24 + 0.4 * allure) * marche;
 		return [assis > 0 ? a * (1 - assis) + assis * (arriere ? 0.58 : -0.67) : a, 0, 0, 0];
 	}
@@ -73,15 +74,19 @@ export function pose(nom, phase, t, pas, allure, regard, plan, g = RIEN) {
 	}
 	if (debut === "queu") {
 		const vif = !plan.griffes && plan.touffue && assis > 0 ? 1 : 0;
-		return [sin(t * 0.7) * 0.05 + allure * 0.25, sin(t * (1.6 + vif * 5) + pas) * (0.12 + 0.12 * allure + 0.15 * vif), 0, 0];
+		return [sin(t * 0.7) * 0.05 + allure * 0.25, sin(t * (1.6 + vif * 5) + cycle) * (0.12 + 0.12 * allure + 0.15 * vif), 0, 0];
 	}
 	if (debut === "aile") {
 		if (plan.ouvertes) return [0, 0, (gauche ? -1 : 1) * (sin(t * 11) * 0.45 + 0.1), 0];
+		if (plan.battement) return [0, 0, (gauche ? -1 : 1) * sin(t * 2.4 + pas * 0.8) * (0.06 + 0.2 * allure) * plan.battement, 0]; // grandes ailes
 		const d = reste(t, 13), ebat = d < 0.9 ? sin((d / 0.9) * pi) * (0.5 + 0.3 * sin(t * 26)) : 0;
 		return [0, 0, (gauche ? -1 : 1) * ebat, 0];
 	}
+	if (debut === "oeuf") { const v = max(0, sin(t * 0.7) - 0.9) * 10; return [sin(t * 17) * 0.05 * v, 0, sin(t * 23) * 0.07 * v, 0]; } // quelque chose bouge dedans
 	if (debut === "tent") return [sin(t * 0.8 + (phase ?? 0)) * 0.14, sin(t * 0.55 + (phase ?? 0) * 2) * 0.16, 0, 0];
-	if (genre === "quadrupede") return [sin(pas * 2 + 0.6) * 0.09 * allure * marche + sin(t * 1.4) * 0.006 + assis * 0.67, 0, 0, abs(sin(pas)) * 0.05 * plan.haut * marche - assis * 0.6 * plan.haut];
+	const haut = genre === "quadrupede" ? plan.haut : plan.galop ? plan.jambes * (plan.k ?? 1) : 0;
+	if (haut) return [sin(pas * 2 + 0.6) * 0.09 * allure * marche + sin(t * 1.4) * 0.006 + assis * 0.67, 0, 0, abs(sin(pas)) * 0.05 * haut * marche - assis * 0.6 * haut];
 	if (genre === "dino") return [sin(t * 1.4) * 0.008 - 0.06 * allure, 0, sin(cycle) * 0.05 * marche, abs(cos(pas)) * 0.16 * (plan.k ?? 1) * marche];
-	return [sin(t * 1.4) * 0.006, 0, 0, 0];
+	const dandine = (plan.dandine ?? 0) * marche; // d'un pied sur l'autre
+	return [sin(t * 1.4) * 0.006, 0, sin(cycle) * dandine, abs(cos(pas)) * dandine * 2 * (plan.k ?? 1)];
 }

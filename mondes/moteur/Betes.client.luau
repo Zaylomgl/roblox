@@ -17,11 +17,16 @@ local UserInputService = game:GetService("UserInputService")
 
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Chair = require(dossier:WaitForChild("Chair"))
+Chair.pierres = require(dossier:WaitForChild("Pierres")) -- pierres et statues, sculptées dans Blender
+Chair.statues = require(dossier:WaitForChild("Statues"))
 require(dossier:WaitForChild("Gens"))(Chair) -- personnages
 require(dossier:WaitForChild("Pelages"))(Chair) -- animaux à quatre pattes
+require(dossier:WaitForChild("Sculptures"))(Chair) -- le cheval, modelé dans Blender
 require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
 require(dossier:WaitForChild("Places"))(Chair) -- ce qui remplit les places
 require(dossier:WaitForChild("Monuments"))(Chair) -- pierre taillée et grands ouvrages
+require(dossier:WaitForChild("Bestiaire"))(Chair) -- créatures de la fabrique, œufs
+require(dossier:WaitForChild("Cultures"))(Chair) -- plantes du mode Jardin
 local Maille = require(dossier:WaitForChild("Maille"))
 local monde = workspace:WaitForChild("Monde")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(
@@ -30,23 +35,28 @@ local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Out
 
 local TELEPHONE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local PORTEE = if TELEPHONE then 170 else 330 -- au-delà, les pièces simples suffisent
-local LOIN =
-	{ ballon = 1500, voilier = 1500, phare = 1500, moulin = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 } -- visibles de loin
+local LOIN = Chair.LOIN
 local PRES = if TELEPHONE then 60 else 120 -- animées à chaque image en deçà
 local FINESSE = { if TELEPHONE then 0.6 else 1, 0.35 } -- de près, de loin
 local FIN = if TELEPHONE then 45 else 90 -- distance où l'on passe à la version légère
-local GRANDS = { humain = 0.55, ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 } -- détaillés de plus loin ; les gens de plus près
+local GRANDS = Chair.GRANDS
 local MARGE = 1.15 -- on ne rechange pas pour deux pas en arrière
 local BUDGET = 0.003
 local AU_PLUS = if TELEPHONE then 90 else 400 -- modèles habillés à la fois, les plus proches d'abord
 local OUBLI = 180 -- une sorte que plus personne ne porte rend sa mémoire après ce temps (secondes)
 local SELON = { 0.4, 0.7, 1 } -- finesse du décor, baissée toute seule si l'appareil peine (Ensemble)
-local MATIERES = {
-	dino = Enum.Material.Leather,
-	pieuvre = Enum.Material.Leather,
-	quadrupede = Enum.Material.Fabric,
-	lapin = Enum.Material.Fabric,
-}
+-- Poils et plumes restent lisses : « Fabric » leur donnait l'air tricotés (vu dans Studio, 23/12/2026).
+local MATIERES = {}
+for matiere, genres in
+	{
+		Leather = { "dino", "pieuvre", "dragon", "serpent", "loch" },
+		Slate = { "veilleur", "pilier" },
+	}
+do
+	for _, g in genres do
+		MATIERES[g] = Enum.Material[matiere]
+	end
+end
 
 local tranche = os.clock()
 local function souffler()
@@ -62,19 +72,32 @@ end
 
 local sortes = {} -- [plan écrit] = { plan, membres = { { nom, phase, pivot, piece, centre } } }
 
+-- Un petit n'a pas besoin d'autant de détails qu'un adulte ; de près, il garde ses paupières et ses oreilles.
+local function finesse(plan, detail)
+	local f = FINESSE[detail]
+	return if detail == 1 and (plan.k or 1) < 0.5 then math.max(0.5, f * 0.7) else f
+end
+
 local function sorte(texte, robe, detail)
 	local cle = `{texte}|{robe or ""}|{detail}`
 	if not sortes[cle] then
 		local plan = Chair.lire(texte)
 		plan.robe = robe or plan.robe
 		local membres = {}
-		for _, m in Chair.creature(plan, FINESSE[detail]) do
+		for _, m in Chair.creature(plan, finesse(plan, detail)) do
 			souffler()
 			local p, centre = Maille.piece(m, { finesse = Enum.RenderFidelity.Automatic }, souffler)
 			p.Name = "Peau"
-			p.Material = if m.matiere then Enum.Material[m.matiere] else MATIERES[plan.g] or Enum.Material.SmoothPlastic
-			p.Reflectance = m.reflet or (if robe == "dore" then 0.2 else 0)
-			p.Transparency = m.transparence or 0
+			if m.lueur then -- yeux, flammes, runes
+				p.Material = Enum.Material.Neon
+				p.Color = Color3.fromRGB(m.lueur[1], m.lueur[2], m.lueur[3])
+			else
+				p.Material = if m.matiere
+					then Enum.Material[m.matiere]
+					else MATIERES[plan.g] or Enum.Material.SmoothPlastic
+				p.Reflectance = m.reflet or (if robe == "dore" then 0.2 else 0)
+				p.Transparency = m.transparence or 0
+			end
 			table.insert(membres, {
 				nom = m.nom,
 				phase = m.phase,
@@ -83,6 +106,7 @@ local function sorte(texte, robe, detail)
 				piece = p,
 				centre = centre,
 				taille = p.Size,
+				lueur = m.lueur ~= nil,
 			})
 		end
 		sortes[cle] = { plan = plan, membres = membres, chose = Chair.CHOSES[plan.g] and plan.g ~= "voiture" }
@@ -134,7 +158,8 @@ end
 local function habiller(modele, detail)
 	local racine = modele.PrimaryPart
 	local repere = modele:GetAttribute("Repere")
-	local s = sorte(modele:GetAttribute("Chair"), modele:GetAttribute("Robe"), detail)
+	local robe = modele:GetAttribute("Robe")
+	local s = sorte(modele:GetAttribute("Chair"), robe, detail)
 	if not racine or not racine.Parent or not modele:IsDescendantOf(workspace) then
 		return -- parti pendant la fabrication
 	end
@@ -148,6 +173,7 @@ local function habiller(modele, detail)
 		sorte = s,
 		cachees = ancien and ancien.cachees or {},
 		racine = racine,
+		robe = robe,
 		modele = modele,
 		plan = s.plan,
 		membres = {},
@@ -164,8 +190,10 @@ local function habiller(modele, detail)
 		places = {},
 	}
 	-- longueur des jambes : elle règle la foulée, pour que les pieds ne glissent pas
+	local allure = Chair.ALLURES[s.plan.g]
 	local jambes = if s.plan.g == "dino"
 		then 5.6 * (s.plan.k or 1)
+		elseif allure then allure.jambes * (s.plan.k or 1)
 		elseif type(s.plan.haut) == "number" then s.plan.haut
 		else 2.3
 	if s.plan.enfant then
@@ -176,7 +204,8 @@ local function habiller(modele, detail)
 	for _, m in s.membres do
 		local p = m.piece:Clone()
 		p.Size = m.taille * e
-		p.CastShadow = math.max(p.Size.X, p.Size.Y, p.Size.Z) > (if detail == 1 then 1.2 else 5) -- de loin, on ne voit pas les petites ombres
+		local max = math.max(p.Size.X, p.Size.Y, p.Size.Z)
+		p.CastShadow = not m.lueur and max > (if detail == 1 then 1.2 else 5) -- de loin, on ne voit pas les petites ombres
 		local ou = b.repere * CFrame.new(m.centre * e)
 		p.CFrame = racine.CFrame * ou
 		local w = nil
@@ -228,12 +257,13 @@ local function gestes(b, dt, loin, devant, leve)
 				and b.t % 6 < 3.4
 			then 1
 			else 0
-	elseif plan.g == "dino" or plan.g == "quadrupede" and plan.griffes then
+	elseif plan.g == "dino" or plan.g == "quadrupede" and plan.griffes or Chair.ALLURES[plan.g] then
 		but.cri = if b.t % 17 < 1.3 then 1 else 0
 	end
 	if plan.g == "quadrupede" and not plan.yeux then
 		if plan.sabots then -- broute, et relève la tête quand on approche
-			but.broute = if b.calme > 1.5 and loin > 9 and b.t % 19 < 13 then 1 else 0
+			local montee = b.modele.Name == "Accroche_cheval" -- son cavalier tient les rênes
+			but.broute = if not montee and b.calme > 1.5 and loin > 9 and b.t % 19 < 13 then 1 else 0
 		elseif not plan.grosses then
 			but.assis = if b.calme > 4 then 1 else 0
 		end
@@ -350,6 +380,8 @@ task.spawn(function()
 				if b then
 					if d > portee * MARGE * 1.1 then
 						deshabiller(modele, true)
+					elseif b.robe ~= modele:GetAttribute("Robe") then -- l'œuf ou la monture change de robe
+						table.insert(attente, { modele = modele, d = d, detail = b.detail })
 					elseif (b.detail == 1 and d > fin * MARGE) or (b.detail == 2 and d < fin) then
 						table.insert(attente, { modele = modele, d = d, detail = 3 - b.detail })
 					end

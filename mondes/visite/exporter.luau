@@ -21,8 +21,8 @@ local Chair = monde.Chair
 local FINESSE = 0.6 -- celle du jeu sur téléphone
 
 local sortes, connues, plans = {}, {}, {}
-local function sorte(m): number
-	local texte, robe = m:GetAttribute("Chair"), m:GetAttribute("Robe")
+local function sorte(m, plus: string?): number
+	local texte, robe = m:GetAttribute("Chair") .. (plus or ""), m:GetAttribute("Robe")
 	local cle = `{texte}|{robe}`
 	if connues[cle] then
 		return connues[cle]
@@ -42,12 +42,16 @@ local function sorte(m): number
 			t = q.t,
 			matiere = q.matiere,
 			transparence = q.transparence,
+			lueur = q.lueur,
 		})
 	end
 	-- seuls les nombres et les réglages dont les gestes ont besoin (Chair.pose)
 	local utile = { g = plan.g, chose = Chair.CHOSES[plan.g] ~= nil }
-	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes" } do
+	for _, k in { "haut", "large", "long", "cou", "tete", "k", "poseBras", "ouvertes", "battement" } do
 		utile[k] = plan[k]
+	end
+	for k, v in Chair.ALLURES[plan.g] or {} do -- jambes, galop, dandine : créatures de la fabrique
+		utile[k] = v
 	end
 	for _, k in { "touffue", "griffes", "sabots", "grosses", "yeux", "enfant" } do
 		utile[k] = plan[k] ~= nil and plan[k] ~= false
@@ -79,6 +83,15 @@ for _, m in game:GetService("Workspace"):GetDescendants() do
 	end
 end
 
+-- Nom d'une monture, d'un petit ou d'un œuf, quand le monde a sa propre bête : « oie (Légendaire) »
+local function nommer(cle)
+	local quoi, k = string.match(cle, "^(%a+)(%d+)$")
+	local jeu = def.jeu or {} -- rien de tel dans un monde à explorer
+	local bete, rang = jeu.bete, quoi and jeu.rangs and jeu.rangs[tonumber(k)]
+	local debut = bete and ({ selle = bete.fr, petit = `bébé {bete.fr}`, oeuf = "œuf" })[quoi]
+	return if debut and rang then `{debut} ({rang.nom})` else nil
+end
+
 -- 2. Ce que le jeu fait vivre pendant la partie : rangé en réserve, posé ensuite par la visite
 local reserve = {}
 -- objets sans vie que la visite fait bouger
@@ -86,24 +99,37 @@ local OUTILS = { planeur = true, torche = true, voiture1 = true, voiture2 = true
 for r = 1, 5 do
 	OUTILS["oeuf" .. r] = true
 end
+for k = 1, 10 do
+	OUTILS["culture" .. k] = true
+end
 for _, service in { "ReplicatedStorage", "ServerStorage" } do
 	for _, m in game:GetService(service):GetDescendants() do
 		if m:IsA("Model") and m:GetAttribute("Chair") and m.PrimaryPart then
 			local plan = Chair.lire(m:GetAttribute("Chair"))
 			if not Chair.CHOSES[plan.g] or OUTILS[m.Name] then
 				local cf, ech = placer(m)
-				local axe = m.PrimaryPart.CFrame
+				-- sans la rotation de la pièce principale : sinon le cheval, dont le tronc est un
+				-- cylindre couché, avançait de côté dans la visite
+				local axe = roblox.CFrame.new(m.PrimaryPart.CFrame.Position)
 				local ecart = axe:ToObjectSpace(cf)
-				table.insert(reserve, {
-					s = sorte(m),
-					e = ech,
-					groupe = m.Parent.Name,
-					cle = m.Name,
-					nom = m:GetAttribute("Fr"),
-					rare = m:GetAttribute("Rare"),
-					haut = axe.Position.Y, -- hauteur du corps au-dessus du sol
-					ecart = { ecart:GetComponents() },
-				})
+				local function ranger(cle, plus)
+					table.insert(reserve, {
+						s = sorte(m, plus),
+						e = ech,
+						groupe = m.Parent.Name,
+						cle = cle,
+						nom = m:GetAttribute("Fr") or nommer(m.Name),
+						rare = m:GetAttribute("Rare"),
+						assise = m:GetAttribute("Assise"), -- de combien monte son cavalier
+						recul = m:GetAttribute("Recul"),
+						haut = axe.Position.Y, -- hauteur du corps au-dessus du sol
+						ecart = { ecart:GetComponents() },
+					})
+				end
+				ranger(m.Name)
+				if plan.g == "culture" then -- la même plante, avant ses fruits
+					ranger((string.gsub(m.Name, "culture", "jeune")), ";jeune=1")
+				end
 			end
 		end
 	end
@@ -138,6 +164,8 @@ for _, g in game:GetService("Workspace"):GetDescendants() do
 		continue
 	end
 	local lignes = {}
+	-- la place du visiteur porte son nom, celles des autres joueurs sont libres
+	local libre = ({ Potager1 = "Mon potager", Enclos1 = "Mon enclos" })[p.Parent.Name] or "Libre"
 	for _, t in g:GetChildren() do
 		if t:IsA("TextLabel") then
 			local mot = t:GetAttribute("Fr") or t.Text
@@ -146,7 +174,7 @@ for _, g in game:GetService("Workspace"):GetDescendants() do
 				mot = `{rang}.  —` -- rempli par le jeu quand il y a des joueurs
 			end
 			table.insert(lignes, {
-				t = if mot == "…" then "À louer" else mot,
+				t = if mot == "Libre · Open" then libre else mot,
 				x = t.Position.X.Scale,
 				y = t.Position.Y.Scale,
 				l = t.Size.X.Scale,
@@ -183,6 +211,7 @@ fs.writeFile(
 		titre = def.titre,
 		emoji = def.emoji,
 		mode = def.mode,
+		numero = def.fabrique and def.fabrique.numero, -- monde de la fabrique : le plus récent d'abord
 		lieux = lieux,
 		depart = { depart.X, depart.Y, depart.Z },
 		sortes = sortes,

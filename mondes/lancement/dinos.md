@@ -48,9 +48,33 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 | Joueurs par serveur | 8 | le monde a huit enclos : un par joueur |
 | Appareils | ordinateur, téléphone, tablette | la manette est prévue mais jamais essayée : pas de console pour commencer |
 | Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
+| Avatar | R15 Only (fenêtre Avatar Settings) | les capes sont placées pour lui, et accepter les avatars R6 ferait perdre le [taux U.S. 18+](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate), plus élevé |
 | Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
 
 **Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : Une mère dinosaure poursuit le joueur ; s'il est touché, il perd l'œuf et repart. Pas de sang, pas d'arme.
+
+## Boutique
+
+| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
+|---|---|---|---|
+| Pièces x2 (Coins x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
+| Couveuse royale (Royal incubator) | passe, à vie | 149 R$ | Tes œufs éclosent 2 fois plus vite, pour toujours. |
+| Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
+| Bourse : 10 000 pièces (Pouch: 10,000 coins) | achat répétable | 25 R$ | +10 000 💰, tout de suite. |
+| Sacoche : 50 000 pièces (Bag: 50,000 coins) | achat répétable | 99 R$ | +50 000 💰, tout de suite. |
+| Coffre : 200 000 pièces (Chest: 200,000 coins) | achat répétable | 299 R$ | +200 000 💰, tout de suite. |
+| Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
+| Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier dinos <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu dinos
+./mondes/verifier.sh dinos   # reconstruit la place, boutique comprise
+```
+
+**Tirage au sort** : la mutation d'un animal, quand son œuf éclot. Aucun tirage ne se paie en Robux, et le joueur voit ses chances en %. La monnaie du jeu, qui s'achète aussi en Robux, fait éclore plus vite mais ne change pas ces chances. Lire quand même la règle de Roblox sur les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) avant de répondre au questionnaire.
 
 ## Images
 
@@ -65,7 +89,8 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 
 - [ ] Le monde a été joué dix minutes dans Roblox Studio, sans ligne rouge dans la fenêtre Output
 - [ ] Il a été essayé sur un téléphone
-- [ ] Deux ou trois personnes l'ont compris sans explication
+- [ ] Deux ou trois personnes l'ont compris sans explication (Studio, menu File, Invite early testers : jusqu'à 10 amis, sans ouvrir au public)
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
 - [ ] Le propriétaire a donné son accord

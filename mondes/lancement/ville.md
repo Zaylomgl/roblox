@@ -48,9 +48,33 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 | Joueurs par serveur | 20 | une ville doit être vivante ; il y a 32 maisons |
 | Appareils | ordinateur, téléphone, tablette | la manette est prévue mais jamais essayée : pas de console pour commencer |
 | Allow Mesh / Image APIs | activé | sans lui, les arbres restent simples |
+| Avatar | R15 Only (fenêtre Avatar Settings) | les capes sont placées pour lui, et accepter les avatars R6 ferait perdre le [taux U.S. 18+](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate), plus élevé |
 | Audience | privé | on n'ouvre qu'après l'essai et l'accord du propriétaire |
 
 **Questionnaire de contenu** : répondre d'après ce que le jeu contient vraiment. Ici : Vie quotidienne, métiers, voitures. Un métier de police court après un voleur de dessin animé. Les joueurs peuvent se parler par le chat de Roblox.
+
+## Boutique
+
+| Article (affiché en anglais) | Type | Prix | Ce que reçoit le joueur |
+|---|---|---|---|
+| Billets x2 (Cash x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
+| Double salaire (Double salary) | passe, à vie | 149 R$ | Le salaire versé chaque minute est doublé, pour toujours. |
+| Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
+| Bourse : 180 billets (Pouch: 180 cash) | achat répétable | 25 R$ | +180 💵, tout de suite. |
+| Sacoche : 900 billets (Bag: 900 cash) | achat répétable | 99 R$ | +900 💵, tout de suite. |
+| Coffre : 3 600 billets (Chest: 3,600 cash) | achat répétable | 299 R$ | +3 600 💵, tout de suite. |
+| Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
+| Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
+
+Ces prix sont des propositions : ils servent à créer les articles, puis se changent sur le Creator Hub (le jeu affiche toujours le prix réel). La boutique reste cachée tant que les articles n'existent pas. Quand la page Roblox et la clé sont prêtes :
+
+```bash
+python3 pipeline/opencloud.py relier ville <lien de la page>
+python3 pipeline/opencloud.py boutique --jeu ville
+./mondes/verifier.sh ville   # reconstruit la place, boutique comprise
+```
+
+**Tirage au sort** : aucun. Tout ce que le joueur reçoit est annoncé d'avance.
 
 ## Images
 
@@ -65,7 +89,8 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 
 - [ ] Le monde a été joué dix minutes dans Roblox Studio, sans ligne rouge dans la fenêtre Output
 - [ ] Il a été essayé sur un téléphone
-- [ ] Deux ou trois personnes l'ont compris sans explication
+- [ ] Deux ou trois personnes l'ont compris sans explication (Studio, menu File, Invite early testers : jusqu'à 10 amis, sans ouvrir au public)
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
+- [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher
 - [ ] Le propriétaire a donné son accord

@@ -105,6 +105,7 @@ function Moteur.nouveau(game, options: Options?)
 		studio = opts.studio or false,
 		horloge = 0, -- os.clock() virtuel
 		debut = opts.debut or 1_760_000_000,
+		_appuis = {}, -- [ProximityPrompt] : début de l'appui
 		_attente = {}, -- { reveil, co | f, args }
 		_signaux = {},
 		_callbacks = {},
@@ -115,6 +116,7 @@ function Moteur.nouveau(game, options: Options?)
 		datastores = {},
 		datastoreEnPanne = false,
 		passesPossedes = {}, -- [userId] = { [passId] = true }
+		passesEnPanne = 0, -- nombre de prochaines questions « a-t-il ce pass ? » qui échoueront
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
 		avantDeplacement = nil, -- appelée avant que `actionner` place le joueur près d'un objet
@@ -335,7 +337,7 @@ local EVENEMENTS = {
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
 	ProximityPrompt = { "Triggered" },
-	ProximityPromptService = { "PromptShown" },
+	ProximityPromptService = { "PromptShown", "PromptHidden" },
 	UserInputService = { "JumpRequest", "InputBegan", "InputEnded", "InputChanged" },
 	Humanoid = { "Died" },
 	Instance = { "DescendantAdded", "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
@@ -484,6 +486,10 @@ local function implementer()
 		courant:retirerJoueur(joueur)
 	end)
 	M("MarketplaceService", "UserOwnsGamePassAsync", function(_, userId, passId)
+		if courant.passesEnPanne > 0 then
+			courant.passesEnPanne -= 1
+			error("Roblox ne répond pas (panne simulée)")
+		end
 		local possedes = courant.passesPossedes[userId]
 		return possedes ~= nil and possedes[passId] == true
 	end)
@@ -542,6 +548,22 @@ local function implementer()
 		courant:_nouveauPersonnage(joueur)
 	end)
 	M("Player", "RequestStreamAroundAsync", function() end)
+	-- Touche E tenue puis relâchée par un script client ; joueur seul en jeu.
+	M("ProximityPrompt", "InputHoldBegin", function(invite)
+		courant._appuis[invite] = courant.horloge
+	end)
+	M("ProximityPrompt", "InputHoldEnd", function(invite)
+		local debut = courant._appuis[invite]
+		courant._appuis[invite] = nil
+		if debut and invite.Enabled and courant.horloge - debut >= invite.HoldDuration then
+			courant:signal(invite, "Triggered"):Fire(courant.game:GetService("Players"):GetPlayers()[1])
+		end
+	end)
+	-- Seul l'ordre est retenu : la physique n'est pas simulée, aux tests de déplacer le personnage.
+	M("Humanoid", "MoveTo", function(humanoide, point)
+		humanoide.WalkToPoint = point
+	end)
+	M("Humanoid", "ChangeState", function() end)
 	M("Humanoid", "TakeDamage", function(humanoide, degats)
 		if humanoide.Health > 0 then
 			humanoide.Health = math.max(0, humanoide.Health - degats)
@@ -567,6 +589,24 @@ local function implementer()
 		end
 		assert(typeof(materiaux[1][1][1]) == "EnumItem", "WriteVoxels : matériau invalide")
 		courant.voxels = (courant.voxels or 0) + t.X * t.Y * t.Z
+		-- `moteur.solReel = function(remplissage)` : hauteur (en cubes) que Roblox donnerait à un cube rempli
+		-- ainsi, posé sur un cube plein. Les rayons trouvent alors le sol écrit, pas celui de `moteur.sol`.
+		if courant.solReel then
+			courant._colonnes = courant._colonnes or {}
+			for a = 1, t.X do
+				for b = 1, t.Z do
+					local haut
+					for k = t.Y, 1, -1 do
+						local v = occupations[a][k][b]
+						if v > 0 and materiaux[a][k][b].Name ~= "Water" then
+							haut = c.Y + (k - 1 + (if v == 1 then 1 + courant.solReel(0) else courant.solReel(v))) * 4
+							break
+						end
+					end
+					courant._colonnes[`{c.X / 4 + a - 1},{c.Z / 4 + b - 1}`] = haut
+				end
+			end
+		end
 	end)
 	M("Terrain", "SetMaterialColor", function(_, materiau, couleur)
 		assert(typeof(materiau) == "EnumItem" and typeof(couleur) == "Color3", "SetMaterialColor : arguments invalides")
@@ -574,6 +614,9 @@ local function implementer()
 	-- Rayon vers le bas : le test peut fournir la hauteur du sol (moteur.sol = function(x, z)).
 	M("Workspace", "Raycast", function(_, origine, direction)
 		local h = courant.sol and courant.sol(origine.X, origine.Z)
+		if courant._colonnes then
+			h = courant._colonnes[`{math.floor(origine.X / 4)},{math.floor(origine.Z / 4)}`]
+		end
 		if not h or h > origine.Y or h < origine.Y + direction.Y then
 			return nil
 		end
@@ -724,6 +767,9 @@ function Moteur:_environnement(script)
 			cancel = function() end,
 		}
 		base.wait = base.task.wait
+		base.version = function()
+			return "simulé"
+		end
 		base.os = setmetatable({
 			time = function(t)
 				if t then
@@ -789,6 +835,26 @@ function Moteur:executer(script)
 	end
 end
 
+-- Exécute un script d'essai (Luau Execution) jusqu'au bout et renvoie sa valeur.
+function Moteur:evaluer(source: string, nom: string)
+	local resultat, fini
+	local co = coroutine.create(function()
+		local f = luau.load(source, { debugName = nom, environment = self:_environnement(nil) })
+		resultat, fini = f(), true
+	end)
+	self:_reprendre(co)
+	for _ = 1, 4000 do
+		if fini or #self.erreurs > 0 then
+			break
+		end
+		self:avancer(0.1, 0.1)
+	end
+	if not fini then
+		error(self.erreurs[1] or `{nom} : jamais terminé`)
+	end
+	return resultat
+end
+
 -- Lance les Scripts serveur (comme Roblox : ServerScriptService et Workspace).
 function Moteur:demarrerServeur()
 	for _, conteneur in { self.game:GetService("ServerScriptService"), self.game:GetService("Workspace") } do
@@ -848,12 +914,19 @@ function Moteur:ajouterJoueur(nom: string, userId: number, langue: string?)
 	players.LocalPlayer = joueur
 	local starter = self.game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
 	if starter then
+		local scripts = {}
 		for _, s in starter:GetDescendants() do
 			if s.ClassName == "LocalScript" then
-				self._client = joueur
-				self:executer(s)
-				self._client = nil
+				table.insert(scripts, s)
 			end
+		end
+		if self.ordreEcrans then -- Roblox ne garantit aucun ordre : un essai peut en imposer un autre
+			self.ordreEcrans(scripts)
+		end
+		for _, s in scripts do
+			self._client = joueur
+			self:executer(s)
+			self._client = nil
 		end
 	end
 	self:avancer(0.5)

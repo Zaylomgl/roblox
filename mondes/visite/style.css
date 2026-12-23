@@ -72,9 +72,9 @@ progress::-webkit-progress-bar { background: rgb(255 255 255 / .25); } progress:
 #panneau button { background: var(--fond); color: var(--papier); }
 #panneau button[aria-pressed="true"], #panneau #avis-noter, #panneau #avis-copier { background: var(--corail); color: var(--fonce); }
 #carte { width: 100%; aspect-ratio: 1; height: auto; border-radius: 14px; background: var(--mousse); touch-action: manipulation; cursor: pointer; }
-#lieux, #vivants, #achats, details > div { display: grid; gap: 8px; } #lieux button, #vivants button, #achats button, details > div button { text-align: left; }
+#lieux, #vivants, #achats, #choix, details > div { display: grid; gap: 8px; } #lieux button, #vivants button, #achats button, #choix button, details > div button { text-align: left; }
 details { border-top: 1px solid rgb(5 22 18 / .2); } summary { min-height: 48px; display: flex; align-items: center; font-weight: 800; font-size: 18px; cursor: pointer; } summary::after { content: "+"; margin-left: auto; font-size: 24px; } details[open] > summary::after { content: "−"; } details > div { padding-bottom: 14px; } details li { padding: 5px 0; } details ul { list-style: none; padding: 0; margin: 0 0 14px; } details small { display: block; font-size: 15px; line-height: 1.4; margin: 2px 0 6px; }
-#achats b, #achats span, details > div button b, details > div button span { display: block; } #achats span, details > div button span { font-weight: 500; font-size: 15px; margin-top: 2px; } #panneau #achats .possible, #panneau details > div .possible { background: #ffd45e; color: var(--fonce); }
+:is(#achats, #choix) b, :is(#achats, #choix) span, details > div button b, details > div button span { display: block; } :is(#achats, #choix) span, details > div button span { font-weight: 500; font-size: 15px; margin-top: 2px; } #panneau :is(#achats, #choix) .possible, #panneau details > div .possible { background: #ffd45e; color: var(--fonce); }
 #sac { list-style: none; padding: 0; margin: 0 0 14px; } #sac li { padding: 5px 0; } #partie-bourse { font-weight: 800; } #partie-etat:empty { display: none; } #partie-zero { width: 100%; margin-top: 8px; }
 #lieux .vu::after { content: " · visité"; font-weight: 500; }
 fieldset { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; } legend { font-weight: 800; margin-bottom: 6px; }

@@ -12,19 +12,101 @@ return function(Chair)
 	local chose, ajouter, hasard, peau, poutre, boite = A.chose, A.ajouter, A.hasard, A.peau, A.poutre, A.boite
 	local tourner, tube, anneau, nappe, deplacer, bloc, veine =
 		A.tourner, A.tube, A.anneau, A.nappe, A.deplacer, A.bloc, A.veine
-	local FER = A.FER
+	local FER, chaine, facette = A.FER, A.chaine, A.facette
 	local sin, cos, pi, abs, sqrt, floor, max = math.sin, math.cos, math.pi, math.abs, math.sqrt, math.floor, math.max
 
-	-- Rondin couché : écorce, tranche claire et ses cernes.
-	local function rondin(m, a, b, r, graine)
-		local ecorce = veine({ 108, 80, 58 }, graine)
-		tube(m, { a, b }, r, ecorce, 9, 1)
-		for _, bout in { { a, b }, { b, a } } do
-			local p, q = bout[1], bout[2]
-			local x, y, z = p[1] - q[1], p[2] - q[2], p[3] - q[3]
-			local l = sqrt(x * x + y * y + z * z)
-			local k = 0.1 * r / l
-			tube(m, { p, { p[1] + x * k, p[2] + y * k, p[3] + z * k } }, r * 0.86, { 206, 168, 116 }, 9, 1)
+	-- Rondin de a à b : écorce fendue, tranches claires à cernes. fin : autour de 10 côtés pour un tas, 18 pour
+	-- un siège ; mousse : 0 à 1, sur le dessus.
+	local function rondin(m, a, b, r, graine, fin: number?, mousse: number?)
+		local loin = U.loin()
+		local n = if loin then 6 else fin or 10
+		local tx, ty, tz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+		local long = sqrt(tx * tx + ty * ty + tz * tz)
+		tx, ty, tz = tx / long, ty / long, tz / long
+		local sx, sy, sz = 0, tz, -ty -- s ⟂ t, puis w = t × s
+		if abs(tx) > 0.9 then
+			sx, sy, sz = -tz, 0, tx
+		end
+		local l = sqrt(sx * sx + sy * sy + sz * sz)
+		sx, sy, sz = sx / l, sy / l, sz / l
+		local wx, wy, wz = ty * sz - tz * sy, tz * sx - tx * sz, tx * sy - ty * sx
+		local function rang(t, k, teinte) -- un anneau de n points à la distance t, au rayon k(angle)
+			local premier = m.nb
+			for q = 0, n - 1 do
+				local q2 = q / n * 2 * pi
+				local ca, sa = cos(q2), sin(q2)
+				local d = k(ca, sa)
+				local nx, ny, nz = sx * ca + wx * sa, sy * ca + wy * sa, sz * ca + wz * sa
+				local x, y, z = a[1] + tx * t + nx * d, a[2] + ty * t + ny * d, a[3] + tz * t + nz * d
+				U.sommet(m, x, y, z, teinte(ca, sa, ny, x, y, z))
+			end
+			return premier
+		end
+		local function coudre(p, q)
+			for k = 0, n - 1 do
+				local k2 = (k + 1) % n
+				U.triangle(m, p + k + 1, p + k2 + 1, q + k2 + 1)
+				U.triangle(m, p + k + 1, q + k2 + 1, q + k + 1)
+			end
+		end
+		-- écorce : crêtes et fentes dans le sens du bois
+		local function relief(ca, sa, t)
+			return bruit(ca * 3.1 + graine, sa * 3.1, t * 0.7 + graine)
+		end
+		local rangs = if loin then 1 else max(2, floor(long / 0.9))
+		local avant
+		for k = 0, rangs do
+			local t = long * k / rangs
+			local ici = rang(t, function(ca, sa)
+				return r * (if loin then 1 else 0.93 + 0.14 * relief(ca, sa, t))
+			end, function(ca, sa, ny, x, y, z)
+				local c = nuance({ 112, 82, 58 }, 0.62 + 0.72 * relief(ca, sa, t))
+				local vert = (mousse or 0)
+					* U.lisse(0.1, 0.8, ny)
+					* U.lisse(0.35, 0.6, bruit(x * 1.3, y, z * 1.3 + graine))
+				return meler(c, { 98, 124, 58 }, vert)
+			end)
+			if avant then
+				coudre(avant, ici)
+			end
+			avant = ici
+		end
+		-- tranches : un liseré d'écorce, puis les cernes de croissance
+		local clair, cerne = { 214, 176, 122 }, { 176, 132, 82 }
+		local cercles = if loin
+			then { 0.96 }
+			elseif n > 12 then { 0.98, 0.88, 0.86, 0.68, 0.64, 0.46, 0.42, 0.2 }
+			else { 0.98, 0.84, 0.5 }
+		for _, cote in { -1, 1 } do
+			local bord = if cote < 0 then 0 else long
+			local dernier
+			for k, f in cercles do
+				local ici = rang(bord + cote * (if k == 1 then 0 else 0.03 * r), function(ca, sa)
+					return r * f * (if loin then 1 else 0.96 + 0.07 * relief(ca, sa, bord))
+				end, function(ca, sa)
+					local c = if k == 1 and not loin then { 84, 60, 42 } elseif k % 2 == 0 then clair else cerne
+					return nuance(c, 0.94 + 0.12 * bruit(ca * 2 + graine, sa * 2, k))
+				end)
+				if dernier then
+					if cote > 0 then
+						coudre(dernier, ici)
+					else
+						coudre(ici, dernier)
+					end
+				end
+				dernier = ici
+			end
+			local x, y, z = a[1] + tx * bord, a[2] + ty * bord, a[3] + tz * bord
+			local e = cote * 0.03 * r
+			local coeur = U.sommet(m, x + tx * e, y + ty * e, z + tz * e, nuance(cerne, 0.8))
+			for k = 0, n - 1 do
+				local p, q = dernier + k + 1, dernier + (k + 1) % n + 1
+				if cote > 0 then
+					U.triangle(m, coeur, p, q)
+				else
+					U.triangle(m, coeur, q, p)
+				end
+			end
 		end
 	end
 
@@ -53,8 +135,8 @@ return function(Chair)
 		}, function(_, _, px, py, pz)
 			local t = sin(math.atan2(px - x, pz - z) * 12 + floor(py * 7) * pi)
 			return nuance(c, 0.9 + 0.2 * t)
-		end, 24, 2)
-		anneau(m, x, y + h, z, r * 0.96, r * 0.08, nuance(c, 0.82), "y", 20)
+		end, 18, 2)
+		anneau(m, x, y + h, z, r * 0.96, r * 0.08, nuance(c, 0.82), "y", 18)
 	end
 
 	ajouter("tasbois", function(plan)
@@ -76,7 +158,7 @@ return function(Chair)
 	end)
 
 	ajouter("foin", function() -- deux bottes rondes et une fourche
-		local m, bois = chose("Grass"), chose("Wood")
+		local m, bois = chose("Carpet"), chose("Wood")
 		for k, q in { { -1.7, 0, 0.25 }, { 1.9, 0.6, -0.5 } } do
 			local debut = m.nb
 			local spire = function(_, _, x, y, z)
@@ -93,11 +175,28 @@ return function(Chair)
 				{ 1.35, 1.55, 0, 1.4, 1.4 },
 			}, { couleur = spire, cotes = 26, pas = 2, bout = 0.02, selonX = true })
 			for r = 1, 4 do -- enroulement visible sur la tranche
-				anneau(m, 1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 18)
-				anneau(m, -1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 18)
+				anneau(m, 1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 6 + r * 2)
+				anneau(m, -1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 6 + r * 2)
+			end
+			if not U.loin() then -- brins qui dépassent
+				local alea = hasard(k + 3)
+				for _ = 1, 64 do
+					local a, x = alea(0, 2 * pi), alea(-1.3, 1.3)
+					local e, d = alea(0.02, 0.12), alea(-1.6, 1.6)
+					local y, z = 1.55 + sin(a) * 1.52, cos(a) * 1.52
+					local y2, z2 = 1.55 + sin(a + d * 0.3) * (1.55 + e), cos(a + d * 0.3) * (1.55 + e)
+					tube(
+						m,
+						{ { x, y, z, 0.03 }, { x + d * 0.4, y2, z2, 0.008 } },
+						0.03,
+						nuance({ 226, 196, 116 }, alea(0.8, 1.15)),
+						3,
+						1
+					)
+				end
 			end
 			for _, x in { -0.6, 0.6 } do
-				anneau(m, x, 1.55, 0, 1.57, 0.04, { 150, 60, 48 }, "x", 24)
+				anneau(m, x, 1.55, 0, 1.57, 0.04, { 150, 60, 48 }, "x", 20)
 			end
 			deplacer(m, debut, q[1], 0, q[2], q[3] + k)
 		end
@@ -116,7 +215,7 @@ return function(Chair)
 	end)
 
 	ajouter("brouette", function(plan)
-		local bois, fer, terre = chose("Wood"), chose("Metal", 0.05), chose("Grass")
+		local bois, fer, terre = chose("Wood"), chose("Metal", 0.05), chose("Sand")
 		local b = plan.bois
 		for _, d in { -1, 1 } do
 			poutre(bois, { d * 0.55, 1, -2.4 }, { d * 1.1, 1.9, 3.2 }, 0.2, 0.26, veine(b, d))
@@ -147,7 +246,7 @@ return function(Chair)
 	end)
 
 	ajouter("epouvantail", function(plan)
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		tube(bois, { { 0, 0, 0.2 }, { 0.06, 6.6, 0.2 } }, 0.16, { 130, 96, 64 }, 8, 2)
 		tube(bois, { { -2.6, 5, 0.2 }, { 2.6, 5.1, 0.2 } }, 0.13, { 130, 96, 64 }, 8, 1)
 		local c = plan.couleur
@@ -155,11 +254,17 @@ return function(Chair)
 			toile,
 			{ { 0, 2.3, 0, 1.15, 0.6 }, { 0, 3.4, 0, 0.95, 0.6 }, { 0, 4.6, 0, 0.95, 0.55 }, { 0, 5.3, 0, 0.5, 0.35 } },
 			{
-				couleur = function(_, _, x, y)
-					return if (floor(x * 2.2 + 20) + floor(y * 2.2)) % 2 == 0 then c else nuance(c, 0.62)
+				couleur = function(_, _, x, y, z) -- chemise à carreaux
+					local a = floor((math.atan2(x, z * 1.7) / (2 * pi) + 1) * 20) % 2
+					local b = floor(y * 4) % 2
+					return if a + b == 2
+						then nuance(c, 0.5)
+						elseif a + b == 1 then nuance(c, 0.78)
+						else meler(c, { 255, 236, 214 }, 0.3)
 				end,
-				cotes = 18,
+				cotes = 20,
 				pas = 4,
+				net = 20,
 			}
 		)
 		for _, d in { -1, 1 } do
@@ -167,7 +272,20 @@ return function(Chair)
 				{ d * 0.7, 5, 0.1, 0.45, 0.45 },
 				{ d * 1.6, 4.95, 0.15, 0.42, 0.42 },
 				{ d * 2.3, 4.9, 0.2, 0.5, 0.5 },
-			}, { couleur = nuance(c, 0.92), cotes = 12, pas = 3, bout = 0, selonX = true })
+			}, {
+				couleur = function(_, _, x, y, z)
+					local a = floor((math.atan2(y - 4.94, z - 0.15) / (2 * pi) + 1) * 12) % 2 + floor(abs(x) * 4) % 2
+					return if a == 2
+						then nuance(c, 0.5)
+						elseif a == 1 then nuance(c, 0.78)
+						else meler(c, { 255, 236, 214 }, 0.3)
+				end,
+				cotes = 12,
+				pas = 3,
+				bout = 0,
+				selonX = true,
+				net = 12,
+			})
 			for k = 0, 6 do -- paille aux manches
 				local a = k * 0.9
 				tube(
@@ -208,7 +326,7 @@ return function(Chair)
 	end)
 
 	ajouter("ruche", function() -- deux ruches de paille sur leur banc
-		local paille, bois = chose("Fabric"), chose("Wood")
+		local paille, bois = chose("Carpet"), chose("Wood")
 		poutre(bois, { -2.1, 1.1, 0 }, { 2.1, 1.1, 0 }, 1.7, 0.22, veine({ 140, 104, 70 }, 1))
 		for _, x in { -1.6, 1.6 } do
 			for _, z in { -0.6, 0.6 } do
@@ -226,7 +344,7 @@ return function(Chair)
 					0.17,
 					nuance({ 220, 180, 100 }, 0.86 + 0.16 * (k % 2)),
 					"y",
-					22
+					15
 				)
 			end
 			tourner(
@@ -244,7 +362,7 @@ return function(Chair)
 	end)
 
 	ajouter("potager", function(plan) -- carré de légumes, 8 × 6
-		local bois, terre, feuilles = chose("Wood"), chose("Grass"), chose("Fabric")
+		local bois, terre, feuilles = chose("Wood"), chose("Sand"), chose()
 		for _, d in { -1, 1 } do
 			poutre(bois, { -4, 0.35, d * 3 }, { 4, 0.35, d * 3 }, 0.24, 0.8, veine(plan.bois, d))
 			poutre(bois, { d * 4, 0.35, -3 }, { d * 4, 0.35, 3 }, 0.24, 0.8, veine(plan.bois, d + 4))
@@ -267,7 +385,7 @@ return function(Chair)
 			for i = 0, 5 do
 				local x, z = -3 + i * 1.2, k * 1.85
 				if k == -1 then -- choux
-					for f = 0, 7 do
+					for f = 0, 5 do
 						local a = f * 2.4
 						local r = 0.52 - f * 0.05
 						boule(
@@ -282,7 +400,7 @@ return function(Chair)
 							7
 						)
 					end
-					boule(feuilles, x, 1.05, z, 0.32, 0.3, 0.32, { 176, 212, 138 }, 9)
+					boule(feuilles, x, 1.05, z, 0.32, 0.3, 0.32, { 176, 212, 138 }, 7)
 				elseif k == 0 then -- carottes : la racine dépasse
 					boule(feuilles, x, 0.76, z, 0.17, 0.13, 0.17, { 238, 128, 48 }, 8)
 					for f = 0, 5 do
@@ -291,7 +409,7 @@ return function(Chair)
 							{ x, 0.8, z },
 							{ x + cos(a) * 0.2, 1.4, z + sin(a) * 0.2 },
 							{ x + cos(a) * 0.5, 1.6 + alea(0, 0.2), z + sin(a) * 0.5, 0.02 },
-						}, 0.05, { 92, 158, 72 }, 5, 2)
+						}, 0.05, { 92, 158, 72 }, 4, 1)
 					end
 				else -- tomates sur tuteur
 					tube(bois, { { x, 0.4, z }, { x, 3.1, z } }, 0.05, { 176, 142, 92 }, 5, 1)
@@ -318,7 +436,7 @@ return function(Chair)
 								0.16,
 								0.17,
 								{ 222, 58, 44 },
-								8
+								6
 							)
 						end
 					end
@@ -329,7 +447,7 @@ return function(Chair)
 	end)
 
 	ajouter("linge", function(plan) -- corde à linge, 9 de long
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for _, d in { -1, 1 } do
 			tube(bois, { { d * 4.5, 0, 0 }, { d * 4.4, 6.4, 0 } }, 0.17, { 136, 100, 68 }, 8, 1)
 			tube(bois, { { d * 4.4, 6, -0.9 }, { d * 4.4, 6, 0.9 } }, 0.12, { 136, 100, 68 }, 7, 1)
@@ -357,38 +475,67 @@ return function(Chair)
 	end)
 
 	ajouter("filets", function(plan) -- filets de pêche qui sèchent sur un râtelier
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for _, x in { -3.6, 0, 3.6 } do
 			tube(bois, { { x, 0, -0.9 }, { x, 4.6, 0 } }, 0.16, { 132, 104, 78 }, 7, 1)
 			tube(bois, { { x, 0, 0.9 }, { x, 4.6, 0 } }, 0.16, { 132, 104, 78 }, 7, 1)
 		end
 		tube(bois, { { -4.4, 4.6, 0 }, { 4.4, 4.65, 0 } }, 0.17, { 146, 116, 86 }, 8, 1)
-		for _, d in { -1, 1 } do -- mailles : fils croisés qui retombent
+		local loin = U.loin()
+		for _, d in { -1, 1 } do -- un filet drapé de chaque côté : mailles en losange, plis, ralingue et flotteurs
 			local function point(u, v)
-				return -4 + u * 8, 4.75 - v * (3.6 + 0.5 * sin(u * 9 + d)), d * (0.18 + v * 1.1 + 0.14 * sin(u * 14))
+				local pli = sin(u * 21 + d * 2) * (0.1 + 0.16 * v)
+				return -4 + u * 8 + 0.12 * sin(v * 5 + u * 9),
+					4.8 - v * (3.7 + 0.45 * sin(u * 8 + d)),
+					d * (0.2 + v * 1.05 + pli)
 			end
-			for k = 0, 15 do
-				local f1, f2 = {}, {}
-				for q = 0, 6 do
-					local v = q / 6
-					local x, y, z = point(math.clamp(k / 15 + v * 0.16 - 0.08, 0, 1), v)
-					table.insert(f1, { x, y, z })
-					x, y, z = point(math.clamp(k / 15 - v * 0.16 + 0.08, 0, 1), v)
-					table.insert(f2, { x, y, z })
+			local fils, pente, pas = if loin then 9 else 24, 0.34, if loin then 2 else 5
+			for sens = -1, 1, 2 do
+				for k = 0, fils do
+					local fil = {}
+					for q = 0, pas do
+						local v = q / pas
+						local u = (k / fils) * (1 + pente) - pente / 2 + sens * (v - 0.5) * pente
+						if u > -0.07 and u < 1.07 then -- le dernier point suit le bord du filet
+							local x, y, z = point(math.clamp(u, 0, 1), v)
+							table.insert(fil, { x, y, z })
+						end
+					end
+					if #fil > 1 then
+						tube(
+							toile,
+							fil,
+							if loin then 0.075 else 0.026,
+							nuance(plan.couleur, if sens > 0 then 1.05 else 0.88),
+							3,
+							1
+						)
+					end
 				end
-				tube(toile, f1, 0.035, plan.couleur, 5, 1)
-				tube(toile, f2, 0.035, nuance(plan.couleur, 0.85), 5, 1)
 			end
-			for k = 0, 7 do -- flotteurs de liège
-				local x, y, z = point(k / 7, 1)
-				boule(toile, x, y, z, 0.24, 0.17, 0.24, if k % 2 == 0 then { 226, 92, 60 } else { 238, 220, 180 }, 9)
+			for _, v in { 0.02, 1 } do -- ralingues
+				local corde = {}
+				for q = 0, 24 do
+					local x, y, z = point(q / 24, v)
+					table.insert(corde, { x, y, z })
+				end
+				tube(toile, corde, 0.075, { 214, 196, 156 }, 5, 1)
+			end
+			for k = 0, 8 do -- flotteurs de liège
+				local x, y, z = point(k / 8, 1)
+				tube(toile, {
+					{ x - 0.26, y, z, 0.1 },
+					{ x - 0.14, y, z, 0.19 },
+					{ x + 0.14, y, z, 0.19 },
+					{ x + 0.26, y, z, 0.1 },
+				}, 0.19, if k % 2 == 0 then { 226, 92, 60 } else { 238, 220, 180 }, 10, 2)
 			end
 		end
 		return { bois, toile }
 	end)
 
 	ajouter("sechoir", function(plan) -- poissons qui sèchent, comme dans le Nord
-		local bois, chair = chose("Wood"), chose("Fabric")
+		local bois, chair = chose("Wood"), chose()
 		for _, x in { -3.4, 3.4 } do
 			for _, d in { -1, 1 } do
 				tube(bois, { { x, 0, d * 1.6 }, { x, 6.4, -d * 0.35 } }, 0.17, { 142, 116, 92 }, 8, 1)
@@ -432,25 +579,19 @@ return function(Chair)
 		for _, d in { -1, 1 } do -- pattes
 			boule(fer, d * 1.98, 1.95, 0.15, 0.42, 0.5, 0.14, { 110, 78, 62 }, 10)
 		end
-		for k = 0, 12 do -- chaîne posée au sol
-			local a = k * 0.42
-			anneau(
-				fer,
-				cos(a) * (1.3 + k * 0.08),
-				0.12 + 0.05 * (k % 2),
-				1 + sin(a) * (1 + k * 0.08),
-				0.2,
-				0.06,
-				{ 104, 92, 86 },
-				if k % 2 == 0 then "y" else "x",
-				9
-			)
-		end
+		chaine(fer, function(t) -- de l'anneau au sol, puis enroulée
+			if t < 0.3 then
+				local q = t / 0.3
+				return 0.35 + q * 1.5, 5.1 - 5 * q ^ 0.75, 0.6 + q * 0.5
+			end
+			local a, d = (t - 0.3) * 9.5, 1.95 - (t - 0.3) * 1.1
+			return cos(a) * d * 0.95, 0.12 + (t - 0.3) * 0.18, 1.1 + sin(a) * d * 0.7
+		end, 15, 0.075, { 112, 96, 88 })
 		return { fer }
 	end)
 
 	ajouter("casiers", function(plan) -- pile de casiers à homards et un tas de cordage
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for n, q in { { -1.2, 0, 0, 0 }, { 1.2, 0, 0.2, 0.12 }, { -0.1, 1.55, 0.1, -0.1 } } do
 			local d1, d2 = bois.nb, toile.nb
 			for k = 0, 2 do -- arceaux
@@ -595,15 +736,100 @@ return function(Chair)
 	ajouter("rondins", function() -- trois sièges et une bûche couchée
 		local m = chose("Wood")
 		for k, q in { { -2.2, 0.3, 0.85, 1.5 }, { 0.2, -1.3, 0.75, 1.3 }, { 2.2, 0.5, 0.9, 1.7 } } do
-			rondin(m, { q[1], 0, q[2] }, { q[1] + 0.04, q[4], q[2] }, q[3], k)
+			rondin(m, { q[1], 0, q[2] }, { q[1] + 0.04, q[4], q[2] }, q[3], k, 18, 0.7)
 		end
-		rondin(m, { -2.4, 0.62, 2.6 }, { 2.4, 0.62, 2.9 }, 0.66, 9)
+		rondin(m, { -2.4, 0.62, 2.6 }, { 2.4, 0.62, 2.9 }, 0.66, 9, 18, 1)
+		tube(m, { { 0.9, 1, 2.7 }, { 1.2, 1.6, 2.5 } }, 0.16, { 104, 76, 54 }, 8, 1) -- une branche coupée
 		return { m }
 	end)
 
+	-- Quart de bûche fendue, couché au sol : deux faces de bois clair, un dos d'écorce. cap : direction du fil.
+	local function quartier(m, x, z, cap, long, r, graine)
+		local dx, dz = cos(cap), sin(cap)
+		local debout = graine % 3 ~= 0 -- arête en l'air, ou posé sur une face
+		local base = if debout then 1.25 * pi else 0
+		local fond = if debout then r else 0
+		local function ici(a, d, bout) -- angle et rayon dans la tranche ; bout : -1 ou 1
+			local u, y = cos(a) * d, sin(a) * d + fond
+			return { x + dx * bout * long / 2 - dz * u, y, z + dz * bout * long / 2 + dx * u }
+		end
+		local pas = if U.loin() then 1 else 5
+		local coeur = { 216, 176, 120 }
+		for _, cote in { 0, 1 } do -- faces fendues, en trois lames de teintes voisines
+			local a = base + cote * pi / 2
+			local n = a + (if cote == 0 then -pi / 2 else pi / 2)
+			local lames = if U.loin() then 1 else 3
+			for k = 0, lames - 1 do
+				local d0, d1 = r * k / lames, r * (k + 1) / lames
+				local c = nuance(coeur, 0.86 + 0.2 * bruit(graine + k * 1.7, cote * 3, 1))
+				facette(
+					m,
+					c,
+					-dz * cos(n),
+					sin(n),
+					dx * cos(n),
+					ici(a, d0, -1),
+					ici(a, d1, -1),
+					ici(a, d1, 1),
+					ici(a, d0, 1)
+				)
+			end
+		end
+		for k = 0, pas - 1 do
+			local a0, a1 = base + k / pas * pi / 2, base + (k + 1) / pas * pi / 2
+			local n = (a0 + a1) / 2
+			local c = nuance({ 112, 82, 58 }, 0.65 + 0.6 * bruit(graine * 2 + k, 1, 2))
+			facette(
+				m,
+				c,
+				-dz * cos(n),
+				sin(n),
+				dx * cos(n),
+				ici(a0, r, -1),
+				ici(a1, r, -1),
+				ici(a1, r, 1),
+				ici(a0, r, 1)
+			)
+			for _, bout in { -1, 1 } do -- tranches : cœur clair, cernes, liseré d'écorce
+				local avant = 0
+				for q, d in if U.loin() then { 1 } else { 0.42, 0.5, 0.74, 0.8, 0.93, 1 } do
+					local t = if q == 6
+						then { 120, 86, 58 }
+						elseif q % 2 == 0 then { 178, 134, 84 }
+						else { 222, 184, 130 }
+					if avant == 0 then
+						facette(
+							m,
+							t,
+							dx * bout,
+							0,
+							dz * bout,
+							ici(0, 0, bout),
+							ici(a0, r * d, bout),
+							ici(a1, r * d, bout)
+						)
+					else
+						facette(
+							m,
+							t,
+							dx * bout,
+							0,
+							dz * bout,
+							ici(a0, r * avant, bout),
+							ici(a0, r * d, bout),
+							ici(a1, r * d, bout),
+							ici(a1, r * avant, bout)
+						)
+					end
+					avant = d
+				end
+			end
+		end
+	end
+
 	ajouter("billot", function() -- hache plantée, bûches fendues autour
 		local m, fer = chose("Wood"), chose("Metal", 0.2)
-		rondin(m, { 0, 0, 0 }, { 0, 1.7, 0 }, 1.15, 4)
+		rondin(m, { 0, 0, 0 }, { 0, 1.7, 0 }, 1.15, 4, 18)
 		tube(m, { { 0.05, 2.1, 0.1 }, { 1.1, 3.3, 0.2 }, { 2.1, 4.1, 0.25 } }, 0.11, { 184, 138, 88 }, 8, 3)
 		peau(
 			fer,
@@ -612,32 +838,46 @@ return function(Chair)
 		)
 		for k = 0, 6 do
 			local a = 0.6 + k * 0.85
-			local r = 1.9 + 0.3 * (k % 3)
-			local x, z = cos(a) * r, sin(a) * r
-			poutre(
-				m,
-				{ x - cos(a * 2) * 0.8, 0.26, z - sin(a * 2) * 0.8 },
-				{ x + cos(a * 2) * 0.8, 0.26, z + sin(a * 2) * 0.8 },
-				0.5,
-				0.46,
-				veine({ 208, 166, 112 }, k),
-				nil,
-				0.1
-			)
+			local r = 2.1 + 0.35 * (k % 3)
+			quartier(m, cos(a) * r, sin(a) * r, a * 2 + 0.4, 1.75, 0.62 - 0.05 * (k % 2), k)
+		end
+		if not U.loin() then -- éclats de bois
+			local alea = hasard(3)
+			for _ = 1, 16 do
+				local a, r = alea(0, 6.28), alea(1.3, 3.1)
+				boite(
+					m,
+					cos(a) * r,
+					0.04,
+					sin(a) * r,
+					alea(0.12, 0.3),
+					0.05,
+					alea(0.06, 0.12),
+					nuance({ 220, 180, 124 }, alea(0.85, 1.1)),
+					0.01
+				)
+			end
 		end
 		return { m, fer }
 	end)
 
 	ajouter("jarres", function(plan)
 		local m = chose(nil, 0.03)
+		local damier = if U.loin() then 14 else 28
 		for k, q in { { -1.1, 0, 1.15 }, { 0.9, 0.5, 0.9 }, { 0.5, -1.3, 0.66 } } do
 			local e = q[3]
 			local c = nuance(plan.couleur, 0.85 + 0.14 * k)
 			tourner(m, q[1], q[2], {
 				{ 0, 0.42 * e },
 				{ 0.1 * e, 0.5 * e },
-				{ 1.1 * e, 0.98 * e },
-				{ 1.9 * e, 0.92 * e },
+				{ 0.55 * e, 0.8 * e },
+				{ 1 * e, 0.96 * e },
+				{ 1.3 * e, 1 * e },
+				{ 1.38 * e, 1 * e },
+				{ 1.56 * e, 0.99 * e },
+				{ 1.74 * e, 0.96 * e },
+				{ 1.82 * e, 0.94 * e },
+				{ 2.15 * e, 0.74 * e },
 				{ 2.5 * e, 0.42 * e },
 				{ 2.75 * e, 0.4 * e },
 				{ 2.9 * e, 0.56 * e },
@@ -646,13 +886,12 @@ return function(Chair)
 				{ 2.2 * e, 0.04 },
 			}, function(_, _, x, y, z)
 				local t = y / e
-				if t > 1.3 and t < 1.75 then -- frise peinte
-					return if abs(sin(math.atan2(x - q[1], z - q[2]) * 6)) > (t - 1.3) * 2.2
-						then { 58, 44, 40 }
-						else { 236, 216, 178 }
+				if t > 1.3 and t < 1.9 then -- frise peinte : damier entre deux filets
+					local pair = floor((math.atan2(x - q[1], z - q[2]) / (2 * pi) + 1) * damier) % 2 == 0
+					return if t < 1.4 or t > 1.72 or pair then { 58, 44, 40 } else { 236, 216, 178 }
 				end
-				return nuance(c, 0.92 + 0.14 * bruit(x * 3, y * 3, z * 3))
-			end, 30, 3)
+				return nuance(c, if y < 0.3 * e then 0.8 else 1)
+			end, 28, 1, { net = damier })
 			if k < 3 then
 				for _, d in { -1, 1 } do
 					tube(m, {
@@ -667,7 +906,7 @@ return function(Chair)
 	end)
 
 	ajouter("piquenique", function(plan) -- table, bancs, nappe et goûter
-		local bois, toile, mets = chose("Wood"), chose("Fabric"), chose(nil, 0.03)
+		local bois, toile, mets = chose("Wood"), chose("Carpet"), chose(nil, 0.03)
 		for k = -2, 2 do
 			poutre(bois, { -3.2, 2.9, k * 0.56 }, { 3.2, 2.9, k * 0.56 }, 0.5, 0.2, veine(plan.bois, k + 3))
 		end
@@ -687,13 +926,13 @@ return function(Chair)
 				poutre(bois, { x, 1.52, -2.9 }, { x, 1.52, 2.9 }, 0.2, 0.26, nuance(plan.bois, 0.8))
 			end
 		end
-		nappe(toile, 24, 18, 0.05, function(u, v)
-			return if (floor(u * 11.99) + floor(v * 8.99)) % 2 == 0 then plan.couleur else { 246, 240, 230 }
+		nappe(toile, 24, 22, 0.05, function(u, v)
+			return if (floor(u * 11.99) + floor(v * 10.99)) % 2 == 0 then plan.couleur else { 246, 240, 230 }
 		end, function(u, v)
-			local x, z = (u - 0.5) * 4.2, (0.5 - v) * 3.6
+			local x, z = (u - 0.5) * 4.2, (0.5 - v) * 4.4
 			local bord = max(0, abs(z) - 1.45)
-			return x, 3.06 - bord * 2.4, if bord > 0 then (if z > 0 then 1 else -1) * (1.45 + bord * 0.2) else z
-		end)
+			return x, 3.06 - bord * 1.5, if bord > 0 then (if z > 0 then 1 else -1) * (1.45 + bord * 0.2) else z
+		end, { 12, 11 })
 		osier(mets, -1.1, 0.1, 3.08, 0.62, 0.7, { 190, 138, 82 })
 		for k = 0, 4 do
 			boule(
@@ -746,7 +985,7 @@ return function(Chair)
 					return nuance(c, 0.72 + 0.34 * abs(cos(math.atan2(x - q[1], z - q[2]) * 5)))
 				end,
 				cotes = 40,
-				pas = 2,
+				pas = 1,
 				bout = 0,
 			})
 			for s = debut * 3 + 1, m.nb * 3, 3 do -- côtes creusées
@@ -826,11 +1065,18 @@ return function(Chair)
 	end)
 
 	ajouter("hamac", function(plan)
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for _, d in { -1, 1 } do
 			tube(bois, { { d * 4.2, 0, 0.5 }, { d * 4.5, 5.2, 0 }, { d * 4.4, 5.8, 0 } }, 0.24, { 140, 104, 70 }, 9, 2)
 			for k = -2, 2 do
-				tube(toile, { { d * 4.35, 4.9, 0 }, { d * 2.9, 3.6, k * 0.42 } }, 0.04, { 226, 210, 176 }, 5, 1)
+				tube(
+					toile,
+					{ { d * 4.35, 4.9, 0 }, { d * 2.9, 3.6, k * 0.42 } },
+					if U.loin() then 0.075 else 0.04,
+					{ 226, 210, 176 },
+					5,
+					1
+				)
 			end
 		end
 		nappe(toile, 26, 10, 0.07, function(_, v)
@@ -840,7 +1086,7 @@ return function(Chair)
 			local w = (0.5 - v) * 2
 			local large = 0.85 + 0.5 * cos(x / 2.9 * pi / 2)
 			return x, 1.75 + (x / 2.9) ^ 2 * 1.85 + abs(w) ^ 2 * 0.55 * cos(x / 2.9 * pi / 2), w * large
-		end)
+		end, { 1, 9 })
 		boule(toile, -1.7, 2.75, 0, 0.55, 0.26, 0.65, { 240, 236, 226 }, 12)
 		return { bois, toile }
 	end)
@@ -954,7 +1200,7 @@ return function(Chair)
 					0.24,
 					0.25,
 					nuance(if k == 1 then plan.couleur else { 236, 170, 62 }, alea(0.82, 1.15)),
-					9
+					8
 				)
 			end
 			local anse = {}
@@ -1057,7 +1303,7 @@ return function(Chair)
 	end)
 
 	ajouter("jardiniere", function(plan)
-		local bac, vert, fleurs = chose("Concrete"), chose("Grass"), chose("Fabric")
+		local bac, vert, fleurs = chose("Concrete"), chose(nil, 0.02), chose()
 		for _, d in { -1, 1 } do
 			boite(bac, 0, 0.9, d * 1.05, 5, 1.6, 0.3, plan.pierre, 0.08)
 			boite(bac, d * 2.35, 0.9, 0, 0.3, 1.6, 1.9, plan.pierre, 0.08)
@@ -1065,23 +1311,10 @@ return function(Chair)
 		boite(bac, 0, 0.16, 0, 5.2, 0.3, 2.6, nuance(plan.pierre, 0.8), 0.06)
 		boite(vert, 0, 1.35, 0, 4.6, 0.3, 1.9, { 82, 60, 46 })
 		local alea = hasard(plan.graine or 4)
-		for k = 0, 13 do -- buis
-			boule(
-				vert,
-				-1.95 + (k % 7) * 0.65,
-				1.8 + alea(0, 0.25),
-				(if k < 7 then -0.4 else 0.4) + alea(-0.1, 0.1),
-				0.52,
-				0.5,
-				0.5,
-				nuance({ 82, 134, 66 }, alea(0.8, 1.15)),
-				8
-			)
-		end
-		for k = 0, 21 do
-			local x, z = alea(-2.1, 2.1), alea(-0.85, 0.85)
-			local c = if k % 3 == 0 then { 250, 246, 240 } else plan.couleur
-			boule(fleurs, x, 2.3 + alea(-0.05, 0.25), z, 0.17, 0.13, 0.17, nuance(c, alea(0.9, 1.08)), 7)
+		for k = 0, 4 do -- buis et fleurs en touffes
+			local c = if k % 2 == 1 then { 250, 246, 240 } else plan.couleur
+			local v = nuance({ 88, 140, 68 }, alea(0.82, 1.05))
+			A.massif(vert, fleurs, -1.8 + k * 0.9, 1.6, alea(-0.25, 0.25), alea(0.68, 0.84), v, c, alea, k)
 		end
 		return { bac, vert, fleurs }
 	end)

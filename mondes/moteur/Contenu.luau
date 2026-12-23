@@ -165,7 +165,7 @@ local PAR_MODE = {
 			{ "minerai", 1, "Suis le sentier et pioche du cuivre", "Follow the trail and mine copper" },
 			{ "minerai", 4, "Rassemble quatre minerais", "Gather four ores" },
 			{ "forge", 1, "Forge une pièce à l'enclume 🔨", "Forge an item at the anvil 🔨" },
-			{ "vente", 1, "Vends au marchand 🪙", "Sell to the merchant 🪙" },
+			{ "vente", 1, "Vends au marchand 💰", "Sell to the merchant 💰" },
 			{ "amelioration", 1, "Améliore ta pioche ⬆️", "Upgrade your pickaxe ⬆️" },
 		},
 		succes = {
@@ -178,8 +178,8 @@ local PAR_MODE = {
 	oeufs = {
 		missions = {
 			{ "oeuf", 4, "Rapporte %d œufs", "Bring back %d eggs" },
-			{ "mutation", 1, "Obtiens %d dinosaure mutant", "Get %d mutant dinosaur" },
-			{ "larcin", 1, "Prends %d dinosaure dans un autre enclos", "Take %d dinosaur from another pen" },
+			{ "mutation", 1, "Obtiens %d mutation à l'éclosion", "Hatch %d mutation" },
+			{ "larcin", 1, "Chipe %d fois dans un autre enclos", "Swipe %d from another pen" },
 			{ "dore", 1, "Rapporte %d œuf doré", "Bring back %d golden egg" },
 		},
 		guide = {
@@ -196,6 +196,27 @@ local PAR_MODE = {
 			{ "larcin", { 1, 15, 100 }, "Main leste", "Light Fingers", "%d larcins réussis", "%d successful raids" },
 		},
 	},
+	jardin = {
+		missions = {
+			{ "recolte", 12, "Récolte %d plantes", "Harvest %d plants" },
+			{ "mutation", 1, "Récolte %d plante mutée", "Harvest %d mutated plant" },
+			{ "semis", 15, "Sème %d graines", "Plant %d seeds" },
+			{ "vente", 3, "Vends %d paniers au marché", "Sell %d baskets at the market" },
+		},
+		guide = {
+			{ "semis", 1, "Sème ta première graine 🌱", "Plant your first seed 🌱" },
+			{ "semis", 4, "Remplis tes quatre carrés", "Fill your four beds" },
+			{ "recolte", 1, "Récolte quand c'est mûr 🌻", "Harvest when it's ripe 🌻" },
+			{ "vente", 1, "Vends au marché, au milieu de l'allée 🧺", "Sell at the market in the middle 🧺" },
+			{ "amelioration", 1, "Achète une amélioration ⬆️", "Buy an upgrade ⬆️" },
+		},
+		succes = {
+			{ "recolte", { 30, 500, 5000 }, "Jardinier", "Gardener", "Récolter %d plantes", "Harvest %d plants" },
+			{ "mutation", { 1, 25, 250 }, "Botaniste", "Botanist", "%d plantes mutées", "%d mutated plants" },
+			{ "graine", { 1, 2, 4 }, "Chasseur de graines", "Seed Hunter", "%d serres trouvées", "%d greenhouses" },
+			{ "entraide", { 5, 60, 500 }, "Bon voisin", "Good Neighbor", "Arroser %d fois", "Water %d times" },
+		},
+	},
 	nuits = {
 		missions = {
 			{ "buche", 15, "Ramasse %d bûches", "Collect %d logs" },
@@ -205,7 +226,7 @@ local PAR_MODE = {
 			{ "construction", 1, "Bâtis %d défense", "Build %d defense" },
 		},
 		guide = {
-			{ "buche", 1, "Ramasse une bûche 🪵", "Pick up a log 🪵" },
+			{ "buche", 1, "Ramasse une bûche 🌲", "Pick up a log 🌲" },
 			{ "feu", 1, "Nourris le feu 🔥", "Feed the fire 🔥" },
 			{ "buche", 5, "Remplis ton sac de bûches", "Fill your backpack with logs" },
 			{ "amelioration", 1, "Achète une amélioration ⬆️", "Buy an upgrade ⬆️" },
@@ -366,7 +387,7 @@ C.STATS = {
 	{ "grotte", "🕯️", "Grottes explorées", "Caves explored" },
 	{ "chapitre", "📖", "Chapitres vécus", "Chapters finished" },
 	{ "sommet", "🚩", "Sommets atteints", "Summits reached" },
-	{ "perle", "🫧", "Perles ramassées", "Pearls collected" },
+	{ "perle", "⚪", "Perles ramassées", "Pearls collected" },
 	{ "feufollet", "✨", "Esprits approchés", "Spirits met" },
 	{ "plante", "🌿", "Plantes cueillies", "Plants picked" },
 	{ "plat", "🍲", "Plats cuisinés", "Dishes cooked" },
@@ -381,16 +402,43 @@ C.STATS = {
 	{ "forge", "🔨", "Pièces forgées", "Items forged" },
 	{ "oeuf", "🥚", "Œufs rapportés", "Eggs brought home" },
 	{ "mutation", "🧬", "Mutations trouvées", "Mutations found" },
-	{ "fusion", "✨", "Dinosaures dorés réunis", "Golden merges" },
+	{ "fusion", "✨", "Fusions dorées", "Golden merges" },
 	{ "apprenti", "👷", "Minerais des apprentis", "Ores from apprentices" },
 	{ "monstre", "🐙", "Monstres marins remontés", "Sea monsters pulled" },
 	{ "torche", "🔥", "Torches plantées", "Torches planted" },
 	{ "objectif", "🎯", "Objectifs communs réussis", "Shared goals reached" },
-	{ "buche", "🪵", "Bûches ramassées", "Logs gathered" },
+	{ "buche", "🌲", "Bûches ramassées", "Logs gathered" },
 	{ "nuit", "🌙", "Nuits survécues", "Nights survived" },
 	{ "travail", "💼", "Missions de travail", "Jobs done" },
 	{ "fusee", "🎆", "Feux d'artifice tirés", "Fireworks launched" },
 	{ "renaissance", "🌅", "Renaissances", "Rebirths" },
 }
+
+-- 0.0734 → « 7,3 % » et « 7.3% ».
+function C.pourcent(part: number): (string, string)
+	local n = math.floor(part * 1000 + 0.5) / 10
+	if n == 0 and part > 0 then
+		return "< 0,1 %", "< 0.1%"
+	end
+	local s = if n % 1 == 0 then tostring(n) else string.format("%.1f", n)
+	return `{string.gsub(s, "%.", ",")} %`, `{s}%`
+end
+
+-- Ligne de fiche qui donne les vraies chances d'un tirage, en chiffres. `noms[k]` = { nom, nomEn },
+-- `chances[k]` entre 0 et 1.
+function C.ligneChances(fr: string, en: string, noms, chances: { number })
+	local a, b = {}, {}
+	for k, part in chances do
+		local pcFr, pcEn = C.pourcent(part)
+		a[k], b[k] = `{noms[k].nom} {pcFr}`, `{noms[k].nomEn} {pcEn}`
+	end
+	return {
+		cle = "Chances",
+		fr = fr,
+		en = en,
+		basFr = table.concat(a, "  ·  "),
+		basEn = table.concat(b, "  ·  "),
+	}
+end
 
 return C

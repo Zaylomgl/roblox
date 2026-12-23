@@ -4,7 +4,8 @@
 	devant l'appareil photo. Affiche la caméra, au format de rendre.mjs (--camera=).
 
 	Un sujet : { modèle, distance devant la caméra, décalage à droite, tour (degrés), hauteur }.
-	Tour 0 : il regarde la caméra. « heros » est un explorateur, les autres sont des modèles du jeu.
+	Tour 0 : il regarde la caméra. « heros », « amie » et « cavalier » (à poser à 3,35 studs, sur un
+	cheval) n'existent que sur les affiches ; les autres sont des modèles du jeu.
 ]]
 
 local fs = require("@lune/fs")
@@ -16,6 +17,7 @@ local assembler = require("../lib/assembler")
 local batir = require("../lib/batir")
 local monde = require("../lib/monde")
 local peaux = require("../lib/peaux")
+local pieces = require("../lib/pieces")
 
 local AFFICHES = {
 	dinos = {
@@ -23,22 +25,22 @@ local AFFICHES = {
 			camera = { 28, 6, 640, 0, 14, 480, 58 },
 			sujets = {
 				{ "selle5", 20, 7, -38 },
-				{ "heros", 13, -3.5, 24 },
-				{ "oeuf4", 11, -1, 0 },
+				{ "voleur", 12.5, -3, 20 },
+				{ "oeuf4", 12.5, -3, 0, 5.8 },
 				{ "selle2", 32, -15, 40 },
 			},
 		},
 		icone = {
 			camera = { 20, 4, 600, 0, 9, 480, 50 },
-			sujets = { { "selle5", 15, 2.6, -28 }, { "oeuf3", 8.5, -2.4, 0 } },
+			sujets = { { "selle5", 17, 3.6, -28 }, { "voleur", 13, -2.9, 18 }, { "oeuf3", 13, -2.9, 0, 5.8 } },
 		},
 	},
 	mine = {
 		miniature = {
-			camera = { 20, 6, 562, -10, 16, 440, 58 },
-			sujets = { { "apprenti", 13, 5, -24 }, { "heros", 12, -3, 22 }, { "marchand", 28, -13, 24 } },
+			camera = { -99, 6, -434, 196, -42, -486, 58 },
+			sujets = { { "apprenti", 13, 6, -24 }, { "heros", 12, -5, 22 } },
 		},
-		icone = { camera = { 14, 3.4, 545, 0, 8, 440, 48 }, sujets = { { "apprenti", 8.5, 0.6, -20 } } },
+		icone = { camera = { -99, 5, -434, 196, -42, -486, 50 }, sujets = { { "apprenti", 9.5, 1, -20 } } },
 	},
 	peche = {
 		miniature = {
@@ -49,17 +51,17 @@ local AFFICHES = {
 	},
 	nuits = {
 		miniature = {
-			camera = { 22, 5, 26, -40, 14, -60, 60 },
+			camera = { 191, 6, -596, 384, -76, -826, 58 },
 			sujets = {
-				{ "bete", 27, 10, 0 },
-				{ "torche", 12, -1, 0 },
-				{ "campeur1", 14, -6, 150 },
-				{ "heros", 12, 3, 165 },
+				{ "bete", 40, -15, 20 },
+				{ "torche", 16, -2.5, 0 },
+				{ "campeur1", 19, 1.5, 160 },
+				{ "heros", 18, 7, 165 },
 			},
 		},
 		icone = {
-			camera = { 22, 4, 26, -40, 24, -60, 58 },
-			sujets = { { "bete", 25, 3, 0 }, { "torche", 12, -4, 0 } },
+			camera = { 191, 5, -596, 384, -84, -826, 50 },
+			sujets = { { "bete", 34, -3, 10 }, { "torche", 13, 4, 0 } },
 		},
 	},
 	ville = {
@@ -74,22 +76,22 @@ local AFFICHES = {
 	},
 	fjord = {
 		miniature = {
-			camera = { 712, 6, 150, 570, 60, -300, 58 },
-			sujets = { { "cheval", 15, 5, -52 }, { "heros", 15, 5, -52, 3.6 } },
+			camera = { -157, 6, -1486, 138, 24, -1434, 58 },
+			sujets = { { "cheval", 17, 7, -52 }, { "cavalier", 17, 7, -52, 3.35 } },
 		},
 		icone = {
-			camera = { 712, 5, 150, 570, 60, -300, 50 },
-			sujets = { { "cheval", 13, 0.6, -40 }, { "heros", 13, 0.6, -40, 3.6 } },
+			camera = { -157, 5, -1486, 138, 24, -1434, 50 },
+			sujets = { { "cheval", 16, 1.6, -40 }, { "cavalier", 16, 1.6, -40, 3.35 } },
 		},
 	},
 	canyon = {
 		miniature = {
 			camera = { -520, 6, 660, -590, 40, 900, 60 },
-			sujets = { { "cheval", 15, -5.5, 48 }, { "heros", 15, -5.5, 48, 3.6 } },
+			sujets = { { "cheval", 15, -5.5, 48 }, { "cavalier", 15, -5.5, 48, 3.35 } },
 		},
 		icone = {
 			camera = { -520, 5, 660, -590, 40, 900, 50 },
-			sujets = { { "cheval", 17, -1.4, 44 }, { "heros", 17, -1.4, 44, 3.6 } },
+			sujets = { { "cheval", 17, -1.4, 44 }, { "cavalier", 17, -1.4, 44, 3.35 } },
 		},
 	},
 	jungle = {
@@ -101,12 +103,12 @@ local AFFICHES = {
 	},
 	automne = {
 		miniature = {
-			camera = { 420, 6, 20, -120, 22, 330, 50 },
-			sujets = { { "cheval", 17, 6, -46 }, { "heros", 17, 6, -46, 3.6 } },
+			camera = { 489, 6, 753, 296, 24, 983, 58 },
+			sujets = { { "cheval", 18, -9, 46 }, { "cavalier", 18, -9, 46, 3.35 } },
 		},
 		icone = {
-			camera = { 420, 5, 20, -120, 22, 330, 50 },
-			sujets = { { "cheval", 17, 1.4, -44 }, { "heros", 17, 1.4, -44, 3.6 } },
+			camera = { 489, 5, 753, 296, 24, 983, 50 },
+			sujets = { { "cheval", 17, -1.6, 44 }, { "cavalier", 17, -1.6, 44, 3.35 } },
 		},
 	},
 	volcan = {
@@ -119,75 +121,63 @@ local AFFICHES = {
 }
 
 local nom, vue = process.args[1], process.args[2]
-local affiche = AFFICHES[nom][vue]
+-- Un monde fabriqué (mondes/fabrique/) porte ses cadrages dans sa définition.
+local affiche = (monde.definition(nom).affiche or AFFICHES[nom])[vue]
 local game, R = assembler.place(nom)
 local M = game:GetService("Workspace").Monde
 local reserve = game:GetService("ServerStorage").Montures
 
-batir.dans(reserve)
-batir.personnage("heros", roblox.CFrame.new(), {
-	peau = { 224, 176, 140 },
-	cheveux = { 92, 54, 32 },
-	haut = { 214, 84, 52 },
-	bas = { 54, 66, 96 },
-	echarpe = { 250, 206, 78 },
-})
--- écharpe et sac : on le reconnaît même en tout petit
-local sac = roblox.Instance.new("Model")
-sac.Name = "Sac"
-sac.Parent = reserve.heros
-batir.dans(sac)
-batir.piece({ 1.25, 1.5, 0.6 }, roblox.CFrame.new(0, 3.15, 0.68), { 122, 84, 50 }, "Leather")
+-- Un explorateur debout qui salue, le même à cheval, le même qui s'enfuit avec un œuf, et une amie :
+-- écharpe et sac, pour qu'on les reconnaisse même en tout petit.
+for nom_, c in
+	{
+		heros = { pose = "salut", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
+		cavalier = { pose = "cheval", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
+		voleur = { pose = "porte", haut = { 214, 84, 52 }, cheveux = { 92, 54, 32 }, echarpe = { 250, 206, 78 } },
+		amie = {
+			pose = "salut",
+			coiffure = 2,
+			carrure = 0.9,
+			haut = { 66, 142, 196 },
+			cheveux = { 226, 178, 84 },
+			echarpe = { 246, 240, 226 },
+		},
+	}
+do
+	batir.dans(reserve)
+	c.peau, c.bas = { 224, 176, 140 }, { 54, 66, 96 }
+	batir.dans(batir.personnage(nom_, roblox.CFrame.new(), c))
+	batir.piece({ 1.25, 1.5, 0.6 }, roblox.CFrame.new(0, 3.15, 0.68), { 122, 84, 50 }, "Leather")
+end
 
-local remplacees, caches = monde.remplacees(R.def), {}
-for _, a in M.Arbres:GetChildren() do
-	if remplacees[a.Name] then
-		for _, p in a:GetChildren() do
-			caches[p] = true
+-- Où poser les pieds : l'eau, le terrain, ou la dalle posée dessus (chaussée, trottoir, place).
+local function pose(x, z)
+	local sol, eau = R.hauteur(x, z), R.niveauEau(x, z)
+	if eau and eau > sol then
+		return eau
+	end
+	local y = sol
+	for _, p in M:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide and p.Size.Y < 1.5 and p.CFrame.UpVector.Y > 0.99 then
+			local o = p.CFrame:PointToObjectSpace(roblox.Vector3.new(x, p.CFrame.Y, z))
+			local dessus = p.CFrame.Y + p.Size.Y / 2
+			if math.abs(o.X) < p.Size.X / 2 and math.abs(o.Z) < p.Size.Z / 2 and dessus < sol + 1.5 then
+				y = math.max(y, dessus)
+			end
 		end
 	end
-end
-for _, p in M.Bords:GetChildren() do
-	caches[p] = next(remplacees) ~= nil
-end
-for _, a in M:GetDescendants() do -- arbres de rue
-	if a:IsA("Model") and remplacees[a:GetAttribute("Espece") or ""] then
-		for _, p in a:GetDescendants() do
-			caches[p] = true
-		end
-	end
+	return y
 end
 
-local liste, chairs = {}, peaux.liste(M)
-local function ajouter(p, place)
-	if not p:IsA("BasePart") or p.Transparency >= 0.97 or caches[p] or p:GetAttribute("Chair") then
-		return
-	end
-	local forme = if p.ClassName == "WedgePart"
-		then "Wedge"
-		elseif p.ClassName == "CornerWedgePart" then "CornerWedge"
-		elseif p:IsA("Part") then p.Shape.Name
-		else "Block"
-	table.insert(liste, {
-		f = forme,
-		s = { p.Size.X, p.Size.Y, p.Size.Z },
-		c = { (place * p.CFrame):GetComponents() },
-		k = { math.round(p.Color.R * 255), math.round(p.Color.G * 255), math.round(p.Color.B * 255) },
-		m = p.Material.Name,
-		t = p.Transparency,
-	})
-end
-for _, p in M:GetDescendants() do
-	ajouter(p, roblox.CFrame.new())
-end
-
+local liste, ajouter = pieces(R.def, M)
+local chairs = peaux.liste(M)
 local c = affiche.camera
 local dx, dz = c[4] - c[1], c[6] - c[3]
 local n = math.sqrt(dx * dx + dz * dz)
 dx, dz = dx / n, dz / n
 for _, s in affiche.sujets do
 	local x, z = c[1] + dx * s[2] - dz * s[3], c[3] + dz * s[2] + dx * s[3]
-	local y = math.max(R.hauteur(x, z), R.niveauEau(x, z) or -1e9) + (s[5] or 0)
+	local y = pose(x, z) + (s[5] or 0)
 	-- l'avant d'un modèle est -Z : on le tourne vers la caméra
 	local place = roblox.CFrame.new(x, y, z) * roblox.CFrame.Angles(0, math.atan2(dx, dz) + math.rad(s[4]), 0)
 	for _, p in reserve[s[1]]:GetDescendants() do

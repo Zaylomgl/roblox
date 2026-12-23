@@ -75,6 +75,11 @@ return {
 
 	mailleArbres = 32,
 	nature = { -- pas de rochers : on roule partout
+		rivage = "Sand",
+		flore = {
+			{ "tulipe", { Grass = 0.034 }, { couleur = { 234, 60, 80 } } },
+			{ "tulipe", { Grass = 0.03 }, { couleur = { 252, 200, 60 }, seconde = { 240, 120, 50 } } },
+		},
 		champignons = false,
 		roseaux = false,
 		sols = {
@@ -133,6 +138,7 @@ return {
 		{ de = { 230, 26, 246 }, vers = { 330, 18, 160 } },
 		{ de = { -260, 34, 560 }, vers = { 60, 14, 380 } },
 	},
+	bateaux = 4, -- barques de pêche au mouillage
 	lieux = {
 		{
 			cle = "depart",

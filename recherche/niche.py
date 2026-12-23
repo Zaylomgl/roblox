@@ -58,8 +58,11 @@ def telecharger(appareil: str, pays: str = "all") -> dict:
         return json.loads(reponse.read())
 
 
-def prendre_photo() -> pathlib.Path:
-    """Télécharge tous les classements pour chaque appareil et enregistre une photo datée."""
+def prendre_photo() -> pathlib.Path | None:
+    """Télécharge tous les classements pour chaque appareil et enregistre une photo datée.
+
+    Rend None si aucun classement n'est arrivé : une photo vide fausserait la période et le compte.
+    """
     maintenant = dt.datetime.now(dt.timezone.utc)
     photo = {"date_utc": maintenant.isoformat(timespec="seconds"), "source": URL.split("?")[0], "appareils": {}}
     for appareil in APPAREILS:
@@ -86,6 +89,8 @@ def prendre_photo() -> pathlib.Path:
                 ]
         photo["appareils"][appareil] = classements
         print(f"  ✔ {appareil} : " + ", ".join(f"{k}={len(v)}" for k, v in classements.items()))
+    if not photo["appareils"]:
+        return None
     DONNEES.mkdir(parents=True, exist_ok=True)
     chemin = DONNEES / f"{maintenant.strftime('%Y-%m-%dT%H%MZ')}.json"
     chemin.write_text(json.dumps(photo, ensure_ascii=False, separators=(",", ":")))
@@ -243,7 +248,11 @@ def main() -> None:
     args = parser.parse_args()
     if not args.sans_reseau:
         print("▶ Photo des classements Roblox")
-        print(f"  → {prendre_photo().relative_to(RACINE.parent)}")
+        chemin = prendre_photo()
+        if chemin:
+            print(f"  → {chemin.relative_to(RACINE.parent)}")
+        else:
+            print("  ! Classements injoignables : on garde les photos déjà enregistrées", file=sys.stderr)
     photos = charger_photos()
     if not photos:
         sys.exit("✖ Aucune photo dans recherche/donnees/ (lancer sans --sans-reseau).")

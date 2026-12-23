@@ -304,7 +304,7 @@ end
 
 local AURORES = { fjord = true, volcan = true, nuits = true }
 local rubans = {}
-if AURORES[Definition.nom] then
+if AURORES[Definition.nom] or Definition.aurore then
 	local couleurs = { rgb(90, 255, 170), rgb(80, 220, 230), rgb(170, 110, 255) }
 	for k = 1, 5 do
 		local ancre = piece({ Name = "Aurore", Transparency = 1, Size = Vector3.new(1, 1, 1) })
@@ -382,7 +382,8 @@ local volees = {}
 for v = 1, 2 do
 	local volee = { oiseaux = {}, angle = v * 2.4, rayon = 130 + v * 70, haut = 70 + v * 26, centre = Vector3.new() }
 	for k = 1, 7 do
-		local couleur = PLUMES[Definition.nom] or rgb(52, 52, 60)
+		local plume = Definition.plume
+		local couleur = if plume then rgb(plume[1], plume[2], plume[3]) else PLUMES[Definition.nom] or rgb(52, 52, 60)
 		local o = { decale = Vector3.new((k % 2 * 2 - 1) * k * 2.4, hasard:NextNumber(-2, 2), k * 3), phase = k * 0.7 }
 		o.corps = piece({ Name = "Oiseau", Color = couleur, Size = Vector3.new(0.7, 0.6, 2.2) })
 		o.ailes = {}
@@ -398,7 +399,7 @@ for v = 1, 2 do
 end
 
 local function animerOiseaux(p, dt, temps)
-	local montre = O.reglages.finesse > 1 and (nuit() < 0.6 or Definition.nom == "nuits")
+	local montre = O.reglages.finesse > 1 and (nuit() < 0.6 or Definition.mode == "nuits")
 	for _, v in volees do
 		v.angle += dt * 26 / v.rayon
 		v.centre = v.centre:Lerp(Vector3.new(p.X, p.Y + v.haut, p.Z), math.min(1, dt * 0.15))
