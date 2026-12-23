@@ -654,7 +654,14 @@ return function(Chair)
 		local rangs = math.max(2, floor(long / (if loin then 2.6 / seul elseif fin >= 1 then 1.35 else 2) + 0.5))
 		local nb = math.max(
 			2,
-			floor(large / (if loin then 60 / seul ^ 5 elseif fin >= 1 then 1.55 / seul ^ 0.75 else 2.5) + 0.5)
+			floor(
+				large
+						/ (if loin
+							then (if plan.pans == 1 then 1.7 else 60)
+							elseif fin >= 1 then 1.55 / seul ^ 0.75
+							else 2.5)
+					+ 0.5
+			)
 		)
 		local pas, haut = large / nb, long / rangs
 		for r = rangs - 1, 0, -1 do
