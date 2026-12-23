@@ -631,12 +631,8 @@ function GENRES.filons(o, s, l, monde, def)
 			minerai.couleur
 		)
 	end
-	-- treuil et rails
-	for _, x in { -3, 3 } do
-		B.barre((o * CFrame.new(x, 0, 0)).Position, (o * CFrame.new(x * 0.4, 13, 0)).Position, 0.8, s.bois, "Wood")
-	end
-	B.tuyau((o * CFrame.new(-2, 12.6, 0)).Position, (o * CFrame.new(2, 12.6, 0)).Position, 0.8, s.bois, "Wood")
-	B.piece({ 0.2, 10, 0.2 }, o * CFrame.new(0, 7.4, 0), { 150, 130, 100 }, "Carpet", { solide = false })
+	V.chevalement(o, s, minerai.couleur, B.tournants)
+	-- rails
 	for k = 0, 9 do
 		B.piece({ 5, 0.3, 0.8 }, o * CFrame.new(0, 0.1, -8 - k * 2), B.nuance(s.bois, 0.8), "Wood")
 	end
@@ -1474,6 +1470,17 @@ function D.chutes(R)
 	return gardees
 end
 
+-- Lave ou basalte ici ou à quelques pas ?
+function D.solBrule(R, x, z): boolean
+	for _, v in { { 0, 0 }, { 9, 0 }, { -9, 0 }, { 0, 9 }, { 0, -9 } } do
+		local _, _, _, _, sol = R.surface(x + v[1], z + v[2])
+		if sol == "CrackedLava" or sol == "Basalt" then
+			return true
+		end
+	end
+	return false
+end
+
 -- Bâtit tout ce qui n'est pas du Terrain. Renvoie le dossier Workspace.Monde.
 function D.batir(game, R)
 	local def = R.def
@@ -1562,13 +1569,19 @@ function D.batir(game, R)
 				then
 					local _, _, _, _, sol = R.surface(o.X, o.Z)
 					local vert = nature.herbe and (sol == "Grass" or sol == "LeafyGrass")
+					local brule = D.solBrule(R, o.X, o.Z)
+					local mousse, lichen = B.mousse, B.lichen
+					if brule then -- ni mousse ni lichen près de la lave, et la couleur du basalte
+						B.mousse, B.lichen = nil, nil
+					end
 					B.rocher(
 						CFrame.new(o.X, h, o.Z),
 						B.hasard(1.6, 4.4),
-						(def.couleurs.Rock or s.pierre),
+						brule and def.couleurs.Basalt or def.couleurs.Rock or s.pierre,
 						"Slate",
 						if vert then nature.herbe.couleurs[1] else nil
 					)
+					B.mousse, B.lichen = mousse, lichen
 				end
 			end
 		end

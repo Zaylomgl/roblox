@@ -2109,6 +2109,145 @@ return function(Chair)
 		return { mur, bois, toit, fer }
 	end)
 
+	-- Chevalement de mine : tour de bois au-dessus du puits, jambes de force, benne, treuil et fanion.
+	-- Sa grande roue (« molette ») est un objet à part : elle tourne. Haut de 40, l'axe à y = 36.
+	ajouter("chevalement", function(plan)
+		local bois, fer, pierre = chose("Wood"), chose("CorrodedMetal"), chose("Cobblestone")
+		local toile, minerai, lampe = chose("Fabric"), chose("Slate", 0.15), chose("Neon")
+		local b, gris, loin = plan.bois, { 74, 72, 76 }, U.loin()
+		local function pied(y) -- demi-écart des quatre montants à cette hauteur
+			return 5 - 2.6 * y / 33
+		end
+		for _, dx in { -1, 1 } do
+			for _, dz in { -1, 1 } do
+				poutre(
+					bois,
+					{ dx * pied(-0.6), -0.6, dz * pied(-0.6) },
+					{ dx * pied(33), 33, dz * pied(33) },
+					1,
+					1,
+					veine(b, dx + dz * 3),
+					nil,
+					0.12
+				)
+				boite(pierre, dx * pied(0), 0.1, dz * pied(0), 2, 1.6, 2, nuance(plan.pierre, 0.95), 0.15)
+			end
+			-- jambe de force, vers l'arrière, et ses entretoises
+			poutre(bois, { dx * 4.4, -0.6, 13.5 }, { dx * 2.3, 34, 2.4 }, 1, 1, veine(nuance(b, 1.06), dx), nil, 0.12)
+			boite(pierre, dx * 4.4, 0.1, 13.4, 2, 1.6, 2, nuance(plan.pierre, 0.9), 0.15)
+		end
+		for _, y in { 11, 22 } do -- entretoises entre les deux jambes de force
+			local t = (y + 0.6) / 34.6
+			local x, z = 4.4 - 2.1 * t, 13.5 - 11.1 * t
+			poutre(bois, { -x - 0.5, y, z }, { x + 0.5, y, z }, 0.6, 0.6, veine(nuance(b, 0.92), y))
+			for _, dx in { -1, 1 } do
+				poutre(bois, { dx * x, y, z }, { dx * pied(y), y, pied(y) }, 0.5, 0.5, veine(nuance(b, 0.96), y + dx))
+			end
+		end
+		local etages = { 9, 17, 25, 33 }
+		for rang, y in etages do
+			local e, bas = pied(y), etages[rang - 1]
+			for _, d in { -1, 1 } do
+				poutre(bois, { -e - 0.6, y, d * e }, { e + 0.6, y, d * e }, 0.7, 0.8, veine(nuance(b, 0.9), y + d))
+				poutre(bois, { d * e, y, -e - 0.6 }, { d * e, y, e + 0.6 }, 0.7, 0.8, veine(nuance(b, 0.94), y - d))
+				if bas then -- croix de Saint-André
+					local f = pied(bas)
+					for _, s in { -1, 1 } do
+						local teinte = veine(nuance(b, 1.08), y + s + d)
+						poutre(bois, { -s * f, bas, d * f }, { s * e, y, d * e }, 0.36, 0.5, teinte)
+						poutre(bois, { d * f, bas, -s * f }, { d * e, y, s * e }, 0.36, 0.5, teinte)
+					end
+				end
+			end
+		end
+		-- plate-forme de la molette, garde-corps, paliers
+		for k = -3, 3 do
+			if k ~= 0 then
+				boite(bois, k * 0.98, 33.7, 0, 0.9, 0.3, 7.4, veine(nuance(b, 1.15), k), 0.04)
+			end
+		end
+		for _, d in { -1, 1 } do
+			poutre(bois, { d * 1.15, 33.8, -2.6 }, { d * 1.15, 36.2, 0 }, 0.6, 0.6, veine(b, d))
+			poutre(bois, { d * 1.15, 33.8, 2.6 }, { d * 1.15, 36.2, 0 }, 0.6, 0.6, veine(b, d + 2))
+			boite(fer, d * 1.15, 36.1, 0, 0.8, 0.9, 1.3, gris, 0.12)
+			for _, z in { -3.5, 0, 3.5 } do
+				poutre(bois, { d * 3.3, 33.7, z }, { d * 3.3, 36.4, z }, 0.26, 0.26, b)
+			end
+			poutre(bois, { d * 3.3, 36.3, -3.7 }, { d * 3.3, 36.3, 3.7 }, 0.28, 0.24, nuance(b, 1.1))
+			poutre(bois, { d * 3.3, 35.1, -3.7 }, { d * 3.3, 35.1, 3.7 }, 0.2, 0.2, nuance(b, 1.05))
+		end
+		-- margelle du puits et trou noir
+		anneau(pierre, 0, 0.6, 0, 3, 0.75, nuance(plan.pierre, 1.05), "y", 20)
+		tourner(pierre, 0, 0, { { 0.12, 2.9 }, { 0.2, 2.8 }, { 0.22, 0.05 } }, { 16, 14, 16 }, 16)
+		-- câble : de la benne à la roue, puis de la roue au treuil
+		tube(fer, { { 0, 8.4, -3.2 }, { 0, 36.2, -3.2 } }, 0.1, { 40, 38, 40 }, 5, 1)
+		tube(fer, { { 0, 37.6, 2.8 }, { 0, 2.6, 11.6 } }, 0.1, { 40, 38, 40 }, 5, 1)
+		-- benne pleine de minerai
+		tourner(
+			fer,
+			0,
+			-3.2,
+			{ { 3.4, 0.2 }, { 3.5, 1 }, { 5.6, 1.35 }, { 5.8, 1.45 }, { 5.85, 1.2 }, { 5.4, 1.1 } },
+			{ 122, 84, 62 },
+			16
+		)
+		for _, d in { -1, 1 } do
+			tube(fer, { { d * 1.35, 5.7, -3.2 }, { d * 0.9, 7.4, -3.2 }, { 0, 8.4, -3.2 } }, 0.1, gris, 6, 2)
+		end
+		for k = 0, 4 do
+			local a = k * 1.26
+			boule(minerai, cos(a) * 0.6, 5.8 + (k % 2) * 0.25, -3.2 + sin(a) * 0.6, 0.6, 0.5, 0.55, plan.couleur, 7)
+		end
+		-- treuil à l'arrière : tambour, flasques, manivelle
+		tube(bois, { { -1.5, 2.4, 11.8 }, { 1.5, 2.4, 11.8 } }, 0.95, veine(nuance(b, 1.12), 7), 14, 1)
+		for _, d in { -1, 1 } do
+			tube(fer, { { d * 1.5, 2.4, 11.8 }, { d * 1.7, 2.4, 11.8 } }, 1.5, gris, 16, 1)
+			boite(bois, d * 2, 1.2, 11.8, 0.5, 2.8, 1.4, veine(b, d), 0.06)
+		end
+		if not loin then
+			tube(
+				fer,
+				{ { 2, 2.4, 11.8 }, { 2.8, 2.4, 11.8 }, { 2.8, 3.9, 11.8 }, { 3.6, 3.9, 11.8 } },
+				0.13,
+				gris,
+				6,
+				1
+			)
+			for k = 0, 26 do -- échelle sur le côté droit
+				local y = 1 + k * 1.2
+				local x = pied(y) + 0.75
+				poutre(bois, { x, y, -0.7 }, { x, y, 0.7 }, 0.16, 0.16, nuance(b, 1.2))
+			end
+			for _, z in { -0.7, 0.7 } do
+				poutre(bois, { pied(0) + 0.75, 0, z }, { pied(33) + 0.75, 33.6, z }, 0.2, 0.2, nuance(b, 1.1))
+			end
+		end
+		-- lanternes, et le fanion couleur du minerai : on sait de loin quelle veine c'est
+		for _, d in { -1, 1 } do
+			boule(lampe, d * (pied(9) + 0.2), 8, -pied(9) - 0.7, 0.34, 0.46, 0.34, { 255, 206, 120 }, 8)
+		end
+		tube(bois, { { -3.3, 36.2, -3.5 }, { -3.3, 43.4, -3.5, 0.08 } }, 0.15, nuance(b, 1.2), 7, 1)
+		A.nappe(toile, 10, 5, 0.06, plan.couleur, function(u, v)
+			return -3.3 - u * 4.6, 43 - v * 2.6 * (1 - u * 0.45) - u * 0.5, -3.5 + 0.35 * sin(u * 7) * u
+		end)
+		return { bois, fer, pierre, toile, minerai, lampe }
+	end)
+
+	-- Roue du chevalement, debout, centrée sur l'origine : elle tourne autour de X.
+	ajouter("molette", function(plan)
+		local fer, gris = chose("Metal"), { 86, 84, 90 }
+		anneau(fer, 0, 0, 0, 3.2, 0.26, gris, "x", 28)
+		for _, d in { -1, 1 } do -- les deux joues de la gorge où passe le câble
+			anneau(fer, d * 0.24, 0, 0, 3.42, 0.13, plan.couleur, "x", 28)
+		end
+		tube(fer, { { -0.95, 0, 0 }, { 0.95, 0, 0 } }, 0.5, nuance(gris, 0.8), 12, 1)
+		for k = 0, 7 do
+			local a = k * pi / 4
+			tube(fer, { { 0, sin(a) * 0.4, cos(a) * 0.4 }, { 0, sin(a) * 3.1, cos(a) * 3.1 } }, 0.14, gris, 6, 1)
+		end
+		return { fer }
+	end)
+
 	-- Tête de dragon des faîtages nordiques : long cou courbé vers +X.
 	ajouter("figure", function(plan)
 		local m = chose("Wood")

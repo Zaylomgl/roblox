@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-23 — Version 42 : la fosse des mines
+- **Chevalement** au-dessus de chaque veine (`mine`, `karst-mine`) : tour de bois de 40 studs, échelle, treuil, benne
+  pleine, grande roue qui tourne. Le fanion et la roue ont la couleur du minerai : on repère sa veine de loin.
+- **Fosse de `mine`** : elle était brune et vide. Une couche de roche par gradin (basalte, ardoise, grès rouge) et des
+  veines de lave qui rayonnent du fond. Première photo : le cœur de magma.
+- **Rochers** : plus de mousse verte ni de lichen à côté de la lave (tous les mondes).
+- Vérifié : tous les tests des deux mines ; charge d'affichage de `dinos` et `volcan`. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 41 : des barques de pêche au mouillage
 - **Barques à cabine** : coque peinte, filets, caisses, mât et lanterne. Six dans chaque monde de pêche, cinq dans
   `fjord`, trois ou quatre au plus dans `ville` et `jungle`. Elles se placent seules, à flot, loin des ponts et des pontons.

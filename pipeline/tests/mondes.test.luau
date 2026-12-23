@@ -3615,6 +3615,7 @@ local SANS_PIEDS = {
 }
 -- Ces objets se portent, flottent ou penchent.
 local SUSPENDUS = {
+	molette = true, -- en haut du chevalement (sa hauteur est vérifiée avec les mines)
 	facade = true,
 	applique = true,
 	planeur = true,
@@ -4533,6 +4534,46 @@ local function aPied(nom)
 		for _, m in place.Bords:GetChildren() do
 			local q = if m:IsA("Model") then m.PrimaryPart.CFrame.Position else m.CFrame.Position
 			assert(Decor.horsFuite(R, q.X, q.Z) > 9, `rocher sur une ligne de fuite ({q})`)
+		end
+		-- pas de mousse sur un rocher posé près de la lave
+		for _, m in place.Bords:GetChildren() do
+			local plan = m:GetAttribute("Chair")
+			plan = plan and monde.Chair.lire(plan)
+			local p = plan and plan.g == "rocher" and m.PrimaryPart.CFrame.Position
+			if p and Decor.solBrule(R, p.X, p.Z) then
+				assert(not plan.mousse and not plan.lichen, `rocher moussu près de la lave ({p.X // 1}, {p.Z // 1})`)
+			end
+		end
+		-- mines : un chevalement debout par veine, son fanion à la couleur du minerai, et sa roue qui tourne
+		if R.def.mode == "mine" then
+			local couleurs, roues, tours = {}, 0, {}
+			for _, m in place.Lieux:GetDescendants() do
+				local plan = m.Name == "Chevalement" and monde.Chair.lire(m:GetAttribute("Chair"))
+				if plan then
+					couleurs[table.concat(plan.couleur, ",")] = true
+					table.insert(tours, m:GetAttribute("Pied") or m.PrimaryPart.CFrame.Position)
+				end
+			end
+			for _, minerai in R.def.jeu.minerais do
+				assert(couleurs[table.concat(minerai.couleur, ",")], `pas de chevalement : {minerai.nom}`)
+			end
+			for _, m in place.Tournants:GetChildren() do
+				if m.Name == "Molette" then
+					roues += 1
+					t.vrai(m:GetAttribute("Axe").Magnitude > 0 and m.PrimaryPart.Anchored)
+					-- posée debout, dans l'axe de la tour
+					local axe = m.PrimaryPart.CFrame.Position
+					t.vrai((m:GetAttribute("Base").Position - axe).Magnitude < 0.01)
+					local portee = false
+					for _, tour in tours do
+						portee = portee or (Vector3.new(tour.X, axe.Y, tour.Z) - axe).Magnitude < 6
+					end
+					assert(portee, "molette sans tour")
+					local sol = R.hauteur(axe.X, axe.Z)
+					assert(math.abs(axe.Y - sol - 36.2) < 1.5, `molette à {axe.Y - sol} du sol`)
+				end
+			end
+			t.egal(roues, #R.def.jeu.minerais)
 		end
 		-- barques au mouillage : à flot tout autour, jamais sous un pont ni contre une autre
 		local barques = place.Bateaux:GetChildren()

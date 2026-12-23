@@ -516,6 +516,33 @@ function V.moulin(o, s, tournants)
 	m:SetAttribute("Axe", Vector3.new(0, 0, 0.5)) -- radians par seconde autour de chaque axe
 end
 
+-- Chevalement au-dessus d'une veine : la tour est fixe, sa roue tourne. Rien ne barre le passage entre ses pieds.
+function V.chevalement(o, s, couleur, tournants)
+	B.emprise(o, 6.5, 6.5, 6.5)
+	local plan = { g = "chevalement", bois = s.bois, pierre = s.pierre, couleur = couleur }
+	B.objet("Chevalement", o, plan, function()
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local bas, haut = o * CFrame.new(x * 5, -0.6, z * 5), o * CFrame.new(x * 2.4, 33, z * 2.4)
+				B.barre(bas.Position, haut.Position, 1, s.bois, "Wood")
+			end
+			local bas, haut = o * CFrame.new(x * 4.4, -0.6, 13.5), o * CFrame.new(x * 2.3, 34, 2.4)
+			B.barre(bas.Position, haut.Position, 1, s.bois, "Wood")
+		end
+		B.colonne(3.6, 1.6, o * CFrame.new(0, -0.3, 0), s.pierre, s.pierreM)
+		B.piece({ 7, 0.4, 7.4 }, o * CFrame.new(0, 33.7, 0), s.bois, "WoodPlanks")
+		B.piece({ 4.4, 3.6, 2.6 }, o * CFrame.new(0, 1.8, 11.8), B.nuance(s.bois, 0.9), "WoodPlanks")
+	end)
+	B.dans(tournants)
+	local axe = o * CFrame.new(0, 36.2, 0)
+	local m = B.modele("Molette", function()
+		return B.piece({ 0.8, 6.4, 6.4 }, axe, { 86, 84, 90 }, "Metal", { solide = false, forme = "Cylinder" })
+	end)
+	B.souder(B.habiller(m, axe, { g = "molette", couleur = couleur }))
+	m:SetAttribute("Base", m.PrimaryPart.CFrame)
+	m:SetAttribute("Axe", Vector3.new(0.8, 0, 0))
+end
+
 --------------------------------------------------------------------------------
 -- Silhouettes au loin, animées chez chaque joueur
 --------------------------------------------------------------------------------
