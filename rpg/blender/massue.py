@@ -2,6 +2,7 @@
 1 unité Blender = 1 stud (hauteur totale ≈ 25 studs, comme la massue actuelle)."""
 import math, random, sys
 import bpy, bmesh
+import mathutils
 from mathutils import Vector, noise
 
 SORTIE = sys.argv[-1]
@@ -98,6 +99,9 @@ bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.mesh.normals_make_consistent(inside=False)
 bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
 bpy.ops.object.mode_set(mode="OBJECT")
+h = max(v.co.z for v in massue.data.vertices) - min(v.co.z for v in massue.data.vertices)
+massue.data.transform(mathutils.Matrix.Scale(25 / h, 4))  # hauteur de la massue actuelle
+bpy.context.view_layer.update()
 massue.data.calc_loop_triangles()
 print("TRIANGLES", len(massue.data.loop_triangles), "DIMENSIONS", [round(v, 2) for v in massue.dimensions])
 
@@ -110,8 +114,28 @@ for m in massue.data.materials:
     metals[m.name] = bsdf.inputs["Metallic"].default_value
     bsdf.inputs["Metallic"].default_value = 0  # sinon la couleur du métal est cuite en noir
     t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = image; m.node_tree.nodes.active = t
-bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=4)
+bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, margin=8)
 image.filepath_raw = SORTIE + "/massue_couleur.png"; image.file_format = "PNG"; image.save()
+# Métal et rugosité : une image chacun (SurfaceAppearance : MetalnessMap, RoughnessMap)
+rugosites = {m.name: m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value for m in massue.data.materials}
+
+def cuire_valeur(nom, valeurs):
+    img = bpy.data.images.new(nom, 1024, 1024); img.colorspace_settings.name = "Non-Color"
+    for m in massue.data.materials:
+        n = m.node_tree.nodes
+        emi = n.new("ShaderNodeEmission"); v = valeurs[m.name]
+        emi.inputs["Color"].default_value = (v, v, v, 1)
+        sortie = n["Material Output"]
+        m.node_tree.links.new(emi.outputs["Emission"], sortie.inputs["Surface"])
+        t = n.new("ShaderNodeTexImage"); t.image = img; n.active = t
+    bpy.ops.object.bake(type="EMIT", margin=8)
+    img.filepath_raw = SORTIE + "/" + nom + ".png"; img.file_format = "PNG"; img.save()
+    for m in massue.data.materials:
+        m.node_tree.links.new(m.node_tree.nodes["Principled BSDF"].outputs["BSDF"], m.node_tree.nodes["Material Output"].inputs["Surface"])
+    return img
+
+img_metal = cuire_valeur("massue_metal", metals)
+img_rugosite = cuire_valeur("massue_rugosite", rugosites)
 for m in massue.data.materials:
     m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = metals[m.name]
 
@@ -120,6 +144,9 @@ copie = massue.copy(); copie.data = massue.data.copy(); scene.collection.objects
 cuite = bpy.data.materials.new("massue"); cuite.use_nodes = True
 t = cuite.node_tree.nodes.new("ShaderNodeTexImage"); t.image = image
 cuite.node_tree.links.new(t.outputs["Color"], cuite.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+for img, entree in ((img_metal, "Metallic"), (img_rugosite, "Roughness")):
+    tn = cuite.node_tree.nodes.new("ShaderNodeTexImage"); tn.image = img
+    cuite.node_tree.links.new(tn.outputs["Color"], cuite.node_tree.nodes["Principled BSDF"].inputs[entree])
 copie.data.materials.clear(); copie.data.materials.append(cuite)
 for p in copie.data.polygons: p.material_index = 0
 bpy.ops.object.select_all(action="DESELECT"); copie.select_set(True)

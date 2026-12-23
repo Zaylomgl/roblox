@@ -24,9 +24,9 @@ local IMAGES: { [string]: { [string]: number } } = {
 		RoughnessMapContent = 134352212018557,
 	},
 	GivreBois = {
-		ColorMapContent = 88825094812194,
-		NormalMapContent = 116227856417497,
-		RoughnessMapContent = 135349266637826,
+		ColorMapContent = 130292000034376,
+		NormalMapContent = 94518639298896,
+		RoughnessMapContent = 99943407360908,
 	},
 }
 
@@ -39,12 +39,13 @@ local function hachage(i: number, j: number, s: number): number
 end
 
 -- Bruit de valeur périodique (raccord invisible). u, v dans [0, 1[.
-local function bruit(u: number, v: number, f: number, s: number): number
-	local x, y = u * f, v * f
+local function bruit(u: number, v: number, f: number, s: number, fv: number?): number
+	local g = fv or f -- période verticale (motif étiré si différente de f)
+	local x, y = u * f, v * g
 	local i, j = math.floor(x), math.floor(y)
 	local a, b = x - i, y - j
 	a, b = a * a * (3 - 2 * a), b * b * (3 - 2 * b)
-	local i0, i1, j0, j1 = i % f, (i + 1) % f, j % f, (j + 1) % f
+	local i0, i1, j0, j1 = i % f, (i + 1) % f, j % g, (j + 1) % g
 	local haut = hachage(i0, j0, s) + (hachage(i1, j0, s) - hachage(i0, j0, s)) * a
 	local bas = hachage(i0, j1, s) + (hachage(i1, j1, s) - hachage(i0, j1, s)) * a
 	return haut + (bas - haut) * b
@@ -130,7 +131,7 @@ local function planches(u: number, v: number)
 	local bord = math.min(x - p, 1 - (x - p)) / N
 	local ondule = fractal(u, v, 4, 83 + p) * 3
 	local veine = 0.5 + 0.5 * math.sin((u * 46 + ondule) * math.pi * 2)
-	local fibre = bruit(u, (v * 0.125) % 1, 64, 89) * 0.5 + fractal(u, v, 16, 91) * 0.5
+	local fibre = bruit(u, v, 64, 89, 8) * 0.5 + fractal(u, v, 16, 91) * 0.5
 	local fente = 1 - lisse(0.01, 0.045, math.abs(bruit(u, v, 7, 97 + p) - 0.5))
 	fente *= lisse(0.55, 0.8, bruit(u, v, 3, 101))
 	local planche = lisse(0.002, 0.012, bord)
@@ -194,10 +195,12 @@ local bilan = {}
 for _, m in MATIERES do
 	local ancienne = MaterialService:FindFirstChild(m.nom)
 	if ancienne then
+		assert(ancienne:GetAttribute("RenduArene"), m.nom .. " existe déjà et ne vient pas de ce script")
 		ancienne:Destroy()
 	end
 	local variante = Instance.new("MaterialVariant")
 	variante.Name = m.nom
+	variante:SetAttribute("RenduArene", true)
 	variante.BaseMaterial = m.base
 	variante.StudsPerTile = m.studs
 	variante.MaterialPattern = Enum.MaterialPattern.Regular
@@ -248,6 +251,8 @@ end
 local eclairage = game:GetService("Lighting")
 if MaterialService:GetAttribute("DallageAvant") == nil then
 	MaterialService:SetAttribute("DallageAvant", MaterialService:GetBaseMaterialOverride(Enum.Material.Cobblestone))
+end
+if eclairage:GetAttribute("StyleAvant") == nil then
 	eclairage:SetAttribute("StyleAvant", eclairage.LightingStyle.Name)
 end
 MaterialService:SetBaseMaterialOverride(Enum.Material.Cobblestone, "GivreDallage")

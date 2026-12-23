@@ -14,13 +14,16 @@ end
 local dallage = MaterialService:GetAttribute("DallageAvant")
 if dallage then
 	MaterialService:SetBaseMaterialOverride(Enum.Material.Cobblestone, dallage)
-	Lighting.LightingStyle = (Enum.LightingStyle :: any)[Lighting:GetAttribute("StyleAvant")]
 	MaterialService:SetAttribute("DallageAvant", nil)
+end
+local style = Lighting:GetAttribute("StyleAvant")
+if style then
+	Lighting.LightingStyle = (Enum.LightingStyle :: any)[style]
 	Lighting:SetAttribute("StyleAvant", nil)
 end
 for _, nom in { "GivrePierre", "GivreDallage", "GivreBois" } do
 	local v = MaterialService:FindFirstChild(nom)
-	if v then
+	if v and v:GetAttribute("RenduArene") then
 		v:Destroy()
 	end
 end
