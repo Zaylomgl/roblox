@@ -182,6 +182,7 @@ for _, m in MATIERES do
 	variante.BaseMaterial = m.base
 	variante.StudsPerTile = m.studs
 	variante.MaterialPattern = Enum.MaterialPattern.Regular
+	local cible: any = variante
 	for propriete, img in fabriquer(m.motif, m.relief) do
 		if ENVOYER then
 			local resultat, id = AssetService:CreateAssetAsync(img, Enum.AssetType.Image, {
@@ -189,10 +190,10 @@ for _, m in MATIERES do
 				Description = "Texture de l'arène de Givrecendre, générée par code",
 			})
 			assert(resultat == Enum.CreateAssetResult.Success, tostring(resultat) .. " " .. tostring(id))
-			;(variante :: any)[propriete] = Content.fromAssetId(id)
+			cible[propriete] = Content.fromAssetId(id)
 			table.insert(bilan, m.nom .. " " .. propriete .. " = " .. tostring(id))
 		else
-			;(variante :: any)[propriete] = Content.fromObject(img)
+			cible[propriete] = Content.fromObject(img)
 		end
 	end
 	variante.Parent = MaterialService
