@@ -1567,6 +1567,11 @@ function D.batir(game, R)
 	end
 	Places.garnir(R, s, monde, evites)
 	monde:SetAttribute("Emprises", table.concat(B.emprises, ";"))
+	local passages = {}
+	for k, p in R.passages() do
+		passages[k] = string.format("%.0f,%.0f,%.0f,%.0f,%.1f", table.unpack(p))
+	end
+	monde:SetAttribute("Passages", table.concat(passages, ";"))
 	return monde
 end
 

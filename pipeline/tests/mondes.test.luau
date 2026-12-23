@@ -5014,8 +5014,10 @@ local function plantes(nom)
 		if not (def.nature and def.nature.rivage) then
 			return
 		end
-		-- bord de mer : ni roseaux ni nénuphars dans l'eau salée, mais une laisse de marée
+		-- bord de mer : ni roseaux ni nénuphars dans l'eau salée, mais une laisse de marée, jamais sur un sentier
 		local depots, n = 0, R.demi // 32
+		def.passages = R.passages()
+		local MAREE = { varech = true, coquillages = true, etoile = true, oyat = true, boisflotte = true }
 		for i = -n, n - 1, 4 do
 			for j = -n, n - 1, 4 do
 				for _, p in N.semis(def, cat, i, j, R.surface) do
@@ -5031,6 +5033,19 @@ local function plantes(nom)
 			end
 		end
 		t.vrai(depots >= 5)
+		for _, s in def.passages do -- tout le long des sentiers et des places au ras de l'eau
+			local mx, mz = (s[1] + s[3]) / 2, (s[2] + s[4]) / 2
+			for i = mx // 32 - 1, mx // 32 + 1 do
+				for j = mz // 32 - 1, mz // 32 + 1 do
+					for _, p in N.semis(def, cat, i, j, R.surface) do
+						assert(
+							not MAREE[p.modele] or R.degagement(p.x, p.z) > -0.5,
+							`{p.modele} sur le passage ({p.x // 1}, {p.z // 1})`
+						)
+					end
+				end
+			end
+		end
 	end
 end
 

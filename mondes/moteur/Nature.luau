@@ -2754,6 +2754,32 @@ function Nature.occupe(emprises, x, z, r): boolean
 	return false
 end
 
+-- Sentiers et places au ras de la mer (attribut « Passages », Relief.passages) : { x1, z1, x2, z2, demi-largeur }.
+function Nature.passages(texte: string?)
+	local liste = {}
+	for _, e in string.split(texte or "", ";") do
+		local v = {}
+		for _, n in string.split(e, ",") do
+			table.insert(v, tonumber(n))
+		end
+		if #v == 5 then
+			table.insert(liste, v)
+		end
+	end
+	return liste
+end
+
+local function surPassage(passages, x, z): boolean
+	for _, p in passages or {} do
+		local ax, az, bx, bz = p[1], p[2], p[3] - p[1], p[4] - p[2]
+		local t = clamp(((x - ax) * bx + (z - az) * bz) / max(1e-6, bx * bx + bz * bz), 0, 1)
+		if (x - ax - bx * t) ^ 2 + (z - az - bz * t) ^ 2 < p[5] ^ 2 then
+			return true
+		end
+	end
+	return false
+end
+
 local FROID = { Snow = true, Glacier = true, Ice = true }
 local VOISINS = { { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } }
 local function contreLaNeige(sol, x, z)
@@ -2780,7 +2806,8 @@ local LARGEUR = {
 
 --[[
 	Plantes et rochers d'un carreau de 32 × 32 studs. `sol(x, z)` renvoie hauteur, normale
-	(nx, ny, nz) et matériau, ou nil. `def.emprises` : maisons à contourner. `part` (0 à 1) éclaircit le semis sur un petit appareil.
+	(nx, ny, nz) et matériau, ou nil. `def.emprises` : maisons à contourner ; `def.passages` : sentiers
+	et places où la marée ne dépose rien. `part` (0 à 1) éclaircit le semis sur un petit appareil.
 	Renvoie { modele, x, y, z, tour, echelle, nx, ny, nz }.
 ]]
 function Nature.semis(def, cat, i, j, sol, part: number?)
@@ -2809,7 +2836,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 				local dense = 1
 				local salee = nat.rivage and eau == def.mer
 				if salee then
-					if y and matiere == nat.rivage and y - eau < 6 then
+					if y and matiere == nat.rivage and y - eau < 6 and not surPassage(def.passages, x, z) then
 						choix = if y - eau < 1.7 then LAISSE else DUNE
 						dense = clamp(math.noise(x / 24, z / 24, g + 0.5) * 6, 0.1, 1.8) -- les oyats, par bouquets
 					elseif y and y - eau < 2.8 and COTE[matiere] then
