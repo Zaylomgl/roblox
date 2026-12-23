@@ -3615,6 +3615,8 @@ local SANS_PIEDS = {
 }
 -- Ces objets se portent, flottent ou penchent.
 local SUSPENDUS = {
+	facade = true,
+	applique = true,
 	planeur = true,
 	chapeau = true,
 	cape = true,
@@ -4870,7 +4872,8 @@ M["fabrique : monuments sculptés"] = function(t)
 	-- une maison par sorte de toit : tuile, planches et neige, chaume, ardoise à trous
 	for _, nom in { "automne", "boreal-oeufs", "jungle", "landes-nuits" } do
 		local maison = bati("cabane", nom)
-		t.vrai(#maison.couverture >= 3) -- grand toit, lucarne, auvent
+		t.vrai(#maison.couverture >= 2) -- grand toit, lucarne ou appentis
+		t.egal(#maison.applique, 1)
 	end
 	bati("epave", "fjord")
 	bati("avion", "volcan")

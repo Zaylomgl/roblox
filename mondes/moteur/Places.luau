@@ -1065,23 +1065,10 @@ return function(Chair)
 		boite(bac, 0, 0.16, 0, 5.2, 0.3, 2.6, nuance(plan.pierre, 0.8), 0.06)
 		boite(vert, 0, 1.35, 0, 4.6, 0.3, 1.9, { 82, 60, 46 })
 		local alea = hasard(plan.graine or 4)
-		for k = 0, 13 do -- buis
-			boule(
-				vert,
-				-1.95 + (k % 7) * 0.65,
-				1.8 + alea(0, 0.25),
-				(if k < 7 then -0.4 else 0.4) + alea(-0.1, 0.1),
-				0.52,
-				0.5,
-				0.5,
-				nuance({ 82, 134, 66 }, alea(0.8, 1.15)),
-				8
-			)
-		end
-		for k = 0, 21 do
-			local x, z = alea(-2.1, 2.1), alea(-0.85, 0.85)
-			local c = if k % 3 == 0 then { 250, 246, 240 } else plan.couleur
-			boule(fleurs, x, 2.3 + alea(-0.05, 0.25), z, 0.17, 0.13, 0.17, nuance(c, alea(0.9, 1.08)), 7)
+		for k = 0, 4 do -- buis et fleurs en touffes
+			local c = if k % 2 == 1 then { 250, 246, 240 } else plan.couleur
+			local v = nuance({ 88, 140, 68 }, alea(0.82, 1.05))
+			A.massif(vert, fleurs, -1.8 + k * 0.9, 1.6, alea(-0.25, 0.25), alea(0.68, 0.84), v, c, alea, k)
 		end
 		return { bac, vert, fleurs }
 	end)

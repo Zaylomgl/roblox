@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 30 : des maisons à regarder de près
+- **Façades** : volets à lamelles, jardinières de bois sur consoles, touffes de vraies feuilles et corolles ;
+  croisillons et volets aussi à l'étage. Le massif de pierre et la jardinière de place ont les mêmes fleurs.
+- **Toits** : tuiles vraiment rondes (lumière lissée), bout en croissant au lieu de dents noires.
+- **Lanterne** de fer au-dessus de chaque porte, à la place du cube jaune.
+- Corrigé : poteaux d'angle qui perçaient le toit, auvent de la porte qui coupait la gouttière, descente d'eau
+  à côté de la gouttière. Allégé de loin : la ville et `automne` restent sous la limite d'affichage.
+- Vérifié : quatre mondes en image, formes et charge d'affichage. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 29 : aquarium du port, étals de métier, et des pavés qui n'avaient rien à faire là
 - **Rives et falaises** : dans le vrai Roblox, la matière `Pavement` a l'aspect de pavés posés. Elle servait à des rives et à des parois dans quatre mondes, et à des zones de futurs mondes de la fabrique. Remplacée, avec un test dans chaque monde.
 - **Vus par l'agent dans le vrai Roblox (version 27), corrigés** : une habitante apparaissait sur un toit ; l'herbe traversait le plancher des porches (terre battue sous les maisons) ; l'étal du taxi vendait des fruits.

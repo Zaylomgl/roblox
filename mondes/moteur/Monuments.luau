@@ -487,7 +487,7 @@ return function(Chair)
 		local pas, haut = large / nb, long / rangs
 		local PROFIL = if loin
 			then { { 0, 0.1 }, { 1, 0.1 } }
-			elseif fin >= 1 then { { 0, 0 }, { 0.26, 0.32 }, { 0.68, 0.32 }, { 1, 0 } }
+			elseif fin >= 1 then { { 0, 0 }, { 0.18, 0.21 }, { 0.48, 0.34 }, { 0.78, 0.21 }, { 1, 0 } }
 			else { { 0, 0 }, { 0.47, 0.34 }, { 1, 0 } }
 		for r = 0, rangs - 1 do
 			for k = 0, nb - 1 do
@@ -495,35 +495,41 @@ return function(Chair)
 				if not plan.vieux or loin or alea() > 0.08 then
 					local x0, t0, t1 = -large / 2 + k * pas, r * haut, (r + 1) * haut + 0.1
 					local glisse = if plan.vieux then alea(-0.1, 0.16) else 0
+					-- sommets partagés : l'arrondi se lit dans la lumière, sans facette de plus
+					local pts, tranche = {}, {}
+					for q, v in PROFIL do
+						local x, c = x0 + v[1] * pas, nuance(teinte, 0.72 + 0.9 * v[2])
+						local h, b = ici(x, t0, 0.02 + v[2]), ici(x, t1 + glisse, 0.16 + v[2])
+						pts[q] = { U.sommet(m, h[1], h[2], h[3], c), U.sommet(m, b[1], b[2], b[3], c), h, b }
+						if q < #PROFIL then
+							table.insert(tranche, if v[2] > 0 then b else ici(x, t1 + glisse, 0.05))
+						end
+					end
+					local h1, h2, b1 = pts[1][3], pts[2][3], pts[1][4]
+					local ux, uy, uz = h2[1] - h1[1], h2[2] - h1[2], h2[3] - h1[3]
+					local vx, vy, vz = b1[1] - h1[1], b1[2] - h1[2], b1[3] - h1[3]
+					local droit = (uy * vz - uz * vy) * n[1] + (uz * vx - ux * vz) * n[2] + (ux * vy - uy * vx) * n[3]
+						> 0
 					for q = 1, #PROFIL - 1 do
-						local a, b = PROFIL[q], PROFIL[q + 1]
-						local xa, xb = x0 + a[1] * pas, x0 + b[1] * pas
-						local c = nuance(teinte, 0.72 + 0.9 * (a[2] + b[2]) / 2)
+						local a, b = pts[q], pts[q + 1]
+						if droit then
+							U.triangle(m, a[1], b[1], b[2])
+							U.triangle(m, a[1], b[2], a[2])
+						else
+							U.triangle(m, a[1], b[2], b[1])
+							U.triangle(m, a[1], a[2], b[2])
+						end
+					end
+					if not loin and fin >= 1 then -- bout de la tuile, en croissant : l'ombre sous chaque rang
+						local o, d = ici(0, 0, 0), ici(0, 1, 0)
 						facette(
 							m,
-							c,
-							n[1],
-							n[2],
-							n[3],
-							ici(xa, t0, 0.02 + a[2]),
-							ici(xb, t0, 0.02 + b[2]),
-							ici(xb, t1 + glisse, 0.16 + b[2]),
-							ici(xa, t1 + glisse, 0.16 + a[2])
+							nuance(plan.couleur, 0.5),
+							d[1] - o[1],
+							d[2] - o[2],
+							d[3] - o[3],
+							table.unpack(tranche)
 						)
-						if not loin and fin >= 1 and a[2] > 0 and b[2] > 0 then -- tranche sombre : l'ombre sous chaque tuile
-							local o, d = ici(0, 0, 0), ici(0, 1, 0)
-							facette(
-								m,
-								nuance(plan.couleur, 0.42),
-								d[1] - o[1],
-								d[2] - o[2],
-								d[3] - o[3],
-								ici(xa, t1 + glisse, 0.16 + a[2]),
-								ici(xb, t1 + glisse, 0.16 + b[2]),
-								ici(xb, t1 + glisse, 0),
-								ici(xa, t1 + glisse, 0)
-							)
-						end
 					end
 				end
 			end
@@ -1371,6 +1377,257 @@ return function(Chair)
 		return { fer, brique, verre, vert }
 	end)
 
+	-- Corolle à six pétales, au bout du rayon { a, h } d'un dôme ; elle se tourne vers le ciel : son dessous
+	-- sombre ne se voit presque pas.
+	local function corolle(fleurs, x, y, z, a, h, R, c, tour)
+		local w = sqrt(math.max(0, 1 - h * h))
+		local l = sqrt(w * w + (h + 0.9) ^ 2)
+		w, h = w / l, (h + 0.9) / l
+		local n, b, t = { cos(a) * w, h, sin(a) * w }, { cos(a) * h, -w, sin(a) * h }, { -sin(a), 0, cos(a) }
+		local function point(u, v, haut)
+			return {
+				x + b[1] * u + t[1] * v + n[1] * haut,
+				y + b[2] * u + t[2] * v + n[2] * haut,
+				z + b[3] * u + t[3] * v + n[3] * haut,
+			}
+		end
+		for p = 0, 5 do
+			local e = p * pi / 3 + tour
+			local ce, se = cos(e), sin(e)
+			local cote = 0.46
+			for _, d in { 1, -1 } do -- dessus et dessous
+				facette(
+					fleurs,
+					nuance(c, (0.86 + 0.14 * (p % 2)) * (if d > 0 then 1 else 0.7)),
+					n[1] * d,
+					n[2] * d,
+					n[3] * d,
+					point(0, 0, 0),
+					point((ce + se * cote) * R * 0.7, (se - ce * cote) * R * 0.7, R * 0.19),
+					point(ce * R, se * R, R * 0.14),
+					point((ce - se * cote) * R * 0.7, (se + ce * cote) * R * 0.7, R * 0.19)
+				)
+			end
+		end
+		local o = point(0, 0, R * 0.11)
+		boule(fleurs, o[1], o[2], o[3], R * 0.2, R * 0.2, R * 0.2, { 250, 206, 84 }, 5)
+	end
+
+	-- Touffe fleurie : dôme de feuilles pliées, `nb` corolles au plus. r = rayon.
+	local function massif(vert, fleurs, x, cy, z, r, v, c, alea, k, nf: number?, nb: number?)
+		local loin, e0 = U.loin(), r / 0.8
+		nf, nb = nf or 34, nb or 7
+		boule(vert, x, cy, z, r * 0.8, r * 0.95, r * 0.8, nuance(v, 0.6), if loin then 7 else 8)
+		if loin then
+			boule(vert, x, cy + 0.1, z, r * 1.05, r * 0.9, r * 1.05, v, 7)
+			for q = 0, 4 do -- quelques taches de couleur sur le dôme
+				local e, w = q * 2.39996 + k, if q == 0 then 0 else r * 0.72
+				boule(
+					fleurs,
+					x + cos(e) * w,
+					cy + (if q == 0 then 1.12 else 0.82) * r,
+					z + sin(e) * w,
+					0.3 * e0,
+					0.14 * e0,
+					0.3 * e0,
+					c,
+					5
+				)
+			end
+			return
+		end
+		local fleurit = 0
+		for q = 0, nf - 1 do -- en spirale sur le dôme : une feuille, parfois une fleur
+			local h = 1 - 0.95 * (q + 0.5) / nf
+			local a, w = q * 2.39996 + k, sqrt(1 - h * h)
+			local n = { cos(a) * w, h, sin(a) * w }
+			local px, py, pz = x + n[1] * r * 0.86, cy + n[2] * r * 1.08, z + n[3] * r * 0.86
+			-- repère couché sur le dôme : `b` descend, `t` traverse
+			local b = { cos(a) * h, -w, sin(a) * h }
+			local t = { -sin(a), 0, cos(a) }
+			local function point(l, lar, haut)
+				return {
+					px + b[1] * l + t[1] * lar + n[1] * haut,
+					py + b[2] * l + t[2] * lar + n[2] * haut,
+					pz + b[3] * l + t[3] * lar + n[3] * haut,
+				}
+			end
+			local l = alea(0.34, 0.5) * e0
+			local teinte = nuance(v, (0.8 + 0.3 * h) * alea(0.85, 1.2))
+			for _, d in { -1, 1 } do -- deux moitiés pliées
+				facette(
+					vert,
+					if d < 0 then teinte else nuance(teinte, 0.88),
+					n[1],
+					n[2],
+					n[3],
+					point(-l * 0.3, 0, 0.02),
+					point(l * 0.3, d * l * 0.36, 0.12),
+					point(l, 0, 0.14)
+				)
+			end
+			if h > 0.25 and q % 3 == 0 and fleurit < nb then
+				fleurit += 1
+				local R, haut = alea(0.32, 0.42) * e0, alea(0.2, 0.3) * e0
+				px, py, pz = px + n[1] * haut, py + n[2] * haut, pz + n[3] * haut
+				corolle(fleurs, px, py, pz, a, h, R, c, q)
+			end
+		end
+	end
+	A.massif, A.corolle = massif, corolle
+
+	-- Fenêtre habillée : volets à lamelles et jardinière fleurie. Repère au centre de la fenêtre, dehors vers -Z.
+	-- volets : 2, 1 (l'autre est tombé) ou 0 ; vide = 1 : plus de fleurs.
+	ajouter("facade", function(plan)
+		local volet, bois, vert, fleurs = chose("Wood"), chose("Wood"), chose(nil, 0.03), chose(nil, 0.02)
+		local loin, alea = U.loin(), A.hasard(plan.graine or 1)
+		local L, H, c = plan.large, plan.haut, plan.accent
+		for k = 1, plan.volets or 2 do
+			local x = (if k == 1 then 1 else -1) * (L / 2 + 0.95)
+			if loin then
+				boite(volet, x, 0, -0.45, 1.3, H, 0.2, c)
+				for _, y in { -H * 0.25, H * 0.25 } do
+					boite(volet, x, y, -0.5, 0.94, H * 0.4, 0.16, nuance(c, 1.12))
+				end
+				continue
+			end
+			for _, d in { -1, 1 } do
+				boite(volet, x + d * 0.55, 0, -0.45, 0.2, H, 0.2, nuance(c, 0.92), 0.03)
+			end
+			for _, y in { -H / 2 + 0.12, 0, H / 2 - 0.12 } do
+				boite(volet, x, y, -0.45, 1, 0.24, 0.18, nuance(c, 0.92), 0.02)
+			end
+			local n = floor(H / 0.34)
+			for i = 0, n - 1 do
+				local y = -H / 2 + 0.3 + (i + 0.5) * (H - 0.6) / n
+				poutre(
+					volet,
+					{ x - 0.47, y, -0.45 },
+					{ x + 0.47, y, -0.45 },
+					0.05,
+					0.3,
+					nuance(c, alea(0.96, 1.14)),
+					{ 0, 0.78, 0.62 },
+					0
+				)
+			end
+		end
+		if plan.volets == 1 then -- les gonds de celui qui est tombé
+			for _, y in { -H * 0.36, H * 0.36 } do
+				boite(volet, -L / 2 - 0.42, y, -0.3, 0.3, 0.14, 0.3, { 70, 60, 54 })
+			end
+		end
+		if plan.croisee then -- étage : croisillons et appui, sans jardinière
+			boite(bois, 0, 0, -0.2, 0.18, H, 0.12, plan.bois, 0.02)
+			boite(bois, 0, 0, -0.2, L, 0.18, 0.12, plan.bois, 0.02)
+			boite(bois, 0, -H / 2 - 0.35, -0.3, L + 0.9, 0.26, 0.6, nuance(plan.bois, 1.1), 0.04)
+			return { volet, bois }
+		end
+		local y, z, large = -H / 2 - 0.5, -0.9, L + 0.4
+		local b = nuance(plan.bois, 0.95)
+		if loin then -- un bac, une haie basse et des taches de couleur
+			boite(bois, 0, y, z, large, 0.7, 0.9, b)
+			if plan.vide then
+				boite(bois, 0, y + 0.3, z, large - 0.2, 0.14, 0.7, { 82, 60, 46 })
+				for k = -1, 1 do
+					boite(bois, k * large * 0.27, y + 0.6, z, 0.08, 0.6, 0.08, { 122, 100, 70 })
+				end
+				return { volet, bois }
+			end
+			boule(vert, 0, y + 0.3, z, large / 2, 0.42, 0.46, nuance({ 96, 146, 70 }, 0.9), 8)
+			for k = 0, 4 do
+				local x = (k - 2) * large * 0.19
+				local teinte = if k % 2 == 0 then plan.fleur else plan.fleur2 or { 250, 244, 236 }
+				boite(fleurs, x, y + 0.7 - abs(k - 2) * 0.07, z - 0.1 + 0.2 * (k % 2), 0.36, 0.14, 0.36, teinte)
+			end
+			return { volet, bois, vert, fleurs }
+		end
+		boite(bois, 0, y, z - 0.42, large, 0.7, 0.1, b, 0.03)
+		boite(bois, 0, y - 0.3, z, large - 0.06, 0.1, 0.8, nuance(b, 0.8), 0.02)
+		for _, d in { -1, 1 } do
+			boite(bois, d * (large / 2 - 0.05), y, z, 0.1, 0.7, 0.86, b, 0.03)
+			if not loin then -- consoles
+				poutre(
+					bois,
+					{ d * L * 0.3, y - 0.42, z - 0.3 },
+					{ d * L * 0.3, y - 0.42, z + 0.5 },
+					0.12,
+					0.14,
+					nuance(b, 0.7)
+				)
+				poutre(
+					bois,
+					{ d * L * 0.3, y - 0.42, z - 0.1 },
+					{ d * L * 0.3, y - 0.95, z + 0.46 },
+					0.1,
+					0.12,
+					nuance(b, 0.7)
+				)
+			end
+		end
+		boite(bois, 0, y + 0.16, z, large - 0.2, 0.2, 0.74, { 82, 60, 46 })
+		local nb = if plan.vide then 0 else math.max(3, floor(large / 0.82 + 0.5))
+		for k = 0, nb - 1 do
+			local x = (k + 0.5) / nb * (large - 0.3) - (large - 0.3) / 2
+			local teinte = if k % 2 == 0 then plan.fleur else plan.fleur2 or { 250, 244, 236 }
+			massif(
+				vert,
+				fleurs,
+				x,
+				y + 0.26,
+				z - 0.04,
+				alea(0.42, 0.5),
+				nuance({ 96, 146, 70 }, alea(0.8, 1.05)),
+				teinte,
+				alea,
+				k,
+				14,
+				4
+			)
+		end
+		return { volet, bois, vert, fleurs }
+	end)
+
+	-- Lanterne de façade : platine, bras courbé, cage de fer et chapeau. La lampe reste une pièce lumineuse.
+	-- Repère au centre de la lampe, mur vers +Z à 0,7.
+	ajouter("applique", function()
+		local fer = chose("Metal", 0.1)
+		local loin, F = U.loin(), { 58, 52, 50 }
+		boite(fer, 0, 0.42, 0.66, 0.42, 0.95, 0.1, F, 0.05)
+		tube(
+			fer,
+			{ { 0, 0.2, 0.62 }, { 0, 0.78, 0.5 }, { 0, 0.94, 0.2 }, { 0, 0.86, 0 } },
+			0.06,
+			F,
+			if loin then 4 else 7,
+			2
+		)
+		tourner(
+			fer,
+			0,
+			0,
+			{ { 0.36, 0.42 }, { 0.42, 0.42 }, { 0.6, 0.2 }, { 0.72, 0.13 }, { 0.8, 0.05 }, { 0.9, 0 } },
+			F,
+			if loin then 6 else 12
+		)
+		tourner(
+			fer,
+			0,
+			0,
+			{ { -0.62, 0 }, { -0.54, 0.08 }, { -0.46, 0.14 }, { -0.42, 0.33 }, { -0.36, 0.33 }, { -0.35, 0 } },
+			F,
+			if loin then 6 else 12
+		)
+		for k = 0, 3 do
+			local a = k * pi / 2 + pi / 4
+			tube(fer, { { cos(a) * 0.29, -0.4, sin(a) * 0.29 }, { cos(a) * 0.35, 0.4, sin(a) * 0.35 } }, 0.03, F, 4, 1)
+		end
+		if not loin then
+			anneau(fer, 0, 0, 0, 0.33, 0.025, F, "y", 12)
+		end
+		return { fer }
+	end)
+
 	-- Bac à fleurs : planches, montants, touffes de vraies feuilles, corolles à six pétales. fleur1…fleur5 : teintes.
 	ajouter("bac", function(plan)
 		local bois, vert, fleurs = chose("Wood"), chose(nil, 0.03), chose(nil, 0.02)
@@ -1389,88 +1646,7 @@ return function(Chair)
 		for k = 0, 4 do
 			local x, z, r = -2.1 + k * 1.05, alea(-0.35, 0.35), alea(0.72, 0.9)
 			local c = plan["fleur" .. (k % 5 + 1)] or plan.fleur1
-			local v = nuance(plan.feuille, alea(0.8, 1.05))
-			local cy = 1.55
-			boule(vert, x, cy, z, r * 0.8, r * 0.95, r * 0.8, nuance(v, 0.6), if loin then 7 else 8)
-			if loin then
-				boule(vert, x, cy + 0.1, z, r * 1.05, r * 0.9, r * 1.05, v, 7)
-				for q = 0, 4 do -- quelques taches de couleur sur le dôme
-					local e, w = q * 2.39996 + k, if q == 0 then 0 else r * 0.72
-					boule(
-						fleurs,
-						x + cos(e) * w,
-						cy + (if q == 0 then 1.12 else 0.82) * r,
-						z + sin(e) * w,
-						0.3,
-						0.14,
-						0.3,
-						c,
-						5
-					)
-				end
-				continue
-			end
-			local fleurit = 0
-			for q = 0, 33 do -- en spirale sur le dôme : une feuille, parfois une fleur
-				local h = 1 - 0.95 * (q + 0.5) / 34
-				local a, w = q * 2.39996 + k, sqrt(1 - h * h)
-				local n = { cos(a) * w, h, sin(a) * w }
-				local px, py, pz = x + n[1] * r * 0.86, cy + n[2] * r * 1.08, z + n[3] * r * 0.86
-				-- repère couché sur le dôme : `b` descend, `t` traverse
-				local b = { cos(a) * h, -w, sin(a) * h }
-				local t = { -sin(a), 0, cos(a) }
-				local function point(l, lar, haut)
-					return {
-						px + b[1] * l + t[1] * lar + n[1] * haut,
-						py + b[2] * l + t[2] * lar + n[2] * haut,
-						pz + b[3] * l + t[3] * lar + n[3] * haut,
-					}
-				end
-				local l = alea(0.34, 0.5)
-				local teinte = nuance(v, (0.8 + 0.3 * h) * alea(0.85, 1.2))
-				for _, d in { -1, 1 } do -- deux moitiés pliées
-					facette(
-						vert,
-						if d < 0 then teinte else nuance(teinte, 0.88),
-						n[1],
-						n[2],
-						n[3],
-						point(-l * 0.3, 0, 0.02),
-						point(l * 0.3, d * l * 0.36, 0.12),
-						point(l, 0, 0.14)
-					)
-				end
-				if h > 0.25 and q % 3 == 0 and fleurit < 7 then
-					fleurit += 1
-					local R, haut = alea(0.32, 0.42), alea(0.2, 0.3)
-					px, py, pz = px + n[1] * haut, py + n[2] * haut, pz + n[3] * haut
-					haut = 0
-					-- la corolle se tourne vers le ciel : son dessous sombre ne se voit presque pas
-					local l2 = sqrt(w * w + (h + 0.9) ^ 2)
-					local w2, h2 = w / l2, (h + 0.9) / l2
-					n, b = { cos(a) * w2, h2, sin(a) * w2 }, { cos(a) * h2, -w2, sin(a) * h2 }
-					for p = 0, 5 do
-						local e = p * pi / 3 + q
-						local ce, se = cos(e), sin(e)
-						local cote = 0.46
-						for _, d in { 1, -1 } do -- dessus et dessous
-							facette(
-								fleurs,
-								nuance(c, (0.86 + 0.14 * (p % 2)) * (if d > 0 then 1 else 0.7)),
-								n[1] * d,
-								n[2] * d,
-								n[3] * d,
-								point(0, 0, haut),
-								point((ce + se * cote) * R * 0.7, (se - ce * cote) * R * 0.7, haut + 0.07),
-								point(ce * R, se * R, haut + 0.05),
-								point((ce - se * cote) * R * 0.7, (se + ce * cote) * R * 0.7, haut + 0.07)
-							)
-						end
-					end
-					local o = point(0, 0, haut + 0.04)
-					boule(fleurs, o[1], o[2], o[3], 0.075, 0.075, 0.075, { 250, 206, 84 }, 5)
-				end
-			end
+			massif(vert, fleurs, x, 1.55, z, r, nuance(plan.feuille, alea(0.8, 1.05)), c, alea, k)
 		end
 		return { bois, vert, fleurs }
 	end)
@@ -1518,7 +1694,7 @@ return function(Chair)
 			)
 		end
 		tube(roche, arche, 0.8, calcaire(nuance(plan.pierre, 0.8), 7), if loin then 5 else 9, 1)
-		for k = 0, if loin then 3 else 15 do -- galets
+		for _ = 1, if loin then 4 else 16 do -- galets
 			local x, z, r = alea(-9.4, 9.4), alea(-3.5, 3.5), alea(0.16, 0.42)
 			boule(fond, x, sable(x, z), z, r, r * 0.62, r * 0.8, nuance({ 176, 168, 160 }, alea(0.6, 1.15)), 6)
 		end

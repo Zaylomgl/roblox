@@ -723,7 +723,7 @@ end
 
 -- Volets et jardinière fleurie d'une fenêtre de façade.
 local FLEURS = { { 220, 70, 70 }, { 240, 180, 70 }, { 214, 110, 180 }, { 246, 240, 236 } }
-local function habiller(o, large, haut, s, k)
+local function habillerSimple(o, large, haut, s, k)
 	local libre = { solide = false }
 	for _, x in if s.abandon then { 1 } else { -1, 1 } do -- un volet sur deux est tombé
 		piece({ 1.3, haut, 0.2 }, o * CFrame.new(x * (large / 2 + 0.95), 0, -0.45), s.accent, "WoodPlanks", libre)
@@ -744,6 +744,14 @@ local function habiller(o, large, haut, s, k)
 			libre
 		)
 	end
+end
+local function habiller(o, large, haut, s, k)
+	local plan = { g = "facade", large = large, haut = haut, accent = s.accent, bois = s.bois, graine = k % 7 + 1 }
+	plan.volets, plan.vide = if s.abandon then 1 else 2, if s.abandon then 1 else nil
+	plan.fleur, plan.fleur2 = FLEURS[k % 4 + 1], FLEURS[(k + 2) % 4 + 1]
+	B.objet("Facade", o, plan, function()
+		habillerSimple(o, large, haut, s, k)
+	end)
 end
 
 B.pignonsPleins = pignons
@@ -813,7 +821,7 @@ function B.maison(o, l, p, s, options)
 	end
 	for _, x in { -l / 2, l / 2 } do
 		for _, z in { -p / 2, p / 2 } do
-			piece({ 0.95, h + 0.2, 0.95 }, base * CFrame.new(x, h / 2, z), s.bois, "Wood")
+			piece({ 0.95, h - 0.5, 0.95 }, base * CFrame.new(x, h / 2 - 0.35, z), s.bois, "Wood") -- le toit y descend déjà
 		end
 	end
 	for _, z in { -p / 2, p / 2 } do
@@ -832,7 +840,7 @@ function B.maison(o, l, p, s, options)
 		piece({ l + 1.4, 7, p + 1.4 }, e * CFrame.new(0, 3.6, 0), teinte, m)
 		for _, x in { -1, 1 } do
 			for _, z in { -1, 1 } do
-				piece({ 0.8, 7.2, 0.8 }, e * CFrame.new(x * (l / 2 + 0.6), 3.6, z * (p / 2 + 0.6)), s.bois, "Wood")
+				piece({ 0.8, 6.5, 0.8 }, e * CFrame.new(x * (l / 2 + 0.6), 3.25, z * (p / 2 + 0.6)), s.bois, "Wood")
 			end
 		end
 		for _, z in { -1, 1 } do
@@ -847,6 +855,23 @@ function B.maison(o, l, p, s, options)
 						"Glass",
 						{ solide = false, reflet = 0.1, nom = "Vitre" }
 					)
+					if z < 0 or n == 0 then
+						local o_ = if z > 0 then q * CFrame.Angles(0, math.pi, 0) else q
+						local plan =
+							{ g = "facade", large = 2.8, haut = 3.2, accent = s.accent, bois = s.bois, croisee = 1 }
+						plan.volets = if s.abandon then 1 else 2
+						B.objet("Volets", o_, plan, function()
+							for _, x in { -1, 1 } do
+								piece(
+									{ 1.3, 3.2, 0.2 },
+									o_ * CFrame.new(x * 2.35, 0, -0.1),
+									s.accent,
+									"WoodPlanks",
+									{ solide = false }
+								)
+							end
+						end)
+					end
 				end
 			end
 		end
@@ -908,8 +933,11 @@ function B.maison(o, l, p, s, options)
 		local x, z = L / 2 + 0.2, -P / 2 - 0.35
 		local gris = { 92, 88, 84 }
 		local libre = { solide = false }
+		local pente, long = math.atan2(ht, P / 2), 1.82 -- la gouttière, au bout du débord
+		local gy = -long * math.sin(pente) - 0.12 * math.cos(pente)
+		local gz = -P / 2 - long * math.cos(pente) + 0.12 * math.sin(pente)
 		B.tuyau(
-			(faite * CFrame.new(x, -1.4, z)).Position,
+			(faite * CFrame.new(x, gy - 0.9, z)).Position,
 			(o * CFrame.new(x, 0.9, z)).Position,
 			0.2,
 			gris,
@@ -917,8 +945,8 @@ function B.maison(o, l, p, s, options)
 			libre
 		)
 		B.tuyau(
-			(faite * CFrame.new(x, -1.4, z)).Position,
-			(faite * CFrame.new(x, -0.9, z - 1.2)).Position,
+			(faite * CFrame.new(x, gy - 0.9, z)).Position,
+			(faite * CFrame.new(x, gy, gz)).Position,
 			0.2,
 			gris,
 			"Metal",
@@ -966,17 +994,13 @@ function B.maison(o, l, p, s, options)
 			angle = 6,
 		})
 	end
-	-- auvent, lanterne et intérieur
-	if variante ~= 3 then
-		Details.pan(base * CFrame.new(0, 8.5, -p / 2 - 0.2), 6.4, 2.9, 0.75, s)
-	end
-	local v = piece(
-		{ 0.7, 1, 0.7 },
-		base * CFrame.new(2.9, 6.6, -p / 2 - 0.7),
-		s.lumiere,
-		"Neon",
-		{ solide = false, nom = "Lampe" }
-	)
+	-- lanterne au-dessus de la porte (l'avant-toit, le balcon ou le porche l'abritent) et intérieur
+	local ql = base * CFrame.new(0, 7.6, -p / 2 - 1)
+	local v = piece({ 0.36, 0.66, 0.36 }, ql, s.lumiere, "Neon", { solide = false, nom = "Lampe" })
+	B.objet("Applique", ql, { g = "applique" }, function()
+		piece({ 0.8, 0.14, 0.8 }, ql * CFrame.new(0, 0.4, 0), { 58, 52, 50 }, "Metal", { solide = false })
+		piece({ 0.14, 0.14, 0.7 }, ql * CFrame.new(0, 0.5, 0.35), { 58, 52, 50 }, "Metal", { solide = false })
+	end)
 	B.lumiere(v, s.lumiere, 18, 1.1)
 	local plafonnier = B.boule(0.5, base * CFrame.new(0, 8.4, 0), s.lumiere, "Neon", { solide = false })
 	B.lumiere(plafonnier, s.lumiere, 22, 1)

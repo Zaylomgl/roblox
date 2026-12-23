@@ -46,8 +46,12 @@ return function(B, Details)
 			piece({ 0.14, 2.7, 0.14 }, q * CFrame.new(-3.3 + k * 1.65, -1.9, -2.55), METAL, "Metal", FIN)
 		end
 		if alea(0, 1) < 0.5 then -- jardinière
-			piece({ 4.4, 0.7, 0.7 }, q * CFrame.new(0, -2.9, -2.1), { 150, 92, 66 }, "Brick", FIN)
-			piece({ 4.2, 0.9, 0.8 }, q * CFrame.new(0, -2.2, -2.1), { 82, 118, 58 }, "LeafyGrass", FIN)
+			local plan = { g = "facade", large = 4, haut = 1, volets = 0, bois = { 150, 92, 66 }, accent = METAL }
+			plan.fleur, plan.fleur2 = { 226, 74, 84 }, { 246, 176, 196 }
+			B.objet("Jardiniere", q * CFrame.new(0, -1.9, -1.2), plan, function()
+				piece({ 4.4, 0.7, 0.7 }, q * CFrame.new(0, -2.9, -2.1), { 150, 92, 66 }, "Brick", FIN)
+				piece({ 4.2, 0.9, 0.8 }, q * CFrame.new(0, -2.2, -2.1), { 82, 118, 58 }, "LeafyGrass", FIN)
+			end)
 		end
 	end
 

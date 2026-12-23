@@ -3331,40 +3331,13 @@ return function(Chair)
 			{ 4.1, 0.35, 0, 0.8, 0.2 },
 		}, { couleur = { 84, 62, 46 }, cotes = 12, pas = 3, selonX = true })
 		local TONS = { { 224, 66, 78 }, { 248, 192, 70 }, { 220, 116, 190 }, { 250, 246, 242 }, { 146, 112, 212 } }
-		for k = 0, 21 do
-			local x, z = -3.8 + (k % 11) * 0.75 + alea(-0.15, 0.15), (if k < 11 then -0.45 else 0.4) + alea(-0.2, 0.2)
-			local h = alea(0.75, 1.35)
-			local px, pz = x + alea(-0.15, 0.15), z + alea(-0.15, 0.15)
-			tube(
-				terre,
-				{ { x, 0.6, z }, { (x + px) / 2 + 0.04, 0.6 + h * 0.5, z }, { px, 0.6 + h, pz } },
-				0.035,
-				{ 78, 124, 56 },
-				5,
-				1
-			)
-			for f = 0, 2 do -- feuilles
-				local a = f * 2.1 + k
-				boule(terre, x + cos(a) * 0.17, 0.75 + f * 0.14, z + sin(a) * 0.17, 0.17, 0.05, 0.1, { 90, 142, 64 }, 5)
-			end
-			local c = TONS[k * 3 % 5 + 1]
-			for p = 0, 4 do
-				local a = p * 2 * pi / 5
-				boule(
-					fleurs,
-					px + cos(a) * 0.15,
-					0.62 + h,
-					pz + sin(a) * 0.15,
-					0.13,
-					0.07,
-					0.13,
-					nuance(c, 0.9 + 0.1 * (p % 2)),
-					5
-				)
-			end
-			boule(fleurs, px, 0.67 + h, pz, 0.08, 0.07, 0.08, { 250, 206, 84 }, 5)
+		local vert = chose(nil, 0.03)
+		for k = 0, 8 do -- touffes serrées sur deux rangs
+			local x, z = -3.5 + k * 0.875, (if k % 2 == 0 then -0.32 else 0.34) + alea(-0.08, 0.08)
+			local v = nuance({ 92, 144, 66 }, alea(0.8, 1.05))
+			Chair.atelier.massif(vert, fleurs, x, 0.72, z, alea(0.66, 0.84), v, TONS[k * 3 % 5 + 1], alea, k, 24, 6)
 		end
-		return { pierre, terre, fleurs }
+		return { pierre, terre, vert, fleurs }
 	end)
 
 	----------------------------------------------------------------------------
