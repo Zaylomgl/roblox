@@ -30,7 +30,7 @@ for (const { nom, mode } of site.filter((m) => !voulus.length || voulus.includes
 			argent() { P.e.bourse += 10 ** hasard(5); },
 			nager() { const T = v.monde.terrain; for (let k = 0; k < 60; k++) { const x = hasard(1600) - 800, z = hasard(1600) - 800, e = v.monde.niveauEau(x, z), f = T.sol(x, z, 5000, v.s).y; if (Number.isFinite(e) && f > -1e4 && f < e - 6) { v.aller(x, z, e - 3, 0); v.commande = () => [0, 1, 0]; tour(1.5); v.commande = () => [0, 0, 0]; if (v.y < v.monde.niveauEau(v.x, v.z) - 1) vus.nage++; return "dans l'eau"; } } },
 			action() { // tout ce que le mode propose autour d'un de ses objets
-				const q = [...(m.J.marchands ?? []), ...(m.J.carres ?? []), ...(m.nids ?? []).flatMap((n) => n.oeufs.map((o) => P.E.poses[o - 1].c)), ...(m.filons ?? []).map((f) => f.p), ...(m.J.maisons ?? []), ...(m.buches ?? []).map((b) => b.p)];
+				const J = m.J ?? {}, q = [...(J.marchands ?? []), ...(J.carres ?? []), ...(m.nids ?? []).flatMap((n) => n.oeufs.map((o) => P.E.poses[o - 1].c)), ...(m.filons ?? []).map((f) => f.p), ...(J.maisons ?? []), ...(m.buches ?? []).map((b) => b.p)];
 				if (!q.length) return; const c = q[hasard(q.length)]; v.aller(c[0] + 4, c[2], c[1] + 3, 0); P.lent = 0; tour(0.1); return G.agir();
 			},
 		};

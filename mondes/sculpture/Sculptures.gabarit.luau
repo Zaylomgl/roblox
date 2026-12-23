@@ -25,8 +25,9 @@ local MATIERES = {
 local BAS, ETENDUE = -6, 15 -- mêmes valeurs que dans sculpter.py
 local OEIL = { 0.385, 6.62, -3.66 }
 
-local function valeur(code: number): number -- signes de « # » à « ~ », sans la barre oblique inversée
-	return if code > 92 then code - 36 else code - 35
+local function valeur(code: number): number -- espace, « ! », puis de « # » à « ~ » sans - : ni \
+	return code
+		- (if code > 92 then 36 elseif code > 58 then 35 elseif code > 45 then 34 elseif code > 34 then 33 else 32)
 end
 local BASE = 91
 

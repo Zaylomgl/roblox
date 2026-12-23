@@ -226,7 +226,7 @@ def fabriquer(loin=False):
 
 
 # Écriture : 91 signes par chiffre, deux chiffres par coordonnée. Un sommet = 10 signes.
-SIGNES = "".join(chr(c) for c in range(35, 127) if chr(c) != "\\")
+SIGNES = " !" + "".join(chr(c) for c in range(35, 127) if chr(c) not in "-:\\")  # « -- » et « :nom( » se liraient comme du code
 BASE = len(SIGNES)
 BAS, ETENDUE = -6.0, 15.0
 
