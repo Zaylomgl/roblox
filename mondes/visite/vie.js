@@ -36,6 +36,12 @@ class Etre {
 		this.place.makeRotationY(this.cap).setPosition(this.x, this.y + this.haut, this.z).multiply(this.ecart);
 		this.rond.position.set(this.x, this.y + 0.12, this.z);
 	}
+	// En selle, ou les bras occupés : ce que les gestes ordinaires ne savent pas faire.
+	attitude(nom) {
+		if (this.assis) { if (nom.startsWith("jamb")) return [1.35, 0, nom.endsWith("G") ? -0.25 : 0.25, 0]; if (nom.startsWith("moll")) return [-1.2, 0, 0, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.75, 0, 0, 0]; }
+		if (this.tenir) { const x = this.tenir[nom.endsWith("D") ? 0 : 1]; if (x != null && nom.startsWith("bras")) return [x, 0, 0, 0]; if (x != null && nom.startsWith("avan")) return [0.25, 0, 0, 0]; }
+	}
+	detruire() { this.groupe.traverse((o) => { if (o.material && o !== this.rond) o.material.dispose(); }); }
 	animer(dt, oeil, parle) {
 		const { S, g } = this, plan = S.plan;
 		const avance = this.fixe ? 0 : Math.min(20, Math.hypot(this.x - this.avant.x, this.z - this.avant.z));
@@ -57,19 +63,36 @@ class Etre {
 			but.parle = !this.salue && ((devant && loin < 16) || parle) && this.t % 6 < 3.4 ? 1 : 0;
 		} else if (plan.g === "dino" || (plan.g === "quadrupede" && plan.griffes) || plan.jambes) but.cri = this.t % 17 < 1.3 ? 1 : 0;
 		if (plan.g === "quadrupede" && !plan.yeux) {
-			if (plan.sabots) but.broute = this.calme > 1.5 && loin > 9 && this.t % 19 < 13 ? 1 : 0;
-			else if (!plan.grosses) but.assis = this.calme > 4 ? 1 : 0;
+			if (plan.sabots) but.broute = !this.monte && this.calme > 1.5 && loin > 9 && this.t % 19 < 13 ? 1 : 0;
+			else if (!plan.grosses) but.assis = !this.monte && this.calme > 4 ? 1 : 0;
 		} else if (plan.g === "lapin") but.assis = this.calme > 3 && this.t % 11 < 5 ? 1 : 0;
 		else if (plan.g === "oiseau" && !plan.ouvertes) but.picore = this.calme > 1 && loin > 9 && this.t % 9 < 2.6 ? 1 : 0;
 		for (const k in but) { const a = (g[k] ?? 0) + (but[k] - (g[k] ?? 0)) * Math.min(1, dt * (k === "salut" ? 7 : 3.2)); g[k] = Math.abs(a) < 0.002 ? 0 : a; }
 		S.os.forEach((o, k) => {
-			const [x, y, z, h] = pose(o.nom, o.phase, this.t, this.pas, this.allure, this.regard, plan, g), [a, b, c] = o.pivot, m = this.os[k];
+			const [x, y, z, h] = this.attitude(o.nom) ?? pose(o.nom, o.phase, this.t, this.pas, this.allure, this.regard, plan, g), [a, b, c] = o.pivot, m = this.os[k];
 			m.makeRotationFromEuler(euler.set(x, y, z)).setPosition(a, b + h, c).multiply(t1.makeTranslation(-a, -b, -c));
 			const p = o.parent && this.rang.get(o.parent);
 			if (p !== undefined && p !== "" && p < k) m.premultiply(this.os[p]);
 		});
 		if (this.e !== 1) for (const m of this.os) m.premultiply(t2.makeScale(this.e, this.e, this.e));
 	}
+}
+
+// Objet sans vie que la partie déplace : œuf, voiture, aile, torche.
+class Objet {
+	constructor(monde, r) {
+		Object.assign(this, { S: monde.E.sortes[r.s - 1], r, haut: r.haut, cap: 0, x: 0, y: 0, z: 0, place: new THREE.Matrix4(), ecart: matrice(r.ecart).scale(v3.setScalar(r.e)), groupe: new THREE.Group(), avant: new THREE.Vector3() });
+		for (const m of monde.peaux[r.s - 1]) {
+			let n = 0; const d = m.g.attributes.divers.array; for (let k = 0; k < d.length; k += 4) n = Math.max(n, d[k]);
+			const mat = M.peau(monde.U, { os: n + 1, verre: m.verre, ech: m.e, opaque: m.opaque }); mat.uniforms.place.value = this.place;
+			const o = new THREE.Mesh(m.g, mat); o.frustumCulled = false; if (m.verre) o.renderOrder = 5; this.groupe.add(o);
+		}
+		monde.scene.add(this.groupe);
+	}
+	poser(x, y, z) { this.x = x; this.y = y; this.z = z; }
+	situer() { this.place.makeRotationY(this.cap).setPosition(this.x, this.y + this.haut, this.z).multiply(this.ecart); }
+	animer() {}
+	detruire() { this.groupe.traverse((o) => o.material?.dispose()); }
 }
 
 const matrice = (c) => new THREE.Matrix4().set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1);
@@ -81,7 +104,7 @@ export class Vie {
 		const { E } = monde;
 		this.fixes = monde.vivants.map((p) => { // habitants à leur poste
 			const e = new Etre(monde, p.s - 1, p.e, new THREE.Matrix4(), 0);
-			e.fixe = true; e.place.copy(matrice(p.c)); e.x = p.c[0]; e.z = p.c[2];
+			p.vif = e; e.fixe = true; e.place.copy(matrice(p.c)); e.x = p.c[0]; e.z = p.c[2];
 			e.y = monde.terrain.appui(p.c[0], p.c[2], p.c[1]).y; e.rond.position.set(e.x, e.y + 0.12, e.z);
 			e.genre = E.sortes[p.s - 1].plan.g === "dino" ? "Dinosaure de l'enclos" : E.sortes[p.s - 1].plan.g === "humain" ? "Habitant" : "Animal";
 			return e;
@@ -96,13 +119,18 @@ export class Vie {
 		for (const r of cles("Montures")) if (/^selle/.test(r.cle)) this.betes.push(this.creer(r));
 		this.r = {};
 	}
-	creer(r) { const e = new Etre(this.monde, r.s - 1, r.e, matrice(r.ecart), r.haut); e.r = r; e.nom = r.nom ?? NOMS[r.cle] ?? NOMS[r.groupe]; e.groupe.visible = false; return e; }
+	// Un habitant posé d'avance devient libre de marcher (gardienne de nid).
+	liberer(e) {
+		const m = e.place.elements; e.cap = Math.atan2(m[8], m[10]); e.haut = m[13] - e.y;
+		e.ecart = new THREE.Matrix4().makeRotationY(-e.cap).multiply(new THREE.Matrix4().extractRotation(e.place)); e.fixe = false; e.libre = true; e.avant.set(e.x, e.y, e.z);
+	}
+	creer(r) { if (this.monde.E.sortes[r.s - 1].plan.chose) return new Objet(this.monde, r); const e = new Etre(this.monde, r.s - 1, r.e, matrice(r.ecart), r.haut); e.r = r; e.nom = r.nom ?? NOMS[r.cle] ?? NOMS[r.groupe]; e.groupe.visible = false; return e; }
 	// Une créature de chaque sorte, pour la liste « Qui est là ? »
 	catalogue() {
 		const vus = new Set(), l = [];
 		const seconds = { selle: "Dinosaure n° ", petit: "Bébé dinosaure n° ", oeuf: "Œuf n° ", passant: "Habitant n° ", campeur: "Campeur n° " };
 		for (const r of this.monde.E.reserve) {
-			if (vus.has(r.s) || /^poisson/.test(r.cle)) continue;
+			if (vus.has(r.s) || /^poisson/.test(r.cle) || this.monde.E.sortes[r.s - 1].plan.chose) continue;
 			vus.add(r.s);
 			const m = /^([a-z]+)(\d+)$/.exec(r.cle);
 			const nom = r.nom ?? (m && seconds[m[1]] ? seconds[m[1]] + m[2] : NOMS[r.cle] ?? NOMS[r.groupe] ?? r.cle);
@@ -143,7 +171,7 @@ export class Vie {
 			if (d < portee) { e.reste = (e.reste ?? 0) + dt; if (d < 70 || (this.tour + anime) % 3 === 0) { e.animer(e.reste, oeil, parle); e.reste = 0; } anime++; }
 		};
 		this.tour = (this.tour ?? 0) + 1;
-		for (const e of this.fixes) montrer(e);
+		for (const e of this.fixes) { if (e.pris) { e.groupe.visible = false; continue; } if (e.libre) e.situer(); montrer(e); }
 		if (this.invite) montrer(this.invite);
 		// passants du lieu habité le plus proche
 		const lieu = this.lieux.map((l) => [Math.hypot(l.x - p.x, l.z - p.z) - l.r, l]).sort((a, b) => a[0] - b[0])[0];

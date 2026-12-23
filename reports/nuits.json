@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 2033
+    "surfacesMarchables": 2034
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,24 +50,24 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "20015 pièces (seuil interne mobile : 4000)."
+      "message": "20018 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
       "code": "GRANDES_SURFACES_NON_ATTEINTES",
       "gravite": "info",
-      "message": "84 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "message": "83 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
       "objets": [
         "Workspace.Monde.Lieux.chapelle.Part (≈3178 studs², Y=50.8)",
         "Workspace.Monde.Lieux.chapelle.Part (≈2296 studs², Y=52.1)",
-        "Workspace.Monde.Lieux.village.Part (≈822 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈699 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈688 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈675 studs², Y=40)",
-        "Workspace.Monde.Lieux.village.Part (≈632 studs², Y=23)",
-        "Workspace.Monde.Lieux.village.Part (≈625 studs², Y=23.2)",
-        "Workspace.Monde.Lieux.village.Part (≈592 studs², Y=40.2)",
-        "Workspace.Monde.Lieux.village.Part (≈592 studs², Y=40.2)"
+        "Workspace.Monde.Lieux.village.Part (≈872 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈792 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈777 studs², Y=40)",
+        "Workspace.Monde.Lieux.village.Part (≈764 studs², Y=23)",
+        "Workspace.Monde.Lieux.village.Part (≈671 studs², Y=23.2)",
+        "Workspace.Monde.Lieux.village.Part (≈614 studs², Y=47.6)",
+        "Workspace.Monde.Lieux.village.Part (≈614 studs², Y=47.6)",
+        "Workspace.Monde.Lieux.village.Part (≈608 studs², Y=41.3)"
       ]
     },
     {
@@ -97,12 +97,12 @@
     "lumieres": 77,
     "lumieresAvecOmbres": 3,
     "meshParts": 0,
-    "objets": 21488,
+    "objets": 21520,
     "padsDeSaut": 0,
     "particulesParSeconde": 117,
-    "pieces": 20015,
+    "pieces": 20018,
     "piecesNonAncrees": 455,
-    "scripts": 67,
+    "scripts": 68,
     "sons": 0,
     "spawns": 1
   },

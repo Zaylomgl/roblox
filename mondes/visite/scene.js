@@ -6,7 +6,7 @@ import { Terrain } from "./terrain.js";
 const souffle = () => new Promise((r) => setTimeout(r));
 const GENRE_PETIT = /^(touffe|fleurs|fougere|rocher|buisson|souche|champignons|chicot|roseau)/;
 // Roblox : quel motif pour quelle matière (voir le dessin des pièces dans rendu.js)
-const MOTIF = { Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 7, SmoothPlastic: 8, Metal: 8, Glass: 10, Neon: 12 };
+const MOTIF = { Pavement: 14, Asphalt: 15, Pebble: 15, Ground: 16, Mud: 16, Grass: 17, LeafyGrass: 18, DiamondPlate: 9, Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
 
 function formes() {
 	const lire = (F) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(F.flat(2), 3)); g.computeVertexNormals(); return g; };
@@ -38,6 +38,13 @@ export async function construire(paquet, avance) {
 		return t;
 	};
 	[U.carte1.value, U.carte2.value] = await Promise.all(E.cartes.map((c) => texture(c, false)));
+
+	// ---------------------------------------------------------------- pied des murs et des objets
+	{ const F = 2048, t = document.createElement("canvas"); t.width = t.height = F; const c = t.getContext("2d"), k = F / T;
+		c.fillStyle = "#000"; c.fillRect(0, 0, F, F); c.fillStyle = "#fff";
+		U.contact.value = new THREE.CanvasTexture(t); U.contact.value.flipY = false; U.contact.value.generateMipmaps = true; U.contact.value.minFilter = THREE.LinearMipmapLinearFilter;
+		U.contact.value.emprise = (x, z, l, p, cap) => { c.save(); c.translate((x + T / 2) * k, (z + T / 2) * k); c.rotate(-cap); c.fillRect((-l / 2) * k, (-p / 2) * k, l * k, p * k); c.restore(); };
+	}
 
 	// ---------------------------------------------------------------- sol
 	const terrain = new Terrain(T), lots = [], matSol = M.sol(U, E);
@@ -95,8 +102,49 @@ export async function construire(paquet, avance) {
 			if (v === "1") o.renderOrder = 4; else poser(ombres, g, noire, boule);
 		}
 		terrain.constructions(dures);
+		const r = {};
+		for (const d of dures) { // ce qui touche le sol
+			if (d.s[0] < 1 || d.s[2] < 1) continue;
+			const [a, , c, w] = d.q, b2 = d.q[1]; if (1 - 2 * (a * a + c * c) < 0.97) continue;
+			terrain.sol(d.x, d.z, d.y + d.s[1], r); if (Math.abs(d.y - d.s[1] / 2 - r.y) < 2.5 || (d.y - d.s[1] / 2 < r.y && d.y + d.s[1] / 2 > r.y)) U.contact.value.emprise(d.x, d.z, d.s[0], d.s[2], Math.atan2(2 * (w * b2 + a * c), 1 - 2 * (a * a + b2 * b2)));
+		}
 	}
 	avance(0.55); await souffle();
+
+	// ---------------------------------------------------------------- ce qui est écrit sur les panneaux
+	if (E.ecrits?.length) {
+		await Promise.race([document.fonts?.load('40px "Lilita One"'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {});
+		const L = 2048, t = document.createElement("canvas"), rang = []; t.width = t.height = L; const c = t.getContext("2d");
+		let x = 0, y = 0, haut = 0;
+		for (const e of E.ecrits) {
+			const l = Math.min(500, Math.max(200, Math.round(e.s[0] * 36))), h = Math.min(500, Math.round((l * e.s[1]) / e.s[0])); // un pixel de marge entre deux panneaux
+			if (x + l + 2 > L) { x = 0; y += haut + 2; haut = 0; }
+			if (y + h + 2 > L) break;
+			c.save(); c.beginPath(); c.rect(x, y, l, h); c.clip(); c.textBaseline = "middle";
+			for (const m of e.lignes) {
+				const police = /Fredoka/.test(m.f) ? '"Lilita One", sans-serif' : /Garamond/.test(m.f) ? "Georgia, serif" : "Nunito, sans-serif";
+				let taille = m.h * h * 0.84; c.font = `800 ${taille}px ${police}`;
+				const large = c.measureText(m.t).width; if (large > m.l * l * 0.94) { taille *= (m.l * l * 0.94) / large; c.font = `800 ${taille}px ${police}`; }
+				c.fillStyle = `rgb(${m.c.map((v) => Math.round(v * 255))})`; c.textAlign = m.g ? "left" : "center";
+				c.fillText(m.t, x + (m.x + (m.g ? 0 : m.l / 2)) * l, y + (m.y + m.h / 2) * h);
+			}
+			c.restore(); rang.push([e, x / L, y / L, l / L, h / L]); x += l + 2; haut = Math.max(haut, h);
+		}
+		const p = [], uv = [], n = [], tri = [];
+		for (const [{ c: m, s, dos }, u, v, l, h] of rang) {
+			const k = p.length / 3, z = dos ? 1 : -1; // Roblox : la face avant regarde vers -Z
+			for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+				const q = [(a - 0.5) * s[0] * z, (0.5 - b) * s[1], (s[2] / 2 + 0.03) * z];
+				for (let e = 0; e < 3; e++) p.push(m[e] + m[3 + e * 3] * q[0] + m[4 + e * 3] * q[1] + m[5 + e * 3] * q[2]);
+				n.push(m[5] * z, m[8] * z, m[11] * z); uv.push(u + a * l, v + b * h);
+			}
+			tri.push(k, k + 1, k + 2, k, k + 2, k + 3);
+		}
+		const g = new THREE.BufferGeometry(), image = new THREE.CanvasTexture(t);
+		for (const [nom, d, taille] of [["position", p, 3], ["normal", n, 3], ["uv", uv, 2]]) g.setAttribute(nom, new THREE.Float32BufferAttribute(d, taille));
+		g.setIndex(tri); image.flipY = false; image.anisotropy = 8; image.minFilter = THREE.LinearMipmapLinearFilter;
+		poser(scene, g, M.ecrit(U, image)).renderOrder = 3;
+	}
 
 	// ---------------------------------------------------------------- habitants, animaux, objets
 	const peaux = E.sortes.map((s) => s.mailles.map((m) => {
@@ -112,10 +160,11 @@ export async function construire(paquet, avance) {
 	{ const par = new Map();
 		for (const p of E.poses) { const s = p.s - 1; if (!E.sortes[s].plan.chose) vivants.push(p); else { if (!par.has(s)) par.set(s, []); par.get(s).push(p); } }
 		for (const [s, l] of par) {
+			for (const p of l) { const r = Math.min(E.sortes[s].rayon * p.e * 0.95, 9); if (r > 0.7) U.contact.value.emprise(p.c[0], p.c[2], r, r, Math.atan2(p.c[5], p.c[3])); }
 			const N = l.length, A = new Float32Array(N * 4), B = new Float32Array(N * 4), C = new Float32Array(N * 4), centre = l.map((p) => [p.c[0], p.c[1], p.c[2], E.sortes[s].rayon * p.e]);
 			const tables = l.map((p) => { const c = p.c, e = p.e; return [[c[3] * e, c[4] * e, c[5] * e, c[0]], [c[6] * e, c[7] * e, c[8] * e, c[1]], [c[9] * e, c[10] * e, c[11] * e, c[2]]]; });
 			const mailles = peaux[s].map((m) => { const g = repeter(m.g, { iA: [A, 4], iB: [B, 4], iC: [C, 4] }, 0), vue = poser(scene, g, M.peau(U, { verre: m.verre, ech: m.e, opaque: m.opaque })); if (m.verre) vue.renderOrder = 5; else poser(ombres, g, M.ombrePeau(m.e)); return { g, vue }; });
-			objets.push({ centre, tables, A, B, C, mailles });
+			const o = { centre, tables, A, B, C, mailles, cache: [] }; l.forEach((p, k) => { p.ou = [o, k]; }); objets.push(o);
 		}
 	}
 	avance(0.68); await souffle();
@@ -188,17 +237,20 @@ export async function construire(paquet, avance) {
 		return lotsNature.get(cle);
 	};
 
-	// herbe semée autour du visiteur, comme l'herbe animée de Roblox
-	const touffe = E.noms.indexOf("touffe"), fleurs = E.noms.indexOf("fleurs"), herbe = new Map(), CH = 16;
+	// herbe semée autour du visiteur, comme l'herbe animée de Roblox : des brins, et quelques fleurs
+	const fleurs = E.noms.indexOf("fleurs"), herbe = new Map(), CH = 12, BRINS = 9000, brinA = new Float32Array(BRINS * 4), brinE = new Float32Array(BRINS * 2);
+	const pre = repeter(M.touffeDeBrins(), { iA: [brinA, 4], iE: [brinE, 2] }, 0); poser(scene, pre, M.brins(U));
+	for (const e of ["iA", "iE"]) pre.attributes[e].setUsage(THREE.DynamicDrawUsage);
 	const semer = (i, j) => {
 		let h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0;
 		const hasard = () => ((h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296), l = [], r = {};
-		for (let k = 0; k < 80; k++) {
-			const x = (i + hasard()) * CH, z = (j + hasard()) * CH, tour = hasard() * 6.28, e = 0.34 + hasard() * 0.3, f = hasard();
+		for (let k = 0; k < 130; k++) {
+			const x = (i + hasard()) * CH, z = (j + hasard()) * CH, tour = hasard() * 6.28, e = hasard(), f = hasard();
 			terrain.sol(x, z, 5000, r);
-			if (r.genre !== 1 || r.ny < 0.72 || r.y === -Infinity) continue;
+			if (r.genre !== 1 && !(r.genre === 3 && f > 0.6) || r.ny < 0.72 || r.y === -Infinity || r.y < niveauEau(x, z)) continue;
 			if (terrain.pres(x, z).some((p) => Terrain.dessus(terrain.pieces[p], x, r.y + 3, z) > r.y - 0.2)) continue;
-			l.push([x, r.y - 0.05, z, tour, e * (f < 0.06 ? 1.3 : 1.9), e * (f < 0.06 ? 1.1 : 0.62), f < 0.06 && fleurs >= 0 ? fleurs : touffe, true]);
+			const haut = 0.55 + 0.45 * Math.sin(x * 0.07) * Math.cos(z * 0.09); // des coins plus fournis que d'autres
+			l.push(f < 0.012 && fleurs >= 0 ? [x, r.y - 0.05, z, tour, 0.6 + e * 0.4, 0.5 + e * 0.3, fleurs] : [x, r.y - 0.04, z, tour, 0.8 + e * 0.7, 0.35 + e * 0.5 + haut * 0.45, -1]);
 		}
 		return l;
 	};
@@ -219,21 +271,27 @@ export async function construire(paquet, avance) {
 			for (const p of c.l) { const e = Math.hypot(p[0] - x, p[1] - y, p[2] - z); if (e < q.arbres) { lotNature(p[6], e < q.fin ? 0 : e < q.moyen ? 1 : 2).mettre(p); arbres++; } }
 			if (d < q.petits + 70) for (const p of c.p) { const e = Math.hypot(p[0] - x, p[2] - z); if (e < q.petits * (p[4] > 1.4 ? 1.6 : 1)) lotNature(p[6], e < q.fin * 0.6 ? 0 : e < 70 ? 1 : 2).mettre(p); }
 		}
-		if (q.herbe && touffe >= 0) {
+		let nb = 0;
+		if (q.herbe) {
 			const ci = Math.floor(x / CH), cj = Math.floor(z / CH), R = Math.ceil(q.herbe / CH);
 			for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
-				if (Math.hypot(i, j) > R) continue;
+				const d = Math.hypot((ci + i + 0.5) * CH - x, (cj + j + 0.5) * CH - z);
+				if (d > q.herbe) continue;
 				const cle = (ci + i) * 65536 + cj + j;
 				if (!herbe.has(cle)) { if (herbe.size > 900) herbe.delete(herbe.keys().next().value); herbe.set(cle, semer(ci + i, cj + j)); }
-				for (const p of herbe.get(cle)) lotNature(p[6], 1).mettre(p);
+				const l = herbe.get(cle), part = l.length * Math.min(1, 1.5 * (1 - d / q.herbe) + 0.12); // de moins en moins de brins au loin
+				boule.center.set((ci + i + 0.5) * CH, l[0]?.[1] ?? y, (cj + j + 0.5) * CH); boule.radius = CH;
+				if (!cone.intersectsSphere(boule) && d > CH * 2) continue;
+				for (let k = 0; k < part; k++) { const p = l[k]; if (p[6] >= 0) { lotNature(p[6], 1).mettre(p); continue; } if (nb === BRINS) break; brinA[nb * 4] = p[0]; brinA[nb * 4 + 1] = p[1]; brinA[nb * 4 + 2] = p[2]; brinA[nb * 4 + 3] = p[3]; brinE[nb * 2] = p[4]; brinE[nb * 2 + 1] = p[5]; nb++; }
 			}
 		}
+		pre.instanceCount = nb; pre.attributes.iA.needsUpdate = pre.attributes.iE.needsUpdate = true;
 		for (const l of lotsNature.values()) l.finir();
 		for (const o of objets) {
 			let n = 0;
 			o.centre.forEach(([a, b, c, r], k) => {
 				const d = Math.hypot(a - x, b - y, c - z);
-				if (d > Math.max(q.objets, r * 45)) return;
+				if (o.cache[k] || d > Math.max(q.objets, r * 45)) return;
 				boule.center.set(a, b, c); boule.radius = r + 2;
 				if (d > 110 && !cone.intersectsSphere(boule)) return;
 				o.A.set(o.tables[k][0], n * 4); o.B.set(o.tables[k][1], n * 4); o.C.set(o.tables[k][2], n * 4); n++;
@@ -257,11 +315,12 @@ export async function construire(paquet, avance) {
 		U.avecOmbre.value = 1;
 	}
 	function lumiere(rendu, nuit) {
-		M.eclairer(U, E, nuit);
-		U.cielCube.value = null; oeilCiel.update(rendu, sceneCiel); U.cielCube.value = cube.texture;
+		M.eclairer(U, E, nuit); ciel(rendu);
 	}
 	avance(1);
 	const feuillage = (x, y, z, r) => { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of cases.get(`${Math.floor(x / CASE) + i},${Math.floor(z / CASE) + j}`)?.l ?? []) if (Math.hypot(p[0] - x, p[2] - z) < r * p[4] && y < p[1] + 60 * p[5]) n++; return n; };
-	return { feuillage, E, U, scene, ombres, terrain, niveauEau, peaux, vivants, garnir, ombrer, lumiere };
+	const cacher = (n, oui) => { const p = E.poses[n - 1]; if (p.ou) p.ou[0].cache[p.ou[1]] = oui; else p.vif.pris = oui; }; // un œuf volé, un filon vidé
+	const ciel = (rendu) => { U.cielCube.value = null; oeilCiel.update(rendu, sceneCiel); U.cielCube.value = cube.texture; };
+	return { cacher, ciel, feuillage, E, U, scene, ombres, terrain, niveauEau, peaux, vivants, garnir, ombrer, lumiere };
 }
 function petiteToile(l, h) { if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(l, h); const c = document.createElement("canvas"); c.width = l; c.height = h; return c; }

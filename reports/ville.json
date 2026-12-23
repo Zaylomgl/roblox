@@ -3,7 +3,7 @@
     "collectiblesAccessibles": 0,
     "collectiblesTotal": 0,
     "surfacesAtteintes": 0,
-    "surfacesMarchables": 7532
+    "surfacesMarchables": 7536
   },
   "ambiance": {
     "Atmosphere": true,
@@ -50,7 +50,7 @@
       "categorie": "Performance",
       "code": "TROP_DE_PIECES",
       "gravite": "avertissement",
-      "message": "22188 pièces (seuil interne mobile : 4000)."
+      "message": "22192 pièces (seuil interne mobile : 4000)."
     },
     {
       "categorie": "Accessibilité",
@@ -97,12 +97,12 @@
     "lumieres": 265,
     "lumieresAvecOmbres": 1,
     "meshParts": 0,
-    "objets": 24640,
+    "objets": 24647,
     "padsDeSaut": 0,
     "particulesParSeconde": 106,
-    "pieces": 22188,
+    "pieces": 22192,
     "piecesNonAncrees": 1332,
-    "scripts": 67,
+    "scripts": 68,
     "sons": 0,
     "spawns": 1
   },

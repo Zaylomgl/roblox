@@ -182,7 +182,7 @@ return {
 				tache = { 92, 140, 70 },
 				revenu = 1,
 				eclosion = 8,
-				vitesse = 19,
+				vitesse = 17.5,
 				taille = 1,
 			},
 			{

@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 const site = "build/visite/site", modules = "fabrique/apercu/node_modules";
 const ORDRE = ["automne", "dinos", "mine", "peche", "nuits", "ville", "fjord", "canyon", "jungle", "volcan"];
 const NOMS = { automne: "Vallée d'automne", dinos: "L'île aux dinosaures", mine: "La mine et la forge", peche: "L'archipel des pêcheurs", nuits: "La forêt des nuits", ville: "La ville", fjord: "Les fjords du Nord", canyon: "Le grand canyon", jungle: "La jungle perdue", volcan: "Le volcan et le glacier" };
-for (const f of ["index.html", "style.css", "visite.js", "donnees.js", "rendu.js", "scene.js", "terrain.js", "vie.js", "gestes.js"]) await copyFile(`mondes/visite/${f}`, `${site}/${f}`);
+for (const f of ["index.html", "style.css", "visite.js", "donnees.js", "matieres.js", "rendu.js", "scene.js", "terrain.js", "vie.js", "gestes.js", "jouer.js", "modes.js", "regles.js", "sons.js", "effets.js"]) await copyFile(`mondes/visite/${f}`, `${site}/${f}`);
 await copyFile(`${modules}/three/build/three.module.min.js`, `${site}/three.module.min.js`);
 await copyFile(`${modules}/meshoptimizer/meshopt_decoder.mjs`, `${site}/meshopt_decoder.js`);
 await copyFile(`${modules}/meshoptimizer/meshopt_decoder_reference.js`, `${site}/meshopt_decoder_reference.js`);
@@ -19,7 +19,7 @@ for (const nom of presents) {
 	const affiche = `mondes/visite/affiches/${nom}.webp`; // sinon la miniature de sa page Roblox
 	if (existsSync(affiche)) await copyFile(affiche, `${site}/${nom}.webp`);
 	else execFileSync("python3", ["-I", "-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').resize((960,540), Image.LANCZOS).save(sys.argv[2],'WEBP',quality=80)", `mondes/affiches/${nom}-miniature.jpg`, `${site}/${nom}.webp`]);
-	mondes.push({ nom, nomFr: NOMS[nom] ?? `${E.emoji} ${E.titre}`, titre: E.titre, phrase: E.phrase, octets: (await stat(`${site}/${nom}.bin`)).size, affiche: `${nom}.webp`, numero: E.numero });
+	mondes.push({ nom, nomFr: NOMS[nom] ?? `${E.emoji} ${E.titre}`, titre: E.titre, phrase: E.phrase, mode: E.jeu.mode, octets: (await stat(`${site}/${nom}.bin`)).size, affiche: `${nom}.webp`, numero: E.numero });
 }
 // les mondes de la fabrique d'abord, le plus récent en tête ; puis les dix mondes écrits à la main
 mondes.sort((a, b) => (b.numero ?? 0) - (a.numero ?? 0) || ORDRE.indexOf(a.nom) - ORDRE.indexOf(b.nom));

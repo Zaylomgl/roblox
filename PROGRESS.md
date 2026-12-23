@@ -1,6 +1,6 @@
 # Travail accompli
 
-## 2026-12-22 — Version 15 : des mondes en continu, avec leur boutique
+## 2026-12-22 — Version 17 : des mondes en continu, avec leur boutique
 - **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
 - **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.
 - **Agent GitHub du jeudi** (`.github/workflows/mondes.yml`) : un monde par semaine dans une pull request, pause quand trois attendent un avis.
@@ -16,9 +16,29 @@
 - **Relecture indépendante** (agent `relecteur`), défauts trouvés et corrigés : refaire un monde par son nom pouvait en changer l'idée ; les chances affichées à la forge ignoraient le marteau porté ; la monnaie vendue améliorait des chances à la pêche et à la mine ; le bouton de la boutique restait visible quand rien n'était en vente ; une page promettait de cuisiner ses poissons ; le travail du jeudi finissait en vert même si GitHub refusait la pull request.
 - Défaut plus ancien, dans le noyau commun : un achat dont le reçu revenait pendant la sauvegarde était accordé avant d'être enregistré. Corrigé, avec un test (`src/ServerScriptService/Noyau/Achats.luau`).
 - Un test relance la commande écrite en tête de chaque monde fabriqué et compare : le même monde, à la lettre près.
-- Les montagnes, maisons, prix, créatures et objets des versions 8 à 14 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
+- **Visite dans le navigateur ouverte aux mondes de la fabrique** (`./mondes/visite/visite.sh <nom>`) : créatures animées, jeux courts, météo et prénoms compris. Un monde neuf se juge sur un téléphone, sans Roblox.
+- Défaut trouvé en visitant : le joueur apparaissait dans un étal (mine), une tente (nuits), un banc (ville) ou un lampadaire (cerisiers). `mondes/lib/depart.luau` choisit la place libre la plus proche ; un contrôle le vérifie dans chaque monde.
+- Défaut trouvé en réunissant deux versions : la tête de dragon des églises et le dragon à œufs portaient le même nom. Corrigé, avec un test qui refuse deux formes du même nom.
+- Les montagnes, maisons, prix, créatures et objets des versions 8 à 16 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
+## 2026-12-22 — Version 16 : la visite devient jouable
+- `AMELIORATIONS.md`, 501 à 550 : faits et cochés.
+- Visite (`mondes/visite/`) : une version courte de chaque jeu, dans le navigateur (`jouer.js`, `modes.js`), avec sons fabriqués sur place (`sons.js`) et météo (`effets.js`). Bourse, améliorations, défis et partie gardée.
+- Les règles viennent du code du vrai jeu (`regles.luau`) : `verifier.mjs` compare tirages, qualités, prix et chances, et échoue s'ils diffèrent.
+- `essai-jeux.mjs` : un robot joue à chaque sorte de jeu et doit réussir. À lancer à la main, il ne tourne pas sur GitHub.
+- Simplifié par rapport au jeu : on y est seul, sans histoire en chapitres, sans courses, sans compagnons ni événements partagés.
+- Les mondes Roblox n'ont pas changé : les fichiers `.rbxl` de la version 15 restent valables.
+- Non vérifié : le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité et sons).
+
+## 2026-12-22 — Version 15 : des matières qui tiennent de près
+- `AMELIORATIONS.md`, 451 à 500 : faits et cochés.
+- Visite : douze matières calculées par `mondes/visite/matieres.py` (aucune photo, aucun droit), lues par `mondes/visite/matieres.js`. Brins d'herbe dressés, ombres douces, pied des murs assombri, mots des panneaux.
+- Mondes : `mondes/moteur/Monuments.luau`, huit ouvrages (colonne, pierre usée, stèle, phare, moulin, dragon, longue-vue, panneau solaire). Pagode, cabines et classement refaits.
+- Défauts trouvés en se promenant puis par les nouveaux contrôles : mots blancs sur bois blanc, poteaux devant les mots, rochers dans les maisons (volcan, fjord, pêche, automne). Corrigés, chacun avec un contrôle qui échoue sur l'ancien code.
+- La ville dépassait la limite de triangles avec le phare : étals et voitures lointaines allégés, limite inchangée.
+- Non vérifié : tout cela dans le vrai moteur Roblox ; la fluidité de la visite sur un vrai téléphone, alors que ces matières lui demandent plus de travail.
 
 ## 2026-12-22 — Version 14 : se promener dans les mondes sans Roblox
 - `AMELIORATIONS.md`, 401 à 450 : faits et cochés.

@@ -14,6 +14,7 @@ require("../moteur/Gens")(Chair)
 require("../moteur/Pelages")(Chair)
 require("../moteur/Objets")(Chair)
 require("../moteur/Places")(Chair)
+require("../moteur/Monuments")(Chair)
 
 local B = {}
 
@@ -32,6 +33,7 @@ end
 -- Suite de nombres pseudo-aléatoires, toujours la même pour une graine donnée.
 function B.graine(graine: number)
 	numero, B.maisons = 0, 0
+	B.emprises = {}
 	local etat = graine % 2147483647
 	hasard = function(a: number?, b: number?)
 		etat = (etat * 48271 + 11) % 2147483647
@@ -154,11 +156,20 @@ function B.particules(objet, p)
 	return e
 end
 
+-- Encre lisible sur une planche de cette couleur : claire sur le bois sombre, foncée sur le bois peint.
+function B.encre(planche)
+	local clarte = 0
+	for k, part in { 0.2126, 0.7152, 0.0722 } do
+		clarte += part * (math.min(255, planche[k]) / 255) ^ 2.2
+	end
+	return if clarte > 0.21 then Color3.fromRGB(28, 38, 50) else Color3.fromRGB(252, 246, 228)
+end
+
 -- Panneau de texte sur une planche.
 function B.ecriteau(o, texte: string, s)
-	B.barre((o * CFrame.new(-2.2, 0, 0)).Position, (o * CFrame.new(-2.2, 5.4, 0)).Position, 0.5, s.bois, "Wood")
-	B.barre((o * CFrame.new(2.2, 0, 0)).Position, (o * CFrame.new(2.2, 5.4, 0)).Position, 0.5, s.bois, "Wood")
-	local p = piece({ 6.4, 2.2, 0.35 }, o * CFrame.new(0, 4.3, -0.3), B.nuance(s.bois, 1.25), "WoodPlanks")
+	B.barre((o * CFrame.new(-3.4, 0, 0)).Position, (o * CFrame.new(-3.4, 5.8, 0)).Position, 0.5, s.bois, "Wood")
+	B.barre((o * CFrame.new(3.4, 0, 0)).Position, (o * CFrame.new(3.4, 5.8, 0)).Position, 0.5, s.bois, "Wood")
+	local p = piece({ 6.4, 2.2, 0.35 }, o * CFrame.new(0, 4.3, 0), B.nuance(s.bois, 1.25), "WoodPlanks")
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local g = Instance.new("SurfaceGui")
 		g.Face = face
@@ -168,8 +179,8 @@ function B.ecriteau(o, texte: string, s)
 		t.BackgroundTransparency = 1
 		t.Font = Enum.Font.Garamond
 		t.TextScaled = true
-		t.TextColor3 = Color3.fromRGB(250, 238, 210)
-		t.TextStrokeTransparency = 0.6
+		t.TextColor3 = B.encre(B.nuance(s.bois, 1.25))
+		t.TextStrokeTransparency = 1
 		t.Text = texte
 		t.Parent = g
 		g.Parent = p
@@ -195,8 +206,8 @@ function B.direction(o, noms, s)
 			local t = Instance.new("TextLabel")
 			t.Size, t.Position = roblox.UDim2.fromScale(0.94, 0.8), roblox.UDim2.fromScale(0.03, 0.1)
 			t.BackgroundTransparency, t.TextScaled = 1, true
-			t.Font, t.TextColor3 = Enum.Font.Garamond, Color3.fromRGB(252, 240, 214)
-			t.TextStrokeTransparency = 0.5
+			t.Font, t.TextColor3 = Enum.Font.Garamond, B.encre(B.nuance(s.bois, 1.3))
+			t.TextStrokeTransparency = 1
 			t.Text = n[2]
 			t:SetAttribute("Fr", n[1])
 			t.Parent = g
@@ -737,6 +748,13 @@ B.haie, B.suite = Details.haie, Details.suite
 -- Maison où l'on peut entrer. Renvoie le CFrame du pas de la porte.
 -- Quatre silhouettes se suivent : simple, à étage, avec appentis, avec porche.
 B.maisons = 0
+B.emprises = {} -- « x,z,cap,demi-longueur,avant,arrière » : rien ne pousse dans une maison
+-- Réserve la place d'un bâtiment : demi-longueur, puis distance devant et derrière.
+function B.emprise(o, demi: number, avant: number, arriere: number)
+	local _, cap = o:ToOrientation()
+	table.insert(B.emprises, string.format("%.0f,%.0f,%.2f,%.1f,%.1f,%.1f", o.X, o.Z, cap, demi, avant, arriere))
+end
+
 function B.maison(o, l, p, s, options)
 	local op = options or {}
 	local h = 9.5
@@ -746,6 +764,7 @@ function B.maison(o, l, p, s, options)
 	local rang = B.maisons
 	B.maisons += 1
 	local aile = op.aile ~= false and variante == 0 and l >= 17
+	B.emprise(o, l / 2 + 0.8, p / 2 + 3, p / 2 + (if aile then 8.5 else 0.8))
 	piece({ l + 1.6, 5, p + 1.6 }, o * CFrame.new(0, -1.5, 0), s.pierre, s.pierreM)
 	piece({ l - 1, 0.2, p - 1 }, o * CFrame.new(0, 1.1, 0), B.nuance(s.bois, 1.2), "WoodPlanks")
 	for k = 0, 1 do
@@ -968,42 +987,44 @@ function B.maison(o, l, p, s, options)
 end
 
 function B.phare(o, s)
-	local h = 0
-	B.colonne(9, 3, o * CFrame.new(0, -1.5, 0), s.pierre, s.pierreM)
-	for k = 0, 7 do
-		local r = 6.6 - k * 0.42
-		B.colonne(
-			r,
-			6.1,
-			o * CFrame.new(0, 1.5 + k * 6, 0),
-			if k % 2 == 0 then { 234, 230, 222 } else s.accent,
-			"Concrete"
-		)
-		h = 1.5 + k * 6 + 6
-	end
+	local h = 49.5
+	B.emprise(o, 9, 13, 9)
+	B.objet("Phare", o, { g = "phare", accent = s.accent, pierre = s.pierre, bois = s.bois }, function()
+		B.colonne(9, 3, o * CFrame.new(0, -1.5, 0), s.pierre, s.pierreM)
+		for k = 0, 7 do
+			local r = 6.6 - k * 0.42
+			B.colonne(
+				r,
+				6.1,
+				o * CFrame.new(0, 1.5 + k * 6, 0),
+				if k % 2 == 0 then { 234, 230, 222 } else s.accent,
+				"Concrete"
+			)
+		end
+		piece({ 4, 7, 0.8 }, o * CFrame.new(0, 5, -6.3), s.bois, "WoodPlanks")
+		B.colonne(6, 0.8, o * CFrame.new(0, h, 0), { 60, 58, 60 }, "Metal")
+		for n = 0, 11 do
+			local q = o * CFrame.new(0, h + 0.8, 0) * CFrame.Angles(0, n * math.pi / 6, 0) * CFrame.new(0, 1.4, -5.6)
+			piece({ 0.2, 2.8, 0.2 }, q, { 50, 48, 50 }, "Metal")
+			piece({ 3, 0.2, 0.2 }, q * CFrame.new(0, 1.3, 0), { 50, 48, 50 }, "Metal")
+		end
+		B.colonne(3.7, 0.5, o * CFrame.new(0, h + 5.7, 0), B.nuance(s.accent, 0.8), "Metal")
+		B.cone(o * CFrame.new(0, h + 6.2, 0), 3.7, 2.8, s.accent, "Metal")
+		B.boule(0.6, o * CFrame.new(0, h + 9, 0), B.nuance(s.accent, 0.8), "Metal")
+		B.colonne(0.1, 2.6, o * CFrame.new(0, h + 9.4, 0), { 60, 58, 60 }, "Metal", { solide = false })
+	end)
 	for k = 0, 2 do
 		piece(
 			{ 1.6, 2.4, 0.4 },
-			o * CFrame.new(0, 12 + k * 12, -6 + k * 0.9),
+			o * CFrame.new(0, 12 + k * 12, -6.1 + k * 0.85),
 			s.verre or { 255, 220, 160 },
 			"Glass",
 			{ solide = false, nom = "Vitre" }
 		)
 	end
-	piece({ 4, 7, 0.8 }, o * CFrame.new(0, 5, -6.3), s.bois, "WoodPlanks")
-	B.colonne(6, 0.8, o * CFrame.new(0, h, 0), { 60, 58, 60 }, "Metal")
-	for n = 0, 11 do
-		local q = o * CFrame.new(0, h + 0.8, 0) * CFrame.Angles(0, n * math.pi / 6, 0) * CFrame.new(0, 1.4, -5.6)
-		piece({ 0.2, 2.8, 0.2 }, q, { 50, 48, 50 }, "Metal")
-		piece({ 3, 0.2, 0.2 }, q * CFrame.new(0, 1.3, 0), { 50, 48, 50 }, "Metal")
-	end
 	B.colonne(3, 5, o * CFrame.new(0, h + 0.8, 0), { 220, 236, 240 }, "Glass", { transparence = 0.55 })
 	local feu = B.boule(1.5, o * CFrame.new(0, h + 3.4, 0), { 255, 236, 190 }, "Neon", { solide = false })
 	B.lumiere(feu, { 255, 232, 180 }, 60, 3)
-	B.colonne(3.7, 0.5, o * CFrame.new(0, h + 5.7, 0), B.nuance(s.accent, 0.8), "Metal")
-	B.cone(o * CFrame.new(0, h + 6.2, 0), 3.7, 2.8, s.accent, "Metal")
-	B.boule(0.6, o * CFrame.new(0, h + 9, 0), B.nuance(s.accent, 0.8), "Metal")
-	B.colonne(0.1, 2.6, o * CFrame.new(0, h + 9.4, 0), { 60, 58, 60 }, "Metal", { solide = false })
 	-- faisceaux : ils tournent chez chaque joueur
 	local ancien = parent
 	parent = B.tournants or parent
@@ -1028,6 +1049,7 @@ end
 
 -- Tour de guet : quatre poteaux croisillonnés en bois, ou un fût de pierre ; une lampe en haut.
 function B.tourGuet(o, s)
+	B.emprise(o, 8.5, 9, 8.5)
 	local h = 31
 	local sombre = B.nuance(s.bois, 0.8)
 	if s.tour == "pierre" then
@@ -1162,6 +1184,18 @@ function B.camp(o, s)
 	B.lampadaire(o * CFrame.Angles(0, 2.6, 0) * CFrame.new(0, 0, -14), s)
 end
 
+-- Pierre taillée puis usée. `forme` : une des trois usures ; sans elle, au hasard.
+function B.bloc(t, o, couleur, matiere, forme: number?)
+	local function dixieme(v)
+		return math.floor(v * 5 + 0.5) / 5
+	end
+	local plan = { g = "pierre", long = dixieme(t[1]), haut = dixieme(t[2]), prof = dixieme(t[3]), couleur = couleur }
+	plan.graine = forme or math.floor(hasard(1, 3.99))
+	return B.objet("Pierre", o * CFrame.new(0, -t[2] / 2, 0), plan, function()
+		return piece(t, o, couleur, matiere)
+	end)
+end
+
 function B.ruines(o, s)
 	local c, m = s.pierre, s.pierreM
 	piece({ 46, 2.4, 34 }, o * CFrame.new(0, -0.4, 0), c, m)
@@ -1173,37 +1207,42 @@ function B.ruines(o, s)
 		for _, z in { -10.5, 10.5 } do
 			local q = o * CFrame.new(-16 + k * 8, 2.1, z)
 			local h = if (k + (if z > 0 then 1 else 0)) % 3 == 0 then hasard(5, 9) else 16
-			piece({ 3.6, 0.9, 3.6 }, q * CFrame.new(0, 0.4, 0), B.nuance(c, 0.9), m)
-			for n = 0, math.ceil(h / 4) - 1 do
-				B.colonne(
-					1.35 - n * 0.04,
-					math.min(4.05, h - n * 4),
-					q * CFrame.new(hasard(-0.08, 0.08), 0.8 + n * 4, hasard(-0.08, 0.08)),
-					B.nuance(c, hasard(0.92, 1.08)),
-					m
-				)
-			end
-			if h == 16 then
-				piece({ 3.6, 1, 3.6 }, q * CFrame.new(0, 17.3, 0), B.nuance(c, 0.95), m)
-			end
+			local entiere = h == 16
+			local plan = { g = "colonne", haut = if entiere then 17.8 else math.floor(h * 2) / 2 + 0.8, couleur = c }
+			plan.casse, plan.graine = if entiere then nil else 1, 1 + (k + (if z > 0 then 1 else 0)) % 3
+			B.objet("Colonne", q, plan, function()
+				piece({ 3.6, 0.9, 3.6 }, q * CFrame.new(0, 0.4, 0), B.nuance(c, 0.9), m)
+				for n = 0, math.ceil(h / 4) - 1 do
+					B.colonne(
+						1.35 - n * 0.04,
+						math.min(4.05, h - n * 4),
+						q * CFrame.new(hasard(-0.08, 0.08), 0.8 + n * 4, hasard(-0.08, 0.08)),
+						B.nuance(c, hasard(0.92, 1.08)),
+						m
+					)
+				end
+				if h == 16 then
+					piece({ 3.6, 1, 3.6 }, q * CFrame.new(0, 17.3, 0), B.nuance(c, 0.95), m)
+				end
+			end)
 		end
 	end
 	for _, z in { -10.5, 10.5 } do
-		piece({ 17, 2, 3 }, o * CFrame.new(4, 20.9, z), c, m)
+		B.bloc({ 17, 2, 3 }, o * CFrame.new(4, 20.9, z), c, m, 1)
 	end
 	-- colonnes tombées et blocs
 	for k = 0, 2 do
-		B.tuyau(
+		local a, b =
 			(o * CFrame.new(-14 + k * 11, 3.1, -4 + k * 3)).Position,
-			(o * CFrame.new(-9 + k * 11, 3.1, -1 + k * 4)).Position,
-			1.3,
-			B.nuance(c, 0.92),
-			m
-		)
+			(o * CFrame.new(-9 + k * 11, 3.1, -1 + k * 4)).Position
+		local couche = CFrame.lookAt(a, b) * CFrame.Angles(-math.pi / 2, 0, 0)
+		B.objet("Colonne", couche, { g = "colonne", haut = 6.4, couleur = c, casse = 1, graine = k + 1 }, function()
+			B.tuyau(a, b, 1.3, B.nuance(c, 0.92), m)
+		end)
 	end
 	for _ = 1, 8 do
 		local t = hasard(1.6, 3.4)
-		piece(
+		B.bloc(
 			{ t, t * 0.8, t },
 			o
 				* CFrame.new(hasard(-24, 24), t * 0.3, hasard(-20, 20))
@@ -1213,7 +1252,7 @@ function B.ruines(o, s)
 		)
 	end
 	-- autel et trône
-	piece({ 7, 3, 4 }, o * CFrame.new(0, 3.6, 8), B.nuance(c, 1.1), m)
+	B.bloc({ 7, 3, 4 }, o * CFrame.new(0, 3.6, 8), B.nuance(c, 1.1), m, 2)
 	local g = B.boule(1, o * CFrame.new(0, 6.6, 8), s.lumiere, "Neon", { solide = false })
 	B.lumiere(g, s.lumiere, 28, 1.6)
 end
@@ -1245,7 +1284,7 @@ function B.pierresLevees(o, s, haut: number?)
 			{ solide = false, transparence = 0.25 }
 		)
 		if n % 3 == 0 then
-			piece(
+			B.bloc(
 				{ 12.5, 2, 2.6 },
 				q * CFrame.Angles(0, math.pi / 9, 0) * CFrame.new(-6, h * 1.02, 0.6),
 				B.nuance(s.pierre, 0.95),
@@ -1470,6 +1509,7 @@ function B.temple(o, s) -- pyramide à degrés que l'on peut gravir
 end
 
 function B.pagode(o, s)
+	B.emprise(o, 13, 19, 13)
 	piece({ 26, 3, 26 }, o * CFrame.new(0, 0, 0), s.pierre, s.pierreM)
 	for k = 0, 2 do
 		piece({ 7, 0.8, 1.8 }, o * CFrame.new(0, 1.1 - k * 0.7, -13.8 - k * 1.6), s.pierre, s.pierreM)
@@ -1495,6 +1535,31 @@ function B.pagode(o, s)
 					"Neon",
 					{ transparence = 0.35, solide = false }
 				)
+				-- claire-voie de bois devant le papier, garde-corps devant la claire-voie
+				local face = o
+					* CFrame.new(0, y + h / 2, 0)
+					* CFrame.Angles(0, k * math.pi / 2, 0)
+					* CFrame.new(0, 0, -t / 2 + 0.2)
+				local lp, hp = t * 0.4, h * 0.5
+				for i = 0, 4 do
+					piece({ 0.16, hp, 0.16 }, face * CFrame.new((i / 4 - 0.5) * lp, 0, 0), s.bois, "Wood", {
+						solide = false,
+					})
+				end
+				for i = 0, 3 do
+					piece({ lp + 0.3, 0.16, 0.18 }, face * CFrame.new(0, (i / 3 - 0.5) * hp, 0), s.bois, "Wood", {
+						solide = false,
+					})
+				end
+				for _, haut in { 0.55, 1.15 } do
+					piece(
+						{ t + 1.2, 0.18, 0.18 },
+						face * CFrame.new(0, -h / 2 + haut, -0.75),
+						s.accent,
+						"Wood",
+						{ solide = false }
+					)
+				end
 			end
 		else
 			piece({ t - 1, 0.3, t - 1 }, o * CFrame.new(0, y + 0.15, 0), B.nuance(s.bois, 1.2), "WoodPlanks")
@@ -1511,6 +1576,17 @@ function B.pagode(o, s)
 			end
 			local g = B.boule(1, o * CFrame.new(0, y + 5, 3), s.lumiere, "Neon", { solide = false })
 			B.lumiere(g, s.lumiere, 24, 1.4)
+			-- linteau et colombage des murs pleins
+			piece({ t, 0.7, 0.7 }, o * CFrame.new(0, y + h - 1, -t / 2), s.accent, "Wood")
+			for _, k in { 1, 2, 3 } do
+				local mur_ = o * CFrame.new(0, y, 0) * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, 0, -t / 2)
+				for _, x in { -t / 6, t / 6 } do
+					piece({ 0.5, h, 0.3 }, mur_ * CFrame.new(x, h / 2, 0), s.bois, "Wood", { solide = false })
+				end
+				for _, haut in { 0.4, h * 0.55, h - 1 } do
+					piece({ t, 0.45, 0.3 }, mur_ * CFrame.new(0, haut, 0), s.bois, "Wood", { solide = false })
+				end
+			end
 		end
 		toitJaponais(o * CFrame.new(0, y + h, 0), t + 8, s)
 		y += h + 2
@@ -1609,13 +1685,16 @@ function B.eglise(o, s) -- église en bois debout
 	piece({ 0.3, 4, 0.3 }, bas * CFrame.new(0, 48, 0), { 200, 168, 90 }, "Metal")
 	piece({ 0.3, 0.3, 2 }, bas * CFrame.new(0, 48.6, 0), { 200, 168, 90 }, "Metal")
 	for _, x in { -11, 11 } do -- têtes de dragon
-		B.barre(
-			(bas * CFrame.new(x, 25, 0)).Position,
-			(bas * CFrame.new(x * 1.3, 28.5, 0)).Position,
-			0.7,
-			s.bois,
-			"Wood"
-		)
+		local q = bas * CFrame.new(x * 0.93, 24.4, 0) * CFrame.Angles(0, if x > 0 then 0 else math.pi, 0)
+		B.objet("Dragon", q, { g = "faitage", couleur = s.bois }, function()
+			B.barre(
+				(bas * CFrame.new(x, 25, 0)).Position,
+				(bas * CFrame.new(x * 1.3, 28.5, 0)).Position,
+				0.7,
+				s.bois,
+				"Wood"
+			)
+		end)
 	end
 	for k = 0, 3 do
 		for _, z in { -4, 4 } do
@@ -1704,14 +1783,17 @@ function B.station(o, s)
 	local feu = B.boule(0.7, o * CFrame.new(26, 34.6, -14), { 255, 60, 40 }, "Neon", { solide = false })
 	B.lumiere(feu, { 255, 60, 40 }, 30, 2)
 	for k = 0, 3 do
-		piece(
-			{ 6, 0.3, 4 },
-			o * CFrame.new(-9 + k * 7, 3, -18) * CFrame.Angles(0.6, 0, 0),
-			{ 34, 52, 92 },
-			"Glass",
-			{ reflet = 0.25 }
-		)
-		B.colonne(0.3, 3, o * CFrame.new(-9 + k * 7, 0, -18), { 80, 84, 88 }, "Metal")
+		local q = o * CFrame.new(-9 + k * 7, 0, -18)
+		B.objet("Solaire", q, { g = "solaire" }, function()
+			piece(
+				{ 6, 0.3, 4.6 },
+				q * CFrame.new(0, 2.6, 0) * CFrame.Angles(0.68, 0, 0),
+				{ 34, 52, 92 },
+				"Glass",
+				{ reflet = 0.25 }
+			)
+			B.colonne(0.3, 3, q, { 80, 84, 88 }, "Metal")
+		end)
 	end
 	for k = 0, 2 do
 		B.caisse(o * CFrame.new(12 + k * 3.4, 0, -8) * CFrame.Angles(0, k * 0.4, 0), s)
@@ -1739,14 +1821,17 @@ function B.belvedere(o, s)
 		B.cloture((o * CFrame.new(a[1], 1.1, a[2])).Position, (o * CFrame.new(b[1], 1.1, b[2])).Position, s)
 	end
 	B.banc(o * CFrame.new(-4, 1.1, 2), s)
-	B.colonne(0.3, 3.8, o * CFrame.new(5, 1.1, -6), { 60, 62, 66 }, "Metal")
-	B.tuyau(
-		(o * CFrame.new(5, 5.4, -7.6)).Position,
-		(o * CFrame.new(5, 4.8, -4.6)).Position,
-		0.55,
-		{ 170, 140, 70 },
-		"Metal"
-	)
+	local vue = o * CFrame.new(5, 1.1, -6)
+	B.objet("LongueVue", vue, { g = "longuevue" }, function()
+		B.colonne(0.3, 3.8, vue, { 60, 62, 66 }, "Metal")
+		B.tuyau(
+			(vue * CFrame.new(0, 4.2, -1.8)).Position,
+			(vue * CFrame.new(0, 4.7, 1.6)).Position,
+			0.55,
+			{ 170, 140, 70 },
+			"Metal"
+		)
+	end)
 	B.lampadaire(o * CFrame.new(-8, 1.1, 7) * CFrame.Angles(0, 2.4, 0), s)
 end
 
@@ -2306,7 +2391,7 @@ function B.enclos(o, s, couleur)
 			local t = Instance.new("TextLabel")
 			t.Name = "Nom"
 			t.Size, t.BackgroundTransparency, t.TextScaled = roblox.UDim2.fromScale(1, 1), 1, true
-			t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.rvb({ 255, 244, 220 }), "…"
+			t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.encre(B.nuance(s.bois, 1.2)), "…"
 			t.Parent = g
 			g.Parent = planche
 		end

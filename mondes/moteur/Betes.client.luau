@@ -21,6 +21,7 @@ require(dossier:WaitForChild("Gens"))(Chair) -- personnages
 require(dossier:WaitForChild("Pelages"))(Chair) -- animaux à quatre pattes
 require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
 require(dossier:WaitForChild("Places"))(Chair) -- ce qui remplit les places
+require(dossier:WaitForChild("Monuments"))(Chair) -- pierre taillée et grands ouvrages
 require(dossier:WaitForChild("Bestiaire"))(Chair) -- créatures de la fabrique, œufs
 local Maille = require(dossier:WaitForChild("Maille"))
 local monde = workspace:WaitForChild("Monde")
@@ -33,6 +34,8 @@ local PORTEE = if TELEPHONE then 170 else 330 -- au-delà, les pièces simples s
 local LOIN = { -- visibles de loin
 	ballon = 1500,
 	voilier = 1500,
+	phare = 1500,
+	moulin = 1500,
 	avion = 700,
 	epave = 700,
 	torii = 500,

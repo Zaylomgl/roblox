@@ -33,7 +33,7 @@ end
 local FORMES = { "normal", "dore", "geant", "arc", "cosmique" }
 local BETE = { icone = "🦖", fr = "dinosaure", frs = "dinosaures", en = "dinosaur", ens = "dinosaurs" }
 
-M.TERRITOIRE, M.REVEIL, M.CHARGE = TERRITOIRE, REVEIL, CHARGE
+M.BETE, M.TERRITOIRE, M.REVEIL, M.CHARGE = BETE, TERRITOIRE, REVEIL, CHARGE
 
 M.ameliorations = {
 	{

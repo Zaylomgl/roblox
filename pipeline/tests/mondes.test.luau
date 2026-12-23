@@ -525,6 +525,10 @@ function JEUX.oeufs(t, nom)
 		return ecart <= 0 or avance - (9 + rang) > ecart * (mode.TERRITOIRE / v)
 	end
 	t.vrai(fuite(1, 0))
+	-- premier œuf : contourner un arbre (12 studs perdus) ne doit pas suffire à le perdre
+	local v = 18 * mode.CHARGE
+	local reste = 15 + v * mode.REVEIL - 10 - (def.jeu.rangs[1].vitesse - v) * mode.TERRITOIRE / v
+	assert(reste > 12, `première fuite : {reste} studs de marge`)
 	t.faux(fuite(2, 0))
 	t.faux(fuite(5, 6))
 	for rang = 1, 5 do
@@ -3456,7 +3460,16 @@ local function coins(nom)
 		end
 		-- vue la plus chargée, finesse « Belle » (voir Betes.client : 90 et 330 studs)
 		local Chair, poids, liste = monde.Chair, {}, {}
-		local LOIN = { ballon = 1500, voilier = 1500, avion = 700, epave = 700, torii = 500, voiture = 420 }
+		local LOIN = {
+			ballon = 1500,
+			voilier = 1500,
+			phare = 1500,
+			moulin = 1500,
+			avion = 700,
+			epave = 700,
+			torii = 500,
+			voiture = 420,
+		}
 		local GRANDS = { humain = 0.55, ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
 		for _, g in { "baleine", "loch", "pilier", "serpent" } do
 			LOIN[g], GRANDS[g] = 900, 2
@@ -3534,6 +3547,18 @@ local function inventaire(game)
 	return table.concat(n, "\n")
 end
 
+local function contraste(a, b)
+	local function clarte(c)
+		local s = 0
+		for k, v in { c.R, c.G, c.B } do
+			s += (if v <= 0.03928 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4) * ({ 0.2126, 0.7152, 0.0722 })[k]
+		end
+		return s + 0.05
+	end
+	local x, y = clarte(a), clarte(b)
+	return math.max(x, y) / math.min(x, y)
+end
+
 local function aPied(nom)
 	return function(t)
 		local game, R = assembler.place(nom)
@@ -3554,6 +3579,111 @@ local function aPied(nom)
 		end
 		t.egal(bornes, #R.def.lieux)
 		t.vrai(departs >= 1)
+		-- monuments : leur belle version, jamais un tas de cylindres
+		local compte = {}
+		for _, o in place:GetDescendants() do
+			if o:IsA("Model") and o:GetAttribute("Chair") then
+				compte[o.Name] = (compte[o.Name] or 0) + 1
+			end
+		end
+		local ATTENDUS = {
+			ruines = { Colonne = 13, Pierre = 11 },
+			pierres = { Menhir = 9, Pierre = 3 },
+			phare = { Phare = 1 },
+			station = { Solaire = 4 },
+			eglise = { Tombe = 9, Dragon = 2 },
+			belvedere = { LongueVue = 1 },
+		}
+		for _, l in R.def.lieux do
+			-- loin de la mer, une tour de guet remplace le phare
+			local tour = l.genre == "phare" and R.def.style.tour
+			for objet, nb in if tour then {} else ATTENDUS[l.genre] or {} do
+				assert((compte[objet] or 0) >= nb, `{l.cle} : {compte[objet] or 0} {objet} sur {nb}`)
+			end
+		end
+		if R.def.moulin then
+			t.egal(compte.Moulin, 1)
+		end
+		-- ce qui est écrit se lit : l'encre tranche sur sa planche
+		local ecrits = 0
+		for _, g in place:GetDescendants() do
+			if not (g:IsA("SurfaceGui") and g.Parent:IsA("BasePart")) then
+				continue
+			end
+			for _, mot in g:GetChildren() do
+				if mot:IsA("TextLabel") and mot.BackgroundTransparency == 1 then
+					ecrits += 1
+					local r = contraste(mot.TextColor3, g.Parent.Color)
+					assert(r > 3, `{g.Parent:GetFullName()} : « {mot.Text} » illisible (contraste {r})`)
+				end
+			end
+		end
+		t.vrai(ecrits > 5)
+		-- classement : une ardoise dans un cadre, avec un dos de bois
+		local tableau = place:FindFirstChild("Classement", true)
+		local dos = 0
+		for _, p in tableau:GetChildren() do
+			dos += if p.Material.Name == "WoodPlanks" then 1 else 0
+			assert(p.Size.X < 9 and p.Size.Y < 11, "le classement bouche la vue de la place")
+		end
+		t.vrai(dos >= 1)
+		-- aucun poteau devant les mots d'un panneau
+		for _, g in place:GetDescendants() do
+			local p = g.Parent
+			if not (g:IsA("SurfaceGui") and p:IsA("BasePart")) then
+				continue
+			end
+			local cote = if g.Face.Name == "Back" then 1 elseif g.Face.Name == "Front" then -1 else nil
+			for _, q in if cote then p.Parent:GetChildren() else {} do
+				if q ~= p and q:IsA("BasePart") and q.Transparency < 0.5 then
+					local c = p.CFrame:PointToObjectSpace(q.CFrame.Position)
+					local devant = c.Z * cote - p.Size.Z / 2
+					local haut = p.CFrame.UpVector -- demi-hauteur de la pièce, vue dans le repère du panneau
+					local ey = math.abs(haut:Dot(q.CFrame.RightVector)) * q.Size.X
+						+ math.abs(haut:Dot(q.CFrame.UpVector)) * q.Size.Y
+						+ math.abs(haut:Dot(q.CFrame.LookVector)) * q.Size.Z
+					local cache = math.abs(c.X) < p.Size.X * 0.42 and math.abs(c.Y) < (p.Size.Y + ey) / 2 - 0.3
+					assert(
+						not (cache and devant > 0 and devant < 0.8 and q.Size.X < p.Size.X),
+						`{p:GetFullName()} : poteau devant le texte`
+					)
+				end
+			end
+		end
+		-- rien ne pousse à travers une maison
+		local emprises = monde.Nature.emprises(place:GetAttribute("Emprises"))
+		t.vrai(#emprises > 0 or not place:FindFirstChild("Vitre", true)) -- un camp de tentes n'a pas de maison
+		R.def.emprises = emprises
+		local fautes = {}
+		for _, e in emprises do
+			for i = -1, 1 do
+				for j = -1, 1 do
+					local catalogue = monde.Nature.catalogue(R.def)
+					local ci, cj = math.floor(e[1] / 32) + i, math.floor(e[2] / 32) + j
+					for _, p in
+						monde.Nature.semis(R.def, catalogue, ci, cj, function(x, z)
+							return R.surface(x, z)
+						end)
+					do
+						if
+							string.find(p.modele, "^rocher") and monde.Nature.occupe({ e }, p.x, p.z, 1.2 * p.echelle)
+						then
+							table.insert(fautes, `{p.modele} en ({p.x}, {p.z})`)
+						end
+					end
+				end
+			end
+		end
+		assert(#fautes == 0, `dans une maison : {fautes[1]}`)
+		for _, o in place:GetDescendants() do
+			if o:IsA("Model") and string.find(o:GetAttribute("Chair") or "", "g=rocher") then
+				local p, r = o.PrimaryPart.CFrame, o.PrimaryPart.Size
+				assert(
+					not monde.Nature.occupe(emprises, p.X, p.Z, math.min(r.X, r.Z) * 0.3),
+					`{o:GetFullName()} : rocher dans une maison`
+				)
+			end
+		end
 		-- aucun rocher accroché à une paroi, ni bord bas en l'air
 		local Nature = monde.Nature
 		local catalogue = Nature.catalogue(R.def)
@@ -3723,6 +3853,21 @@ for nom, mode in MODES do
 		M[`{nom} : serveur ouvert longtemps`] = longue(nom)
 		M[`{nom} : équipes, mercis et buts`] = equipe(nom)
 	end
+end
+
+-- Deux fabriques de formes qui prennent le même nom : la dernière chargée remplacerait l'autre sans rien dire.
+M["formes : chaque nom n'existe qu'une fois"] = function(t)
+	local ou, nb = {}, 0
+	for _, fichier in { "Chair", "Gens", "Pelages", "Objets", "Places", "Monuments", "Bestiaire" } do
+		local texte = fs.readFile(`mondes/moteur/{fichier}.luau`)
+		for _, motif in { 'ajouter%("(%w+)"', 'genre%("(%w+)"', "GENRES%.(%w+)%(plan%)", "GENRES%.(%w+) = " } do
+			for nom in string.gmatch(texte, motif) do
+				assert(not ou[nom], `« {nom} » est dans {ou[nom]} et dans {fichier}`)
+				ou[nom], nb = fichier, nb + 1
+			end
+		end
+	end
+	t.vrai(nb > 80)
 end
 
 return M

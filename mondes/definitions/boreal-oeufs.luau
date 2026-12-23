@@ -237,7 +237,7 @@ return {
 				eclosion = 8,
 				revenu = 1,
 				tache = { 250, 190, 70 },
-				vitesse = 19,
+				vitesse = 17.5,
 			},
 			{
 				nom = "Rare",

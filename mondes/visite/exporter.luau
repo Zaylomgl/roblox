@@ -12,6 +12,7 @@ local serde = require("@lune/serde")
 
 local assembler = require("../lib/assembler")
 local monde = require("../lib/monde")
+local regles = require("./regles")
 
 local nom = process.args[1]
 local game, R = assembler.place(nom)
@@ -68,11 +69,12 @@ local function placer(m)
 end
 
 -- 1. Ce qui est posé dans le monde
-local poses, murs = {}, {}
+local poses, murs, rangDe = {}, {}, {}
 for _, m in game:GetService("Workspace"):GetDescendants() do
 	if m:IsA("Model") and m:GetAttribute("Chair") then
 		local cf, ech = placer(m)
 		table.insert(poses, { s = sorte(m), c = { cf:GetComponents() }, e = ech })
+		rangDe[m] = #poses
 		for _, p in m:GetDescendants() do -- la peau ne se touche pas : ses pièces simples, oui
 			if p:IsA("BasePart") and p.CanCollide and p:GetAttribute("Chair") then
 				table.insert(murs, { c = { p.CFrame:GetComponents() }, s = { p.Size.X, p.Size.Y, p.Size.Z } })
@@ -91,11 +93,16 @@ end
 
 -- 2. Ce que le jeu fait vivre pendant la partie : rangé en réserve, posé ensuite par la visite
 local reserve = {}
+-- objets sans vie que la visite fait bouger
+local OUTILS = { planeur = true, torche = true, voiture1 = true, voiture2 = true, voiture3 = true, voiture4 = true }
+for r = 1, 5 do
+	OUTILS["oeuf" .. r] = true
+end
 for _, service in { "ReplicatedStorage", "ServerStorage" } do
 	for _, m in game:GetService(service):GetDescendants() do
 		if m:IsA("Model") and m:GetAttribute("Chair") and m.PrimaryPart then
 			local plan = Chair.lire(m:GetAttribute("Chair"))
-			if not Chair.CHOSES[plan.g] then
+			if not Chair.CHOSES[plan.g] or OUTILS[m.Name] then
 				local cf, ech = placer(m)
 				local axe = m.PrimaryPart.CFrame
 				local ecart = axe:ToObjectSpace(cf)
@@ -135,9 +142,49 @@ for k, s in sortes do
 	end
 end
 
+-- 4. Ce qui est écrit sur les panneaux, en français quand il y a les deux langues
+local ecrits = {}
+for _, g in game:GetService("Workspace"):GetDescendants() do
+	local p = g.Parent
+	if not (g:IsA("SurfaceGui") and p and p:IsA("BasePart")) or p.Name == "A_lire" then
+		continue
+	end
+	local lignes = {}
+	for _, t in g:GetChildren() do
+		if t:IsA("TextLabel") then
+			local mot = t:GetAttribute("Fr") or t.Text
+			local rang = string.match(t.Name, "^Ligne(%d+)$")
+			if mot == "" and rang then
+				mot = `{rang}.  —` -- rempli par le jeu quand il y a des joueurs
+			end
+			table.insert(lignes, {
+				t = if mot == "…" then "À louer" else mot,
+				x = t.Position.X.Scale,
+				y = t.Position.Y.Scale,
+				l = t.Size.X.Scale,
+				h = t.Size.Y.Scale,
+				c = { t.TextColor3.R, t.TextColor3.G, t.TextColor3.B },
+				f = t.Font.Name,
+				g = if t.TextXAlignment.Name == "Left" then true else nil,
+			})
+		end
+	end
+	if #lignes > 0 then
+		table.insert(ecrits, {
+			c = { p.CFrame:GetComponents() },
+			s = { p.Size.X, p.Size.Y, p.Size.Z },
+			dos = if g.Face.Name == "Back" then true else nil,
+			lignes = lignes,
+		})
+	end
+end
+
 local lieux = {}
 for _, l in def.lieux do
-	table.insert(lieux, { cle = l.cle, nom = l.nom, x = l.x, y = l.y, z = l.z, r = l.r, genre = l.genre })
+	table.insert(
+		lieux,
+		{ cle = l.cle, nom = l.nom, x = l.x, y = l.y, z = l.z, r = l.r, genre = l.genre, rang = l.rang }
+	)
 end
 local depart = game:GetService("Workspace").Monde.Depart.CFrame.Position
 
@@ -154,7 +201,10 @@ fs.writeFile(
 		sortes = sortes,
 		poses = poses,
 		murs = murs,
+		ecrits = ecrits,
 		reserve = reserve,
+		jeu = regles.lire(game, R, rangDe),
+		regles = regles.temoins(R),
 		temoins = temoins,
 	})
 )

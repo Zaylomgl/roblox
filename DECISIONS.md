@@ -28,6 +28,12 @@ La beauté est contrôlée deux fois : sur le relief (la fabrique cherche quatre
 ## 2026-12-22 — Avatars R15 seulement
 Accepter les anciens avatars R6 rend un jeu inéligible au taux de reversement plus élevé des joueurs américains majeurs (0,0054 $ par Robux au lieu de 0,0038 $), d'après des extraits de la [documentation Roblox](https://create.roblox.com/docs/production/monetization/18-plus-devex-rate). Réglage indiqué sur chaque page de monde.
 
+## 2026-12-22 — Onzième liste : jouer dans la visite
+On pouvait se promener dans les mondes, mais pas savoir si les jeux sont amusants. Choix de Claude : une version courte et jouable dans le navigateur, avec les prix, les gains et les vitesses du vrai jeu, plutôt que d'ajouter encore des décors. Les sons sont calculés par le navigateur : aucun fichier à télécharger, aucun droit à vérifier. Un avis donné ici porte sur l'idée du jeu, pas sur son comportement dans Roblox.
+
+## 2026-12-22 — Dixième liste : des matières calculées, pas des photos
+En marchant dans la visite, le sol et les murs devenaient flous dès qu'on s'en approchait. Choix de Claude : calculer les matières plutôt que prendre des photos sur internet. Rien à acheter, aucun droit d'auteur à vérifier, et un seul fichier de 1,8 Mo pour les dix mondes. Dans Roblox, ces matières ne servent pas : le jeu utilise celles du moteur, qui n'ont pas été vues d'ici. Les monuments, eux, sont refaits dans le jeu lui-même.
+
 ## 2026-12-22 — Neuvième liste : une visite dans le navigateur
 Le propriétaire n'a pas d'ordinateur sous la main, donc personne n'avait encore pu juger ces mondes. Choix de Claude : une page à ouvrir sur un téléphone, faite avec les mêmes calculs que le jeu, plutôt que cinquante ajouts de plus sans avis. Elle ne remplace pas l'essai dans Roblox Studio : ni la lumière, ni les règles du jeu, ni les sons n'y sont.
 
