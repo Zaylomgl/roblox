@@ -1586,9 +1586,40 @@ local function niveauEau(def, x, z)
 	return def.mer
 end
 
+-- Maisons du monde (attribut « Emprises ») : { x, z, cos, sin, demi-longueur, avant, arrière }.
+function Nature.emprises(texte: string?)
+	local liste = {}
+	for _, e in string.split(texte or "", ";") do
+		local v = {}
+		for _, n in string.split(e, ",") do
+			table.insert(v, tonumber(n))
+		end
+		if #v == 6 then
+			table.insert(liste, { v[1], v[2], math.cos(v[3]), math.sin(v[3]), v[4], v[5], v[6] })
+		end
+	end
+	return liste
+end
+
+-- Un objet de rayon r posé en (x, z) mordrait-il sur une maison ?
+function Nature.occupe(emprises, x, z, r): boolean
+	for _, e in emprises or {} do
+		local dx, dz = x - e[1], z - e[2]
+		if dx * dx + dz * dz < 900 then
+			local a, b = dx * e[3] - dz * e[4], dx * e[4] + dz * e[3] -- repère de la maison, avant vers -Z
+			if math.abs(a) < e[5] + r and b > -e[6] - r and b < e[7] + r then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local LARGEUR = { rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fougere = 1.2 } -- pour échelle 1
+
 --[[
 	Plantes et rochers d'un carreau de 32 × 32 studs. `sol(x, z)` renvoie hauteur, normale
-	(nx, ny, nz) et matériau, ou nil. `part` (0 à 1) éclaircit le semis sur un petit appareil.
+	(nx, ny, nz) et matériau, ou nil. `def.emprises` : maisons à contourner. `part` (0 à 1) éclaircit le semis sur un petit appareil.
 	Renvoie { modele, x, y, z, tour, echelle, nx, ny, nz }.
 ]]
 function Nature.semis(def, cat, i, j, sol, part: number?)
@@ -1658,6 +1689,12 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 								nom
 								and cat.modeles[nom]
 								and ny > (if string.sub(nom, 1, 6) == "rocher" then 0.6 else 0.62)
+								and not Nature.occupe(
+									def.emprises,
+									x,
+									z,
+									(LARGEUR[string.match(nom, "^%a+")] or 0.3) * echelle
+								)
 							then
 								table.insert(liste, {
 									modele = nom,

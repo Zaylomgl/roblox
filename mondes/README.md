@@ -118,7 +118,9 @@ Résultat : `build/tableau.html`. Écrans et schémas sont dessinés hors de Rob
 ## Visiter les mondes sans Roblox
 
 `mondes/visite/` est une page à ouvrir dans un navigateur, sur téléphone ou ordinateur : on marche,
-on vole, on suit une visite guidée et on note son avis. Elle est dessinée hors de Roblox.
+on vole, on joue une version courte de chaque jeu et on note son avis. Elle est dessinée hors de Roblox.
+Prix, gains et vitesses viennent du code du jeu ; on y est seul, et l'histoire, les courses et les
+événements partagés n'y sont pas.
 
 Tout refaire (environ quatre minutes), dans `build/visite/site` :
 
@@ -133,16 +135,25 @@ NODE_PATH=$(npm root -g) node mondes/visite/essai.mjs
 ```
 
 ```bash
+NODE_PATH=$(npm root -g) node mondes/visite/essai-jeux.mjs
+```
+
+```bash
 NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 ```
 
 | Fichier | Rôle |
 |---|---|
 | `exporter.luau`, `images.py`, `emballer.mjs` | Sortent un monde construit et le rangent dans un seul fichier |
-| `verifier.mjs` | Compare les gestes de la page à ceux du jeu |
+| `verifier.mjs` | Compare les gestes et les règles de la page à ceux du jeu |
+| `regles.luau`, `regles.js` | Règles sorties du jeu, puis les mêmes calculs dans la page |
+| `jouer.js`, `modes.js` | La partie (bourse, améliorations, défis), puis chaque sorte de jeu |
+| `sons.js`, `effets.js` | Sons fabriqués par le navigateur ; météo et étincelles |
 | `donnees.js`, `terrain.js`, `scene.js`, `rendu.js`, `vie.js`, `gestes.js` | Lecture, sol et murs, décor, couleurs et lumière, habitants, mouvements |
 | `index.html`, `style.css`, `visite.js` | La page, ses boutons et le visiteur |
-| `site.mjs`, `affiches.mjs`, `essai.mjs` | Réunissent la page, font les images de l'accueil, l'essaient |
+| `matieres.py`, `matieres.js` | Les douze matières vues de près : calcul des images, puis lecture par la carte graphique |
+| `site.mjs`, `affiches.mjs` | Réunissent la page, font les images de l'accueil |
+| `essai.mjs`, `essai-jeux.mjs`, `serveur.mjs` | Essaient la page, puis jouent à chaque jeu |
 
 ## Arbres, rochers et sous-bois
 
@@ -211,6 +222,7 @@ lune run mondes/cadrer fjord
 | `moteur/Bestiaire.luau` | La même peau pour les quinze créatures de la fabrique (pingouins, dragons, loup de givre, baleine…) et pour les œufs |
 | `moteur/Gens.luau`, `moteur/Pelages.luau` | Les personnages ; les animaux à quatre pattes. Utilisés par `Chair.luau` |
 | `moteur/Places.luau`, `lib/places.luau` | Ce qui remplit les places de village : les objets, et le choix des endroits |
+| `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, stèles, longue-vue |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai », dans Roblox Studio seulement |

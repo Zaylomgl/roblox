@@ -367,19 +367,24 @@ end
 --------------------------------------------------------------------------------
 
 function V.moulin(o, s, tournants)
-	B.colonne(8, 2, o * CFrame.new(0, -0.6, 0), s.pierre, s.pierreM)
-	for k = 0, 8 do
-		B.colonne(7.2 - k * 0.36, 3.1, o * CFrame.new(0, 1.2 + k * 3, 0), s.mur, s.murM)
-	end
-	B.colonne(4.9, 0.6, o * CFrame.new(0, 28.6, 0), s.bois, "Wood")
-	B.cone(o * CFrame.new(0, 29.1, 0), 5.3, 7.4, s.toit, s.toitM or "Slate")
-	for n = 0, 11 do -- galerie de bois à mi-hauteur
-		local q = o * CFrame.Angles(0, n * math.pi / 6, 0)
-		B.piece({ 4.7, 0.3, 2.4 }, q * CFrame.new(0, 11, -7.3), B.nuance(s.bois, 1.1), "WoodPlanks")
-		B.piece({ 0.25, 2.4, 0.25 }, q * CFrame.new(0, 12.3, -8.3), s.bois, "Wood", { solide = false })
-		B.piece({ 4.5, 0.2, 0.2 }, q * CFrame.new(0, 13.4, -8.3), s.bois, "Wood", { solide = false })
-	end
-	B.piece({ 3.4, 6, 0.8 }, o * CFrame.new(0, 4.2, -6.9), s.bois, "WoodPlanks")
+	B.emprise(o, 8.5, 13, 8.5)
+	local plan = { g = "moulin", mur = s.mur, bois = s.bois, pierre = s.pierre, toit = s.toit }
+	B.objet("Moulin", o, plan, function()
+		B.colonne(8, 2, o * CFrame.new(0, -0.6, 0), s.pierre, s.pierreM)
+		for k = 0, 8 do
+			B.colonne(7.2 - k * 0.36, 3.1, o * CFrame.new(0, 1.2 + k * 3, 0), s.mur, s.murM)
+		end
+		B.colonne(4.9, 0.6, o * CFrame.new(0, 28.6, 0), s.bois, "Wood")
+		B.cone(o * CFrame.new(0, 29.1, 0), 5.3, 7.4, s.toit, s.toitM or "Slate")
+		for n = 0, 11 do -- galerie de bois à mi-hauteur
+			local q = o * CFrame.Angles(0, n * math.pi / 6, 0)
+			B.piece({ 4.7, 0.3, 2.4 }, q * CFrame.new(0, 11, -7.3), B.nuance(s.bois, 1.1), "WoodPlanks")
+			B.piece({ 0.25, 2.4, 0.25 }, q * CFrame.new(0, 12.3, -8.3), s.bois, "Wood", { solide = false })
+			B.piece({ 4.5, 0.2, 0.2 }, q * CFrame.new(0, 13.4, -8.3), s.bois, "Wood", { solide = false })
+		end
+		B.piece({ 3.4, 6, 0.8 }, o * CFrame.new(0, 4.2, -6.9), s.bois, "WoodPlanks")
+		B.piece({ 1.2, 1.2, 5 }, o * CFrame.new(0, 26, -5.6), B.nuance(s.bois, 0.8), "Wood")
+	end)
 	for k = 0, 2 do
 		local r = 7.2 - (2 + k * 2.4) * 0.36
 		B.piece(
@@ -390,7 +395,6 @@ function V.moulin(o, s, tournants)
 			{ solide = false, nom = "Vitre" }
 		)
 	end
-	B.piece({ 1.2, 1.2, 5 }, o * CFrame.new(0, 26, -5.6), B.nuance(s.bois, 0.8), "Wood")
 	B.dans(tournants)
 	local axe = o * CFrame.new(0, 26, -8.4)
 	local m = B.modele("Ailes", function()

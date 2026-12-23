@@ -20,6 +20,23 @@
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
 
+## 2026-12-22 — Version 16 : la visite devient jouable
+- `AMELIORATIONS.md`, 501 à 550 : faits et cochés.
+- Visite (`mondes/visite/`) : une version courte de chaque jeu, dans le navigateur (`jouer.js`, `modes.js`), avec sons fabriqués sur place (`sons.js`) et météo (`effets.js`). Bourse, améliorations, défis et partie gardée.
+- Les règles viennent du code du vrai jeu (`regles.luau`) : `verifier.mjs` compare tirages, qualités, prix et chances, et échoue s'ils diffèrent.
+- `essai-jeux.mjs` : un robot joue à chaque sorte de jeu et doit réussir. À lancer à la main, il ne tourne pas sur GitHub.
+- Simplifié par rapport au jeu : on y est seul, sans histoire en chapitres, sans courses, sans compagnons ni événements partagés.
+- Les mondes Roblox n'ont pas changé : les fichiers `.rbxl` de la version 15 restent valables.
+- Non vérifié : le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité et sons).
+
+## 2026-12-22 — Version 15 : des matières qui tiennent de près
+- `AMELIORATIONS.md`, 451 à 500 : faits et cochés.
+- Visite : douze matières calculées par `mondes/visite/matieres.py` (aucune photo, aucun droit), lues par `mondes/visite/matieres.js`. Brins d'herbe dressés, ombres douces, pied des murs assombri, mots des panneaux.
+- Mondes : `mondes/moteur/Monuments.luau`, huit ouvrages (colonne, pierre usée, stèle, phare, moulin, dragon, longue-vue, panneau solaire). Pagode, cabines et classement refaits.
+- Défauts trouvés en se promenant puis par les nouveaux contrôles : mots blancs sur bois blanc, poteaux devant les mots, rochers dans les maisons (volcan, fjord, pêche, automne). Corrigés, chacun avec un contrôle qui échoue sur l'ancien code.
+- La ville dépassait la limite de triangles avec le phare : étals et voitures lointaines allégés, limite inchangée.
+- Non vérifié : tout cela dans le vrai moteur Roblox ; la fluidité de la visite sur un vrai téléphone, alors que ces matières lui demandent plus de travail.
+
 ## 2026-12-22 — Version 14 : se promener dans les mondes sans Roblox
 - `AMELIORATIONS.md`, 401 à 450 : faits et cochés.
 - Visite en 3D des dix mondes dans un navigateur (`mondes/visite/`), pensée pour un téléphone : marcher, voler, visite guidée, carte, habitants, jour et nuit, avis à copier. Mise en ligne dans une page privée.
