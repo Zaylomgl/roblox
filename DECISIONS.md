@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-23 — Les essais se font dans le vrai Roblox, par l'agent relié à Studio
+Demande du propriétaire : plutôt que de montrer chaque changement dans la visite du navigateur, le faire essayer par l'autre agent. La visite reste dans le dépôt et ses robots tournent sur GitHub, mais la page n'est plus refaite à chaque version. Raison : elle n'avait montré ni les jambes cachées du cavalier, ni les animaux d'aspect tricoté.
+
 ## 2026-12-23 — Sculpter les belles créatures dans Blender
 Demande du propriétaire. Blender sert à fabriquer la forme, qui est ensuite écrite dans le code du jeu : aucun modèle à envoyer chez Roblox, rien à faire valider, et la visite montre exactement la même. Le cheval est le premier.
 
