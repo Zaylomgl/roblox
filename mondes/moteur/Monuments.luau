@@ -12,7 +12,7 @@ return function(Chair)
 	local chose, ajouter, peau, poutre, boite = A.chose, A.ajouter, A.peau, A.poutre, A.boite
 	local sculpture, mousse = A.sculpture, A.mousse
 	local tourner, tube, anneau, veine = A.tourner, A.tube, A.anneau, A.veine
-	local sin, cos, pi, abs, floor = math.sin, math.cos, math.pi, math.abs, math.floor
+	local sin, cos, pi, abs, floor, sqrt = math.sin, math.cos, math.pi, math.abs, math.floor, math.sqrt
 
 	-- Pierre claire salie par la pluie : coulures sombres, lichen ocre.
 	local function calcaire(c, g)
@@ -1369,6 +1369,213 @@ return function(Chair)
 			end
 		end
 		return { fer, brique, verre, vert }
+	end)
+
+	-- Bac à fleurs : planches, montants, touffes de vraies feuilles, corolles à six pétales. fleur1…fleur5 : teintes.
+	ajouter("bac", function(plan)
+		local bois, vert, fleurs = chose("Wood"), chose("Grass"), chose(nil, 0.02)
+		local loin, alea = U.loin(), A.hasard(plan.graine or 1)
+		for _, d in { -1, 1 } do
+			for k = 0, if loin then 0 else 2 do
+				local h, y = if loin then 1.5 else 0.48, if loin then 0.8 else 0.3 + k * 0.52
+				boite(bois, 0, y, d * 1.2, 5.9, h, 0.2, nuance(plan.bois, alea(0.82, 1.12)), 0.04)
+				boite(bois, d * 2.88, y, 0, 0.2, h, 2.3, nuance(plan.bois, alea(0.82, 1.12)), 0.04)
+			end
+			for _, z in { -1, 1 } do
+				boite(bois, d * 2.86, 0.82, z * 1.18, 0.42, 1.8, 0.42, nuance(plan.bois, 0.72), 0.06)
+			end
+		end
+		boite(vert, 0, 1.3, 0, 5.7, 0.3, 2.3, { 82, 60, 46 })
+		for k = 0, 4 do
+			local x, z, r = -2.1 + k * 1.05, alea(-0.35, 0.35), alea(0.72, 0.9)
+			local c = plan["fleur" .. (k % 5 + 1)] or plan.fleur1
+			local v = nuance(plan.feuille, alea(0.8, 1.05))
+			local cy = 1.55
+			boule(vert, x, cy, z, r * 0.8, r * 0.95, r * 0.8, nuance(v, 0.6), if loin then 7 else 8)
+			if loin then
+				boule(vert, x, cy + 0.1, z, r * 1.05, r * 0.9, r * 1.05, v, 7)
+				for q = 0, 4 do -- quelques taches de couleur sur le dôme
+					local e, w = q * 2.39996 + k, if q == 0 then 0 else r * 0.72
+					boule(
+						fleurs,
+						x + cos(e) * w,
+						cy + (if q == 0 then 1.12 else 0.82) * r,
+						z + sin(e) * w,
+						0.3,
+						0.14,
+						0.3,
+						c,
+						5
+					)
+				end
+				continue
+			end
+			local fleurit = 0
+			for q = 0, 33 do -- en spirale sur le dôme : une feuille, parfois une fleur
+				local h = 1 - 0.95 * (q + 0.5) / 34
+				local a, w = q * 2.39996 + k, sqrt(1 - h * h)
+				local n = { cos(a) * w, h, sin(a) * w }
+				local px, py, pz = x + n[1] * r * 0.86, cy + n[2] * r * 1.08, z + n[3] * r * 0.86
+				-- repère couché sur le dôme : `b` descend, `t` traverse
+				local b = { cos(a) * h, -w, sin(a) * h }
+				local t = { -sin(a), 0, cos(a) }
+				local function point(l, lar, haut)
+					return {
+						px + b[1] * l + t[1] * lar + n[1] * haut,
+						py + b[2] * l + t[2] * lar + n[2] * haut,
+						pz + b[3] * l + t[3] * lar + n[3] * haut,
+					}
+				end
+				local l = alea(0.34, 0.5)
+				local teinte = nuance(v, (0.8 + 0.3 * h) * alea(0.85, 1.2))
+				for _, d in { -1, 1 } do -- deux moitiés pliées
+					facette(
+						vert,
+						if d < 0 then teinte else nuance(teinte, 0.88),
+						n[1],
+						n[2],
+						n[3],
+						point(-l * 0.3, 0, 0.02),
+						point(l * 0.3, d * l * 0.36, 0.12),
+						point(l, 0, 0.14)
+					)
+				end
+				if h > 0.25 and q % 3 == 0 and fleurit < 7 then
+					fleurit += 1
+					local R, haut = alea(0.32, 0.42), alea(0.2, 0.3)
+					px, py, pz = px + n[1] * haut, py + n[2] * haut, pz + n[3] * haut
+					haut = 0
+					-- la corolle se tourne vers le ciel : son dessous sombre ne se voit presque pas
+					local l2 = sqrt(w * w + (h + 0.9) ^ 2)
+					local w2, h2 = w / l2, (h + 0.9) / l2
+					n, b = { cos(a) * w2, h2, sin(a) * w2 }, { cos(a) * h2, -w2, sin(a) * h2 }
+					for p = 0, 5 do
+						local e = p * pi / 3 + q
+						local ce, se = cos(e), sin(e)
+						local cote = 0.46
+						for _, d in { 1, -1 } do -- dessus et dessous
+							facette(
+								fleurs,
+								nuance(c, (0.86 + 0.14 * (p % 2)) * (if d > 0 then 1 else 0.7)),
+								n[1] * d,
+								n[2] * d,
+								n[3] * d,
+								point(0, 0, haut),
+								point((ce + se * cote) * R * 0.7, (se - ce * cote) * R * 0.7, haut + 0.07),
+								point(ce * R, se * R, haut + 0.05),
+								point((ce - se * cote) * R * 0.7, (se + ce * cote) * R * 0.7, haut + 0.07)
+							)
+						end
+					end
+					local o = point(0, 0, haut + 0.04)
+					boule(fleurs, o[1], o[2], o[3], 0.075, 0.075, 0.075, { 250, 206, 84 }, 5)
+				end
+			end
+		end
+		return { bois, vert, fleurs }
+	end)
+
+	-- Source chaude : eau bleue au cœur, turquoise, puis or et rouille au bord ; margelle et gradins de calcaire.
+	ajouter("vasque", function(plan)
+		local R, g = plan.rayon, plan.graine or 1
+		local eau, roche = chose("Glass", 0.18, 0.12), chose("Limestone")
+		local loin = U.loin()
+		local tours = if loin then 18 else 48
+		local fond = plan.couleur
+		local TONS = {
+			{ 0, nuance(fond, 0.5) },
+			{ 0.4, nuance(fond, 0.8) },
+			{ 0.66, nuance(fond, 1.12) },
+			{ 0.8, { 150, 206, 150 } },
+			{ 0.9, { 236, 196, 92 } },
+			{ 1, { 206, 112, 54 } },
+		}
+		local function teinte(t)
+			for k = 1, #TONS - 1 do
+				local p, q = TONS[k], TONS[k + 1]
+				if t <= q[1] then
+					return U.meler(p[2], q[2], (t - p[1]) / (q[1] - p[1]))
+				end
+			end
+			return TONS[#TONS][2]
+		end
+		-- contour irrégulier, qui se referme sans couture
+		local function bord(a, e)
+			return R * (1 + 0.07 * sin(a * 2 + g) + 0.045 * sin(a * 3 + g * 2.3 + e) + 0.02 * sin(a * 7 + g + e * 3))
+		end
+		local anneaux = if loin then 4 else 9
+		nappe(eau, anneaux, tours, { 0, 1, 0 }, function(j, i)
+			local t, a = i / anneaux, j / tours * 2 * pi
+			local r = bord(a, 0) * 0.86 * t
+			local x, z = cos(a) * r, sin(a) * r
+			local v = math.clamp(t + 0.16 * (bruit(x * 0.5 + g, 1, z * 0.5) - 0.5) * t, 0, 1)
+			return { x, 0.4, z }, teinte(v)
+		end)
+		-- { rayon, hauteur, vague propre à la marche }
+		local MARCHES = {
+			{ 0.85, 0.3, 0 },
+			{ 0.88, 0.62, 0 },
+			{ 0.95, 0.66, 0.2 },
+			{ 0.98, 0.42, 0.3 },
+			{ 1.08, 0.4, 1 },
+			{ 1.105, 0.18, 1.1 },
+			{ 1.21, 0.16, 2 },
+			{ 1.25, -0.3, 2.1 },
+		}
+		nappe(roche, #MARCHES - 1, tours, { 0, 1, 0 }, function(j, i)
+			local q, a = MARCHES[i + 1], j / tours * 2 * pi
+			local r = bord(a, q[3]) * q[1]
+			local x, z = cos(a) * r, sin(a) * r
+			local b = bruit(x * 0.9 + g, q[1] * 9, z * 0.9)
+			-- blanc sur l'arête, ocre dans les coulures
+			local c = U.meler(
+				{ 240, 230, 206 },
+				{ 206, 150, 92 },
+				lisse(0.35, 0.8, b) * (if i % 2 == 1 then 0.45 else 0.8)
+			)
+			return { x, q[2] + 0.06 * (b - 0.5), z }, c
+		end)
+		return { eau, roche }
+	end)
+
+	-- Nid de paille d'un enclos : brins tressés en couronne autour d'un coussin. Rayon 3, posé sur son socle.
+	ajouter("nidpaille", function(plan)
+		local paille, alea = chose("Grass"), A.hasard(plan.graine or 2)
+		local c, loin = plan.couleur, U.loin()
+		local coussin = {}
+		for _, q in { { 0, 0.02 }, { 2.3, 0.02 }, { 2.2, 0.3 }, { 1.2, 0.14 }, { 0, 0.1 } } do
+			table.insert(coussin, { q[2], q[1] })
+		end
+		tourner(paille, 0, 0, coussin, nuance(c, 0.92), if loin then 10 else 20, 1)
+		if loin then
+			anneau(paille, 0, 0.42, 0, 2.55, 0.42, nuance(c, 0.86), "y", 18)
+			return { paille }
+		end
+		for k = 0, 35 do
+			local a, rang = k * 2.39996, k % 4
+			local R, y = 2.72 - rang * 0.13 + alea(-0.16, 0.16), 0.16 + rang * 0.2 + alea(-0.06, 0.06)
+			local ouvre, sens = alea(0.42, 0.7), if k % 2 == 0 then 1 else -1
+			local pts = {}
+			for q = -2, 2 do
+				local b = a + q / 2 * ouvre
+				local ecart = R + sens * q * alea(0.05, 0.13)
+				table.insert(
+					pts,
+					{ cos(b) * ecart, math.max(0.1, y + q * sens * 0.05), sin(b) * ecart, 0.13 - abs(q) * 0.025 }
+				)
+			end
+			tube(paille, pts, 0.12, nuance(c, alea(0.66, 1.16)), 4, 1)
+		end
+		for k = 0, 21 do -- brins qui dépassent
+			local a, r = k * 2.39996, alea(2.2, 2.8)
+			local b = a + alea(-0.5, 0.5)
+			local l = alea(0.5, 0.9)
+			tube(paille, {
+				{ cos(a) * r, 0.55, sin(a) * r, 0.05 },
+				{ cos(a) * r + cos(b) * l, 0.7 + alea(0, 0.35), sin(a) * r + sin(b) * l, 0.02 },
+			}, 0.05, nuance(c, alea(0.9, 1.25)), 3, 1)
+		end
+		return { paille }
 	end)
 
 	-- Phare : fût rayé, porte, fenêtres, galerie sur consoles, lanterne. La vitre et le feu restent à part.

@@ -1,12 +1,17 @@
 # Travail accompli
 
+## 2026-12-23 — Version 28 : ce que l'essai dans le vrai Roblox a montré, corrigé
+- **Vus par l'agent dans le vrai Roblox (version 25), corrigés** : la queue de l'avion était montée sur son nez ; l'eau se voyait au fond des barques (plancher fermé, au-dessus de l'eau) ; la crinière du lion de la pagode ressemblait à des cristaux (resculptée dans Blender) ; les vitraux ronds de l'église sont devenus des pétales.
+- **Enclos à œufs** : vrais nids de paille tressée sur les socles, bacs de fleurs à corolles et feuillage ; tournesols à deux rangs de pétales pointus ; petites fleurs des prés sur des tiges visibles (elles semblaient flotter).
+- **Source chaude** : dégradé bleu, turquoise, or et rouille, gradins de calcaire, contour irrégulier.
+- Non vérifié dans Roblox : ces corrections.
+
 ## 2026-12-23 — Version 27 : tours de guet, fontaine aux dauphins, serres anciennes
 - **Tour de guet** : rondins croisés et cordés, plancher, garde-corps, toit de bardeaux, girouette ; en pierres taillées dans les mondes de lavande. L'échelle passait sous le plancher : elle longe maintenant son bord.
 - **Fontaine de la ville** : trois dauphins sculptés dans Blender portent une vasque en coquillage, avec filets d'eau et fond bleu.
 - **Bug corrigé** : une surface parasite bouchait les bassins, les jarres et les paniers. Un test vérifie qu'ils restent creux.
 - **Serres des mondes jardin** : fonte cintrée, vitres cassées, murets de brique, faîtage ouvragé, lierre.
 - **Arbustes et buissons cultivés** : de vraies feuilles qui se chevauchent au lieu de boules lisses, sans coûter plus cher à l'affichage.
-- **Vus par l'agent dans le vrai Roblox (version 25), corrigés** : la queue de l'avion était montée sur son nez ; l'eau se voyait au fond des barques (plancher fermé, au-dessus de l'eau) ; la crinière du lion de la pagode ressemblait à des cristaux (resculptée dans Blender) ; les vitraux ronds de l'église sont devenus des pétales.
 - Non vérifié dans Roblox : tout ce qui précède.
 
 ## 2026-12-23 — Version 26 : de vrais toits, et des villages plus légers

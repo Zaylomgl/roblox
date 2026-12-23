@@ -338,15 +338,35 @@ function RAMEAUX.herbe(c, z, h, o, zone)
 			feuille(c, z, x, y + 6, a, H * 0.13, L * 0.014, "lance", o.epis[1], o.epis[2], o.epis[3])
 		end
 	end
-	for _ = 1, if fleurs then 15 else 0 do
+	for _ = 1, if fleurs then 13 else 0 do
 		local x, y = z[1] + L * h(0.15, 0.85), z[2] + H * h(0.12, 0.5)
-		trait(c, z, x + h(-12, 12), z[4] - 1, x, y, 1.5, 1, 84, 108, 52)
+		-- vues de haut, les fines tiges disparaissaient et les fleurs semblaient flotter (vu dans Studio)
+		local pied = x + h(-12, 12)
+		trait(c, z, pied, z[4] - 1, x, y, L * 0.009, L * 0.006, 104, 138, 62)
+		for cote = -1, 1, 2 do
+			local t = h(0.3, 0.6)
+			feuille(
+				c,
+				z,
+				pied + (x - pied) * t,
+				z[4] - 1 + (y - z[4] + 1) * t,
+				-pi / 2 + cote * 0.8,
+				L * 0.06,
+				L * 0.016,
+				"lance",
+				96,
+				132,
+				58
+			)
+		end
 		local t = fleurs[floor(h() * #fleurs) + 1]
 		for p = 0, 5 do
 			local k = h(0.85, 1.1)
-			feuille(c, z, x, y, p * pi / 3 + h(-0.2, 0.2), L * 0.05, L * 0.018, "ovale", t[1] * k, t[2] * k, t[3] * k)
+			local a = p * pi / 3 + h(-0.2, 0.2)
+			-- étirée en hauteur : la touffe est surtout vue de haut
+			feuille(c, z, x, y, a, L * (0.052 + 0.022 * abs(sin(a))), L * 0.026, "ovale", t[1] * k, t[2] * k, t[3] * k)
 		end
-		trait(c, z, x, y, x + 0.5, y, L * 0.011, L * 0.011, 222, 176, 60)
+		trait(c, z, x, y, x + 0.5, y, L * 0.014, L * 0.014, 222, 176, 60)
 	end
 end
 
@@ -1382,6 +1402,9 @@ local PROFILS = {
 	pointe = function(t) -- agave : large au pied, pointe piquante
 		return max(0.03, (0.72 + 0.6 * t) * (1 - t) ^ 0.75)
 	end,
+	rayon = function(t) -- pétale de tournesol : large sous le cœur, pointu au bout
+		return 1 - 0.94 * t
+	end,
 	petale = function(t)
 		return 0.25 + 0.75 * sin(pi * min(1, 0.12 + 0.8 * t)) ^ 0.7
 	end,
@@ -1470,17 +1493,27 @@ function PORTS.corolles(e, detail, h)
 			)
 		else -- soleil : la tête penche vers le jour
 			local ca, sa = cos(e.tourne), sin(e.tourne)
-			local np = if loin then 9 else 14
+			local np = if loin then 9 else 18 -- deux rangs
 			local debut, fin = petale.nb * 3 + 1, coeur.nb * 3 + 1
 			for q = 0, np - 1 do
-				lame(petale, 0, 0, 0, q * 2 * pi / np, 0.12 + 0.16 * (q % 2), r, {
-					large = r * 0.36,
-					plie = 0.25,
-					tombe = 0.35,
-					pas = 1,
-					profil = PROFILS.petale,
-					c1 = 0.7,
-				})
+				local dessus = q % 2 == 1 and not loin
+				lame(
+					petale,
+					0,
+					0,
+					0,
+					q * 2 * pi / np + h(-0.05, 0.05),
+					if dessus then 0.34 else 0.12,
+					r * (if dessus then 0.86 else 1),
+					{
+						large = r * (if loin then 0.8 else 0.62),
+						plie = 0.25,
+						tombe = 0.4,
+						pas = 1, -- une pointe de deux facettes : il y en a des centaines autour du joueur
+						profil = PROFILS.rayon,
+						c1 = 0.7,
+					}
+				)
 			end
 			tube(coeur, {
 				{ 0, -0.12 * r, 0, 0.02, 0.7 },

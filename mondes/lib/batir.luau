@@ -1827,15 +1827,18 @@ function B.sourceChaude(o, s, couleur)
 	local c = couleur or { 90, 190, 190 }
 	for k, v in { { 0, 0, 11 }, { 15, 7, 6 }, { -13, 9, 7 }, { 9, -13, 5 } } do
 		local q = o * CFrame.new(v[1], 0, v[2])
-		B.colonne(v[3], 0.7, q * CFrame.new(0, -0.35, 0), { 222, 206, 170 }, "Limestone", { solide = false })
-		local eau = B.colonne(
-			v[3] * 0.86,
-			0.72,
-			q * CFrame.new(0, -0.3, 0),
-			c,
-			"Glass",
-			{ transparence = 0.25, reflet = 0.2, solide = false }
-		)
+		local eau
+		B.objet("Vasque", q, { g = "vasque", rayon = v[3], couleur = c, graine = k }, function()
+			B.colonne(v[3], 0.7, q * CFrame.new(0, -0.35, 0), { 222, 206, 170 }, "Limestone", { solide = false })
+			eau = B.colonne(
+				v[3] * 0.86,
+				0.72,
+				q * CFrame.new(0, -0.3, 0),
+				c,
+				"Glass",
+				{ transparence = 0.25, reflet = 0.2, solide = false }
+			)
+		end)
 		B.particules(eau, {
 			couleur = { 236, 240, 244 },
 			taille = { 3, 9 },
@@ -2437,7 +2440,7 @@ function B.guirlande(a, b, couleurs, s)
 end
 
 -- Bac à fleurs : `couleurs` des fleurs, `feuille` du feuillage.
-function B.bac(o, couleurs, feuille, s)
+local function bacSimple(o, couleurs, feuille, s)
 	piece({ 6, 1.7, 2.6 }, o * CFrame.new(0, 0.7, 0), B.nuance(s.bois, 1.05), "WoodPlanks")
 	piece({ 5.4, 0.3, 2 }, o * CFrame.new(0, 1.6, 0), { 92, 70, 52 }, "Ground", { solide = false })
 	for k = 0, 4 do
@@ -2451,6 +2454,16 @@ function B.bac(o, couleurs, feuille, s)
 			{ solide = false }
 		)
 	end
+end
+
+function B.bac(o, couleurs, feuille, s)
+	local plan = { g = "bac", bois = B.nuance(s.bois, 1.05), feuille = feuille, graine = math.floor(hasard(1, 3.99)) }
+	for k = 1, 5 do
+		plan["fleur" .. k] = couleurs[(k - 1) % #couleurs + 1]
+	end
+	B.objet("BacFleuri", o, plan, function()
+		bacSimple(o, couleurs, feuille, s)
+	end)
 end
 
 -- Statue d'un œuf au milieu d'un bassin : le cœur du camp.
@@ -2509,7 +2522,14 @@ function B.enclos(o, s, couleur)
 			B.colonne(3.6, 0.7, q, B.nuance(s.pierre, 0.9), "Slate", { nom = "Socle" .. (k + 1) })
 			-- un nid de paille cerclé de la couleur du joueur : le disque entier en Neon éblouissait (vu dans Studio)
 			B.colonne(3.1, 0.78, q, couleur, "SmoothPlastic", { solide = false })
-			B.colonne(2.6, 0.86, q, { 222, 190, 124 }, "Sand", { solide = false })
+			B.objet(
+				"NidPaille",
+				q * CFrame.new(0, 0.76, 0) * CFrame.Angles(0, k * 1.3, 0),
+				{ g = "nidpaille", couleur = { 222, 190, 124 } },
+				function()
+					B.colonne(2.6, 0.5, q * CFrame.new(0, 0.2, 0), { 222, 190, 124 }, "Sand", { solide = false })
+				end
+			)
 		end
 		for _, x in { -9, 9 } do
 			B.colonne(0.7, 12, o * CFrame.new(x, 0.5, -20), s.bois, "Wood")
