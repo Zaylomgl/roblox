@@ -245,6 +245,7 @@ lune run mondes/cadrer fjord
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai » et bouton ⏩, dans Roblox Studio seulement |
 | `studio/essai-joueur.luau` | Joueur imprévisible, à exécuter dans le vrai Studio (`ESSAIS-JOUEUR.md`). Ne fait pas partie du jeu |
+| `studio/nuancier.luau` | La même couleur sur chaque matière, à poser dans le vrai Studio pour voir ce que Roblox en fait. Ne fait pas partie du jeu |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune à tous les mondes (événements, courses, amis, marchand…), chargé tout seul |

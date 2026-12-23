@@ -2395,7 +2395,9 @@ function B.enclos(o, s, couleur)
 		for k = 0, 7 do
 			local q = o * CFrame.new(-16.5 + (k % 4) * 11, 0.6, 9 - math.floor(k / 4) * 15)
 			B.colonne(3.6, 0.7, q, B.nuance(s.pierre, 0.9), "Slate", { nom = "Socle" .. (k + 1) })
-			B.colonne(3, 0.8, q, couleur, "Neon", { transparence = 0.35, solide = false })
+			-- un nid de paille cerclé de la couleur du joueur : le disque entier en Neon éblouissait (vu dans Studio)
+			B.colonne(3.1, 0.78, q, couleur, "SmoothPlastic", { solide = false })
+			B.colonne(2.6, 0.86, q, { 222, 190, 124 }, "Sand", { solide = false })
 		end
 		for _, x in { -9, 9 } do
 			B.colonne(0.7, 12, o * CFrame.new(x, 0.5, -20), s.bois, "Wood")
