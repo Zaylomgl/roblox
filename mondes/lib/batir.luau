@@ -237,7 +237,7 @@ function B.tableau(p, titre: string, lignes: number)
 		t.Font = Enum.Font.GothamBold
 		t.TextXAlignment = if k == 0 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 		t.TextColor3 = if k == 0 then Color3.fromRGB(255, 206, 96) else Color3.fromRGB(240, 240, 246)
-		t.Text = if k == 0 then titre else ""
+		t.Text = if k == 0 then titre elseif lignes >= 10 then `{k}.  · · ·` else "" -- jamais une ardoise vide
 		t.Parent = g
 	end
 	g.Parent = p

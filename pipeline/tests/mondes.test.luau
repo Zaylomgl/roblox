@@ -2729,6 +2729,7 @@ local function aventure(nom)
 		t.vrai(#p.messages("classement") > 0)
 		local l1 = p.monde.Classement:FindFirstChild("Ligne1", true)
 		t.vrai(l1 ~= nil and #l1.Text > 3)
+		t.egal(p.monde.Classement:FindFirstChild("Ligne3", true).Text, "3. Toi ? · You?") -- une place à prendre
 		p.m:retirerJoueur(a)
 		p.m:avancer(1)
 		p.sansErreur()

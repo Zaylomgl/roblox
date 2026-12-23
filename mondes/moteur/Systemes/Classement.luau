@@ -59,7 +59,10 @@ local function lire(ctx)
 		local k = t:IsA("TextLabel") and tonumber(string.match(t.Name, "^Ligne(%d+)$"))
 		if k then
 			local l = lignes[k]
-			t.Text = if l then `{k}. {l.nom}  ⭐{l.niveau}` else ""
+			t.Text = if l
+				then `{k}. {l.nom}  ⭐{l.niveau}`
+				elseif k == #lignes + 1 then `{k}. Toi ? · You?` -- la place à prendre
+				else `{k}.  · · ·`
 		end
 	end
 	for _, s in ctx.sessions do
