@@ -59,7 +59,7 @@ fabrique refuse ensuite de le refaire.
 1. **La demande** ([`demande.luau`](demande.luau)). Dans les classements Roblox enregistrés
    (`recherche/donnees/`), elle compte les jeux « En pleine ascension » dont le nom contient un mot
    du mode. Ce chiffre dit où des jeux récents percent en ce moment ; il ne promet ni joueurs ni
-   revenus. Chaque mode reçoit une part de la série : 8 % au moins, 40 % au plus.
+   revenus. Chaque mode reçoit une part de la série : 7 % au moins, 40 % au plus.
 2. **La variété** ([`choisir.luau`](choisir.luau)). Jamais deux fois le même mélange tant qu'il en reste
    un neuf, pas deux fois de suite le même mode tant qu'un autre a des mélanges neufs, et un paysage
    qu'on n'a pas vu récemment.

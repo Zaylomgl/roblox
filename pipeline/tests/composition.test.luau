@@ -76,7 +76,7 @@ M["la série reste variée, avec des noms et des titres tous différents"] = fun
 		mine = { nombre = 1 },
 		exploration = { nombre = 0 },
 		jardin = { nombre = 6 },
-		refuge = { nombre = 10 },
+		refuge = { nombre = 1 },
 	})
 	for _, parts in { inegale, false } do
 		local connus, noms, titres, compte = {}, {}, {}, {}
