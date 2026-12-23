@@ -1,6 +1,6 @@
 # Améliorations des dix mondes
 
-Neuf séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
+Onze séries de cinquante grosses améliorations, demandées par le propriétaire le 2026-12-22.
 Une case n'est cochée que si le code existe, tourne dans le moteur simulé et passe les contrôles.
 **Rien ici n'a encore été vu dans le vrai Roblox** : le rendu, les sons et la fluidité restent à
 juger en jouant.
@@ -606,3 +606,135 @@ la vraie lumière, ni les missions, ni les récompenses. Outils : `mondes/visite
 ## Contrôles
 - [x] 449. Marche automatique vers les lieux des dix mondes, depuis la visite
 - [x] 450. Nouveau test dans les dix mondes : bornes, départs et rochers
+
+## Dixième série : des matières qui tiennent de près
+
+### Sols de la visite
+- [x] 451. Douze matières calculées (relief et clarté), sans aucune photo : `mondes/visite/matieres.py`
+- [x] 452. Herbe : brins couchés les uns sur les autres, au lieu d'un vert uni
+- [x] 453. Sable : rides du vent, grains et coquillages
+- [x] 454. Neige : bosses soufflées et cristaux
+- [x] 455. Roche : facettes, fissures et lichen
+- [x] 456. Terre et boue : craquelures, cailloux de deux tailles
+- [x] 457. Sous-bois : tapis de feuilles mortes, chacune avec sa nervure
+- [x] 458. Route : gravillons et fissures
+- [x] 459. Neuf sortes de sol reconnues au lieu de six
+- [x] 460. Au bord d'un chemin, l'herbe recouvre la terre brin par brin, sans dégradé flou
+- [x] 461. Deux échelles mêlées : le motif ne se répète plus à l'œil
+
+### Herbe, ombre et lumière de la visite
+- [x] 462. Vrais brins d'herbe dressés autour du visiteur, à la couleur du sol, traversés par le soleil
+- [x] 463. Herbe plus ou moins fournie selon les coins, fleurs éparses, vent en vagues
+- [x] 464. Ombres au bord doux, au lieu d'un bord en escalier
+- [x] 465. Le pied des murs et des objets s'assombrit : plus rien ne semble posé en l'air
+- [x] 466. Blancs moins brûlés dans la ville
+- [x] 467. Reflet du soleil bas sur la neige et le sable
+- [x] 468. Eau : petites rides près du visiteur
+- [x] 469. Qualité « Légère » : une seule lecture de matière et quatre lectures d'ombre, pour les petits téléphones
+
+### Murs, toits et objets de la visite
+- [x] 470. Bois : le fil suit la longueur de chaque poutre, avec nœuds et fentes
+- [x] 471. Murs enduits : traces de taloche et fines fissures
+- [x] 472. Grandes maçonneries en pierres de taille (temple, socles, ruines)
+- [x] 473. Places de la ville en dalles jointoyées
+- [x] 474. Toits de chaume en brins, au lieu d'un jaune uni
+- [x] 475. Tentes, stores et linge en toile tissée
+- [x] 476. Tôles rayées et un peu rouillées
+- [x] 477. Tonneaux, caisses et rochers reçoivent la même matière que les murs
+- [x] 478. Les mots des panneaux, enseignes et classements sont enfin écrits dans la visite
+
+### Monuments des mondes (dans le jeu et dans la visite)
+- [x] 479. Colonnes cannelées avec base et chapiteau, à la place de cylindres empilés
+- [x] 480. Colonnes brisées de travers, et colonnes couchées dans les ruines
+- [x] 481. Linteaux, blocs et autel de pierre usée, trois usures différentes
+- [x] 482. Phare : fût galbé, coulures de sel, porte, fenêtres, galerie, lanterne et girouette
+- [x] 483. Moulin : tour enduite, porte ferrée, galerie sur consoles, calotte de bardeaux
+- [x] 484. Pagode : fenêtres à claire-voie, garde-corps, colombage
+- [x] 485. Église en bois debout : têtes de dragon sculptées au faîtage
+- [x] 486. Cimetière : stèles arrondies et gravées
+- [x] 487. Belvédères : longue-vue de laiton sur pied de fonte
+- [x] 488. Station du volcan : panneaux solaires à cellules sur châssis
+- [x] 489. Cabines de la station : climatiseur, échelle et coffret sur les pignons nus
+- [x] 490. Classement : une ardoise dans un cadre de bois, avec un dos, au lieu d'un grand carré noir
+- [x] 491. Phare et moulin gardent leur belle version jusqu'à 1 500 studs
+
+### Défauts corrigés, contrôles et légèreté
+- [x] 492. Panneaux : encre foncée sur bois clair, claire sur bois sombre (blanc sur blanc dans la ville)
+- [x] 493. Écriteaux : les poteaux ne passent plus devant les mots
+- [x] 494. Rochers et buissons ne poussent plus à travers les maisons, le moulin, le phare ni la pagode
+- [x] 495. Étals et voitures lointaines allégés pour faire place aux monuments, limite de triangles inchangée
+- [x] 496. Test : chaque monument a sa belle version, dans tous les mondes
+- [x] 497. Test : tous les mots se lisent (contraste) et rien ne passe devant
+- [x] 498. Test : aucun rocher dans une maison
+- [x] 499. Test : le classement ne bouche plus la place et a un dos
+- [x] 500. Essai automatique de la page : matières, brins d'herbe et mots des panneaux
+
+## Onzième série : la visite devient jouable
+
+### Une vraie partie, dans les dix mondes
+- [x] 501. Une phrase dit toujours quoi faire, avec une flèche et la distance
+- [x] 502. Une bourse, avec les gains du vrai jeu
+- [x] 503. Un gros bouton orange apparaît quand on peut agir, et dit ce qu'il fait
+- [x] 504. Le doigt gardé sur le bouton répète les coups de pioche
+- [x] 505. Améliorations à acheter, aux vrais prix du jeu et avec leur effet écrit
+- [x] 506. Panneau « Ma partie » : bourse, améliorations, sac et défis
+- [x] 507. Carnet de défis propre à chaque sorte de jeu, avec récompenses
+- [x] 508. La partie est gardée d'une visite à l'autre
+- [x] 509. « Recommencer à zéro », avec confirmation
+- [x] 510. Découvrir un lieu rapporte
+- [x] 511. Une colonne de lumière montre de loin l'endroit à rejoindre
+- [x] 512. Petits messages : bonne nouvelle, danger ou trouvaille rare, chacun sa couleur
+
+### Paysages
+- [x] 513. Trente éclats à ramasser dans chaque paysage, à leur vraie place
+- [x] 514. Un cheval à monter, qui ne broute plus sous son cavalier
+- [x] 515. Une aile pour planer : sauter, puis toucher « Sauter » en l'air
+- [x] 516. Les habitants parlent, avec leurs vraies phrases
+- [x] 517. Porter un paquet d'un habitant à un autre
+
+### Œufs de dinosaures
+- [x] 518. Prendre un œuf : la gardienne se réveille et poursuit le voleur
+- [x] 519. Vitesses du vrai jeu : le premier œuf se rapporte à pied, sans rien acheter
+- [x] 520. Enclos de huit places, éclosion et revenu par seconde
+- [x] 521. Mutations rares, avec les chances du vrai jeu
+- [x] 522. Monter son dinosaure
+
+### Mine et forge
+- [x] 523. Piocher au bon rythme, avec un coup critique tous les cinq coups
+- [x] 524. Filons qui se vident et repoussent, pioche exigée pour les plus durs
+- [x] 525. Forger une pièce, avec les qualités du vrai jeu
+- [x] 526. Vendre au marchand
+
+### Pêche
+- [x] 527. Lancer, attendre la touche, puis tirer dans la zone verte
+- [x] 528. Les vingt-cinq espèces du jeu, selon l'eau où l'on pêche
+- [x] 529. Panier, série de réussites et vente aux marchands
+
+### Nuits dans la forêt
+- [x] 530. Ramasser du bois et nourrir un feu qui baisse
+- [x] 531. Le feu éclaire vraiment autour de lui, et son cercle protège
+- [x] 532. La Bête rôde la nuit et mord celui qui s'éloigne
+- [x] 533. Campeurs à ramener et coffres à ouvrir
+- [x] 534. Planter une torche pour s'abriter plus loin
+
+### Vie en ville
+- [x] 535. Huit métiers, chacun avec ses missions jusqu'au bout
+- [x] 536. Conduire une voiture
+- [x] 537. Choisir sa maison
+- [x] 538. Salaire, pourboire et série de missions
+- [x] 539. Des flammes à la porte de la maison à éteindre
+
+### Sons et temps qu'il fait
+- [x] 540. Bruit des pas différent sur l'herbe, la pierre, la neige, le sable, le bois et l'eau
+- [x] 541. Vent, vagues, pluie, feu, oiseaux et grillons selon l'endroit
+- [x] 542. Un air calme différent dans chaque monde
+- [x] 543. Un son pour chaque action ; sons et musique se coupent dans les réglages
+- [x] 544. Pluie, orage, neige, brume, cendres, sable et feuilles au vent
+- [x] 545. À l'abri d'un toit, il ne pleut plus sur le visiteur
+- [x] 546. Choisir le temps dans les réglages, ou le laisser changer seul
+
+### Avis et contrôles
+- [x] 547. Avis : « C'est amusant », « C'est trop dur », « Je ne sais pas quoi faire », avec le temps joué
+- [x] 548. Contrôle : tirages, qualités, prix et chances comparés au code du vrai jeu
+- [x] 549. Contrôle : un robot joue à chaque sorte de jeu et doit réussir (`mondes/visite/essai-jeux.mjs`)
+- [x] 550. Contrôle : boutons assez grands et sans chevauchement sur quatre tailles d'écran, avec les nouveaux boutons
