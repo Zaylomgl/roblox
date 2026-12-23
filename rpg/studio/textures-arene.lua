@@ -1,8 +1,9 @@
 --!strict
 -- Textures de l'arène de Grimmulf, fabriquées par code (rien n'est téléchargé).
 -- À exécuter dans Studio (mode édition). Crée 3 MaterialVariant et les pose sur l'arène.
--- ENVOYER = false : aperçu seulement (non enregistré avec la place).
--- ENVOYER = true  : envoie les 9 images sur le compte Roblox (assets permanents).
+-- Les 9 images sont déjà envoyées (IMAGES ci-dessous) : le script les réutilise.
+-- Vider IMAGES pour les régénérer : ENVOYER = false (aperçu, non enregistré avec
+-- la place ; les textures peuvent ne pas s'afficher) ou true (nouveaux assets).
 -- Retrait : retirer-rendu-arene.lua
 
 local AssetService = game:GetService("AssetService")
@@ -10,6 +11,12 @@ local MaterialService = game:GetService("MaterialService")
 
 local ENVOYER = false
 local T = 512
+
+local IMAGES: { [string]: { [string]: number } } = {
+	GivrePierre = { ColorMapContent = 118627500113830, NormalMapContent = 96866615511535, RoughnessMapContent = 116194437695096 },
+	GivreDallage = { ColorMapContent = 136715164744600, NormalMapContent = 121910768098294, RoughnessMapContent = 134352212018557 },
+	GivreBois = { ColorMapContent = 88825094812194, NormalMapContent = 116227856417497, RoughnessMapContent = 135349266637826 },
+}
 
 local function hachage(i: number, j: number, s: number): number
 	local n = bit32.bxor(i * 374761393 + s * 1274126177, j * 668265263)
@@ -183,17 +190,23 @@ for _, m in MATIERES do
 	variante.StudsPerTile = m.studs
 	variante.MaterialPattern = Enum.MaterialPattern.Regular
 	local cible: any = variante
-	for propriete, img in fabriquer(m.motif, m.relief) do
-		if ENVOYER then
-			local resultat, id = AssetService:CreateAssetAsync(img, Enum.AssetType.Image, {
-				Name = m.nom .. " " .. propriete,
-				Description = "Texture de l'arène de Givrecendre, générée par code",
-			})
-			assert(resultat == Enum.CreateAssetResult.Success, tostring(resultat) .. " " .. tostring(id))
+	if IMAGES[m.nom] then
+		for propriete, id in IMAGES[m.nom] do
 			cible[propriete] = Content.fromAssetId(id)
-			table.insert(bilan, m.nom .. " " .. propriete .. " = " .. tostring(id))
-		else
-			cible[propriete] = Content.fromObject(img)
+		end
+	else
+		for propriete, img in fabriquer(m.motif, m.relief) do
+			if ENVOYER then
+				local resultat, id = AssetService:CreateAssetAsync(img, Enum.AssetType.Image, {
+					Name = m.nom .. " " .. propriete,
+					Description = "Texture de l'arène de Givrecendre, générée par code",
+				})
+				assert(resultat == Enum.CreateAssetResult.Success, tostring(resultat) .. " " .. tostring(id))
+				cible[propriete] = Content.fromAssetId(id)
+				table.insert(bilan, m.nom .. " " .. propriete .. " = " .. tostring(id))
+			else
+				cible[propriete] = Content.fromObject(img)
+			end
 		end
 	end
 	variante.Parent = MaterialService
