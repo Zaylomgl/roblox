@@ -729,15 +729,25 @@ local EN_SELLE = { -- une jambe de chaque côté, comme la tenue « cheval » de
 	LeftKnee = CFrame.Angles(-1.03, 0, 0.42),
 	RightKnee = CFrame.Angles(-1.03, 0, -0.42),
 }
+local SUR_LE_DOS = { -- bête ronde (oie, pingouin…) : jambes posées devant soi, de part et d'autre du cou
+	LeftHip = CFrame.Angles(1.6, 0, -0.75),
+	RightHip = CFrame.Angles(1.6, 0, 0.75),
+	LeftKnee = CFrame.Angles(-0.5, 0, 0.1),
+	RightKnee = CFrame.Angles(-0.5, 0, -0.1),
+}
 
 RunService.Stepped:Connect(function() -- jambes pliées à cheval et en voiture, après l'animation de marche
 	for _, j in Players:GetPlayers() do
 		local perso = j.Character
 		local sur = perso and perso:GetAttribute("Monture")
 		if sur then
-			local pose = if sur == "voiture" or sur == "barque" then ASSIS else EN_SELLE
+			local pose = if sur == "voiture" or sur == "barque"
+				then ASSIS
+				elseif sur == "dino" then SUR_LE_DOS
+				else EN_SELLE
 			for _, m in perso:GetDescendants() do
-				if m:IsA("Motor6D") and pose[m.Name] then
+				-- Roblox remplace les Motor6D des personnages R15 par des AnimationConstraint : même nom, même réglage
+				if pose[m.Name] and (m:IsA("AnimationConstraint") or m:IsA("Motor6D")) then
 					m.Transform = pose[m.Name]
 				end
 			end

@@ -2110,20 +2110,11 @@ function D.modeles(game, def)
 		for k, r in def.jeu.rangs do -- un par espèce, sellé
 			local e = 0.62 + k * 0.03
 			local motif = (k - 1) % 3 + 1
-			local m = K.batir(def.jeu.creature, o, e, r.couleur, r.tache, prets, { motif = motif, selle = 1 })
+			local place = K.place(def.jeu.creature)
+			local m = K.batir(def.jeu.creature, o, e, r.couleur, r.tache, prets, { motif = motif, selle = place })
 			m.Name = "selle" .. k
-			local place = K.SELLES[def.jeu.creature] or { 7.75, 0, 0 }
-			local dos = o * CFrame.new(0, place[1] * e, place[2] * e) * CFrame.Angles(place[3], 0, 0)
 			m:SetAttribute("Assise", place[1] * e - 1.7) -- le cavalier s'assoit sur la selle, pas dedans
 			m:SetAttribute("Recul", place[2] * e)
-			B.dans(m)
-			local cuir = { 118, 74, 46 }
-			local opt = { nom = "Selle", solide = false }
-			B.piece({ 3.3 * e, 0.5, 2.6 * e }, dos * CFrame.new(0, 0, 0.2), cuir, "Leather", opt)
-			B.piece({ 2.4 * e, 0.9, 0.5 }, dos * CFrame.new(0, 0.45 * e, 1.5 * e), cuir, "Leather", opt)
-			for _, x in { -1, 1 } do
-				B.piece({ 0.2, 2.6 * e, 0.5 }, dos * CFrame.new(x * 1.62 * e, -1.15 * e, 0.1), cuir, "Leather", opt)
-			end
 			B.dans(prets)
 			B.souder(m, false)
 		end

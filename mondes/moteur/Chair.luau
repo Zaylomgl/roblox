@@ -980,13 +980,113 @@ end
 --------------------------------------------------------------------------------
 
 -- Tous les membres d'une créature. `fin` : 1 = de près, 0,6 = téléphone, 0,35 = vu de loin.
+--[[
+	Selle d'une créature qu'on monte : un tapis brodé, puis un siège de cuir, tendus sur son dos quelle
+	que soit sa forme. Des rayons partent de l'intérieur du corps et le tissu se pose là où ils sortent.
+	plan.selle : { hauteur, recul, pente } à l'échelle 1 (voir C.SELLES dans mondes/lib/creatures.luau).
+]]
+local function seller(corps, plan)
+	local k = plan.k or 1
+	local y0, z0, pente = plan.selle[1] * k, plan.selle[2] * k, plan.selle[3] or 0
+	local hautY, hautZ = cos(pente), sin(pente) -- « dessus » de la selle ; « arrière » lui est perpendiculaire
+	local p, t, faces = corps.p, table.clone(corps.t), #corps.t
+	local creux = 1.5 * k -- d'où partent les rayons, sous le siège
+
+	-- distance de la peau, de (0, oy, oz) vers (dx, dy, dz) : la plus lointaine traversée
+	local function peauVers(oy, oz, dx, dy, dz)
+		local loinDe = 0
+		for f = 1, faces, 3 do
+			local a, b, c = t[f] * 3, t[f + 1] * 3, t[f + 2] * 3
+			local ax, ay, az = p[a - 2], p[a - 1], p[a]
+			local ux, uy, uz = p[b - 2] - ax, p[b - 1] - ay, p[b] - az
+			local vx, vy, vz = p[c - 2] - ax, p[c - 1] - ay, p[c] - az
+			local qx, qy, qz = dy * vz - dz * vy, dz * vx - dx * vz, dx * vy - dy * vx
+			local det = ux * qx + uy * qy + uz * qz
+			if abs(det) > 1e-9 then
+				local sx, sy, sz = -ax, oy - ay, oz - az
+				local u = (sx * qx + sy * qy + sz * qz) / det
+				if u >= 0 and u <= 1 then
+					local wx, wy, wz = sy * uz - sz * uy, sz * ux - sx * uz, sx * uy - sy * ux
+					local v = (dx * wx + dy * wy + dz * wz) / det
+					if v >= 0 and u + v <= 1 then
+						loinDe = max(loinDe, (vx * wx + vy * wy + vz * wz) / det)
+					end
+				end
+			end
+		end
+		return loinDe
+	end
+
+	local function nappe(long, ouverture, A, L, epaisseur, couleur)
+		local r = {}
+		for i = 0, L do
+			r[i] = {}
+			for j = 0, A do
+				local v, a = (i / L * 2 - 1) * long * k, (j / A * 2 - 1) * ouverture
+				local oy, oz = y0 - hautY * creux - hautZ * v, z0 - hautZ * creux + hautY * v
+				r[i][j] = min(3.2 * k, peauVers(oy, oz, sin(a), cos(a) * hautY, cos(a) * hautZ))
+			end
+		end
+		local ids = {}
+		for i = 0, L do
+			ids[i] = {}
+			for j = 0, A do
+				-- le tissu ne suit pas chaque pli : jamais sous la peau, un peu tendu entre deux bosses
+				local n, somme = 0, 0
+				for x = max(0, i - 1), min(L, i + 1) do
+					for y = max(0, j - 1), min(A, j + 1) do
+						n, somme = n + 1, somme + r[x][y]
+					end
+				end
+				local s, u = i / L * 2 - 1, j / A * 2 - 1
+				local bord = max(abs(s), abs(u)) > 0.999
+				local d = if bord then r[i][j] - 0.04 * k else max(r[i][j], somme / n) + epaisseur(s, u) * k
+				local v, a = s * long * k, u * ouverture
+				local ca = cos(a) * d - creux
+				ids[i][j] =
+					sommet(corps, sin(a) * d, y0 + hautY * ca - hautZ * v, z0 + hautZ * ca + hautY * v, couleur(s, u))
+			end
+		end
+		for i = 0, L - 1 do
+			for j = 0, A - 1 do
+				local a, b, c, d = ids[i][j], ids[i][j + 1], ids[i + 1][j], ids[i + 1][j + 1]
+				triangle(corps, a, c, b)
+				triangle(corps, b, c, d)
+			end
+		end
+	end
+
+	local tissu, galon = plan.tapis or { 178, 48, 62 }, { 244, 200, 92 }
+	local cuir = { 126, 76, 44 }
+	nappe(1.5, 1.2, if loin then 8 else 20, if loin then 5 else 14, function()
+		return 0.1
+	end, function(s, u)
+		local b = max(abs(s), abs(u))
+		return if b > 0.8 and b < 0.97 then galon else nuance(tissu, if b > 0.97 then 0.7 else 1)
+	end)
+	if loin then
+		return
+	end
+	nappe(1.15, 0.62, 12, 12, function(s, u)
+		-- creux au milieu, pommeau devant, troussequin derrière
+		local releve = 0.5 * lisse(0.45, 0.95, s) + 0.34 * lisse(-0.55, -0.95, s)
+		return 0.2 + releve * (1 - 0.55 * u * u)
+	end, function(s, u)
+		return nuance(cuir, 0.82 + 0.3 * lisse(0.9, 0.2, max(abs(s), abs(u))))
+	end)
+end
+
 function Chair.creature(plan, fin: number?)
 	local f = GENRES[plan.g]
 	assert(f, `créature inconnue : {plan.g}`)
 	finesse = fin or 1
 	loin = finesse < 0.5
 	local membres, faces = {}, 0
-	for _, m in f(plan) do -- de loin, un membre trop fin n'a plus rien à montrer
+	for _, m in f(plan) do
+		if type(plan.selle) == "table" and m.nom == "corps" then
+			seller(m, plan)
+		end
+		-- de loin, un membre trop fin n'a plus rien à montrer
 		if m.nb > 0 then
 			table.insert(membres, m)
 			faces += #m.t / 3

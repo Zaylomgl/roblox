@@ -3001,7 +3001,7 @@ return function(Chair)
 	end)
 
 	ajouter("parterre", function(plan) -- massif fleuri de 9 × 2,6
-		local pierre, terre, fleurs = chose("Slate"), chose("Grass"), chose("Fabric")
+		local pierre, terre, fleurs = chose("Slate"), chose("Grass"), chose()
 		local alea = hasard(plan.graine or 3)
 		for _, d in { -1, 1 } do
 			for k = 0, 7 do

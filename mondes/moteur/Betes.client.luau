@@ -67,23 +67,11 @@ local BUDGET = 0.003
 local AU_PLUS = if TELEPHONE then 90 else 400 -- modèles habillés à la fois, les plus proches d'abord
 local OUBLI = 180 -- une sorte que plus personne ne porte rend sa mémoire après ce temps (secondes)
 local SELON = { 0.4, 0.7, 1 } -- finesse du décor, baissée toute seule si l'appareil peine (Ensemble)
+-- Poils et plumes restent lisses : « Fabric » leur donnait l'air tricotés (vu dans Studio, 23/12/2026).
 local MATIERES = {}
 for matiere, genres in
 	{
 		Leather = { "dino", "pieuvre", "dragon", "serpent", "loch" },
-		Fabric = {
-			"quadrupede",
-			"lapin",
-			"licorne",
-			"griffon",
-			"loup",
-			"renarde",
-			"lion",
-			"manchot",
-			"oie",
-			"autruche",
-			"phenix",
-		},
 		Slate = { "veilleur", "pilier" },
 	}
 do

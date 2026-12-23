@@ -3045,6 +3045,91 @@ local function enSelle(nom)
 	end
 end
 
+-- Pose écrite dans le script d'écran : { hanche x, hanche z, genou x, genou z } de la jambe droite.
+local function poseDe(nom)
+	local bloc = string.match(fs.readFile("mondes/moteur/Ecran.client.luau"), `local {nom} = (%b\{\})`)
+	local pose = {}
+	for _, joint in { "RightHip", "RightKnee" } do
+		local x, z = string.match(bloc, joint .. " = CFrame%.Angles%(([%d%.%-]+), 0, ([%d%.%-]+)%)")
+		table.insert(pose, tonumber(x))
+		table.insert(pose, tonumber(z))
+	end
+	assert(#pose == 4, "pose illisible")
+	return pose
+end
+
+-- En selle, on voit les jambes : vues de côté, elles ne sont pas dans le corps de la bête. Et le jeu plie
+-- les deux sortes d'articulations que Roblox donne aux personnages (vu dans Studio le 23/12/2026).
+local function jambes(nom)
+	return function(t)
+		local def = monde.relief(nom).def
+		if def.monture ~= "cheval" and def.monture ~= "dino" then
+			return
+		end
+		local function tourne(a, b, v)
+			local x, y = v[1] * math.cos(b) - v[2] * math.sin(b), v[1] * math.sin(b) + v[2] * math.cos(b)
+			return { x, y * math.cos(a) - v[3] * math.sin(a), y * math.sin(a) + v[3] * math.cos(a) }
+		end
+		local pose = poseDe(if def.monture == "dino" then "SUR_LE_DOS" else "EN_SELLE")
+		for _, m in assembler.place(nom):GetService("ServerStorage").Montures:GetChildren() do
+			local chair = m:GetAttribute("Chair")
+			if not chair or not (m.Name == "cheval" or m.Name == "selle1") then
+				continue
+			end
+			local ech, faces = m:GetAttribute("Echelle") or 1, {}
+			for _, q in monde.Chair.creature(monde.Chair.lire(chair), 1) do
+				if q.nom == "corps" or q.nom == "cou" then
+					for k = 1, #q.t do
+						local i = q.t[k] * 3
+						table.insert(faces, { q.p[i - 2] * ech, q.p[i - 1] * ech, q.p[i] * ech })
+					end
+				end
+			end
+			local function dehors(p) -- rien du corps entre ce point et qui regarde de côté
+				for k = 1, #faces, 3 do
+					local a, b, c = faces[k], faces[k + 1], faces[k + 2]
+					local uy, uz, vy, vz = b[2] - a[2], b[3] - a[3], c[2] - a[2], c[3] - a[3]
+					local d = uy * vz - uz * vy
+					if math.abs(d) > 1e-9 then
+						local y, z = p[2] - a[2], p[3] - a[3]
+						local u, v = (y * vz - z * vy) / d, (uy * z - uz * y) / d
+						if u >= 0 and v >= 0 and u + v <= 1 and a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]) > p[1] then
+							return false
+						end
+					end
+				end
+				return true
+			end
+			local hanche = { 0.8, m:GetAttribute("Assise") + 1.85, m:GetAttribute("Recul") or 0 }
+			local cuisse = tourne(pose[1], pose[2], { 0, -0.95, 0 })
+			local mollet = tourne(pose[1], pose[2], tourne(pose[3], pose[4], { 0, -0.95, 0 }))
+			local vus = 0
+			for _, f in { { 0.5, 0 }, { 1, 0 }, { 1, 0.5 }, { 1, 1 } } do
+				local p = {}
+				for k = 1, 3 do
+					p[k] = hanche[k] + cuisse[k] * f[1] + mollet[k] * f[2]
+				end
+				vus += if dehors(p) then 1 else 0
+			end
+			assert(vus >= 3, `{m.Name} : {vus} point(s) de la jambe sur 4 hors du corps`)
+		end
+		local p = partie(nom)
+		local a = p.arrive("Lina", 1)
+		p.m:avancer(3)
+		local articles = {}
+		for joint, classe in { LeftHip = "AnimationConstraint", RightHip = "Motor6D" } do
+			local o = Instance.new(classe)
+			o.Name, o.Parent = joint, a.Character
+			articles[joint] = o
+		end
+		a.Character:SetAttribute("Monture", def.monture)
+		p.m:avancer(0.2)
+		for joint, o in articles do
+			assert(o.Transform ~= CFrame.new(), `{joint} ({o.ClassName}) reste droit en selle`)
+		end
+	end
+end
+
 -- Joueur imprévisible : deux robots font tout ce qu'un joueur peut faire, dans le désordre (cliquer
 -- sur chaque bouton visible, actionner ce qui est à portée, monter, planer, voyager, embarquer, tomber
 -- à l'eau, mourir, partir et revenir). Après chaque geste, leur état doit rester sain. La graine rend
@@ -4641,6 +4726,7 @@ for nom, mode in MODES do
 		M[`{nom} : envie de revenir`] = retour(nom)
 		M[`{nom} : mourir au pire moment`] = mourir(nom)
 		M[`{nom} : cavalier bien en selle`] = enSelle(nom)
+		M[`{nom} : jambes du cavalier visibles`] = jambes(nom)
 		M[`{nom} : joueur imprévisible`] = imprevisible(nom)
 		M[`{nom} : serveur ouvert longtemps`] = longue(nom)
 		M[`{nom} : équipes, mercis et buts`] = equipe(nom)

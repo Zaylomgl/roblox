@@ -44,7 +44,7 @@ for (const nom of de("oeufs")) {
 		return m.e.dinos.length === 1 || { x: v.x, z: v.z, porte: !!m.porte };
 	});
 	await jouer(nom, "l'œuf éclot et rapporte des pièces", () => { const { P, m } = R, a = P.e.bourse; R.tour(12, 0.1); return m.e.dinos[0].e && m.revenu() >= 1 && P.e.bourse > a + 5 || [m.e, a]; });
-	await jouer(nom, "monter sa bête", () => { const { P, v } = R; P.monter(); R.tour(0.5); const ok = !!P.monture && P.vitesse(1) >= 40 && v.moi.assis === "selle"; P.descendre(); return ok; });
+	await jouer(nom, "monter sa bête", () => { const { P, v } = R; P.monter(); R.tour(0.5); const ok = !!P.monture && P.vitesse(1) >= 40 && ["selle", "dos"].includes(v.moi.assis); P.descendre(); return ok; });
 	await jouer(nom, "la gardienne rapide rattrape le voleur", () => { const { P, m, v } = R, n = m.nids[4]; R.poser(P.E.poses[n.oeufs[0] - 1].c); R.agir("œuf"); R.vers(m.J.enclos.centre, 20, 40, () => !m.porte); const [x, , z] = m.J.enclos.porte; return !m.porte && m.e.dinos.length === 1 && Math.hypot(v.x - x, v.z - z) < 40; });
 	await jouer(nom, "l'œuf perdu repousse et la gardienne rentre", () => { const { m } = R, n = m.nids[4]; R.tour(16, 0.1); return n.pris.every((t) => !t) && Math.hypot(n.g.x - n.repos[0], n.g.z - n.repos[2]) < 2; });
 }

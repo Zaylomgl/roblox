@@ -7,15 +7,14 @@
 	ouvrir l'aile, actionner ce qui est à portée, mourir en selle, insister une fois mort, repartir.
 	Chaque ligne commence par [Essai] ; la dernière donne le total. Ne rien toucher pendant l'essai.
 
-	Les contrôles du joueur (PlayerModule) redonnent leur ordre de marche à chaque image, « ne bouge
-	pas » si aucune touche n'est enfoncée. L'essai donne donc le sien juste après eux, dans la même image.
+	Le personnage marche avec MoveTo : essayé dans Studio, Humanoid:Move y reste sans effet, parce que
+	les contrôles du joueur redonnent leur ordre à chaque image.
 	Il marche jusqu'aux boutons au lieu de s'y téléporter : la garde du serveur le ramènerait.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ProximityPromptService = game:GetService("ProximityPromptService")
-local RunService = game:GetService("RunService")
 
 local joueur = Players.LocalPlayer
 local versServeur = ReplicatedStorage:WaitForChild("MondeMessages"):WaitForChild("VersServeur") :: RemoteEvent
@@ -90,40 +89,50 @@ local function sain(quand: string)
 	)
 end
 
--- Ordre en cours, redonné à chaque image après les contrôles du joueur.
-local ordre: Vector3?, saute = nil, false
-RunService:BindToRenderStep("EssaiJoueur", Enum.RenderPriority.Input.Value + 50, function()
-	local _, h = corps()
-	if h and h.Health > 0 then
-		if ordre then
-			h:Move(ordre, false)
-		end
-		if saute then
-			h.Jump = true
-		end
-	end
-end)
-
 local function sauter()
-	saute = true
-	task.wait(0.25)
-	saute = false
+	local _, h = corps()
+	if h then
+		h:ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end
+
+local function arreter()
+	local _, h, r = corps()
+	if h and r then
+		h:MoveTo(r.CFrame.Position)
+	end
 end
 
 -- Marche `duree` secondes dans une direction ; renvoie la distance parcourue et le demi-tour manqué.
 local function marcher(sens: Vector3, duree: number): (number, number)
-	local _, _, r = corps()
-	if not r then
+	local _, h, r = corps()
+	if not h or not r then
 		return 0, 180
 	end
 	local depart = r.CFrame.Position
-	ordre = sens
+	h:MoveTo(depart + sens * 150)
 	task.wait(duree)
 	local trajet = (r.CFrame.Position - depart) * Vector3.new(1, 0, 1)
 	local face = r.CFrame.LookVector * Vector3.new(1, 0, 1)
-	ordre = nil
+	arreter()
 	local angle = if trajet.Magnitude > 2 then math.deg(trajet:Angle(face)) else 0
 	return trajet.Magnitude, angle
+end
+
+-- Jambes de part et d'autre de la monture, et non droites dans son corps.
+local function jambesEcartees(): (boolean, string)
+	local perso, _, r = corps()
+	local g, d = perso and perso:FindFirstChild("LeftFoot"), perso and perso:FindFirstChild("RightFoot")
+	if not r or not g or not d then
+		return false, "pieds introuvables : le personnage est-il en R15 ?"
+	end
+	local xg = r.CFrame:PointToObjectSpace((g :: BasePart).CFrame.Position).X
+	local xd = r.CFrame:PointToObjectSpace((d :: BasePart).CFrame.Position).X
+	local joint = (perso :: Model):FindFirstChild("LeftHip", true)
+	return xg < -0.9 and xd > 0.9,
+		`pieds à {math.floor(xg * 10) / 10} et {math.floor(xd * 10) / 10}, articulation {if joint
+			then joint.ClassName
+			else "absente"}`
 end
 
 -- Le cheval regarde-t-il là où va son cavalier ? Ses morceaux les plus hauts sont ceux de la tête.
@@ -185,7 +194,7 @@ local function rejoindre(but: Vector3, pres: number): boolean
 		local reste = (but - ici) * Vector3.new(1, 0, 1)
 		arrive = reste.Magnitude < pres
 		if not arrive then
-			ordre = reste.Unit
+			h:MoveTo(but)
 			if avant and (ici - avant).Magnitude < 1.5 then
 				sauter()
 			end
@@ -193,7 +202,7 @@ local function rejoindre(but: Vector3, pres: number): boolean
 			task.wait(0.4)
 		end
 	end
-	ordre = nil
+	arreter()
 	return arrive
 end
 
@@ -256,6 +265,10 @@ versServeur:FireServer("monter")
 task.wait(1.2)
 if monture() then
 	sain("en selle")
+	if monture() and not string.find((monture() :: Model).Name, "voiture") then
+		local ecartees, pieds = jambesEcartees()
+		dire(ecartees, "jambes du cavalier visibles", pieds)
+	end
 	local droit, ou = chevalDevant()
 	if droit ~= nil then
 		dire(droit, "le cheval regarde devant lui, à l'arrêt", ou)
@@ -341,5 +354,4 @@ sain("après des demandes absurdes")
 
 e1:Disconnect()
 e2:Disconnect()
-RunService:UnbindFromRenderStep("EssaiJoueur")
 print(`[Essai] FIN : {faits - fautes} ✔, {fautes} ✖`)

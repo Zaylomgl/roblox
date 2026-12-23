@@ -244,7 +244,7 @@ return function(Chair)
 	end)
 
 	ajouter("potager", function(plan) -- carré de légumes, 8 × 6
-		local bois, terre, feuilles = chose("Wood"), chose("Grass"), chose("Fabric")
+		local bois, terre, feuilles = chose("Wood"), chose("Grass"), chose()
 		for _, d in { -1, 1 } do
 			poutre(bois, { -4, 0.35, d * 3 }, { 4, 0.35, d * 3 }, 0.24, 0.8, veine(plan.bois, d))
 			poutre(bois, { d * 4, 0.35, -3 }, { d * 4, 0.35, 3 }, 0.24, 0.8, veine(plan.bois, d + 4))
@@ -388,7 +388,7 @@ return function(Chair)
 	end)
 
 	ajouter("sechoir", function(plan) -- poissons qui sèchent, comme dans le Nord
-		local bois, chair = chose("Wood"), chose("Fabric")
+		local bois, chair = chose("Wood"), chose()
 		for _, x in { -3.4, 3.4 } do
 			for _, d in { -1, 1 } do
 				tube(bois, { { x, 0, d * 1.6 }, { x, 6.4, -d * 0.35 } }, 0.17, { 142, 116, 92 }, 8, 1)
@@ -1057,7 +1057,7 @@ return function(Chair)
 	end)
 
 	ajouter("jardiniere", function(plan)
-		local bac, vert, fleurs = chose("Concrete"), chose("Grass"), chose("Fabric")
+		local bac, vert, fleurs = chose("Concrete"), chose("Grass"), chose()
 		for _, d in { -1, 1 } do
 			boite(bac, 0, 0.9, d * 1.05, 5, 1.6, 0.3, plan.pierre, 0.08)
 			boite(bac, d * 2.35, 0.9, 0, 0.3, 1.6, 1.9, plan.pierre, 0.08)

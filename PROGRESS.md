@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 21 : ce que l'essai du cheval dans Roblox a montré
+- **Confirmé dans Studio** : le cheval est net et regarde où il va ; les onze émojis essayés s'affichent ; un œuf volé, ramené et éclos dans les deux mondes essayés.
+- **Jambes du cavalier cachées dans la monture** : Roblox remplace les articulations des personnages (`Motor6D` devient [`AnimationConstraint`](https://devforum.roblox.com/t/avatar-joint-upgrade-aju-phase-2-rollout-updated-migration-recommendations/4656414)), et le jeu ne pliait que les anciennes. Il plie les deux. Cause très probable, pas encore confirmée dans Studio.
+- **Selle des bêtes à œufs** : c'était une caisse. C'est maintenant un tapis brodé et un siège de cuir tendus sur le dos de chaque bête, avec les jambes posées de chaque côté du cou.
+- **Animaux tricotés** : la matière « Fabric » leur donnait des mailles de laine. Poils et plumes sont lisses, comme les feuilles et les fleurs des potagers.
+- **Herbe rase au départ** dans tous les mondes, comme la lavande.
+- **Essai automatique** : il marche avec `MoveTo`, va à pied jusqu'aux boutons d'action, et contrôle les jambes du cavalier et le sens du cheval.
+- Non vérifié dans Roblox : les corrections ci-dessus.
+
 ## 2026-12-23 — Version 20 : un vrai cheval, et un joueur qui fait n'importe quoi
 - **Cheval sculpté dans Blender** (`mondes/sculpture/`) : muscles, crinière, selle, bride et étriers. La forme est écrite dans le code (122 ko) : rien à envoyer chez Roblox.
 - **Cheval de travers** : dans la visite, il avançait de côté. Corrigé. D'après le code, le vrai jeu n'avait pas ce défaut.

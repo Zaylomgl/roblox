@@ -106,7 +106,6 @@ function Moteur.nouveau(game, options: Options?)
 		horloge = 0, -- os.clock() virtuel
 		debut = opts.debut or 1_760_000_000,
 		_appuis = {}, -- [ProximityPrompt] : début de l'appui
-		_rendus = {}, -- RunService:BindToRenderStep
 		_attente = {}, -- { reveil, co | f, args }
 		_signaux = {},
 		_callbacks = {},
@@ -217,9 +216,6 @@ function Moteur:avancer(secondes: number, pas: number?)
 		local rs = self.game:GetService("RunService")
 		self:signal(rs, "Heartbeat"):Fire(dt)
 		self:signal(rs, "Stepped"):Fire(self.horloge, dt)
-		for _, rendu in table.clone(self._rendus) do
-			self:spawn(rendu.f, dt)
-		end
 		self:signal(rs, "RenderStepped"):Fire(dt)
 	end
 end
@@ -447,20 +443,6 @@ local function implementer()
 	M("Stats", "GetTotalMemoryUsageMb", function()
 		return 1200
 	end)
-	-- Fonctions appelées à chaque image, dans l'ordre de leur priorité.
-	M("RunService", "BindToRenderStep", function(_, nom, priorite, f)
-		table.insert(courant._rendus, { nom = nom, priorite = priorite, f = f })
-		table.sort(courant._rendus, function(a, b)
-			return a.priorite < b.priorite
-		end)
-	end)
-	M("RunService", "UnbindFromRenderStep", function(_, nom)
-		for k = #courant._rendus, 1, -1 do
-			if courant._rendus[k].nom == nom then
-				table.remove(courant._rendus, k)
-			end
-		end
-	end)
 	M("RunService", "IsStudio", function()
 		return courant.studio
 	end)
@@ -578,9 +560,10 @@ local function implementer()
 		end
 	end)
 	-- Seul l'ordre est retenu : la physique n'est pas simulée, aux tests de déplacer le personnage.
-	M("Humanoid", "Move", function(humanoide, sens)
-		humanoide.MoveDirection = sens
+	M("Humanoid", "MoveTo", function(humanoide, point)
+		humanoide.WalkToPoint = point
 	end)
+	M("Humanoid", "ChangeState", function() end)
 	M("Humanoid", "TakeDamage", function(humanoide, degats)
 		if humanoide.Health > 0 then
 			humanoide.Health = math.max(0, humanoide.Health - degats)

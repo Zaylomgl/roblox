@@ -291,9 +291,12 @@ end
 table.sort(C.NOMS)
 
 -- Construit une créature aux pieds de `o`. Même signature que B.dinosaure, avec son nom devant.
--- `options` : { motif = 1 à 3, selle = 1, petit = 1 } pour la peau lisse.
+-- `options` : { motif = 1 à 3, selle = C.place(nom), petit = 1 } pour la peau lisse.
 -- Où tient la selle, à l'échelle 1 : hauteur, recul, pente. Les autres ont le dos plat à 7,75.
-C.SELLES = { manchot = { 7.1, 1.45, 0.7 } } -- le pingouin se tient debout : on monte derrière ses épaules
+C.SELLES = { manchot = { 7.5, 1.45, 0.7 } } -- le pingouin se tient debout : on monte derrière ses épaules
+function C.place(nom: string?)
+	return nom and C.SELLES[nom] or { 7.75, 0, 0 }
+end
 
 function C.batir(nom: string?, o, k, couleur, raie, parentModele, options)
 	if nom == nil or nom == "dinosaure" then
@@ -313,6 +316,7 @@ function C.batir(nom: string?, o, k, couleur, raie, parentModele, options)
 		raie = raie,
 		battement = BATTEMENT[nom],
 		petit = options and options.petit,
+		selle = options and options.selle,
 	})
 	m.Parent = parentModele or ancien
 	B.dans(ancien)
