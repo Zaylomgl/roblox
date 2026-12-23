@@ -90,7 +90,7 @@ commande écrite en tête de `maps/<nom>.lua`, puis `./pipeline/run.sh`.
 Chaque jeu a **sa** page Roblox : ses joueurs, ses sauvegardes, sa boutique. Publier un
 jeu sans page à lui est refusé par l'outil, car il remplacerait Les Îles Célestes.
 
-1. Dans Studio, le jeu ouvert : menu **File**, puis **Publish to Roblox** (« Save to Roblox » ne suffit pas).
+1. Dans Studio, le jeu ouvert : menu **File**, puis **Publish**.
 2. Choisir de créer un **nouveau** jeu, surtout pas d'en remplacer un existant.
 3. Recopier le nom, le genre et la description de la fiche `jeux/<nom>.md`.
 4. Cliquer sur **Save**. Le jeu est en ligne mais **privé** : vous seul y avez accès.
@@ -114,21 +114,26 @@ solde après le premier essai.
 **Icône et images** : des captures faites dans Studio, pas les aperçus du dépôt, qui ne
 sont pas le vrai rendu.
 
+**Faire essayer sans ouvrir au public.** Roblox permet d'inviter jusqu'à **10 amis** Roblox sur un jeu encore privé :
+menu **File**, puis **Invite early testers**, choisir les amis, **Invite**. Roblox demande une vérification
+d'âge si elle n'est pas faite ([documentation](https://create.roblox.com/docs/production/publishing/publish-games-and-places)).
+
 ## 6 et 7. Ouvrir au public
 
 1. Sur le [Creator Hub](https://create.roblox.com/), ouvrir le jeu.
 2. Remplir le **questionnaire de contenu** (obligatoire) : répondre d'après ce que le jeu
    contient vraiment. Une barre tournante peut faire « mourir » le personnage, sans sang.
-3. Choisir l'audience dans les réglages de publication (**Manage Audience**).
+3. Choisir l'audience : **Publish settings**, **Manage Audience**, puis **Manage access**.
 
 **À savoir avant de compter sur un afflux de joueurs.** D'après la documentation et les
 annonces de Roblox, un nouveau jeu n'est d'abord proposé qu'aux comptes de **16 ans et
-plus dont l'âge est vérifié**. L'ouvrir aux plus jeunes demande une vérification
-d'identité, la double authentification, une évaluation du jeu, et soit un abonnement Plus
-ou Premium depuis deux mois de suite, soit un dépôt remboursable (1 000 Robux par jeu
-selon une annonce de mai 2026). C'est une **dépense** : à décider par le propriétaire,
-jamais par Claude. Le nombre de parties exigé pour l'évaluation diffère selon les sources
-(100 ou 500) : à vérifier sur le Creator Hub.
+plus dont l'âge est vérifié**. C'est gratuit. L'ouvrir aux plus jeunes demande une vérification
+d'identité, la double authentification, le questionnaire entier, une évaluation du jeu, et soit un
+abonnement Plus ou Premium depuis deux mois de suite, soit un dépôt remboursable de 1 000 Robux
+par jeu, perdu si le jeu est retiré pour infraction aux règles. C'est une **dépense** : à décider
+par le propriétaire, jamais par Claude. L'évaluation demande **100 parties de joueurs « très engagés »** en 60 jours,
+c'est-à-dire des joueurs qui ont aussi dépensé sur Roblox pendant cette période, dans n'importe quel jeu
+([documentation](https://create.roblox.com/docs/production/publishing/kids-and-select), page du 18/12/2026 ; l'annonce de juin disait 500).
 
 ## Ce que cette méthode ne garantit pas
 
@@ -140,10 +145,10 @@ jamais par Claude. Le nombre de parties exigé pour l'évaluation diffère selon
 
 ## Sources
 
-Consultées le 21/12/2026 par **extraits de recherche** : ces pages n'ont pas pu être
-ouvertes en entier depuis l'environnement de travail. Les noms de menus peuvent changer.
+Les deux premières lignes ont été lues en entier le 23/12/2026 ; les deux suivantes, le 21/12/2026, par **extraits de
+recherche**. Les noms de menus peuvent changer.
 
-- [Créer et publier un jeu](https://create.roblox.com/docs/production/publishing/publish-experiences-and-places) (privé par défaut, questionnaire, audience)
+- [Créer et publier un jeu](https://create.roblox.com/docs/production/publishing/publish-games-and-places) (privé par défaut, questionnaire, audience)
 - [Roblox Kids et Select](https://create.roblox.com/docs/production/publishing/kids-and-select), [conditions de publication](https://devforum.roblox.com/t/alternate-publishing-requirements-for-roblox-kids-and-select/4630944), [annonce du lancement](https://devforum.roblox.com/t/roblox-kids-and-select-global-launch-upcoming-updates-to-eligibility-ads-manager-and-expedited-review/4685717)
 - [Accueil des nouveaux joueurs](https://create.roblox.com/docs/production/game-design/onboarding) (« s'amuser en 5 minutes ou moins »)
 - [Changer la taille d'un personnage](https://devforum.roblox.com/t/introducing-an-engine-level-model-scale-api-beta/2205722)

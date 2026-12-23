@@ -185,8 +185,10 @@ Le jeu fabrique lui-même ses modèles 3D au démarrage : troncs, branches, feui
 rochers, herbes, fougères. Rien à acheter ni à importer. Trois niveaux de détail selon la
 distance ; la portée s'adapte à la fluidité de l'appareil.
 
-Roblox appelle cela les « Mesh / Image APIs ». D'après des extraits de sa documentation, **un jeu
-publié doit les autoriser**, et seul un compte à l'âge ou à l'identité vérifiés (13 ans et plus) le peut :
+Roblox appelle cela les « Mesh / Image APIs ». **Un jeu publié doit les autoriser**, sinon elles échouent
+([documentation](https://create.roblox.com/docs/reference/engine/classes/EditableMesh)). Une
+[annonce de janvier 2025](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293)
+demandait en plus un compte à l'identité vérifiée ; la page actuelle n'en parle pas, donc à constater au moment d'activer :
 
 1. Ouvrir le jeu dans Roblox Studio.
 2. Ouvrir **Experience Settings**, puis **Security**.

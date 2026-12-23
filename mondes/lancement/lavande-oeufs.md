@@ -89,7 +89,7 @@ Ces images sont dessinées **hors de Roblox**. Elles montrent le cadrage à refa
 
 - [ ] Le monde a été joué dix minutes dans Roblox Studio, sans ligne rouge dans la fenêtre Output
 - [ ] Il a été essayé sur un téléphone
-- [ ] Deux ou trois personnes l'ont compris sans explication
+- [ ] Deux ou trois personnes l'ont compris sans explication (Studio, menu File, Invite early testers : jusqu'à 10 amis, sans ouvrir au public)
 - [ ] L'icône et la miniature sont des photos du vrai jeu
 - [ ] Le questionnaire de contenu est rempli
 - [ ] Un achat a été essayé dans Roblox Studio, en commençant par l'article le moins cher

@@ -115,13 +115,10 @@ quelles, elles n'arriveraient jamais sur la branche par défaut, `claude/roblox-
 
 Ou demander à Claude de le faire : un « oui, fusionne » suffit.
 
-## 4 bis. Laisser Claude lire la documentation de Roblox
+## 4 bis. Laisser Claude lire la documentation de Roblox : fait le 23/12/2026
 
-**Pourquoi.** L'environnement de travail en ligne bloque `create.roblox.com` et `devforum.roblox.com` : les règles
-citées dans ce dépôt viennent d'extraits de recherche, jamais des pages entières.
-
-**Comment.** Dans les réglages de l'environnement Claude Code en ligne, partie réseau : autoriser ces deux
-adresses ([documentation](https://code.claude.com/docs/en/claude-code-on-the-web)). Gratuit.
+`create.roblox.com` et `devforum.roblox.com` sont autorisés. Les règles de vente, de publication et de modèles 3D
+ont été relues sur les pages entières. Rien à faire de plus.
 
 ## 5. Des décisions
 
@@ -139,7 +136,7 @@ adresses ([documentation](https://code.claude.com/docs/en/claude-code-on-the-web
 | Besoin | À quoi ça sert | Remarque |
 |---|---|---|
 | Icône et miniatures de chaque jeu | Page Roblox du jeu | À capturer dans Studio : les maquettes de `mondes/affiches/` montrent le cadrage, pas le vrai rendu. Textes à recopier : `mondes/lancement/` |
-| Badges | Objectifs à long terme (le validateur signale leur absence) | Je ne peux pas confirmer le coût actuel d'un badge : à vérifier sur le Creator Hub |
+| Badges | Objectifs à long terme (le validateur signale leur absence) | Gratuit jusqu'à 5 badges par jour et par jeu, puis 100 Robux pièce ([documentation](https://create.roblox.com/docs/production/publishing/badges)). S'en tenir à 5 par jour |
 | Produit « passer l'étape » et passes, par expérience | Revenus | Les identifiants actuels de la boutique appartiennent à l'expérience des Îles Célestes |
 | Boutique d'un monde | Revenus | Une seule commande, `opencloud.py boutique --jeu <nom>`, une fois la page créée et la clé en place. Avant, la boutique et son bouton restent cachés, et le jeu marche sans elle |
 | Avatars « R15 Only » | Taux de reversement plus élevé pour les joueurs américains majeurs | Dans Studio, fenêtre Avatar Settings. Détails et source dans [`recherche/rapport-revenus-et-decors.md`](recherche/rapport-revenus-et-decors.md) |

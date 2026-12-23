@@ -1,7 +1,7 @@
 # Ce qui rapporte, et ce qui est beau, sur Roblox (décembre 2026)
 
-**Fiabilité.** La plupart des sites cités n'ont pas pu être ouverts depuis l'environnement de
-travail : ces lignes viennent des **extraits affichés par le moteur de recherche**. Les revenus
+**Fiabilité.** Relues en entier le 23/12/2026 : les pages Roblox sur l'échange des Robux, le taux U.S. 18+, Creator
+Rewards et les objets aléatoires payants. Le reste vient des **extraits affichés par le moteur de recherche**. Les revenus
 par jeu sont des **estimations de sites tiers**, qui se contredisent parfois du simple au
 quintuple. Roblox ne publie pas ces chiffres. À prendre comme des ordres de grandeur.
 
@@ -42,8 +42,8 @@ joueurs ([rapport de niche](rapport-niche.md)).
 
 | Source de revenus | Ce que Roblox verse | Conditions relevées |
 |---|---|---|
-| [Creator Rewards](https://create.roblox.com/docs/creator-rewards), présence | 5 Robux par jour et par joueur « Active Spender » | Il joue au moins 10 minutes, et le jeu est l'un de ses trois premiers de la journée. Versé après 60 jours |
-| [Creator Rewards](https://create.roblox.com/docs/creator-rewards), nouveaux joueurs | 35 % des 100 premiers dollars dépensés par un joueur nouveau ou revenu | Identité vérifiée ; d'autres conditions, à lire sur la page |
+| [Creator Rewards](https://create.roblox.com/docs/creator-rewards), présence | 5 Robux par jour et par joueur « Active Spender » | Il a dépensé au moins 9,99 $ sur Roblox en 60 jours, joue au moins 10 minutes, et le jeu est l'un de ses trois premiers de la journée. Versé après 60 jours |
+| [Creator Rewards](https://create.roblox.com/docs/creator-rewards), nouveaux joueurs | 35 % des 100 premiers dollars dépensés par un joueur nouveau ou revenu | Créateur à l'identité vérifiée. Le joueur arrive par le lien ou le nom du jeu, y joue 10 minutes le jour même, et le jeu garde en moyenne **100 joueurs par jour** pendant 60 jours |
 | [Vidéos récompensées](https://create.roblox.com/docs/production/promotion/rewarded-video-ads) | Par vidéo vue, montant non trouvé | Identité vérifiée, 13 ans et plus, 2 000 visiteurs différents par mois |
 
 Conséquence pour nos mondes : un joueur qui reste **dix minutes** peut rapporter même s'il n'achète
@@ -91,7 +91,10 @@ dans un jeu de survie, l'argent n'achète que du style.
 À la pêche et à la mine, la monnaie du jeu améliore les chances (canne, marteau). La vendre contre des
 Robux ferait de ces améliorations des « objets aléatoires payants » : effet à chiffrer, à déclarer au
 questionnaire, et à cacher aux joueurs dont le pays ou l'âge les interdit
-([règle](https://create.roblox.com/docs/production/monetization/paid-random-items), [annonce](https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622), lues en extraits). Elle ne s'y vend donc pas.
+([règle](https://create.roblox.com/docs/production/monetization/paid-random-items), [annonce](https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622), lues en entier le 23/12/2026). Elle ne s'y vend donc pas.
+
+Dans les mondes « œufs », elle se vend : l'œuf se prend en jouant, jamais contre de la monnaie, et la monnaie ne change pas
+les chances de mutation. **Ne jamais y ajouter d'œuf à acheter** : la règle cite « faire éclore un œuf » parmi ses exemples.
 
 Idées écartées pour l'instant : chance ×2 à la pêche (vendre une chance obéit à la règle des
 [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items)),
