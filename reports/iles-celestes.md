@@ -9,7 +9,7 @@
 | Pièces | 1189 (dont 0 non ancrées) |
 | Lumières (dont avec ombres) | 100 (0) |
 | Particules / s | 228 |
-| Scripts | 10 |
+| Scripts | 11 |
 | Spawns | 1 |
 | Pads de saut | 5 |
 | Terrain (plan rejoué au démarrage) | 372 opérations, 6 sols marchables |

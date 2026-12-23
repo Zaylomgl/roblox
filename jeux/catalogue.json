@@ -64,5 +64,16 @@
     "tendances_jusqu_au": "2026-11-13",
     "theme": "bonbon",
     "titre": "Escape The Candy Run"
+  },
+  {
+    "cree_le": "2026-12-21",
+    "etapes": 8,
+    "format": "evolution",
+    "graine": 2026,
+    "nom": "evolution-volcan",
+    "score_tendance": 20,
+    "tendances_jusqu_au": "2026-11-13",
+    "theme": "volcan",
+    "titre": "Magma Evolution Simulator"
   }
 ]

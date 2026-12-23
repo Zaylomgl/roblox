@@ -117,6 +117,7 @@ local function etatPourClient(joueur: Player)
 	local p = session.profil
 	return {
 		monnaie = p.monnaie,
+		premiereFois = p.stats.visites <= 1,
 		recompense = RecompenseQuotidienne.etat(p.recompense, os.time(), Configuration.RECOMPENSES_QUOTIDIENNES),
 		passes = session.passes,
 		sauvegardeActive = sauvegardeReelle and session.sauvegardable,

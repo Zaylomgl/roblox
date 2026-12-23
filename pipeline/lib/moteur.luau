@@ -36,7 +36,8 @@ function Signal.nouveau(moteur)
 end
 
 function Signal:Connect(fonction)
-	local connexion = { Connected = true }
+	-- client : écran qui écoute (nil pour le serveur), voir FirePour
+	local connexion = { Connected = true, client = self._moteur._client }
 	function connexion.Disconnect()
 		connexion.Connected = false
 	end
@@ -57,6 +58,20 @@ end
 function Signal:Wait()
 	table.insert(self._attentes, coroutine.running())
 	return coroutine.yield()
+end
+
+-- Message destiné à un seul joueur : les écrans des autres ne le reçoivent pas.
+function Signal:FirePour(joueur, ...)
+	local toutes = self._connexions
+	local siennes = {}
+	for _, c in toutes do
+		if c.client == nil or c.client == joueur then
+			table.insert(siennes, c)
+		end
+	end
+	self._connexions = siennes
+	self:Fire(...)
+	self._connexions = toutes
 end
 
 function Signal:Fire(...)
@@ -102,11 +117,25 @@ function Moteur.nouveau(game, options: Options?)
 		passesPossedes = {}, -- [userId] = { [passId] = true }
 		invitesAchat = {}, -- appels PromptGamePassPurchase / PromptProductPurchase
 		expulses = {}, -- [userId] = message
+		avantDeplacement = nil, -- appelée avant que `actionner` place le joueur près d'un objet
+		amis = {}, -- ["1-2"] = true : amis Roblox
 		fermeture = nil, -- fonction BindToClose
+		_maillages = {}, -- [EditableMesh ou EditableImage] = contenu simulé
+		mesures = {}, -- AnalyticsService : { joueur, genre, étape ou nom, nom ou valeur }
 		evenementsClient = {}, -- FireClient : { joueur, args }
 	}, Moteur)
 	courant = self
 	game.JobId = "serveur-de-test"
+	local entrees = game:GetService("UserInputService") -- appareil simulé : un ordinateur
+	entrees.TouchEnabled, entrees.KeyboardEnabled = false, true
+	local ws = game:GetService("Workspace")
+	local camera = ws.CurrentCamera
+	if not camera then
+		camera = roblox.Instance.new("Camera")
+		camera.Parent = ws
+		ws.CurrentCamera = camera
+	end
+	camera.ViewportSize = roblox.Vector2.new(1920, 1080)
 	return self
 end
 
@@ -184,6 +213,8 @@ function Moteur:avancer(secondes: number, pas: number?)
 		self:_executerDus()
 		local rs = self.game:GetService("RunService")
 		self:signal(rs, "Heartbeat"):Fire(dt)
+		self:signal(rs, "Stepped"):Fire(self.horloge, dt)
+		self:signal(rs, "RenderStepped"):Fire(dt)
 	end
 end
 
@@ -300,9 +331,14 @@ local EVENEMENTS = {
 	GuiButton = { "Activated", "MouseButton1Click" },
 	BasePart = { "Touched", "TouchEnded" },
 	RunService = { "Heartbeat", "RenderStepped", "Stepped" },
+	LogService = { "MessageOut" },
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	BindableEvent = { "Event" },
-	Instance = { "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
+	ProximityPrompt = { "Triggered" },
+	ProximityPromptService = { "PromptShown" },
+	UserInputService = { "JumpRequest", "InputBegan", "InputEnded", "InputChanged" },
+	Humanoid = { "Died" },
+	Instance = { "DescendantAdded", "Destroying", "ChildAdded", "ChildRemoved", "AncestryChanged" },
 }
 
 local CALLBACKS = {
@@ -359,6 +395,52 @@ local function implementer()
 	M("DataStoreService", "GetDataStore", function(_, nom)
 		return courant:_datastore(nom)
 	end)
+	M("DataStoreService", "GetOrderedDataStore", function(_, nom)
+		local store = courant:_datastore("trie:" .. nom)
+		function store.GetSortedAsync(magasin, croissant, taille)
+			local liste = {}
+			for cle, valeur in magasin.donnees do
+				table.insert(liste, { key = cle, value = valeur })
+			end
+			table.sort(liste, function(a, b)
+				return if croissant then a.value < b.value else a.value > b.value
+			end)
+			return {
+				GetCurrentPage = function()
+					return table.move(liste, 1, math.min(taille, #liste), 1, {})
+				end,
+			}
+		end
+		return store
+	end)
+	M("Players", "GetNameFromUserIdAsync", function(_, id)
+		return `Joueur{id}`
+	end)
+	M("Player", "IsFriendsWithAsync", function(joueur, id)
+		return courant.amis[`{math.min(joueur.UserId, id)}-{math.max(joueur.UserId, id)}`] == true
+	end)
+	M("UserInputService", "GetLastInputType", function()
+		return roblox.Enum.UserInputType.Touch
+	end)
+	-- Objets étiquetés, où qu'ils soient. Les pièces n'en portent pas ici : on ne les fouille pas.
+	M("CollectionService", "GetTagged", function(_, nom)
+		local liste = {}
+		local function fouiller(o)
+			for _, e in o:GetChildren() do
+				if not e:IsA("BasePart") then
+					if e:HasTag(nom) then
+						table.insert(liste, e)
+					end
+					fouiller(e)
+				end
+			end
+		end
+		fouiller(courant.game:GetService("Workspace"))
+		return liste
+	end)
+	M("Stats", "GetTotalMemoryUsageMb", function()
+		return 1200
+	end)
 	M("RunService", "IsStudio", function()
 		return courant.studio
 	end)
@@ -411,14 +493,21 @@ local function implementer()
 	M("MarketplaceService", "PromptProductPurchase", function(_, joueur, produitId)
 		table.insert(courant.invitesAchat, { type = "produit", joueur = joueur, id = produitId })
 	end)
-	M("MarketplaceService", "GetProductInfo", function(_, id)
+	M("MarketplaceService", "GetProductInfoAsync", function(_, id)
 		return { PriceInRobux = 99, Name = `Article {id}` }
+	end)
+	M("AnalyticsService", "LogOnboardingFunnelStepEvent", function(_, joueur, etape, nom)
+		table.insert(courant.mesures, { joueur = joueur, etape = etape, nom = nom })
+	end)
+	M("AnalyticsService", "LogCustomEvent", function(_, joueur, nom, valeur)
+		table.insert(courant.mesures, { joueur = joueur, nom = nom, valeur = valeur })
 	end)
 	M("RemoteEvent", "FireClient", function(remote, joueur, ...)
 		table.insert(courant.evenementsClient, { joueur = joueur, args = table.pack(...) })
-		courant:signal(remote, "OnClientEvent"):Fire(...)
+		courant:signal(remote, "OnClientEvent"):FirePour(joueur, ...)
 	end)
 	M("RemoteEvent", "FireAllClients", function(remote, ...)
+		table.insert(courant.evenementsClient, { args = table.pack(...) }) -- joueur absent : pour tous
 		courant:signal(remote, "OnClientEvent"):Fire(...)
 	end)
 	M("RemoteEvent", "FireServer", function(remote, ...)
@@ -435,6 +524,140 @@ local function implementer()
 	end)
 	M("BindableEvent", "Fire", function(b, ...)
 		courant:signal(b, "Event"):Fire(...)
+	end)
+	-- Position d'un modèle = celle de sa pièce principale (HumanoidRootPart pour un personnage).
+	local function pivot(modele)
+		return modele.PrimaryPart
+			or modele:FindFirstChild("HumanoidRootPart")
+			or modele:FindFirstChildWhichIsA("BasePart", true)
+	end
+	M("Model", "GetPivot", function(modele)
+		return pivot(modele).CFrame
+	end)
+	M("Model", "PivotTo", function(modele, cf)
+		pivot(modele).CFrame = cf
+	end)
+	M("Player", "LoadCharacterAsync", function(joueur)
+		assert(not (courant.refusePersonnage and courant.refusePersonnage()), "personnage refusé (essai)")
+		courant:_nouveauPersonnage(joueur)
+	end)
+	M("Player", "RequestStreamAroundAsync", function() end)
+	M("Humanoid", "TakeDamage", function(humanoide, degats)
+		if humanoide.Health > 0 then
+			humanoide.Health = math.max(0, humanoide.Health - degats)
+			if humanoide.Health == 0 then
+				courant:signal(humanoide, "Died"):Fire()
+			end
+		end
+	end)
+	M("Humanoid", "GetState", function()
+		return roblox.Enum.HumanoidStateType.Running
+	end)
+	-- Terrain : on vérifie le format de WriteVoxels (tableaux [x][y][z], région sur la grille
+	-- de 4 studs) et on compte ; le contenu, lui, est vérifié par les tests du relief.
+	M("Terrain", "WriteVoxels", function(_, region, resolution, materiaux, occupations)
+		assert(not (courant.refuseSol and courant.refuseSol()), "WriteVoxels refusé (essai)")
+		assert(resolution == 4, "WriteVoxels : la résolution doit être 4")
+		local t, c = region.Size / 4, region.CFrame.Position - region.Size / 2
+		for _, v in { t.X, t.Y, t.Z, c.X / 4, c.Y / 4, c.Z / 4 } do
+			assert(math.abs(v - math.round(v)) < 1e-3, "WriteVoxels : région hors de la grille")
+		end
+		for _, tableau in { materiaux, occupations } do
+			assert(#tableau == t.X and #tableau[1] == t.Y and #tableau[1][1] == t.Z, "WriteVoxels : dimensions fausses")
+		end
+		assert(typeof(materiaux[1][1][1]) == "EnumItem", "WriteVoxels : matériau invalide")
+		courant.voxels = (courant.voxels or 0) + t.X * t.Y * t.Z
+	end)
+	M("Terrain", "SetMaterialColor", function(_, materiau, couleur)
+		assert(typeof(materiau) == "EnumItem" and typeof(couleur) == "Color3", "SetMaterialColor : arguments invalides")
+	end)
+	-- Rayon vers le bas : le test peut fournir la hauteur du sol (moteur.sol = function(x, z)).
+	M("Workspace", "Raycast", function(_, origine, direction)
+		local h = courant.sol and courant.sol(origine.X, origine.Z)
+		if not h or h > origine.Y or h < origine.Y + direction.Y then
+			return nil
+		end
+		return {
+			Position = roblox.Vector3.new(origine.X, h, origine.Z),
+			Normal = roblox.Vector3.new(0, 1, 0),
+			Material = roblox.Enum.Material.Grass,
+		}
+	end)
+	-- Modèles 3D fabriqués en jeu : refusés par défaut, comme dans un jeu publié sans le réglage
+	-- « Allow Mesh / Image APIs ». `moteur.modeles3d = true` les autorise et vérifie leur format.
+	local function maillage(e)
+		local d = courant._maillages[e]
+		assert(d, "EditableMesh : maillage inconnu ou détruit")
+		return d
+	end
+	M("AssetService", "CreateEditableMesh", function()
+		assert(courant.modeles3d, "Mesh / Image APIs non autorisées")
+		local e = roblox.Instance.new("EditableMesh")
+		courant._maillages[e] = { v = {}, n = 0, u = 0, c = 0, f = 0 }
+		return e
+	end)
+	M("EditableMesh", "AddVertex", function(e, p)
+		local d = maillage(e)
+		table.insert(d.v, p)
+		assert(#d.v <= 60000, "EditableMesh : plus de 60 000 sommets")
+		return #d.v
+	end)
+	for nom, champ in { AddNormal = "n", AddUV = "u", AddColor = "c" } do
+		M("EditableMesh", nom, function(e, valeur)
+			assert(typeof(valeur) == ({ n = "Vector3", u = "Vector2", c = "Color3" })[champ], `{nom} : type faux`)
+			local d = maillage(e)
+			d[champ] += 1
+			return d[champ]
+		end)
+	end
+	M("EditableMesh", "AddTriangle", function(e, a, b, c)
+		local d = maillage(e)
+		assert(d.v[a] and d.v[b] and d.v[c], "AddTriangle : sommet inconnu")
+		d.f += 1
+		assert(d.f <= 20000, "EditableMesh : plus de 20 000 triangles")
+		return d.f
+	end)
+	for nom, champ in { SetFaceNormals = "n", SetFaceUVs = "u", SetFaceColors = "c" } do
+		M("EditableMesh", nom, function(e, face, ids)
+			local d = maillage(e)
+			assert(face <= d.f and #ids == 3, `{nom} : face invalide`)
+			for _, id in ids do
+				assert(id >= 1 and id <= d[champ], `{nom} : identifiant inconnu`)
+			end
+		end)
+	end
+	M("AssetService", "CreateMeshPartAsync", function(_, contenu)
+		local d = maillage(contenu.Object)
+		assert(d.f > 0, "CreateMeshPartAsync : maillage vide")
+		local mini, maxi = d.v[1], d.v[1]
+		for _, p in d.v do
+			mini, maxi = mini:Min(p), maxi:Max(p)
+		end
+		local piece = roblox.Instance.new("MeshPart")
+		piece.Size = maxi - mini
+		courant.triangles3d = (courant.triangles3d or 0) + d.f
+		return piece
+	end)
+	M("AssetService", "CreateDataModelContentAsync", function(_, contenu)
+		maillage(contenu.Object)
+		return roblox.Enum.CreateContentResult.Success, contenu
+	end)
+	M("AssetService", "CreateEditableImage", function(_, options)
+		assert(courant.modeles3d, "Mesh / Image APIs non autorisées")
+		local i = roblox.Instance.new("EditableImage")
+		courant._maillages[i] = options.Size
+		return i
+	end)
+	M("EditableImage", "WritePixelsBuffer", function(i, position, taille, tampon)
+		local reel = courant._maillages[i]
+		assert(position.X + taille.X <= reel.X and position.Y + taille.Y <= reel.Y, "WritePixelsBuffer : hors image")
+		assert(buffer.len(tampon) == taille.X * taille.Y * 4, "WritePixelsBuffer : taille du tampon")
+	end)
+	M("AssetService", "CreateSurfaceAppearanceAsync", function(_, cartes)
+		for _, contenu in cartes do
+			assert(courant._maillages[contenu.Object], "CreateSurfaceAppearanceAsync : image inconnue")
+		end
+		return roblox.Instance.new("SurfaceAppearance")
 	end)
 	M("ParticleEmitter", "Emit", function() end)
 	M("Sound", "Play", function() end)
@@ -480,6 +703,11 @@ function Moteur:_environnement(script)
 		base.workspace = self.game:GetService("Workspace")
 		base.Workspace = base.workspace
 		base.TweenInfo = TweenInfoShim
+		base.RaycastParams = {
+			new = function()
+				return {}
+			end,
+		}
 		base.task = {
 			wait = function(s)
 				return moteur:wait(s)
@@ -583,20 +811,31 @@ function Moteur:_creerPersonnage(nom: string)
 	perso.Name = nom
 	local racine = roblox.Instance.new("Part")
 	racine.Name = "HumanoidRootPart"
+	racine.AssemblyLinearVelocity = roblox.Vector3.new() -- pas de valeur par défaut dans Lune
 	racine.Parent = perso
 	local humanoide = roblox.Instance.new("Humanoid")
 	humanoide.MaxHealth = 100
 	humanoide.Health = 100
+	humanoide.MoveDirection = roblox.Vector3.new()
+	humanoide.FloorMaterial = roblox.Enum.Material.Grass -- pas de physique : toujours de l'herbe
 	humanoide.Parent = perso
 	perso.Parent = self.game:GetService("Workspace")
 	return perso
 end
 
-function Moteur:ajouterJoueur(nom: string, userId: number)
+-- Taille de l'écran du joueur (Camera.ViewportSize), en pixels.
+function Moteur:ecran(large: number, haut: number)
+	self.game:GetService("Workspace").CurrentCamera.ViewportSize = roblox.Vector2.new(large, haut)
+end
+
+-- `langue` : langue du compte Roblox (Player.LocaleId), français par défaut dans les tests.
+function Moteur:ajouterJoueur(nom: string, userId: number, langue: string?)
 	local players = self.game:GetService("Players")
 	local joueur = roblox.Instance.new("Player")
 	joueur.Name = nom
 	joueur.UserId = userId
+	joueur.DisplayName = nom
+	joueur.LocaleId = langue or "fr-fr"
 	roblox.Instance.new("PlayerGui").Parent = joueur
 
 	local perso = self:_creerPersonnage(nom)
@@ -611,7 +850,9 @@ function Moteur:ajouterJoueur(nom: string, userId: number)
 	if starter then
 		for _, s in starter:GetDescendants() do
 			if s.ClassName == "LocalScript" then
+				self._client = joueur
 				self:executer(s)
+				self._client = nil
 			end
 		end
 	end
@@ -679,7 +920,7 @@ function Moteur:cliquer(bouton)
 end
 
 -- Réapparition : l'ancien personnage disparaît, un nouveau arrive (CharacterAdded).
-function Moteur:reapparaitre(joueur)
+function Moteur:_nouveauPersonnage(joueur)
 	local ancien = joueur.Character
 	if ancien then
 		self:signal(joueur, "CharacterRemoving"):Fire(ancien)
@@ -688,8 +929,31 @@ function Moteur:reapparaitre(joueur)
 	local perso = self:_creerPersonnage(joueur.Name)
 	joueur.Character = perso
 	self:signal(joueur, "CharacterAdded"):Fire(perso)
+	return perso
+end
+
+function Moteur:reapparaitre(joueur)
+	local perso = self:_nouveauPersonnage(joueur)
 	self:avancer(0.5)
 	return perso
+end
+
+-- Appui sur un bouton d'action (ProximityPrompt), le joueur se tenant à côté.
+function Moteur:actionner(piece, joueur)
+	local invite = piece:FindFirstChildOfClass("ProximityPrompt")
+	assert(invite and invite.Enabled, `pas de bouton d'action actif sur {piece.Name}`)
+	if self.avantDeplacement then
+		self.avantDeplacement(joueur)
+	end
+	joueur.Character:PivotTo(roblox.CFrame.new(piece.CFrame.Position + roblox.Vector3.new(3, 0, 0)))
+	self:signal(invite, "Triggered"):Fire(joueur)
+	self:avancer(0.1)
+end
+
+-- Message envoyé au serveur par un joueur précis (FireServer n'utilise que LocalPlayer).
+function Moteur:demander(remote, joueur, ...)
+	self:signal(remote, "OnServerEvent"):Fire(joueur, ...)
+	self:avancer(0.1)
 end
 
 -- Contact d'une partie du personnage avec une pièce.

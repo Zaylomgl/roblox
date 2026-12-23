@@ -1,0 +1,180 @@
+--[[
+	Rythme de progression : un joueur raisonnable, sans amis ni événement, joue avec les vrais
+	prix, les vraies distances et les vraies vitesses, et achète ce qui rembourse le plus vite.
+	Donne la date de chaque achat et de la première renaissance.
+
+	C'est une moyenne calculée, pas une partie : temps de geste et part de réussite sont estimés
+	(`GESTE`, `REUSSITE`). Sert à repérer les murs et les niveaux que personne n'atteindra.
+]]
+
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+
+local M = {}
+local DETOUR = 1.25 -- on ne marche pas en ligne droite
+local REUSSITE = 0.85 -- part des ferrages réussis
+
+local function lire(chemin)
+	return luau.load(fs.readFile(chemin), {
+		debugName = chemin,
+		environment = {
+			math = math,
+			string = string,
+			table = table,
+			ipairs = ipairs,
+			pairs = pairs,
+			type = type,
+			tostring = tostring,
+			Enum = require("@lune/roblox").Enum,
+			Vector3 = require("@lune/roblox").Vector3,
+			CFrame = require("@lune/roblox").CFrame,
+			Color3 = require("@lune/roblox").Color3,
+		},
+	})()
+end
+
+local function distance(def, l)
+	local d = def.lieux[1]
+	return math.sqrt((l.x - d.x) ^ 2 + (l.z - d.z) ^ 2) * DETOUR
+end
+local function moyenne(liste, niveau, pas)
+	local total, somme = 0, 0
+	for k, q in liste do
+		local p = q.chance * (if k == 1 then 1 else 1 + pas * niveau)
+		total += p
+		somme += p * q.fois
+	end
+	return somme / total
+end
+
+-- Gains par seconde selon le mode, les niveaux d'améliorations et l'avancée.
+local GAINS = {
+	mine = function(def, Mode, n)
+		local mieux = 0
+		local force, vitesse, place = 1.45 ^ n.pioche, 18 + 1.5 * n.vitesse, 12 + 5 * n.sac
+		for _, l in def.lieux do
+			local minerai = l.rang and def.jeu.minerais[l.rang]
+			if minerai and n.pioche >= Mode.PIOCHE[l.rang] then
+				local coups = math.ceil(minerai.durete / force)
+				local parMinerai = (coups * 0.6 + 2.2) / 1.15
+				local temps = 2 * distance(def, l) / vitesse + place * parMinerai + place / 3 * 1.1 + 6
+				local gain = place * minerai.valeur * moyenne(def.jeu.qualites, n.forge, 0.15)
+				mieux = math.max(mieux, gain / temps)
+			end
+		end
+		return mieux
+	end,
+	peche = function(def, _, n)
+		local mieux = 0
+		local vitesse, place = 18 + 1.5 * n.vitesse, 8 + 4 * n.sac
+		for _, l in def.lieux do
+			if l.rang and n.canne >= def.jeu.canne[l.rang] then
+				local parPoisson = (3.4 * (1 - 0.08 * n.moulinet) + 2.2) / REUSSITE
+				local temps = 2 * (distance(def, l) + 60) / vitesse + place * parPoisson + 6
+				local gain = place * def.jeu.eaux[l.rang].valeur * 1.15 * moyenne(def.jeu.raretes, n.canne, 0.2)
+				mieux = math.max(mieux, gain / temps)
+			end
+		end
+		return mieux
+	end,
+	ville = function(_, _, n)
+		local temps = 420 / ((62 + 7 * n.monture) * 0.55) + 40 / (18 + 1.5 * n.vitesse) + 5 + 3
+		return (28 / temps + 23 / 60) * (1 + 0.25 * n.metier)
+	end,
+	oeufs = function(def, Mode, n, e, dt)
+		-- meilleur nid dont on s'échappe, puis un enclos qui se remplit œuf par œuf
+		local vitesse = 18 + 2.4 * n.vitesse
+		e.dinos = e.dinos or {}
+		local mieux, nid = 0, nil
+		for _, l in def.lieux do
+			local r = l.rang and def.jeu.rangs[l.rang]
+			-- même règle que le jeu : la gardienne part après `REVEIL`, puis rattrape son retard
+			local v = vitesse * Mode.CHARGE
+			local ecart = if r then r.vitesse - v else 0
+			local fuit = r and (ecart <= 0 or 15 + v * Mode.REVEIL - (9 + l.rang) > ecart * (Mode.TERRITOIRE / v))
+			if fuit and l.rang > mieux then
+				mieux, nid = l.rang, l
+			end
+		end
+		e.temps = (e.temps or 0) + dt
+		local r = def.jeu.rangs[mieux]
+		if r and e.temps >= 2 * distance(def, nid) / vitesse + 8 then
+			e.temps = 0
+			table.insert(e.dinos, r.revenu * 1.3)
+			table.sort(e.dinos, function(a, b)
+				return a > b
+			end)
+			e.dinos[9] = nil
+		end
+		local total = 0
+		for _, d in e.dinos do
+			total += d
+		end
+		return total * (1 + 0.2 * n.nourriture)
+	end,
+}
+
+M.MONDES = { "dinos", "mine", "peche", "ville" }
+
+--[[ Simule `heures` de jeu. Renvoie { achats = { { t, cle, niveau } }, renaissances = { t }, niveaux }. ]]
+function M.jouer(nom: string, heures: number)
+	local def = lire(`mondes/definitions/{nom}.luau`)
+	local Mode = lire(`mondes/moteur/Modes/{def.mode}.luau`)
+	local gains = GAINS[def.mode]
+	local fiche = lire("mondes/moteur/Systemes/Fiche.luau")
+	local hausse, bonus = fiche.HAUSSE, fiche.BONUS
+	local r = { achats = {}, renaissances = {}, niveaux = {} }
+	local n, solde, e, fois = {}, 0, {}, 1
+	local function zero()
+		for _, a in Mode.ameliorations do
+			n[a.cle] = 0
+		end
+		solde = 0
+		table.clear(e)
+	end
+	zero()
+	local function prix(a)
+		return math.floor(a.base * a.facteur ^ n[a.cle] + 0.5)
+	end
+	local t = 0
+	while t < heures * 3600 do
+		t += 1
+		solde += gains(def, Mode, n, e, 1) * fois
+		if t % 5 == 0 then
+			local objectif = Mode.renaissance * hausse ^ #r.renaissances
+			if solde >= objectif then
+				table.insert(r.renaissances, t)
+				fois = 1 + bonus * #r.renaissances
+				zero()
+				continue
+			end
+			-- ce qui rembourse le plus vite ; un achat inutile seul (vitesse…) passe quand il est donné
+			local choix, note = nil, math.huge
+			local base = gains(def, Mode, n, table.clone(e), 0)
+			for _, a in Mode.ameliorations do
+				if n[a.cle] < a.max then
+					local p = prix(a)
+					n[a.cle] += 1
+					local plus = gains(def, Mode, n, table.clone(e), 0) - base
+					n[a.cle] -= 1
+					local delai = if plus > 0 then p / plus else p / math.max(0.01, base) * 6
+					if delai < note then
+						choix, note = a, delai
+					end
+				end
+			end
+			if choix and solde >= prix(choix) and prix(choix) < objectif * 0.6 then
+				solde -= prix(choix)
+				n[choix.cle] += 1
+				table.insert(r.achats, { t = t, cle = choix.cle, niveau = n[choix.cle], tour = #r.renaissances })
+				if #r.renaissances == 0 then
+					r.niveaux[choix.cle] = n[choix.cle]
+				end
+			end
+		end
+	end
+	r.Mode = Mode
+	return r
+end
+
+return M

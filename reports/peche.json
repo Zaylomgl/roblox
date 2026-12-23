@@ -1,0 +1,120 @@
+{
+  "accessibilite": {
+    "collectiblesAccessibles": 0,
+    "collectiblesTotal": 0,
+    "surfacesAtteintes": 0,
+    "surfacesMarchables": 3380
+  },
+  "ambiance": {
+    "Atmosphere": true,
+    "BloomEffect": true,
+    "ColorCorrectionEffect": true,
+    "Sky": true,
+    "SunRaysEffect": true
+  },
+  "fichier": "build/peche.rbxl",
+  "map": "peche",
+  "monde": {
+    "fallenPartsDestroyHeight": -400,
+    "gravite": 196.1999969482422,
+    "hauteurSautTheorique": 6.37,
+    "porteeSautAPlat": 9.17,
+    "vitesseMarche": 18
+  },
+  "problemes": [
+    {
+      "categorie": "Rétention",
+      "code": "PEU_DE_COLLECTIBLES",
+      "gravite": "avertissement",
+      "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
+    },
+    {
+      "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "60 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part",
+        "Workspace.Monde.Habitants.Habitant_glace.Part"
+      ]
+    },
+    {
+      "categorie": "Performance",
+      "code": "TROP_DE_PIECES",
+      "gravite": "avertissement",
+      "message": "8122 pièces (seuil interne mobile : 4000)."
+    },
+    {
+      "categorie": "Accessibilité",
+      "code": "GRANDES_SURFACES_NON_ATTEINTES",
+      "gravite": "info",
+      "message": "696 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "objets": [
+        "Workspace.Monde.Lieux.depart.Part (≈801 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈656 studs², Y=11)",
+        "Workspace.Monde.Lieux.glace.Part (≈653 studs², Y=11)",
+        "Workspace.Monde.Lieux.abysse.Part (≈648 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈644 studs², Y=28)",
+        "Workspace.Monde.Lieux.depart.Part (≈633 studs², Y=11)",
+        "Workspace.Monde.Lieux.depart.Part (≈607 studs², Y=11.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)",
+        "Workspace.Monde.Lieux.depart.Part (≈583 studs², Y=27.8)",
+        "Workspace.Monde.Jeu.Aquarium.Part (≈577 studs², Y=11.8)"
+      ]
+    },
+    {
+      "categorie": "Rétention",
+      "code": "PAS_DE_BADGES",
+      "gravite": "info",
+      "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    },
+    {
+      "categorie": "Organisation",
+      "code": "PIECES_A_LA_RACINE",
+      "gravite": "info",
+      "message": "1 pièce(s) directement dans Workspace (pas rangées dans un dossier).",
+      "objets": [
+        "Workspace.A_lire"
+      ]
+    }
+  ],
+  "resume": {
+    "avertissement": 3,
+    "erreur": 0,
+    "info": 3
+  },
+  "statistiques": {
+    "collectibles": 0,
+    "emetteursParticules": 11,
+    "lumieres": 97,
+    "lumieresAvecOmbres": 1,
+    "meshParts": 0,
+    "objets": 9345,
+    "padsDeSaut": 0,
+    "particulesParSeconde": 66,
+    "pieces": 8122,
+    "piecesNonAncrees": 635,
+    "scripts": 68,
+    "sons": 0,
+    "spawns": 1
+  },
+  "statut": "OK",
+  "systemes": {
+    "AdService": false,
+    "BadgeService": false,
+    "DataStoreService": true,
+    "MarketplaceService": true
+  },
+  "terrain": {
+    "operations": 0,
+    "surfacesMarchables": 0
+  }
+}

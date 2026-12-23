@@ -1,5 +1,7 @@
 --[[
 	Lance tous les tests du pipeline : lune run pipeline/test
+	Un seul fichier : lune run pipeline/test mondes. Tous sauf un : lune run pipeline/test -mondes
+	Certains tests : TEST=bilan lune run pipeline/test mondes (mot contenu dans le nom du test).
 	Chaque fichier pipeline/tests/*.test.luau renvoie une table { [nom] = function(t) }.
 ]]
 
@@ -30,7 +32,10 @@ end
 
 local fichiers = {}
 for _, nom in fs.readDir("pipeline/tests") do
-	if string.match(nom, "%.test%.luau$") then
+	local court = string.match(nom, "^(.*)%.test%.luau$")
+	local filtre = process.args[1]
+	local garde = not filtre or filtre == court or (string.sub(filtre, 1, 1) == "-" and string.sub(filtre, 2) ~= court)
+	if court and garde then
 		table.insert(fichiers, nom)
 	end
 end
@@ -41,7 +46,9 @@ for _, fichier in fichiers do
 	print(`▶ {fichier}`)
 	local noms = {}
 	for nom in module do
-		table.insert(noms, nom)
+		if not process.env.TEST or string.find(nom, process.env.TEST, 1, true) then
+			table.insert(noms, nom)
+		end
 	end
 	table.sort(noms)
 	for _, nom in noms do

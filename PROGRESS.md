@@ -1,5 +1,130 @@
 # Travail accompli
 
+## 2026-12-23 — En cours, arrêté à la demande du propriétaire : l'aventure dans la visite
+- Boucle automatique arrêtée. La douzième liste (551 à 600) n'est ni écrite ni cochée.
+- Code écrit (`mondes/visite/aventure.luau`, `aventure.js`) : histoire, courses, trésors, compagnons, cuisine, missions du jour, merveilles. Lu dans le vrai jeu.
+- Vérifié : lint ; les deux anciens essais de la visite (`essai.mjs`, `essai-jeux.mjs`) passent encore ; au fjord seulement, un essai à la main de l'histoire, d'une grotte, d'un sommet, d'un trésor, d'une tyrolienne, des pierres, d'une course et d'un compagnon.
+- Reste à faire : essayer les perles, les esprits, la cuisine, les photos, les commandes de la mine, les chantiers et l'œuf doré ; écrire un essai automatique de l'aventure ; regarder les écrans ; mesurer le rythme des jeux.
+- La page privée n'a pas été mise à jour avec ce travail. Les mondes Roblox n'ont pas changé pour les joueurs.
+
+## 2026-12-22 — Version 16 : la visite devient jouable
+- `AMELIORATIONS.md`, 501 à 550 : faits et cochés.
+- Visite (`mondes/visite/`) : une version courte de chaque jeu, dans le navigateur (`jouer.js`, `modes.js`), avec sons fabriqués sur place (`sons.js`) et météo (`effets.js`). Bourse, améliorations, défis et partie gardée.
+- Les règles viennent du code du vrai jeu (`regles.luau`) : `verifier.mjs` compare tirages, qualités, prix et chances, et échoue s'ils diffèrent.
+- `essai-jeux.mjs` : un robot joue à chaque sorte de jeu et doit réussir. À lancer à la main, il ne tourne pas sur GitHub.
+- Simplifié par rapport au jeu : on y est seul, sans histoire en chapitres, sans courses, sans compagnons ni événements partagés.
+- Les mondes Roblox n'ont pas changé : les fichiers `.rbxl` de la version 15 restent valables.
+- Non vérifié : le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité et sons).
+
+## 2026-12-22 — Version 15 : des matières qui tiennent de près
+- `AMELIORATIONS.md`, 451 à 500 : faits et cochés.
+- Visite : douze matières calculées par `mondes/visite/matieres.py` (aucune photo, aucun droit), lues par `mondes/visite/matieres.js`. Brins d'herbe dressés, ombres douces, pied des murs assombri, mots des panneaux.
+- Mondes : `mondes/moteur/Monuments.luau`, huit ouvrages (colonne, pierre usée, stèle, phare, moulin, dragon, longue-vue, panneau solaire). Pagode, cabines et classement refaits.
+- Défauts trouvés en se promenant puis par les nouveaux contrôles : mots blancs sur bois blanc, poteaux devant les mots, rochers dans les maisons (volcan, fjord, pêche, automne). Corrigés, chacun avec un contrôle qui échoue sur l'ancien code.
+- La ville dépassait la limite de triangles avec le phare : étals et voitures lointaines allégés, limite inchangée.
+- Non vérifié : tout cela dans le vrai moteur Roblox ; la fluidité de la visite sur un vrai téléphone, alors que ces matières lui demandent plus de travail.
+
+## 2026-12-22 — Version 14 : se promener dans les mondes sans Roblox
+- `AMELIORATIONS.md`, 401 à 450 : faits et cochés.
+- Visite en 3D des dix mondes dans un navigateur (`mondes/visite/`), pensée pour un téléphone : marcher, voler, visite guidée, carte, habitants, jour et nuit, avis à copier. Mise en ligne dans une page privée.
+- La promenade a montré des défauts invisibles sur les images d'aperçu : bornes, départs de course, haies, lierre, station du volcan, fontaine, temple, rochers accrochés aux parois, sols noirs trop sombres. Corrigés.
+- Défaut trouvé par les contrôles : fabriqué deux fois de suite, un même monde n'avait pas tout à fait les mêmes lierres ni les mêmes rochers. Corrigé (`B.graine` remet les compteurs à zéro), avec un test.
+- Les nouveaux objets dépassaient la limite de triangles dans cinq mondes : allégés, limite inchangée.
+- Un test de plus dans les dix mondes, et un essai automatique de la page (`mondes/visite/essai.mjs`), à lancer à la main : il ne tourne pas sur GitHub.
+- Non vérifié : les mondes dans le vrai moteur Roblox ; la visite sur un vrai téléphone (fluidité comprise).
+
+## 2026-12-22 — Version 13 : ceux qui habitent les mondes
+- `AMELIORATIONS.md`, 351 à 400 : faits et cochés.
+- Personnages refaits (`mondes/moteur/Gens.luau`) : visage sculpté, dix coiffures, cinq tenues, mains, coudes et genoux. Une garde-robe par monde (`mondes/lib/decor.luau`), sans jumeaux.
+- Animaux refaits (`mondes/moteur/Pelages.luau`) : pattes à plusieurs segments, encolure, mâchoire, paupières, lapin et félins à part.
+- Attitudes (`Chair.pose`, `Betes.client.luau`) : saluer, parler, brouter, s'asseoir, rugir, picorer. Deux passants qui se croisent s'arrêtent discuter (`Faune.client.luau`).
+- Plafonds inchangés : personnages et bancs allégés, forêt un peu plus claire autour du village abandonné de « nuits ».
+- Deux tests de plus : articulations et attitudes (dix mondes), passants qui discutent (« ville » et « automne »).
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les attitudes n'ont été vues qu'en images fixes, dessinées hors de Roblox.
+
+## 2026-12-22 — Version 12 : plus léger, et des villages habités
+- `AMELIORATIONS.md`, 301 à 350 : faits et cochés.
+- Deux versions de chaque créature et objet selon la distance (`Betes.client.luau`), retrait hors de portée. Vue la plus chargée, finesse « Belle » : ville de 439 000 à 172 000 triangles d'objets, malgré les ajouts ; les neuf autres mondes entre 65 000 et 163 000.
+- Vingt-huit nouveaux objets (`mondes/moteur/Places.luau`), posés par `mondes/lib/places.luau` dans les endroits les plus vides.
+- Sol des villages refait dans `Relief.luau` : place pavée, terre, herbe.
+- Défaut trouvé par les nouveaux tests : de loin, un chapeau de fleurs disparaissait entièrement. Corrigé.
+- Défaut trouvé pendant le travail : les bacs d'arbres empêchaient les événements de démarrer. Corrigé avant tout envoi.
+- Trois tests de plus par monde : versions proche et lointaine, coins de vie et charge d'affichage, sol des villages.
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les triangles sont comptés, la fluidité ne l'est pas.
+
+## 2026-12-22 — Version 11 : les objets quittent les cubes
+- `AMELIORATIONS.md`, 251 à 300 : faits et cochés.
+- Quarante-neuf sortes d'objets redessinés (`mondes/moteur/Objets.luau`) : voitures, bateaux, mobilier, trésors, chapeaux, jeux de jardin. Même principe que les créatures : posés chez le joueur, pièces simples gardées en secours.
+- Un objet du décor est ancré et n'est plus visité à chaque image ; seuls ceux qui se déplacent le sont.
+- Défaut trouvé : l'outil d'aperçu aplatissait les objets agrandis. Corrigé.
+- Un test de plus par monde : objets posés ou mobiles, roues, taille vue égale à la taille touchée.
+- « nuits » dépassait son plafond de quatre pièces : étals allégés, plafond inchangé.
+- Non vérifié : tout cela dans le vrai moteur Roblox, en particulier la mémoire sur téléphone et le chargement d'un objet d'un seul bloc.
+
+## 2026-12-22 — Version 10 : des créatures vivantes, un premier lancement plus sûr
+- `AMELIORATIONS.md`, 201 à 250 : faits et cochés.
+- Animaux, dinosaures, poissons et habitants en peau lisse (`mondes/moteur/Chair.luau`), posés et animés chez chaque joueur (`Betes.client.luau`). Les pièces simples restent en secours.
+- Le premier lancement tient même si Roblox refuse un morceau de sol, un personnage ou les modèles 3D ; joué dans les dix mondes (« premier lancement »).
+- Bilan d'essai dans Studio seulement (bouton 📋) : sol, arbres, animaux, fluidité, mémoire, erreurs.
+- `pipeline/test conformite` : chaque méthode, propriété, événement et énumération existe chez Roblox. Il a trouvé deux méthodes abandonnées, remplacées : `LoadCharacter`, `GetProductInfo`.
+- Quatre tests de plus par monde : créatures bien formées, créatures animées, premier lancement, bilan.
+- Non vérifié : tout cela dans le vrai moteur Roblox, en particulier l'affichage des couleurs par sommet, la mémoire et la vue d'ouverture dans Studio.
+
+## 2026-12-22 — Version 9 : le réalisme, de près et de loin
+- `AMELIORATIONS.md`, 151 à 200 : faits et cochés.
+- Maisons et monuments refaits (`mondes/lib/details.luau`) : toits en vraies tuiles, lucarnes, gouttières, colombages, lierre, jardins, flèche d'église, moulin, pagode.
+- Ville refaite (`mondes/lib/rue.luau`) : façades en pierre, balcons, boutiques, toits-terrasses, mobilier, voitures.
+- Montagnes refaites (`Relief.luau`) : arêtes érodées, ravins, vires, éboulis, trois roches, neige selon la pente et l'ombre, blocs tombés. Les parois ne sont plus en escalier.
+- Lumière du matin et du soir, brume qui s'éclaircit en altitude, pollen, fenêtres qui s'allument une à une.
+- Défaut trouvé : les barres verticales (poteaux d'étals, de puits, de ponts, de clôtures) avaient une orientation vide et disparaissaient. Corrigé.
+- Défaut trouvé : à la pêche, une ligne lancée avant de changer de corps rapportait encore un poisson. Corrigé.
+- Les tests ne tirent plus leur hasard de l'heure (`GRAINE=…` pour en essayer un autre) : 48 passages, huit ou quatre hasards par monde, tous réussis.
+- Deux tests de plus par monde : relief sans aiguilles ni marches, chaque pièce bien orientée.
+- Non vérifié : tout cela dans le vrai moteur Roblox. La lumière du matin et du soir, le pollen et les embruns n'apparaissent pas non plus dans les aperçus.
+
+## 2026-12-22 — Version 8 : prêt pour de vrais joueurs
+- `AMELIORATIONS.md`, 101 à 150 : faits et cochés.
+- Interface refaite pour les téléphones, dessinée et contrôlée hors de Roblox (`pipeline/lib/miseEnPage.luau`, `visite.luau`) : dix mondes, quatre tailles, deux langues.
+- Rythme mesuré par un robot (`mondes/lib/rythme.luau`) : la mine se finissait en 8 minutes, la ville avait un trou de 21 minutes. Corrigé.
+- Une panne dans un système n'arrête plus le monde ; elle est comptée et montrée au seul propriétaire.
+- Nouveaux systèmes : retour après une absence, week-end, mission de la semaine, éclats du jour, équipes de quatre, relever un ami.
+- `build/tableau.html` : état des dix mondes et guide illustré du premier essai.
+- Nouveaux tests par monde : écrans (fr, en), tricheurs et pannes, retour, équipes, mort au pire moment, serveur ouvert longtemps ; et deux fichiers communs, `rythme` et `textes`.
+- Non vérifié : tout cela dans le vrai moteur Roblox. Les largeurs de texte, la barre du haut et les boutons tactiles sont des approximations.
+
+## 2026-12-22 — Version 7 : cent améliorations des dix mondes
+- `AMELIORATIONS.md` : les cent points, faits et cochés.
+- Vingt-cinq systèmes communs (`mondes/moteur/Systemes/`) : carnet, amis, événements, courses, compagnons, trésors, marchand, objectif commun, mesures anonymes…
+- Chaque jeu approfondi : monture dinosaure et fusion, apprentis, aquarium et monstre marin, rôles et torches, huit métiers et peinture.
+- Affiches (`mondes/affiches/`) et fiches de lancement (`mondes/lancement/`), maquettes dessinées hors de Roblox.
+- Budget de performance et parcours du débutant contrôlés à chaque test. Il a révélé, et fait corriger, 447 Ko de messages par minute dans `nuits` (8 Ko maintenant).
+- Le moteur simulé envoie désormais chaque message au seul joueur visé.
+- Non vérifié : tout cela dans le vrai moteur Roblox (aspect, sons, fluidité, physique des barques et tyroliennes, gestes, invitations, photos).
+
+## 2026-12-22 — Version 6 : nature réaliste
+- `mondes/moteur/Nature.luau` et `Foret.client.luau` : arbres (épicéa, érable, bouleau, géant de jungle, palmier, cactus), rochers et sous-bois en modèles 3D, trois niveaux de détail, vent, portée adaptée à l'appareil, deux secours.
+- Les cinq paysages retouchés un par un : teintes, roche, herbes, heure de la lumière. Les cinq jeux populaires ont aussi ces arbres.
+- Aperçus refaits, jusqu'à 3840x2160 (`--taille`), avec ombres portées.
+- 30 tests ajoutés (trois par monde) : 80 pour les mondes.
+- Non vérifié : tout cela dans le vrai moteur Roblox (aspect, mémoire, fluidité). Le relief garde les textures standard de Roblox.
+
+## 2026-12-21 — Version 5 : dix mondes ouverts
+- `mondes/` : moteur de relief, six modes de jeu, interface fr/en, dix définitions, aperçus.
+- `recherche/rapport-revenus-et-decors.md` : jeux qui rapportent, monétisation, techniques de décor (extraits de recherche, estimations de tiers).
+- 50 tests propres aux mondes (relief, sentiers, une partie jouée par monde), lancés par `./pipeline/run.sh` ; huit sabotages essayés, sept détectés, le huitième sans effet pour le joueur.
+- Rythme rééquilibré après calcul : les dinosaures se finissaient en 10 minutes.
+- Non vérifié : tout dans le vrai moteur Roblox (image, sons, vitesse de création du relief, téléphone).
+
+## 2026-12-21 — Version 4 : un jeu en une journée
+- Format « +1 / évolution » : `gabarits/evolution*.lua`, `formes.luau`, `lib/equilibrage.luau`. Premier jeu : `evolution-volcan` (8 zones, 2185 pièces, 253 objets atteignables, 0 erreur, 0 avertissement).
+- `fabrique/qualite.luau` (grille de sortie), `JOUR-J.md`, commande `/jour-j`.
+- `opencloud.py` : `relier`, `boutique --jeu`, refus de publier par-dessus un autre jeu.
+- Interface en deux langues (`src/ReplicatedStorage/Partage/Textes.luau`).
+- Chronomètre des parcours : une chute avant la première borne ne le remettait pas à zéro (signalé en commentaire sur la PR 6). Corrigé, test ajouté, six jeux régénérés.
+- Aperçus : couleurs corrigées (elles étaient délavées), les sept planches refaites.
+- Tests : 123 en Luau, 4 en Python.
+- Non vérifié : le format évolution dans le vrai moteur Roblox et en jouant ; `relier` et `boutique --jeu` avec la vraie API (pas de clé ici).
+
 ## 2026-11-14 — Version 3 : reprise après le premier essai en jeu
 - Parcours : vides de 4,6 à 6,9 studs, modules sans marche, deux modules de sauts purs par étape, 12 étapes au maximum.
 - Script de jeu : retour à la borne après une chute (sans mourir) ou une mort, dalles de verre qui préviennent 3 secondes, chronomètre et record, cinq reliques secrètes, traînée des vainqueurs, modèles soudés.

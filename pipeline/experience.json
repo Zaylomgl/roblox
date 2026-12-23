@@ -1,5 +1,6 @@
 {
-  "_commentaire": "Identifiants publics de l'expérience Roblox (pas des secrets). La clé API, elle, est lue dans la variable d'environnement ROBLOX_API_KEY et ne doit jamais être écrite dans le repo. Lien place → univers vérifié via apis.roblox.com/universes/v1/places/{placeId}/universe.",
+  "_commentaire": "Identifiants publics de l'expérience Roblox (pas des secrets). La clé API, elle, est lue dans la variable d'environnement ROBLOX_API_KEY et ne doit jamais être écrite dans le repo. Lien place → univers vérifié via apis.roblox.com/universes/v1/places/{placeId}/universe. « jeux » : une expérience par jeu publié, écrite par « python3 pipeline/opencloud.py relier <jeu> <lien> » ; « boutique » contient les identifiants des passes et produits créés dans cette expérience-là.",
   "universeId": 10774067194,
-  "placeId": 116414227319701
+  "placeId": 116414227319701,
+  "jeux": {}
 }

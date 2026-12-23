@@ -23,7 +23,8 @@ Avec une nouvelle photo des classements Roblox juste avant :
 ./fabrique/nouveau-jeu.sh --photo
 ```
 
-En imposant le format, le thème, la graine ou le nombre d'étapes (3 à 12) :
+En imposant le format, le thème, la graine ou le nombre d'étapes (3 à 12 pour un
+parcours, 6 à 8 zones pour une évolution) :
 
 ```bash
 ./fabrique/nouveau-jeu.sh --format tour --theme glace --graine 52 --etapes 12
@@ -43,6 +44,7 @@ Résultat, pour un jeu nommé `<nom>` :
 | `jeux/<nom>.md` | Fiche : pourquoi ce format (chiffres et source), titre et description proposés pour la page Roblox |
 | `jeux/apercus/<nom>.jpg` | Planche de quatre vues (rendu approximatif, voir plus bas) |
 | `reports/<nom>.md` | Rapport de validation |
+| `jeux/<nom>-sortie.md` | Grille de qualité : contrôles automatiques, puis cases à cocher en jouant (`lune run fabrique/qualite -- <nom>`) |
 | `build/<nom>.rbxl` | La place, ouvrable dans Roblox Studio (non versionnée) |
 | `jeux/catalogue.json` | Liste des jeux déjà créés (sert à ne pas refaire les mêmes) |
 
@@ -71,8 +73,25 @@ les 25 mots les plus fréquents : un mot à 0 veut dire « pas dans les 25
 premiers ». Aucun de ces chiffres ne garantit des joueurs.
 
 Les formats repérés mais **pas encore constructibles** (ragdoll, vol entre
-bases, œufs, +1/évolution, construction) restent affichés par `--tendances`,
+bases, œufs, construction) restent affichés par `--tendances`,
 pour montrer ce que la Fabrique ne sait pas encore faire.
+
+## Le format « +1 / évolution »
+
+On ramasse des orbes, on devient plus fort, on **évolue** (huit formes par thème, de plus
+en plus grandes), on ouvre les portails d'une chaîne d'îles jusqu'au trophée. On peut
+**renaître** : tout repart de zéro avec une puissance multipliée pour toujours.
+
+| Élément | Détail |
+|---|---|
+| Règles chiffrées | Un seul fichier, [`gabarits/evolution.regles.lua`](gabarits/evolution.regles.lua), lu à la fois par le serveur, l'interface, la construction de la map et le simulateur. Changer un prix change le jeu **et** la mesure de sa durée |
+| Équilibrage | [`lib/equilibrage.luau`](lib/equilibrage.luau) joue une partie en accéléré et donne l'heure de chaque récompense. À 8 zones : première évolution à 8 s, première zone à 43 s, trophée entre 29 min (joueur au rythme du robot) et 49 min (joueur prudent) |
+| Robot | Un test fait marcher un personnage d'orbe en orbe : 2,15 orbes par seconde, contre 1,2 supposée par le simulateur. Il va en ligne droite, sans obstacle : c'est un maximum |
+| Triche | Le serveur décide de tout à partir des positions ; l'interface ne fait que demander, cinq fois par seconde au plus |
+| Orbes partagées | Une orbe prise par un joueur disparaît 3 secondes pour tous. À surveiller à l'essai si le serveur est plein |
+| Dans le vrai moteur | **Non vérifié** : aucun test Open Cloud pour ce format. L'agrandissement du personnage (`ScaleTo`) est le premier point à regarder dans Studio |
+
+La suite de cette page décrit les parcours (`tour`, `evasion`).
 
 ## Ce qu'il y a dans un jeu
 
@@ -104,7 +123,8 @@ pour montrer ce que la Fabrique ne sait pas encore faire.
 
 | Où | Quoi |
 |---|---|
-| `pipeline/tests/fabrique.test.luau` (45 tests) | Choix d'après les tendances ; les 12 combinaisons format × thème construites et validées ; même jeu avec ou sans le `Random` de Roblox ; parcours joueur complet dans le moteur simulé (gemmes, bornes, mort, chute, apparition dans le vide, victoire, sauvegarde, deux joueurs, sans noyau) ; reliques, chronomètre et record, traînée, soudure des modèles ; pièges ; trois sabotages volontaires qui vérifient que les tests détectent bien une régression |
+| `pipeline/tests/evolution.test.luau` (30 tests) | Règles et équilibrage pour 6, 7 et 8 zones ; les six thèmes construits et validés ; partie complète (orbes, formes, portails, renaissance, améliorations, trophée, chute, sauvegarde, sauvegarde abîmée, demandes abusives, deux langues, sans noyau) ; robot ; cinq sabotages |
+| `pipeline/tests/fabrique.test.luau` (46 tests) | Choix d'après les tendances ; les 12 combinaisons parcours × thème construites et validées ; même jeu avec ou sans le `Random` de Roblox ; parcours joueur complet dans le moteur simulé (gemmes, bornes, mort, chute, apparition dans le vide, victoire, sauvegarde, deux joueurs, sans noyau) ; reliques, chronomètre et record, traînée, soudure des modèles ; pièges ; trois sabotages volontaires qui vérifient que les tests détectent bien une régression |
 | `./pipeline/run.sh` | Lint, formatage, construction et validation de chaque jeu du dépôt |
 | `pipeline/reel/tests-parcours.luau` (21 tests) | Dans le **vrai moteur Roblox** (Open Cloud) : fichier relu à l'identique, vrai sol sous chaque borne et chaque relique, modèles à facettes, fonctions du moteur utilisées par le jeu, script de jeu exécuté sans erreur, modèles soudés qui suivent leur gemme |
 
@@ -142,7 +162,9 @@ Il demande Node.js et Playwright (`npm install --no-save playwright` puis
 | Ajouter ou retoucher un thème | [`themes.luau`](themes.luau) (et, pour un nouvel arbre ou une nouvelle lampe, `gabarits/kit.lua`) |
 | Ajouter un obstacle | `MODULES` dans `gabarits/parcours.lua`, puis l'ajouter à `MODULES_CALMES` ou `MODULES_PIEGES` |
 | Changer le décor d'un format | `gabarits/scenes.lua` |
-| Changer les règles du jeu | `gabarits/jeu.server.lua` |
+| Changer les règles d'un parcours | `gabarits/jeu.server.lua` |
+| Changer les règles d'un jeu d'évolution | `gabarits/evolution.regles.lua` (chiffres), `evolution.server.lua` (déroulement), `evolution.client.lua` (écran) |
+| Changer le nom des formes | [`formes.luau`](formes.luau) |
 | Ajouter un format | [`formats.luau`](formats.luau) + ses gabarits + `lib/assemblage.luau` |
 
 Les fichiers `maps/<nom>.lua` des jeux créés ne se modifient pas à la main :

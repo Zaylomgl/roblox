@@ -1,0 +1,71 @@
+{
+  "accessibilite": {
+    "collectiblesAccessibles": 253,
+    "collectiblesTotal": 253,
+    "profondeurMaxCollectibles": 15,
+    "profondeurMedianeCollectibles": 7,
+    "surfacesAtteintes": 199,
+    "surfacesMarchables": 199
+  },
+  "ambiance": {
+    "Atmosphere": true,
+    "BloomEffect": true,
+    "ColorCorrectionEffect": true,
+    "Sky": true,
+    "SunRaysEffect": false
+  },
+  "fichier": "build/evolution-volcan.rbxl",
+  "map": "evolution-volcan",
+  "monde": {
+    "fallenPartsDestroyHeight": -50,
+    "gravite": 196.1999969482422,
+    "hauteurSautTheorique": 6.37,
+    "porteeSautAPlat": 8.15,
+    "vitesseMarche": 16
+  },
+  "problemes": [
+    {
+      "categorie": "Ambiance",
+      "code": "EFFET_ABSENT",
+      "gravite": "info",
+      "message": "Pas de SunRaysEffect dans Lighting."
+    },
+    {
+      "categorie": "Rétention",
+      "code": "PAS_DE_BADGES",
+      "gravite": "info",
+      "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    }
+  ],
+  "resume": {
+    "avertissement": 0,
+    "erreur": 0,
+    "info": 2
+  },
+  "statistiques": {
+    "collectibles": 253,
+    "emetteursParticules": 80,
+    "lumieres": 121,
+    "lumieresAvecOmbres": 0,
+    "meshParts": 0,
+    "objets": 2548,
+    "padsDeSaut": 0,
+    "particulesParSeconde": 309,
+    "pieces": 2185,
+    "piecesNonAncrees": 0,
+    "scripts": 12,
+    "sons": 45,
+    "spawns": 1
+  },
+  "statut": "OK",
+  "systemes": {
+    "AdService": false,
+    "BadgeService": false,
+    "DataStoreService": true,
+    "MarketplaceService": true
+  },
+  "terrain": {
+    "operations": 0,
+    "surfacesMarchables": 0
+  }
+}

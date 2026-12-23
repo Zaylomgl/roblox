@@ -1,7 +1,8 @@
 --[[
 	Interface du noyau (client) : compteur de monnaie, récompense quotidienne,
 	boutique (passes et produits). Pensée d'abord pour le mobile : gros
-	boutons, tailles relatives à l'écran.
+	boutons, tailles relatives à l'écran. Textes en français ou en anglais selon
+	la langue du compte Roblox (Partage/Textes.luau).
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -10,7 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local joueur = Players.LocalPlayer
-local Configuration = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Configuration"))
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Configuration = require(Partage:WaitForChild("Configuration"))
+local Textes = require(Partage:WaitForChild("Textes"))
+local T = Textes.pour(joueur)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local remoteEtat = Remotes:WaitForChild("EtatJoueur")
 local remoteReclamer = Remotes:WaitForChild("ReclamerRecompense")
@@ -97,12 +101,22 @@ local ecran = creer("ScreenGui", {
 	Parent = joueur:WaitForChild("PlayerGui"),
 })
 
+-- Les fenêtres passent devant tout le reste, y compris l'interface propre au jeu.
+local ecranFenetres = creer("ScreenGui", {
+	Name = "FenetresNoyau",
+	ResetOnSpawn = false,
+	DisplayOrder = 10,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = joueur:WaitForChild("PlayerGui"),
+})
+local COMPACTE = Configuration.INTERFACE_COMPACTE == true
+
 -- Compteur de monnaie (en haut, visible aussi sur mobile où le classement est masqué).
 local compteur = creer("Frame", {
 	Name = "Compteur",
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
-	Size = UDim2.new(0, 180, 0, 44),
+	AnchorPoint = Vector2.new(if COMPACTE then 0 else 0.5, 0),
+	Position = if COMPACTE then UDim2.fromOffset(10, 4) else UDim2.new(0.5, 0, 0, 8),
+	Size = if COMPACTE then UDim2.fromOffset(110, 40) else UDim2.new(0, 180, 0, 44),
 	BackgroundColor3 = COULEURS.fond,
 	BackgroundTransparency = 0.15,
 	Parent = ecran,
@@ -112,16 +126,22 @@ local texteCompteur = texte({ Size = UDim2.fromScale(1, 1), Text = MONNAIE .. "�
 -- Barre de boutons à gauche.
 local barre = creer("Frame", {
 	Name = "Barre",
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, 0),
-	Size = UDim2.new(0, 64, 0, 140),
+	AnchorPoint = Vector2.new(0, if COMPACTE then 0 else 0.5),
+	Position = if COMPACTE then UDim2.fromOffset(126, 4) else UDim2.new(0, 10, 0.5, 0),
+	Size = if COMPACTE then UDim2.fromOffset(94, 40) else UDim2.new(0, 64, 0, 140),
 	BackgroundTransparency = 1,
 	Parent = ecran,
-}, { creer("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
+}, {
+	creer("UIListLayout", {
+		FillDirection = if COMPACTE then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
+		Padding = UDim.new(0, if COMPACTE then 6 else 12),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
 
 local function boutonBarre(icone: string, ordre: number)
 	local b = bouton({
-		Size = UDim2.new(0, 64, 0, 64),
+		Size = if COMPACTE then UDim2.fromOffset(44, 40) else UDim2.new(0, 64, 0, 64),
 		Text = icone,
 		BackgroundColor3 = COULEURS.fond,
 		TextColor3 = COULEURS.texte,
@@ -146,12 +166,14 @@ local boutonBoutique = boutonBarre("🛒", 2)
 -- Panneau générique (centré, fermable).
 local function panneau(titre: string)
 	local cadre = creer("Frame", {
+		Name = "Fenetre",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.86, 0.72),
 		BackgroundColor3 = COULEURS.fond,
 		Visible = false,
-		Parent = ecran,
+		ZIndex = 10,
+		Parent = ecranFenetres,
 	}, {
 		arrondi(18),
 		contour(COULEURS.contour, 3),
@@ -197,7 +219,8 @@ local function notifier(message: string, couleur: Color3?)
 		BackgroundColor3 = COULEURS.fond,
 		TextColor3 = couleur or COULEURS.texte,
 		Text = message,
-		Parent = ecran,
+		ZIndex = 20,
+		Parent = ecranFenetres,
 	})
 	arrondi(14).Parent = toast
 	contour(couleur or COULEURS.contour, 2).Parent = toast
@@ -214,7 +237,7 @@ end
 -- Récompense quotidienne
 --------------------------------------------------------------------------------
 
-local cadreCadeau, contenuCadeau = panneau("🎁 Récompense du jour")
+local cadreCadeau, contenuCadeau = panneau(T.cadeauTitre)
 local texteSerie = texte({
 	Size = UDim2.new(1, 0, 0, 30),
 	TextColor3 = COULEURS.texteDoux,
@@ -245,7 +268,7 @@ for i, gain in Configuration.RECOMPENSES_QUOTIDIENNES do
 	trait.Parent = case
 	texte({
 		Size = UDim2.fromScale(1, 0.35),
-		Text = "J" .. i,
+		Text = string.format(T.jour, i),
 		TextColor3 = COULEURS.texteDoux,
 		_max = 18,
 		Parent = case,
@@ -264,7 +287,7 @@ local boutonReclamer = bouton({
 	AnchorPoint = Vector2.new(0.5, 1),
 	Position = UDim2.fromScale(0.5, 1),
 	Size = UDim2.new(0.7, 0, 0, 56),
-	Text = "Réclamer",
+	Text = T.reclamer,
 	Parent = contenuCadeau,
 })
 
@@ -281,13 +304,13 @@ local function afficherRecompense()
 		c.cadre.BackgroundColor3 = if i < indice then COULEURS.fond else COULEURS.fondClair
 	end
 	if r.disponible then
-		texteSerie.Text = `Série : jour {r.serieSiReclamee} — reviens chaque jour pour gagner plus !`
-		boutonReclamer.Text = `Réclamer {MONNAIE}{r.gainSiReclamee}`
+		texteSerie.Text = string.format(T.serieDisponible, r.serieSiReclamee)
+		boutonReclamer.Text = `{T.reclamer} {MONNAIE}{r.gainSiReclamee}`
 		boutonReclamer.BackgroundColor3 = COULEURS.or_
 		boutonReclamer.Active = true
 	else
-		texteSerie.Text = `Série : {r.serieSiReclamee} jour(s) d'affilée 🔥`
-		boutonReclamer.Text = "Prochaine dans " .. formaterDuree(r.secondesAvantProchaine)
+		texteSerie.Text = string.format(T.serieEnCours, r.serieSiReclamee)
+		boutonReclamer.Text = string.format(T.prochaine, formaterDuree(r.secondesAvantProchaine))
 		boutonReclamer.BackgroundColor3 = COULEURS.fondClair
 		boutonReclamer.Active = false
 	end
@@ -302,7 +325,10 @@ boutonReclamer.Activated:Connect(function()
 		return remoteReclamer:InvokeServer()
 	end)
 	if ok and reponse and reponse.ok then
-		notifier(`+{reponse.gain} {Configuration.MONNAIE.nom} ! Série : {reponse.serie} 🔥`, COULEURS.or_)
+		notifier(
+			string.format(T.recu, reponse.gain, Textes.champ(Configuration.MONNAIE, "nom", T.langue), reponse.serie),
+			COULEURS.or_
+		)
 		etat = reponse.etat or etat
 		afficherRecompense()
 	elseif ok and reponse and reponse.etat then
@@ -315,7 +341,7 @@ end)
 -- Boutique
 --------------------------------------------------------------------------------
 
-local cadreBoutique, contenuBoutique = panneau("🛒 Boutique")
+local cadreBoutique, contenuBoutique = panneau(T.boutiqueTitre)
 local liste = creer("ScrollingFrame", {
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
@@ -328,7 +354,7 @@ local liste = creer("ScrollingFrame", {
 
 local boutonsPasses = {}
 
-local function ligneBoutique(ordre: number, nom: string, description: string, action: () -> ())
+local function ligneBoutique(ordre: number, prefixe: string, article: { [string]: any }, action: () -> ())
 	local ligne = creer("Frame", {
 		Size = UDim2.new(1, -8, 0, 76),
 		BackgroundColor3 = COULEURS.fondClair,
@@ -338,7 +364,7 @@ local function ligneBoutique(ordre: number, nom: string, description: string, ac
 	texte({
 		Position = UDim2.new(0, 12, 0, 8),
 		Size = UDim2.new(0.62, -12, 0, 30),
-		Text = nom,
+		Text = prefixe .. Textes.champ(article, "nom", T.langue),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		_max = 24,
 		Parent = ligne,
@@ -346,7 +372,7 @@ local function ligneBoutique(ordre: number, nom: string, description: string, ac
 	texte({
 		Position = UDim2.new(0, 12, 0, 40),
 		Size = UDim2.new(0.62, -12, 0, 26),
-		Text = description,
+		Text = Textes.champ(article, "description", T.langue),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = COULEURS.texteDoux,
 		_max = 18,
@@ -356,7 +382,7 @@ local function ligneBoutique(ordre: number, nom: string, description: string, ac
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		Size = UDim2.new(0.34, 0, 0, 52),
-		Text = "Voir",
+		Text = T.voir,
 		Parent = ligne,
 	})
 	b.Activated:Connect(action)
@@ -367,7 +393,7 @@ local nbArticles = 0
 for i, pass in Configuration.PASSES do
 	if pass.id ~= 0 then
 		nbArticles += 1
-		boutonsPasses[pass.cle] = ligneBoutique(i, "⭐ " .. pass.nom, pass.description, function()
+		boutonsPasses[pass.cle] = ligneBoutique(i, "⭐ ", pass, function()
 			if etat and etat.passes[pass.cle] then
 				return
 			end
@@ -378,7 +404,7 @@ end
 for i, produit in Configuration.PRODUITS do
 	if produit.id ~= 0 then
 		nbArticles += 1
-		ligneBoutique(100 + i, produit.nom, produit.description, function()
+		ligneBoutique(100 + i, "", produit, function()
 			MarketplaceService:PromptProductPurchase(joueur, produit.id)
 		end)
 	end
@@ -386,7 +412,7 @@ end
 if nbArticles == 0 then
 	texte({
 		Size = UDim2.new(1, 0, 0, 40),
-		Text = "La boutique ouvre bientôt !",
+		Text = T.boutiqueVide,
 		TextColor3 = COULEURS.texteDoux,
 		Parent = liste,
 	})
@@ -398,7 +424,7 @@ task.spawn(function()
 		local b = boutonsPasses[pass.cle]
 		if b then
 			local ok, infos = pcall(function()
-				return MarketplaceService:GetProductInfo(pass.id, Enum.InfoType.GamePass)
+				return MarketplaceService:GetProductInfoAsync(pass.id, Enum.InfoType.GamePass)
 			end)
 			if ok and infos and infos.PriceInRobux then
 				b:SetAttribute("Prix", infos.PriceInRobux)
@@ -414,7 +440,7 @@ local function afficherBoutique()
 	end
 	for cle, b in boutonsPasses do
 		if etat.passes[cle] then
-			b.Text = "Possédé ✓"
+			b.Text = T.possede
 			b.BackgroundColor3 = COULEURS.vert
 			b.Active = false
 		end
@@ -450,6 +476,18 @@ boutonBoutique.Activated:Connect(function()
 	cadreBoutique.Visible = not cadreBoutique.Visible
 end)
 
+-- Les mondes ont leur propre fenêtre d'accueil : elle range celle du cadeau, puis la rouvre.
+if COMPACTE then
+	for nom, montrer in { OuvrirCadeau = true, RangerCadeau = false } do
+		local e = Instance.new("BindableEvent")
+		e.Name = nom
+		e.Event:Connect(function()
+			cadreCadeau.Visible = montrer and etat ~= nil and etat.recompense.disponible
+		end)
+		e.Parent = cadreCadeau.Parent
+	end
+end
+
 -- État initial (le profil peut mettre quelques secondes à charger).
 task.spawn(function()
 	for _ = 1, 30 do
@@ -458,7 +496,10 @@ task.spawn(function()
 		end)
 		if ok and e then
 			appliquer(e)
-			if e.recompense.disponible then
+			-- à la toute première visite, on laisse d'abord découvrir le jeu : la pastille suffit
+			local retour = joueur.PlayerGui:FindFirstChild("Retour") -- « Bon retour ! » passe avant
+			local occupe = COMPACTE and (e.premiereFois or (retour and retour.Fenetre.Visible))
+			if e.recompense.disponible and not occupe then
 				cadreCadeau.Visible = true -- on montre le cadeau dès l'arrivée s'il est disponible
 			end
 			return

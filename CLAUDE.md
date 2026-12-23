@@ -28,6 +28,9 @@ propriétaire : y ajouter tout nouveau besoin, ne pas en créer un autre.
 
 - Tout vérifier : `./pipeline/run.sh` (tests, lint, formatage, construction, validation).
 - Créer un jeu : `./fabrique/nouveau-jeu.sh` (options dans `fabrique/README.md`).
+- Mondes ouverts : `./mondes/verifier.sh [noms]`, mode d'emploi dans `mondes/README.md`.
+- Sortir un jeu en une journée : `/jour-j`, déroulé dans `JOUR-J.md`.
+- Grille de qualité d'un jeu : `lune run fabrique/qualite -- <nom>`. Ne jamais cocher une case « en jouant » à la place du propriétaire.
 - Outils : `cargo install --locked lune@0.11.1 selene@0.31.0`, puis
   `cargo install --locked stylua@2.6.0 --features luau` (l'option est obligatoire).
 
@@ -38,6 +41,11 @@ propriétaire : y ajouter tout nouveau besoin, ne pas en créer un autre.
   catalogue avec la commande écrite en tête de son fichier.
 - Le chemin obligatoire d'un parcours n'utilise que des plateformes fixes ; un
   piège mortel n'est jamais solide (`CanCollide = false`).
+- Format évolution : tout chiffre d'équilibrage va dans `evolution.regles.lua`, jamais
+  dans le script serveur ni dans l'interface, sinon la durée mesurée devient fausse.
+- Mondes ouverts : `moteur/Relief.luau` reste pur (aucun service Roblox) et ne dépend que de la
+  graine ; un changement de relief se vérifie avec `mondes/verifier.sh` avant d'être livré.
+- Tout nouveau texte affiché au joueur existe en français **et** en anglais.
 - La clé `ROBLOX_API_KEY` ne s'écrit jamais dans le dépôt. Publier une version
   visible des joueurs (`opencloud.py publier` sans `--brouillon`) demande l'accord
   du propriétaire. Après un test en brouillon d'un autre jeu sur la place des

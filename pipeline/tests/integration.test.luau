@@ -215,6 +215,54 @@ M["boutique : le pass ouvre la fenêtre d'achat Roblox, puis s'affiche « Possé
 	sansErreur(t, moteur)
 end
 
+M["langue : interface en anglais pour un compte Roblox qui n'est pas en français"] = function(t)
+	local moteur = construire()
+	local john = moteur:ajouterJoueur("John", 1, "en-us")
+	local FRANCAIS = { "Réclamer", "Série", "Boutique", "Récompense", "Prochaine", "Cristaux", "cristaux", "Voir" }
+	local function aucunMotFrancais()
+		for _, d in john.PlayerGui:GetDescendants() do
+			if d:IsA("TextLabel") or d:IsA("TextButton") then
+				for _, mot in FRANCAIS do
+					if string.find(d.Text, mot, 1, true) then
+						error(`texte resté en français : {d.Text}`)
+					end
+				end
+			end
+		end
+	end
+	t.vrai(boutonTexte(john, "Claim 🔮 10") ~= nil)
+	aucunMotFrancais()
+	moteur:cliquer(boutonTexte(john, "Claim"))
+	t.egal(monnaie(john), 10)
+	t.vrai(boutonTexte(john, "Next in") ~= nil)
+	moteur:acheterPass(john, PASS_X2)
+	t.vrai(boutonTexte(john, "Owned ✓") ~= nil)
+	aucunMotFrancais()
+	sansErreur(t, moteur)
+end
+
+M["boutique propre à un jeu : ses identifiants remplacent ceux des Îles Célestes, le reste est masqué"] = function(
+	t
+)
+	local _, game = rbxenv.creer({ silencieux = true })
+	injection.injecter(game, "src")
+	injection.brancherBoutique(game, { DoubleMonnaie = PASS_X2 })
+	local moteur = Moteur.nouveau(game, { debut = 20_000 * JOUR })
+	moteur:demarrerServeur()
+	local config = moteur:requerir(game:GetService("ReplicatedStorage").Partage.Configuration)
+	t.egal(config.PASSES[1].id, PASS_X2)
+	for _, produit in config.PRODUITS do
+		t.egal(produit.id, 0)
+	end
+	local alice = moteur:ajouterJoueur("Alice", 1)
+	t.vrai(boutonTexte(alice, "R$ ") ~= nil)
+	local produitMontre = Moteur.trouver(alice.PlayerGui, function(d)
+		return d:IsA("TextLabel") and d.Text == "Sac de cristaux"
+	end)
+	t.egal(produitMontre, nil)
+	sansErreur(t, moteur)
+end
+
 M["sauvegarde automatique toutes les 2 minutes"] = function(t)
 	local moteur = construire()
 	local alice = moteur:ajouterJoueur("Alice", 1)

@@ -193,6 +193,16 @@ M["détection sauvegarde et monétisation"] = function(t)
 	t.faux(c2.PAS_DE_MONETISATION)
 end
 
+M["pièce non ancrée : signalée dans le monde, pas dans une réserve"] = function(t)
+	local game = nouvellePlace()
+	local piece = Instance.new("Part")
+	piece.Anchored = false
+	piece.Parent = game:GetService("ServerStorage")
+	t.faux(codes(analyse.analyser(game, "test")).PIECES_NON_ANCREES)
+	piece.Parent = game:GetService("Workspace")
+	t.vrai(codes(analyse.analyser(game, "test")).PIECES_NON_ANCREES)
+end
+
 M["Terrain n'est pas compté comme une pièce"] = function(t)
 	local game = nouvellePlace()
 	local rapport = analyse.analyser(game, "test")

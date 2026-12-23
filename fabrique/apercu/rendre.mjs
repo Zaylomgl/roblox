@@ -31,7 +31,8 @@ const PAGE = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;ove
 import * as THREE from "three";
 const scene = await (await fetch("/scene.json")).json();
 const L = scene.lumiere;
-const couleur = (c) => new THREE.Color(c[0], c[1], c[2]);
+// Les couleurs Roblox sont en sRGB : sans le préciser, three.js les prend pour du linéaire et délave tout.
+const couleur = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
 
 const rendu = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 rendu.setSize(innerWidth, innerHeight);
@@ -51,7 +52,7 @@ const ciel = brume.clone().lerp(couleur(L.declin), 0.35);
 monde.background = ciel;
 monde.fog = new THREE.FogExp2(ciel, 0.0003 + L.densite * 0.0012);
 
-monde.add(new THREE.HemisphereLight(couleur(L.exterieur).multiplyScalar(2.2), couleur(L.ambiance).multiplyScalar(1.2), 1.4));
+monde.add(new THREE.HemisphereLight(couleur(L.exterieur).multiplyScalar(2.2), couleur(L.ambiance).multiplyScalar(2.2), 4));
 const angle = ((L.heure - 6) / 12) * Math.PI;
 const soleil = new THREE.DirectionalLight(nuit ? 0x8899ff : 0xfff2dd, nuit ? 0.9 : Math.min(3.2, L.luminosite * 1.1));
 const direction = nuit ? new THREE.Vector3(0.4, 0.8, 0.3) : new THREE.Vector3(Math.cos(angle), Math.max(0.25, Math.sin(angle)), 0.45).normalize();
@@ -169,6 +170,12 @@ if (format === "tour") {
 	vues["3-etape"] = [[milieu[0] + dehors[0] * 30 + dehors[2] * 16, milieu[1] + 12, milieu[2] + dehors[2] * 30 - dehors[0] * 16], [milieu[0] - dehors[0] * 4, milieu[1] - 2, milieu[2] - dehors[2] * 4], 65];
 	const dehorsFin = vers([0, 0, 0], a);
 	vues["4-arrivee"] = [[a[0] + dehorsFin[0] * 34 - dehorsFin[2] * 14, a[1] + 14, a[2] + dehorsFin[2] * 34 + dehorsFin[0] * 14], [a[0], a[1] + 2, a[2]], 65];
+} else if (format === "evolution") {
+	// Chaîne d'îles : vue plongeante depuis l'arrière du départ, puis à hauteur de joueur.
+	vues["1-ensemble"] = [[d[0] + 120, d[1] + 95, d[2] - 75], [d[0] - 10, d[1] - 25, d[2] + 150], 58];
+	vues["2-depart"] = [[d[0] + 2, d[1] + 9, d[2] - 6], [d[0], d[1] + 4, d[2] + 40], 76];
+	vues["3-etape"] = [[milieu[0] + 24, milieu[1] + 17, milieu[2] - 42], [milieu[0], milieu[1] + 2, milieu[2] + 12], 66];
+	vues["4-arrivee"] = [[a[0] + 22, a[1] + 8, a[2] - 38], [a[0], a[1] + 1, a[2]], 62];
 } else {
 	vues["1-ensemble"] = [[centre[0] + etendue * 0.3 + 150, centre[1] + 170, d[2] - 120], [centre[0], centre[1] - 20, centre[2] - etendue * 0.12], 55];
 	vues["2-depart"] = [[d[0] + 3, d[1] + 8, d[2] - 5], [d[0] - 1, d[1] + 3, d[2] + 60], 80];

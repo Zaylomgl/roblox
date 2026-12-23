@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Visite des dix mondes</title>
+<meta name="claude:search" content="Visite en 3D de dix mondes de jeu, dans le navigateur d'un téléphone ou d'un ordinateur. On choisit un monde, on marche ou on vole, on rencontre les habitants et les animaux, on joue une version courte du jeu et on note son avis à copier. Décors dessinés hors de Roblox.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./three.module.min.js" } }</script>
+</head>
+<body>
+<main id="accueil">
+	<header>
+		<h1>Visite des dix mondes</h1>
+		<p>Choisissez un monde, promenez-vous et jouez, sans ordinateur et sans Roblox.</p>
+	</header>
+	<nav id="mondes" aria-label="Les dix mondes"></nav>
+	<section id="accueil-avis"></section>
+	<footer>
+		<p>Ces mondes sont dessinés hors de Roblox, avec les mêmes formes et les mêmes couleurs. Dans le vrai jeu, la lumière, l'eau et l'herbe seront différentes. Vous jouez ici à une version courte : les prix, les gains et les vitesses sont ceux du jeu, mais on y est seul, et quelques activités à plusieurs manquent.</p>
+	</footer>
+</main>
+
+<section id="attente" hidden aria-live="polite">
+	<div><h2 id="attente-titre"></h2><p id="attente-phrase"></p><progress id="attente-barre" max="1" value="0"></progress><p id="attente-etat">Téléchargement…</p><button id="attente-retour" type="button">Retour aux mondes</button></div>
+</section>
+
+<section id="jeu" hidden>
+	<canvas id="vue" aria-label="Le monde en 3D"></canvas>
+	<div id="manche" hidden><i></i></div>
+	<div id="messages"><p id="lieu" aria-live="polite"></p><div id="parole" hidden aria-live="polite"><b></b><span></span></div><div id="notes" aria-live="polite"></div></div>
+	<p id="mesure" hidden></p>
+	<div id="haut">
+		<button id="sortir" type="button">Mondes</button>
+		<button id="b-carte" type="button">Carte</button>
+		<button id="b-vivants" type="button">Qui est là&nbsp;?</button>
+		<button id="b-avis" type="button">Mon avis</button>
+		<button id="b-reglages" type="button">Réglages</button>
+	</div>
+	<div id="tableau"><button id="bourse" type="button" aria-label="Ma partie"></button><button id="but" type="button" title="Toucher pour changer de but"><i aria-hidden="true">↑</i><span></span></button></div>
+	<div id="jauge" hidden><i></i></div>
+	<div id="barre" hidden><i></i><b></b></div>
+	<button id="agir" type="button" hidden></button>
+	<div id="droite">
+		<button id="monture" type="button" hidden>Cheval</button>
+		<button id="monter" type="button" hidden aria-label="Monter">▲</button>
+		<button id="descendre" type="button" hidden aria-label="Descendre">▼</button>
+		<button id="sauter" type="button">Sauter</button>
+		<button id="voler" type="button" aria-pressed="false">Voler</button>
+	</div>
+	<button id="guide" type="button" aria-pressed="false">Visite guidée</button>
+	<div id="voile"></div>
+	<div id="aide">
+		<h2>Pour jouer</h2>
+		<ul>
+			<li><b>Marcher</b> : glissez le pouce dans la moitié gauche de l'écran.</li>
+			<li><b>Regarder</b> : glissez le doigt dans la moitié droite.</li>
+			<li><b>Savoir quoi faire</b> : lisez la phrase en haut et suivez la flèche.</li>
+			<li><b>Changer de but</b> : touchez cette phrase (jeu, histoire, trésor, missions).</li>
+			<li><b>Agir</b> : touchez le gros bouton orange quand il apparaît.</li>
+			<li><b>Dépenser</b> : touchez votre bourse, en haut à gauche.</li>
+			<li><b>Rien à faire</b> : touchez «&nbsp;Visite guidée&nbsp;» et regardez.</li>
+		</ul>
+		<p>Sur un ordinateur : flèches, souris, espace pour sauter, F pour agir, G pour monter.</p>
+		<button id="aide-ok" type="button">C'est parti</button>
+	</div>
+	<aside id="panneau" hidden role="dialog" aria-labelledby="panneau-titre">
+		<div class="tete"><h2 id="panneau-titre"></h2><button id="fermer" type="button">Fermer</button></div>
+		<div id="p-partie" hidden><p id="partie-bourse"></p><p id="partie-etat" aria-live="polite"></p><p id="partie-niveau"></p>
+			<h3>Améliorer</h3><div id="achats"></div>
+			<h3>Mon sac</h3><ul id="sac"></ul>
+			<details open><summary>📖 Histoire</summary><ul id="histoire"></ul></details>
+			<details><summary>🗓️ Missions du jour</summary><ul id="missions"></ul></details>
+			<details><summary>🏡 Ma maison</summary><div id="maison"></div></details>
+			<details><summary>🍲 Cuisine</summary><p>Cueillez des plantes en passant dessus, puis touchez un plat près d'un feu.</p><div id="cuisine"></div></details>
+			<details><summary>🐾 Compagnons et traînées</summary><div id="compagnons"></div></details>
+			<details><summary>📷 Photos</summary><button id="photo" type="button">Prendre une photo</button><ul id="photos"></ul></details>
+			<details><summary>🏆 Découvertes et courses</summary><ul id="merveilles"></ul></details>
+			<details><summary>🏅 Mes défis</summary><ul id="defis"></ul></details>
+			<button id="partie-zero" type="button"></button></div>
+		<div id="p-carte" hidden><canvas id="carte" width="720" height="720"></canvas><p>Touchez un lieu pour vous y rendre.</p><div id="lieux"></div></div>
+		<div id="p-vivants" hidden><p>Touchez un nom : la créature vient devant vous.</p><div id="vivants"></div></div>
+		<div id="p-avis" hidden>
+			<p>Dites ce qui vous plaît et ce qui vous gêne. L'endroit où vous êtes est noté tout seul.</p>
+			<div id="humeurs" role="group" aria-label="Votre impression"></div>
+			<label for="avis-texte">En quelques mots (facultatif)</label>
+			<textarea id="avis-texte" rows="3"></textarea>
+			<button id="avis-noter" type="button">Noter cet avis</button>
+			<h3 id="avis-combien"></h3>
+			<ol id="avis-liste"></ol>
+			<button id="avis-copier" type="button">Copier tous mes avis</button>
+			<p id="avis-etat" aria-live="polite">Une fois copiés, collez-les dans la conversation avec Claude.</p>
+			<textarea id="avis-secours" rows="6" readonly hidden></textarea>
+		</div>
+		<div id="p-reglages" hidden>
+			<fieldset id="r-heure"><legend>Moment</legend></fieldset>
+			<fieldset id="r-finesse"><legend>Finesse de l'image</legend></fieldset>
+			<fieldset id="r-ciel"><legend>Météo</legend></fieldset>
+			<fieldset id="r-sons"><legend>Son</legend></fieldset>
+			<p>«&nbsp;Automatique&nbsp;» baisse la finesse si votre appareil peine.</p>
+			<button id="r-photo" type="button">Cacher les boutons pour une photo</button>
+			<button id="r-mesure" type="button" aria-pressed="false">Montrer la fluidité</button>
+			<button id="r-depart" type="button">Revenir au départ</button>
+		</div>
+	</aside>
+</section>
+<script type="module" src="visite.js"></script>
+</body>
+</html>

@@ -8,13 +8,17 @@
 
 local fs = require("@lune/fs")
 
+local formes = require("../formes")
+
 local M = {}
 
 local GABARITS = {
 	parcours = { "kit.lua", "parcours.lua", "scenes.lua" },
+	evolution = { "kit.lua", "evolution.lua" },
 }
 local SCRIPTS_JEU = {
 	parcours = "jeu.server.lua",
+	evolution = "evolution.server.lua",
 }
 
 local function estListe(t): boolean
@@ -67,6 +71,18 @@ local function litteral(valeur: any, retrait: string): string
 end
 M.litteral = litteral
 
+-- Règles chiffrées d'un jeu « +1 / évolution » : ses réglages, puis les formules communes.
+function M.reglesEvolution(etapes: number, themeCle: string, dossierGabarits: string): string
+	local reglages = { zones = etapes, formes = assert(formes[themeCle], `pas de formes pour le thème {themeCle}`) }
+	return `local REGLAGES = {litteral(reglages, "")}\n\n` .. fs.readFile(`{dossierGabarits}/evolution.regles.lua`)
+end
+
+-- Source embarquée dans le script de construction, sous forme de longue chaîne.
+local function embarquer(nom: string, source: string): string
+	assert(not string.find(source, "]==]", 1, true), `{nom} ne doit pas contenir ]==]`)
+	return `local {nom} = [==[\n{source}]==]\n`
+end
+
 --[[
 	jeu : { nom, titre, format, gabarit, graine, etapes, theme, source }
 	Renvoie le texte du script de construction.
@@ -74,7 +90,6 @@ M.litteral = litteral
 function M.assembler(jeu, dossierGabarits: string): string
 	local fichiers = assert(GABARITS[jeu.gabarit], `gabarit inconnu : {jeu.gabarit}`)
 	local sourceJeu = fs.readFile(`{dossierGabarits}/{SCRIPTS_JEU[jeu.gabarit]}`)
-	assert(not string.find(sourceJeu, "]==]", 1, true), "le script de jeu ne doit pas contenir ]==]")
 
 	local reglages = {
 		nom = jeu.nom,
@@ -103,10 +118,15 @@ function M.assembler(jeu, dossierGabarits: string): string
 		"",
 		"local FABRIQUE = " .. litteral(reglages, ""),
 		"",
-		"local SOURCE_JEU = [==[",
-		sourceJeu .. "]==]",
-		"",
+		embarquer("SOURCE_JEU", sourceJeu),
 	}
+	if jeu.gabarit == "evolution" then
+		local regles = M.reglesEvolution(jeu.etapes, jeu.theme.cle, dossierGabarits)
+		table.insert(morceaux, embarquer("SOURCE_REGLES", regles))
+		table.insert(morceaux, embarquer("SOURCE_INTERFACE", fs.readFile(`{dossierGabarits}/evolution.client.lua`)))
+		-- Les mêmes règles, utilisables pendant la construction (prix affichés sur les portails).
+		table.insert(morceaux, `local REGLES = (function()\n{regles}\nend)()\n`)
+	end
 	for _, fichier in fichiers do
 		table.insert(morceaux, fs.readFile(`{dossierGabarits}/{fichier}`))
 	end

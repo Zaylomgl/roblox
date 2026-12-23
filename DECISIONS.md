@@ -1,5 +1,96 @@
 # Journal des décisions
 
+## 2026-12-22 — Onzième liste : jouer dans la visite
+On pouvait se promener dans les mondes, mais pas savoir si les jeux sont amusants. Choix de Claude : une version courte et jouable dans le navigateur, avec les prix, les gains et les vitesses du vrai jeu, plutôt que d'ajouter encore des décors. Les sons sont calculés par le navigateur : aucun fichier à télécharger, aucun droit à vérifier. Un avis donné ici porte sur l'idée du jeu, pas sur son comportement dans Roblox.
+
+## 2026-12-22 — Dixième liste : des matières calculées, pas des photos
+En marchant dans la visite, le sol et les murs devenaient flous dès qu'on s'en approchait. Choix de Claude : calculer les matières plutôt que prendre des photos sur internet. Rien à acheter, aucun droit d'auteur à vérifier, et un seul fichier de 1,8 Mo pour les dix mondes. Dans Roblox, ces matières ne servent pas : le jeu utilise celles du moteur, qui n'ont pas été vues d'ici. Les monuments, eux, sont refaits dans le jeu lui-même.
+
+## 2026-12-22 — Neuvième liste : une visite dans le navigateur
+Le propriétaire n'a pas d'ordinateur sous la main, donc personne n'avait encore pu juger ces mondes. Choix de Claude : une page à ouvrir sur un téléphone, faite avec les mêmes calculs que le jeu, plutôt que cinquante ajouts de plus sans avis. Elle ne remplace pas l'essai dans Roblox Studio : ni la lumière, ni les règles du jeu, ni les sons n'y sont.
+
+## 2026-12-22 — Une dépendance de plus : meshoptimizer
+Sert seulement à préparer et à lire les fichiers de la visite (licence MIT, gratuit, version fixée). Sans lui, les dix mondes ne tiendraient pas dans une page raisonnable à télécharger. Rien n'en dépend dans les jeux.
+
+## 2026-12-22 — Huitième liste : les habitants et les animaux
+Après les décors et les objets, les personnages étaient ce qui faisait le plus « jouet » de près. Choix de Claude : visages, tenues et gestes, sans nouvelle règle de jeu. Les détails fins ne s'affichent que de près (55 % de la distance des objets), car un personnage demande jusqu'à 16 000 triangles.
+
+## 2026-12-22 — Septième liste : alléger avant d'ajouter
+Les objets redessinés à la sixième liste demandaient jusqu'à 439 000 triangles dans une seule vue de la ville. Choix de Claude : deux versions selon la distance et un plafond testé, puis seulement ensuite remplir les places de village, trop vides sur les images. Aucune nouvelle règle de jeu.
+
+## 2026-12-22 — Sixième liste : les objets, sans nouvelle règle de jeu
+Des animaux en peau lisse marchaient à côté de voitures et de rochers en blocs. Choix de Claude : finir ce qui se voit de près, et ne rien ajouter aux règles tant que le jeu n'a pas été essayé.
+
+## 2026-12-22 — Cinquième liste : les créatures, puis le premier lancement
+Sur les images, les paysages étaient passés devant les animaux et les habitants, encore en cubes. Et comme rien n'a tourné dans le vrai Roblox, l'autre moitié de la liste vise ce qui peut casser ce jour-là. Choix de Claude.
+
+## 2026-12-22 — Peau calculée chez le joueur, pièces simples gardées
+Le serveur ne connaît que les pièces simples : ses règles et ses tests n'ont pas changé. La peau est une décoration locale. Si Roblox la refuse, rien ne disparaît.
+
+## 2026-12-22 — Quatrième liste : revenir au réalisme demandé
+Le propriétaire voulait des paysages « hyper réalistes » ; c'était le point le plus loin du compte. Choix de Claude : cinquante points sur ce qui se voit (maisons, ville, montagnes, eau, lumière), sans nouvelle règle de jeu.
+
+## 2026-12-22 — Remplir le terrain selon la distance à la surface
+**Ce qu'on faisait** : remplir chaque colonne selon sa seule hauteur.
+**Pourquoi on a tourné** : dans les pentes raides, presque toutes les colonnes sautaient d'un coup (181 sur 181 mesurées dans le fjord), d'où des parois rayées. Il en reste environ une sur trois.
+
+## 2026-12-22 — Garder les plafonds, alléger les décors
+La ville refaite dépassait le budget (24 247 pièces pour 21 500). Les plafonds n'ont pas bougé : façades arrière simplifiées, village abandonné de la forêt vidé de ses meubles.
+
+## 2026-12-22 — Troisième liste : des contrôles avant des idées
+La boucle du propriétaire redemandait cinquante améliorations. Choix de Claude : partir de défauts mesurés (écran de téléphone, rythme, pannes) plutôt que d'ajouter des gadgets à des jeux jamais essayés.
+
+## 2026-12-22 — Mine et dinosaures : on ne saute plus d'étapes
+**Ce qu'on faisait** : un débutant pouvait miner le minerai le plus riche dès la première minute.
+**Pourquoi on a tourné** : le robot finissait la mine en 8 minutes. Chaque minerai demande maintenant une pioche assez forte ; les dinosaures rapportent moins ; les renaissances coûtent trois fois plus à chaque fois, au lieu de cinq.
+
+## 2026-12-22 — Un jour manqué ne casse plus la série de cadeaux
+Concerne aussi les autres jeux du dépôt (`RecompenseQuotidienne.JOURS_PARDONNES = 1`). Deux jours manqués la remettent à zéro.
+
+## 2026-12-22 — Deux fois cinquante améliorations des mondes
+Demande du propriétaire : « liste 50 grosses amelioration et fait les et quand tu as finis tu en refais 50 autre ». Liste et état : `AMELIORATIONS.md`. Choix des améliorations fait par Claude ; aucune ne vend quoi que ce soit.
+
+## 2026-12-22 — N'envoyer à l'écran que ce qui change
+**Ce qu'on faisait** : renvoyer tout l'état du joueur dès qu'une valeur bougeait.
+**Pourquoi on a tourné** : le nouveau contrôle de budget a mesuré 447 Ko par minute et par joueur dans `nuits`. Avec les seuls champs changés : 8 Ko.
+
+## 2026-12-22 — Des plafonds de performance à nous
+Les limites du budget (pièces, lampes, ombres, messages) sont posées juste au-dessus de ce que les mondes demandent aujourd'hui. Ce ne sont pas des limites de Roblox : à recaler avec la mesure « FramesPerSecond » des vrais joueurs.
+
+## 2026-12-22 — Arbres et rochers en modèles 3D, fabriqués par le jeu lui-même
+Demande du propriétaire : « améliore les un par un […] comme si c'était une photo en 4k ».
+**Ce qu'on pensait** : le réalisme demandait des modèles pris dans le Creator Store, donc Roblox Studio.
+**Pourquoi on a tourné** : Roblox permet à un jeu de créer ses maillages et ses textures (`EditableMesh`, `EditableImage`). Tout se calcule, se teste et se voit sans Studio.
+**Limites** : une fois publié, le jeu doit avoir « Allow Mesh / Image APIs », réservé aux comptes vérifiés de 13 ans et plus ; sinon il garde les arbres simples. Sources, lues en extraits seulement : [AssetService](https://create.roblox.com/docs/reference/engine/classes/AssetService), [EditableMesh](https://create.roblox.com/docs/reference/engine/classes/EditableMesh), [annonce](https://devforum.roblox.com/t/client-beta-in-experience-mesh-image-apis-now-available-in-published-experiences/3267293), [contenu figé](https://devforum.roblox.com/t/full-release-introducing-createdatamodelcontent-convert-editable-mesh-and-image-data-into-static-content/4541898). Jamais essayé dans le vrai moteur.
+
+## 2026-12-21 — Dix mondes ouverts : cinq pour plaire, cinq pour la beauté
+Demande du propriétaire : « 5 map qui devrait être hyper populaire et 5 map hyper réaliste et belles ». Les cinq premiers reprennent l'idée de jeux qui rapportent (`recherche/rapport-revenus-et-decors.md`), avec des noms, des règles et des décors à nous. Choix des thèmes fait par Claude.
+
+## 2026-12-21 — Relief calculé au lancement plutôt qu'enregistré dans le fichier
+**Ce qu'on pensait** : une map se construit entièrement avant et s'enregistre dans le `.rbxl`.
+**Pourquoi on a tourné** : l'outil de construction ne sait pas écrire le Terrain de Roblox.
+**Ce qui a changé** : le serveur dessine le relief au démarrage, avec le même code que nos tests. Conséquence : dans Studio, le sol n'apparaît qu'après « Play ».
+
+## 2026-12-21 — Pas de hasard payant, pas de jeu de tir, pas d'anime
+Le tirage au sort ne coûte que la monnaie du jeu. Le tir demande des combats impossibles à vérifier sans joueurs, et les personnages d'anime appartiennent à d'autres.
+
+## 2026-12-21 — Sortir un jeu en une journée : la machine construit, l'humain juge
+Demande du propriétaire : « qu'on puisse sortir un jeu qualitatif en un jour ». Créer un jeu prend déjà quelques secondes ; ce qui manquait, c'était un format plus porteur, une définition de « qualitatif » et un chemin jusqu'à la page Roblox. D'où `JOUR-J.md`, une grille par jeu et une règle d'arrêt : si les premiers joueurs s'ennuient, on ne sort pas.
+
+## 2026-12-21 — Nouveau format : « +1 / évolution » plutôt que œufs/collection
+Les parcours pèsent 4 % des joueurs relevés, « Simulation » 41 % (`recherche/rapport-niche.md`). L'évolution se joue sans physique ni affrontement : toute la partie se teste hors de Roblox. Les œufs, un peu mieux placés dans les tendances, demandent inventaire et modèles d'animaux ; ils pourront reprendre les mêmes îles. Choix proposé et fait par Claude, à confirmer par le propriétaire après essai.
+
+## 2026-12-21 — De 6 à 8 zones, prix multipliés par 7
+48 réglages comparés avec le simulateur : les premiers finissaient le jeu en 6 minutes. À 8 zones, le trophée arrive entre 29 et 49 minutes ; à 10, l'attente entre deux récompenses dépasse 10 minutes.
+
+## 2026-12-21 — Une expérience Roblox par jeu, publication refusée sinon
+Publier un jeu de la Fabrique remplaçait Les Îles Célestes. `opencloud.py relier` associe chaque jeu à sa page ; sans elle, `publier` refuse. La boutique suit : identifiants propres à chaque jeu, masqués tant qu'ils n'existent pas.
+
+## 2026-12-21 — Interface en français ou en anglais selon le joueur
+**Ce qu'on pensait** : interface en français, traduction plus tard (2026-11-13).
+**Pourquoi on a tourné** : les titres sont en anglais ; un joueur attiré par un titre anglais tombait sur des boutons en français.
+**Ce qui a changé** : la langue suit celle du compte Roblox, anglais par défaut. Le mot « Cristaux » du classement et les noms enregistrés sur Roblox (pass, produits) restent en français.
+
 ## 2026-11-14 — Rejouabilité : record, reliques secrètes, traînée des vainqueurs
 Retour du propriétaire : « en 20 minutes c'est fait, il faudrait que les gens reviennent, des easter eggs ». Chaque jeu reçoit un chronomètre avec record sauvegardé, cinq reliques cachées sous des paliers (comptées une fois par joueur, pour toujours) et une traînée derrière le joueur selon ses victoires. Idée écartée pour l'instant : une boutique de cosmétiques payés en gemmes (demande une interface côté client).
 

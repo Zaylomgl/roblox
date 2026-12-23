@@ -167,7 +167,9 @@ function M.analyser(game, nom: string)
 			end
 			if not lire(objet, "Anchored", true) then
 				stats.piecesNonAncrees += 1
-				if not aUnAncetreNomme(objet, config.DOSSIERS_PHYSIQUE_AUTORISEE) then
+				-- un modèle rangé en réserve (ServerStorage…) n'est pas dans le monde : il ne tombe pas
+				local enReserve = string.match(cheminDe(objet), "^%a+Storage%.") ~= nil
+				if not enReserve and not aUnAncetreNomme(objet, config.DOSSIERS_PHYSIQUE_AUTORISEE) then
 					table.insert(nonAncreesHorsDossier, cheminDe(objet))
 				end
 			end

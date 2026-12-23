@@ -9,15 +9,20 @@ l'expérience sont dans pipeline/experience.json.
 Usage :
     python3 pipeline/opencloud.py cle
         Vérifie la clé (active, non expirée) et ses droits.
-    python3 pipeline/opencloud.py boutique
+    python3 pipeline/opencloud.py relier evolution-volcan https://www.roblox.com/games/123456/Nom
+        Associe un jeu à SON expérience Roblox (le lien de sa page, ou son placeId).
+        À faire une fois par jeu : les autres commandes visent ensuite la bonne page.
+    python3 pipeline/opencloud.py boutique [--jeu evolution-volcan]
         Crée sur Roblox les passes et produits de Configuration.luau dont l'id
         vaut 0 (nom, description, prix, mis en vente), puis écrit leur id dans
         Configuration.luau. Ne crée jamais de doublon : un objet du même nom
-        déjà présent sur Roblox est réutilisé.
+        déjà présent sur Roblox est réutilisé. Avec --jeu : dans l'expérience de
+        ce jeu, identifiants écrits dans pipeline/experience.json.
     python3 pipeline/opencloud.py publier build/iles-celestes.rbxl [--brouillon]
         Publie la place (version « Published », visible des joueurs). Avec
         --brouillon : version « Saved », enregistrée mais PAS publiée, pour la
-        tester dans le vrai moteur avant de la rendre visible.
+        tester dans le vrai moteur avant de la rendre visible. Un jeu de la Fabrique
+        sans expérience à lui ne peut pas être publié : il remplacerait un autre jeu.
     python3 pipeline/opencloud.py tester [--version N] [--map iles-celestes]
         Lance pipeline/reel/tests.luau dans le vrai moteur Roblox (API « Luau
         Execution ») sur la version publiée, affiche les journaux et écrit
@@ -83,8 +88,20 @@ def cle_api() -> str:
     return cle
 
 
-def experience() -> dict:
-    return json.loads(EXPERIENCE.read_text())
+def experience(jeu: str | None = None) -> dict:
+    """Expérience Roblox d'un jeu : la sienne si elle existe, sinon celle par défaut."""
+    exp = json.loads(EXPERIENCE.read_text())
+    return (exp.get("jeux") or {}).get(jeu) or exp
+
+
+def a_son_experience(jeu: str) -> bool:
+    return jeu in (json.loads(EXPERIENCE.read_text()).get("jeux") or {})
+
+
+def enregistrer_experience(jeu: str, champs: dict) -> None:
+    exp = json.loads(EXPERIENCE.read_text())
+    exp.setdefault("jeux", {}).setdefault(jeu, {}).update(champs)
+    EXPERIENCE.write_text(json.dumps(exp, indent=2, ensure_ascii=False) + "\n")
 
 
 def requete(
@@ -146,11 +163,18 @@ def lister(url: str, champ: str) -> list[dict]:
             return elements
 
 
-def lire_configuration() -> dict:
+def lire_configuration(jeu: str | None = None) -> dict:
     sortie = subprocess.run(
         ["lune", "run", "pipeline/configuration"], cwd=RACINE, capture_output=True, text=True, check=True
     )
-    return json.loads(sortie.stdout)
+    config = json.loads(sortie.stdout)
+    if jeu:
+        # Les identifiants de Configuration.luau sont ceux de l'expérience par défaut.
+        boutique = experience(jeu).get("boutique") or {}
+        for section in ("PASSES", "PRODUITS"):
+            for objet in config.get(section) or []:
+                objet["id"] = int(boutique.get(objet["cle"]) or 0)
+    return config
 
 
 def ecrire_id(cle: str, nouvel_id: int) -> None:
@@ -186,9 +210,39 @@ def commande_cle(_args) -> int:
     return 0
 
 
-def commande_boutique(_args) -> int:
-    univers = experience()["universeId"]
-    config = lire_configuration()
+def commande_relier(args) -> int:
+    """Associe un jeu à son expérience, à partir du lien de sa page ou de son placeId."""
+    if not est_jeu_fabrique(args.jeu):
+        sys.exit(f"✖ « {args.jeu} » n'est pas dans jeux/catalogue.json.")
+    trouve = re.search(r"/games/(\d+)", args.lien) or re.fullmatch(r"(\d+)", args.lien.strip())
+    if not trouve:
+        sys.exit("✖ Lien non reconnu : attendu https://www.roblox.com/games/<numéro>/… ou le numéro seul.")
+    place = int(trouve.group(1))
+    exp = json.loads(EXPERIENCE.read_text())
+    if place == int(exp["placeId"]):
+        sys.exit("✖ Cette page est celle des Îles Célestes : créer une nouvelle expérience pour ce jeu.")
+    for autre, infos in (exp.get("jeux") or {}).items():
+        if autre != args.jeu and int(infos["placeId"]) == place:
+            sys.exit(f"✖ Cette page est déjà celle de « {autre} ».")
+    univers = requete("GET", f"{API}/universes/v1/places/{place}/universe", avec_cle=False)["universeId"]
+    if not univers:
+        sys.exit(f"✖ Roblox ne connaît pas la place {place}.")
+    ancien = (exp.get("jeux") or {}).get(args.jeu) or {}
+    meme = int(ancien.get("placeId") or 0) == place
+    enregistrer_experience(
+        args.jeu,
+        {"universeId": int(univers), "placeId": place, "boutique": (ancien.get("boutique") or {}) if meme else {}},
+    )
+    print(f"✔ {args.jeu} → place {place}, univers {univers} (pipeline/experience.json)")
+    print("  Reconstruire le jeu ensuite : sa boutique reste masquée tant qu'elle n'est pas créée.")
+    return 0
+
+
+def commande_boutique(args) -> int:
+    if args.jeu and not a_son_experience(args.jeu):
+        sys.exit(f"✖ « {args.jeu} » n'a pas encore son expérience : commande `relier` d'abord.")
+    univers = experience(args.jeu)["universeId"]
+    config = lire_configuration(args.jeu)
     url_passes = f"{API}/game-passes/v1/universes/{univers}/game-passes"
     url_produits = f"{API}/developer-products/v2/universes/{univers}/developer-products"
     sorte = {
@@ -225,22 +279,33 @@ def commande_boutique(_args) -> int:
                     f"  + {genre} « {nom} » créé : id {ident}, en vente : {cree.get('isForSale')}, "
                     f"prix : {json.dumps(cree.get('priceInformation'), ensure_ascii=False)}"
                 )
-            ecrire_id(objet["cle"], ident)
+            if args.jeu:
+                boutique = dict(experience(args.jeu).get("boutique") or {})
+                boutique[objet["cle"]] = ident
+                enregistrer_experience(args.jeu, {"boutique": boutique})
+            else:
+                ecrire_id(objet["cle"], ident)
     # Vérification : relire la configuration écrite.
     for section in ("PASSES", "PRODUITS"):
-        for objet in lire_configuration().get(section) or []:
+        for objet in lire_configuration(args.jeu).get(section) or []:
             if int(objet.get("id") or 0) == 0:
                 print(f"✖ « {objet['nom']} » a toujours l'id 0")
                 return 1
-    print(f"✔ Boutique à jour, identifiants écrits dans {CONFIGURATION.relative_to(RACINE)}")
+    fichier = EXPERIENCE if args.jeu else CONFIGURATION
+    print(f"✔ Boutique à jour, identifiants écrits dans {fichier.relative_to(RACINE)}")
     return 0
 
 
 def commande_publier(args) -> int:
-    exp = experience()
     fichier = pathlib.Path(args.fichier)
     if fichier.suffix not in (".rbxl", ".rbxlx"):
         sys.exit("✖ Fichier .rbxl ou .rbxlx attendu.")
+    if not args.brouillon and est_jeu_fabrique(fichier.stem) and not a_son_experience(fichier.stem):
+        sys.exit(
+            f"✖ « {fichier.stem} » n'a pas son expérience Roblox : le publier remplacerait Les Îles Célestes.\n"
+            f"  Créer une expérience, puis : python3 pipeline/opencloud.py relier {fichier.stem} <lien de sa page>"
+        )
+    exp = experience(fichier.stem)
     type_contenu = "application/octet-stream" if fichier.suffix == ".rbxl" else "application/xml"
     type_version = "Saved" if args.brouillon else "Published"
     url = f"{API}/universes/v1/{exp['universeId']}/places/{exp['placeId']}/versions?versionType={type_version}"
@@ -293,7 +358,7 @@ def assembler_script(map_nom: str, version: int | None = None) -> str:
     if version:
         champs["placeVersion"] = int(version)
     if fabrique:
-        champs["placeId"] = int(experience()["placeId"])
+        champs["placeId"] = int(experience(map_nom)["placeId"])
         champs["nom"] = map_nom
     attendu = "{ " + ", ".join(f"{k} = {json.dumps(v)}" for k, v in champs.items()) + " }" if champs else "nil"
     noyau = re.sub(
@@ -326,11 +391,22 @@ def est_jeu_fabrique(map_nom: str) -> bool:
     return any(jeu.get("nom") == map_nom for jeu in json.loads(CATALOGUE_FABRIQUE.read_text()))
 
 
+def format_fabrique(map_nom: str) -> str | None:
+    if not CATALOGUE_FABRIQUE.exists():
+        return None
+    return next((j["format"] for j in json.loads(CATALOGUE_FABRIQUE.read_text()) if j.get("nom") == map_nom), None)
+
+
 def commande_tester(args) -> int:
-    exp = experience()
     publication = json.loads(DERNIERE_PUBLICATION.read_text()) if DERNIERE_PUBLICATION.exists() else {}
     version = args.version or publication.get("versionNumber")
     map_nom = args.map or publication.get("map") or "iles-celestes"
+    if format_fabrique(map_nom) == "evolution":
+        sys.exit(
+            "✖ Pas encore de tests dans le vrai moteur pour le format « +1 / évolution » : ceux des parcours\n"
+            "  chercheraient des bornes et des reliques qui n'existent pas ici. À essayer dans Roblox Studio (JOUR-J.md)."
+        )
+    exp = experience(map_nom)
     script = assembler_script(map_nom, version)
     if len(script.encode()) > 4 * 1024 * 1024:
         sys.exit("✖ Script de test > 4 Mo (limite Luau Execution).")
@@ -429,7 +505,13 @@ def main() -> int:
     analyseur = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sous = analyseur.add_subparsers(dest="commande", required=True)
     sous.add_parser("cle").set_defaults(fonction=commande_cle)
-    sous.add_parser("boutique").set_defaults(fonction=commande_boutique)
+    lien = sous.add_parser("relier")
+    lien.add_argument("jeu")
+    lien.add_argument("lien", help="lien de la page Roblox du jeu, ou son placeId")
+    lien.set_defaults(fonction=commande_relier)
+    b = sous.add_parser("boutique")
+    b.add_argument("--jeu", help="jeu de la Fabrique relié à sa propre expérience")
+    b.set_defaults(fonction=commande_boutique)
     p = sous.add_parser("publier")
     p.add_argument("fichier")
     p.add_argument("--brouillon", action="store_true", help="version Saved (non publiée)")

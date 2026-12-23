@@ -16,7 +16,7 @@ on:
       format:
         description: "Format (vide = choisi d'après les tendances)"
         type: choice
-        options: ["", "tour", "evasion"]
+        options: ["", "tour", "evasion", "evolution"]
         default: ""
       theme:
         description: "Thème (vide = choisi par la Fabrique)"
@@ -24,9 +24,9 @@ on:
         options: ["", "volcan", "glace", "jungle", "bonbon", "neon", "prison"]
         default: ""
       etapes:
-        description: "Nombre d'étapes (3 à 12)"
-        type: number
-        default: 10
+        description: "Nombre d'étapes (vide = choisi ; parcours : 3 à 12, évolution : 6 à 8 zones)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -79,7 +79,7 @@ jobs:
           ETAPES: ${{ inputs.etapes }}
         run: |
           options=(--photo)
-          case "$FORMAT" in tour|evasion) options+=(--format "$FORMAT") ;; esac
+          case "$FORMAT" in tour|evasion|evolution) options+=(--format "$FORMAT") ;; esac
           case "$THEME" in volcan|glace|jungle|bonbon|neon|prison) options+=(--theme "$THEME") ;; esac
           case "$ETAPES" in ''|*[!0-9]*) ;; *) options+=(--etapes "$ETAPES") ;; esac
           ./fabrique/nouveau-jeu.sh "${options[@]}" | tee fabrique.log

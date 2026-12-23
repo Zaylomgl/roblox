@@ -1,0 +1,120 @@
+{
+  "accessibilite": {
+    "collectiblesAccessibles": 0,
+    "collectiblesTotal": 0,
+    "surfacesAtteintes": 0,
+    "surfacesMarchables": 1370
+  },
+  "ambiance": {
+    "Atmosphere": true,
+    "BloomEffect": true,
+    "ColorCorrectionEffect": true,
+    "Sky": true,
+    "SunRaysEffect": true
+  },
+  "fichier": "build/mine.rbxl",
+  "map": "mine",
+  "monde": {
+    "fallenPartsDestroyHeight": -400,
+    "gravite": 196.1999969482422,
+    "hauteurSautTheorique": 6.37,
+    "porteeSautAPlat": 9.17,
+    "vitesseMarche": 18
+  },
+  "problemes": [
+    {
+      "categorie": "Rétention",
+      "code": "PEU_DE_COLLECTIBLES",
+      "gravite": "avertissement",
+      "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
+    },
+    {
+      "categorie": "Performance",
+      "code": "PIECES_NON_ANCREES",
+      "gravite": "avertissement",
+      "message": "72 pièce(s) non ancrée(s) hors d'un dossier de physique : elles vont tomber et coûter du calcul.",
+      "objets": [
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part",
+        "Workspace.Monde.Habitants.Habitant_magma.Part"
+      ]
+    },
+    {
+      "categorie": "Performance",
+      "code": "TROP_DE_PIECES",
+      "gravite": "avertissement",
+      "message": "5010 pièces (seuil interne mobile : 4000)."
+    },
+    {
+      "categorie": "Accessibilité",
+      "code": "GRANDES_SURFACES_NON_ATTEINTES",
+      "gravite": "info",
+      "message": "74 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "objets": [
+        "Workspace.Monde.Lieux.depart.Part (≈864 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈848 studs², Y=172)",
+        "Workspace.Monde.Lieux.depart.Part (≈770 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈755 studs², Y=172)",
+        "Workspace.Monde.Lieux.depart.Part (≈721 studs², Y=155)",
+        "Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=165.1)",
+        "Workspace.Monde.Lieux.depart.Part (≈668 studs², Y=155.2)",
+        "Workspace.Monde.Lieux.depart.Part (≈664 studs², Y=179.6)",
+        "Workspace.Monde.Lieux.depart.Part (≈664 studs², Y=179.6)",
+        "Workspace.Monde.Lieux.depart.Part (≈616 studs², Y=178.8)"
+      ]
+    },
+    {
+      "categorie": "Rétention",
+      "code": "PAS_DE_BADGES",
+      "gravite": "info",
+      "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    },
+    {
+      "categorie": "Organisation",
+      "code": "PIECES_A_LA_RACINE",
+      "gravite": "info",
+      "message": "1 pièce(s) directement dans Workspace (pas rangées dans un dossier).",
+      "objets": [
+        "Workspace.A_lire"
+      ]
+    }
+  ],
+  "resume": {
+    "avertissement": 3,
+    "erreur": 0,
+    "info": 3
+  },
+  "statistiques": {
+    "collectibles": 0,
+    "emetteursParticules": 10,
+    "lumieres": 74,
+    "lumieresAvecOmbres": 1,
+    "meshParts": 0,
+    "objets": 6091,
+    "padsDeSaut": 0,
+    "particulesParSeconde": 78,
+    "pieces": 5010,
+    "piecesNonAncrees": 541,
+    "scripts": 68,
+    "sons": 0,
+    "spawns": 1
+  },
+  "statut": "OK",
+  "systemes": {
+    "AdService": false,
+    "BadgeService": false,
+    "DataStoreService": true,
+    "MarketplaceService": true
+  },
+  "terrain": {
+    "operations": 0,
+    "surfacesMarchables": 0
+  }
+}

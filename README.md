@@ -8,16 +8,26 @@ un jeu complet, construit, testé et validé. Un jeu de plus, en une commande :
 ./fabrique/nouveau-jeu.sh
 ```
 
-## Les jeux
+**[Jour J](JOUR-J.md) : sortir un jeu de qualité en une journée.** Le déroulé heure par
+heure : ce que fait la machine, ce que vous faites, quand s'arrêter.
 
-Six jeux, six thèmes, deux formats. Tous passent le pipeline sans erreur ni
-avertissement ; les deux premiers ont aussi été testés dans le vrai moteur
+**[Les mondes ouverts](mondes/README.md) : dix grands jeux sur un vrai relief.** Cinq pensés
+pour plaire (dinosaures, mine, pêche, survie, ville), cinq paysages à explorer (fjord,
+canyon, jungle, automne, volcan).
+
+![Aperçu de « Maple Valley »](mondes/apercus/automne.jpg)
+
+## Les jeux de la Fabrique
+
+Sept jeux, six thèmes, trois formats. Tous passent le pipeline sans erreur ni
+avertissement ; « Escape The Prison Run » et « Tower Of Volcano » ont aussi été testés dans le vrai moteur
 Roblox (21 tests sur 21 chacun). Ils ont été repris après un premier essai en
 jeu du propriétaire : vrais sauts, lumière plus nette, gemmes et coupe
 modélisées, chute qui ramène à la dernière borne, reliques secrètes, record.
 
-| Jeu | Format | Thème | Pièces | Gemmes et reliques atteignables | |
+| Jeu | Format | Thème | Pièces | Objets à ramasser atteignables | |
 |---|---|---|---|---|---|
+| 🌋 [Magma Evolution Simulator](jeux/evolution-volcan.md) | +1 / évolution | volcan | 2185 | 253 / 253 | [aperçu](jeux/apercus/evolution-volcan.jpg) · [rapport](reports/evolution-volcan.md) · [grille de sortie](jeux/evolution-volcan-sortie.md) |
 | 🚨 [Escape The Prison Run](jeux/evasion-prison.md) | Évasion | prison | 2997 | 49 / 49 | [aperçu](jeux/apercus/evasion-prison.jpg) · [rapport](reports/evasion-prison.md) |
 | 🌋 [Tower Of Volcano](jeux/tour-volcan.md) | Tour | volcan | 2283 | 49 / 49 | [aperçu](jeux/apercus/tour-volcan.jpg) · [rapport](reports/tour-volcan.md) |
 | 🌃 [Night City Escape Obby](jeux/evasion-neon.md) | Évasion | neon | 2475 | 49 / 49 | [aperçu](jeux/apercus/evasion-neon.jpg) · [rapport](reports/evasion-neon.md) |
@@ -25,7 +35,7 @@ modélisées, chute qui ramène à la dernière borne, reliques secrètes, recor
 | 🧊 [Tower Of Ice](jeux/tour-glace.md) | Tour | glace | 2358 | 49 / 49 | [aperçu](jeux/apercus/tour-glace.jpg) · [rapport](reports/tour-glace.md) |
 | 🍭 [Escape The Candy Run](jeux/evasion-bonbon.md) | Évasion | bonbon | 2831 | 49 / 49 | [aperçu](jeux/apercus/evasion-bonbon.jpg) · [rapport](reports/evasion-bonbon.md) |
 
-![Aperçu de « Tower Of Volcano »](jeux/apercus/tour-volcan.jpg)
+![Aperçu de « Magma Evolution Simulator »](jeux/apercus/evolution-volcan.jpg)
 
 _Aperçu approximatif (dessiné hors de Roblox) : le rendu réel, avec les
 matériaux et les lumières de Roblox, se voit dans Roblox Studio._
@@ -38,12 +48,13 @@ Ce dont le projet a besoin de votre part est réuni dans un seul document :
 | Dossier / fichier | Contenu |
 |---|---|
 | [`fabrique/`](fabrique/) | La Fabrique : choix d'après les tendances, thèmes, obstacles, script de jeu, aperçu ([mode d'emploi](fabrique/README.md)) |
+| [`mondes/`](mondes/) | Les dix mondes ouverts et leur moteur de relief ([mode d'emploi](mondes/README.md)) |
 | [`jeux/`](jeux/) | Fiche et aperçu de chaque jeu créé, catalogue |
 | [`src/`](src/) | Noyau commun à tous les jeux : sauvegarde (avec verrou de session), récompense quotidienne, achats, boutique, interface |
 | [`maps/`](maps/) | Scripts de construction des jeux (à coller dans la barre de commande de Roblox Studio, ou à construire avec le pipeline) |
 | [`pipeline/`](pipeline/) | Chaîne automatique : construction hors Studio, tests, rapport de validation ([mode d'emploi](pipeline/README.md)) |
 | [`reports/`](reports/) | Derniers rapports de validation de chaque jeu, et des tests dans le vrai moteur Roblox |
-| [`recherche/`](recherche/) | Recherche de niche à partir des classements officiels Roblox ([dernier rapport](recherche/rapport-niche.md)) |
+| [`recherche/`](recherche/) | Recherche de niche à partir des classements officiels Roblox ([dernier rapport](recherche/rapport-niche.md)), et [ce qui rapporte, ce qui est beau](recherche/rapport-revenus-et-decors.md) |
 | [`PROJECT.md`](PROJECT.md), [`DECISIONS.md`](DECISIONS.md), [`PROGRESS.md`](PROGRESS.md) | Suivi du projet : ce qu'on construit, les décisions, ce qui est fait |
 | [`prompt-map-roblox.md`](prompt-map-roblox.md) | Prompt d'origine pour générer une map |
 

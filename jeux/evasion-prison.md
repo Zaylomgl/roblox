@@ -36,7 +36,7 @@ Ils montrent ce qui monte dans les classements, pas ce qui marchera pour ce jeu 
 - **Nom** : 🚨 Escape The Prison Run
 - **Description** : Climb, jump and dodge your way through 10 stages of the Prison world. Your stage is saved: come back and finish later. Collect gems, reach the top and count your wins!
 
-L'interface du jeu (boutique, récompense du jour) est en français ; le titre et la description sont en anglais, comme les noms relevés dans les classements.
+Le titre et la description sont en anglais, comme les noms relevés dans les classements. La boutique et la récompense du jour s'affichent en français pour un compte Roblox en français, en anglais sinon.
 
 ## Construire, valider, tester
 

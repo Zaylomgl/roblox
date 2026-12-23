@@ -82,4 +82,13 @@ function M.injecter(game, racine: string): number
 	return compte.n
 end
 
+-- Remplace, dans la place construite, les identifiants de Configuration par ceux de
+-- l'expérience du jeu : { [cle] = id }. Un article absent passe à 0, donc n'est pas montré.
+function M.brancherBoutique(game, boutique: { [string]: number })
+	local module = game:GetService("ReplicatedStorage").Partage.Configuration
+	module.Source = string.gsub(module.Source, `(cle = "(%w+)",%s*id = )%d+`, function(debut, cle)
+		return debut .. string.format("%d", boutique[cle] or 0)
+	end)
+end
+
 return M

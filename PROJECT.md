@@ -13,6 +13,19 @@ plus de joueurs possible : agréables à regarder, détaillés, où tout fonctio
 Aucun chiffre du projet ne garantit des joueurs ; les tendances servent à
 choisir, pas à promettre.
 
+## Périmètre V5 (livré, à essayer dans Roblox Studio)
+- Dix mondes ouverts sur vrai Terrain (`mondes/`), choisis d'après `recherche/rapport-revenus-et-decors.md`
+- Cinq jeux pensés pour plaire : œufs de dinosaures, mine et forge, pêche, nuits en forêt, vie en ville
+- Cinq paysages de 4096 studs à explorer : fjord, canyon, jungle, automne, volcan
+- Hors périmètre pour l'instant : modèles 3D détaillés (emplacement prévu), boutique propre à chaque monde, sons
+
+## Périmètre V4 (livré, à essayer dans Roblox Studio)
+- But : pouvoir sortir un jeu de qualité **en une journée** (`JOUR-J.md`, commande `/jour-j`)
+- Troisième format constructible : « +1 / évolution » (orbes, huit formes, portails, renaissances, améliorations), avec un simulateur qui mesure la durée de la partie
+- Grille de qualité par jeu : contrôles automatiques et points à vérifier en jouant
+- Une expérience Roblox et une boutique par jeu ; publier par-dessus un autre jeu est refusé
+- Interface en français ou en anglais selon le compte du joueur
+
 ## Périmètre V3 (livré après le premier essai en jeu)
 - Vrais sauts (vides de 4,6 à 6,9 studs), plus aucun obstacle franchissable en marchant
 - Chute : retour à la dernière borne sans mourir ; filet de sécurité si l'on apparaît hors de la map
@@ -30,11 +43,11 @@ choisir, pas à promettre.
 - Workflow GitHub hebdomadaire qui crée un jeu et ouvre une pull request
 - Hérité de la V1 : map « Les Îles Célestes d'Aurora », noyau commun (sauvegarde, récompense quotidienne, achats, boutique), pipeline, recherche de niche
 
-## Hors périmètre (V3 ou plus tard)
-- Formats repérés dans les tendances mais pas encore constructibles : ragdoll, vol entre bases, œufs/collection, +1/évolution, construction
-- Publication automatique sur Roblox, et une expérience Roblox par jeu (aujourd'hui une seule expérience est configurée)
-- Badges, produit « passer l'étape », icônes et miniatures des pages Roblox
-- Interface en anglais (aujourd'hui en français ; titres et descriptions en anglais)
+## Hors périmètre (plus tard)
+- Formats repérés dans les tendances mais pas encore constructibles : ragdoll, vol entre bases, construction
+- Publication automatique sur Roblox (elle reste une décision du propriétaire)
+- Tests du format « évolution » dans le vrai moteur (Open Cloud)
+- Badges, produit « passer l'étape », vraies photos pour les pages Roblox (maquettes : `mondes/affiches/`)
 - « L'Île d'Auraciel » dans le pipeline (script autonome)
 - RPG Givrecendre (pull request séparée, non fusionnée)
 
