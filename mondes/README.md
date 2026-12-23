@@ -149,6 +149,8 @@ NODE_PATH=$(npm root -g) node mondes/visite/essai.mjs
 NODE_PATH=$(npm root -g) node mondes/visite/essai-jeux.mjs
 ```
 
+Ce dernier robot joue aussi sur GitHub à chaque pull request qui touche aux mondes (`.github/workflows/visite.yml`).
+
 ```bash
 NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 ```

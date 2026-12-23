@@ -1,0 +1,63 @@
+name: Visite — robot du navigateur
+
+# Un robot joue pour de vrai à la visite des mondes : prendre un œuf, pêcher, semer, passer la nuit…
+# Les autres contrôles comparent la visite au jeu sans l'ouvrir : lui voit ce qui ne se joue plus.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/visite.yml"
+      - "mondes/visite/**"
+      - "mondes/lib/**"
+      - "mondes/moteur/**"
+      - "mondes/definitions/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jouer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LUNE_VERSION: 0.11.1
+      PLAYWRIGHT_VERSION: 1.63.0
+      NODE_PATH: ${{ github.workspace }}/fabrique/apercu/node_modules
+      MONDES: dinos mine peche nuits ville automne lavande-jardin pastel-jardin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Cache de Lune
+        id: cache-lune
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/lune
+          key: lune-${{ runner.os }}-${{ env.LUNE_VERSION }}
+
+      - name: Installation de Lune
+        if: steps.cache-lune.outputs.cache-hit != 'true'
+        run: cargo install --locked lune@${LUNE_VERSION}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Outils (three.js, Chromium, NumPy, Pillow)
+        run: |
+          cd fabrique/apercu
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund "playwright@${PLAYWRIGHT_VERSION}"
+          npx playwright install --with-deps chromium
+          python3 -m pip install --user --break-system-packages numpy pillow
+
+      - name: Préparer les mondes
+        run: JOBS=4 ./mondes/visite/visite.sh $MONDES
+
+      - name: Jouer
+        run: node mondes/visite/essai-jeux.mjs $MONDES
