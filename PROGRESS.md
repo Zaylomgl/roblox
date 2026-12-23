@@ -6,6 +6,8 @@
 - **Fosse de `mine`** : elle était brune et vide. Une couche de roche par gradin (basalte, ardoise, grès rouge) et des
   veines de lave qui rayonnent du fond. Première photo : le cœur de magma.
 - **Rochers** : plus de mousse verte ni de lichen à côté de la lave (tous les mondes).
+- **Neige**, deuxième remarque de Codex : un feuillage large pouvait encore déborder sur la neige en diagonale. Tout
+  l'étalement de la plante est contrôlé (`automne` : de 278 plantes à 57 sur 247 000 ; `boreal-oeufs` : de 18 à 2).
 - Vérifié : tous les tests des deux mines ; charge d'affichage de `dinos` et `volcan`. **Pas encore vu dans le vrai Roblox.**
 
 ## 2026-12-23 — Version 41 : des barques de pêche au mouillage

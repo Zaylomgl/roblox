@@ -2799,15 +2799,36 @@ function Nature.occupe(emprises, x, z, r): boolean
 end
 
 local FROID = { Snow = true, Glacier = true, Ice = true }
-local VOISINS = { { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } }
-local function contreLaNeige(sol, x, z)
-	for _, v in VOISINS do
-		local _, _, _, _, matiere = sol(x + v[1], z + v[2])
-		if FROID[matiere] then
-			return true
+-- Feuillage le plus large de chaque sorte, à l'échelle 1 (les autres tiennent dans 2,7 studs).
+local ETALE = { buisson = 4, souche = 9, roseau = 4.7, bananier = 7 }
+local MAILLE_FROID = 2.5
+--[[
+	Dit si une plante toucherait la neige. Le sol est lu aux nœuds d'une grille, une seule fois par
+	nœud pour tout le carreau : aucune plaque ne passe entre deux sondes, et le téléphone lit moins
+	de sol qu'avec quatre sondes par plante.
+]]
+local function guetteurDeNeige(sol)
+	local lus = {}
+	return function(x, z, nom, echelle)
+		local large = ETALE[string.match(nom, "^flore%d+_(%a+)") or string.match(nom, "^%a+")] or 2.7
+		local r = max(3.5, large * echelle + 1.2 * MAILLE_FROID) -- jusqu'aux nœuds qui entourent le feuillage
+		for a = math.ceil((x - r) / MAILLE_FROID), floor((x + r) / MAILLE_FROID) do
+			for b = math.ceil((z - r) / MAILLE_FROID), floor((z + r) / MAILLE_FROID) do
+				local px, pz = a * MAILLE_FROID, b * MAILLE_FROID
+				if (px - x) ^ 2 + (pz - z) ^ 2 <= r * r then
+					local cle = a * 65536 + b
+					if lus[cle] == nil then
+						local _, _, _, _, matiere = sol(px, pz)
+						lus[cle] = FROID[matiere] or false
+					end
+					if lus[cle] then
+						return true
+					end
+				end
+			end
 		end
+		return false
 	end
-	return false
 end
 
 local LARGEUR = {
@@ -2839,6 +2860,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 	local pas = nat.pas or 3.4
 	local nb = floor(Nature.CARREAU / pas)
 	pas = Nature.CARREAU / nb
+	local contreLaNeige = guetteurDeNeige(sol)
 	local liste = {}
 	for a = 0, nb - 1 do
 		for b = 0, nb - 1 do
@@ -2940,7 +2962,7 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 									string.sub(nom, 1, 6) == "rocher"
 									or not cat.neige
 									or cat.modeles[nom].essence.hiver
-									or not contreLaNeige(sol, x, z)
+									or not contreLaNeige(x, z, nom, echelle)
 								)
 							then
 								table.insert(liste, {

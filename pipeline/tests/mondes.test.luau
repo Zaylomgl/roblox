@@ -5022,10 +5022,14 @@ local function plantes(nom)
 		local def = R.def
 		local cat = N.catalogue(def)
 		local poids, vus = {}, 0
+		local rayon, ordinaires, enneigees, exemple = {}, 0, 0, ""
 		for cle, m in cat.modeles do
-			poids[cle] = 0
+			poids[cle], rayon[cle] = 0, 0
 			for _, maille in N.modele(m, 1) do
 				poids[cle] += #maille.t / 3
+				for k = 1, #maille.p, 3 do -- étalement mesuré sur la forme elle-même
+					rayon[cle] = math.max(rayon[cle], math.sqrt(maille.p[k] ^ 2 + maille.p[k + 2] ^ 2))
+				end
 			end
 		end
 		for _, l in def.lieux do
@@ -5046,9 +5050,17 @@ local function plantes(nom)
 								and p.modele ~= "nenuphar"
 								and not cat.modeles[p.modele].essence.hiver
 							then
-								for _, d in { { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } } do
-									local _, _, _, _, m = R.surface(p.x + d[1], p.z + d[2])
-									assert(m ~= "Snow" and m ~= "Glacier", `{l.cle} : {p.modele} contre la neige`)
+								ordinaires += 1
+								for k = 0, 11 do
+									local large = rayon[p.modele] * p.echelle * 0.9
+									local x, z =
+										p.x + math.cos(k * math.pi / 6) * large, p.z + math.sin(k * math.pi / 6) * large
+									local _, _, _, _, m = R.surface(x, z)
+									if m == "Snow" or m == "Glacier" then
+										enneigees += 1
+										exemple = `{l.cle} : {p.modele} ({p.x // 1}, {p.z // 1})`
+										break
+									end
 								end
 							end
 						end
@@ -5057,6 +5069,8 @@ local function plantes(nom)
 			end
 			assert(total < 215000, `{l.cle} : {total // 1000} k triangles de plantes autour du joueur`)
 		end
+		-- (un grain de neige isolé, plus petit que la maille du guetteur, peut échapper)
+		assert(enneigees <= ordinaires * 0.0005, `{enneigees} plantes sur {ordinaires} contre la neige, dont {exemple}`)
 		t.vrai(vus >= 5) -- les plantes du paysage se voient près des lieux
 		if def.nature and def.nature.hiver then -- neige habillée : congères, tiges rouges et jeunes sapins, là seulement
 			local poses, n = { congere = 0, cornouiller = 0, pousse = 0 }, R.demi // 32
