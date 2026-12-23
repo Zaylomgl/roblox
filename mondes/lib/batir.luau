@@ -1965,7 +1965,24 @@ function B.belvedere(o, s)
 			"Metal"
 		)
 	end)
-	B.lampadaire(o * CFrame.new(-8, 1.1, 7) * CFrame.Angles(0, 2.4, 0), s)
+	B.lampadaire(o * CFrame.new(-8.2, 1.1, -7) * CFrame.Angles(0, 0.8, 0), s)
+	-- kiosque : charpente ouverte sur la vue, sous le même toit que les maisons du pays
+	local kiosque = o * CFrame.new(0, 1.15, 2.4)
+	B.objet("Kiosque", kiosque, { g = "kiosque", bois = B.nuance(s.bois, 1.1), pierre = s.pierre }, function()
+		for _, x in { -6, 6 } do
+			for _, z in { -4, 4 } do
+				piece({ 0.7, 7.8, 0.7 }, kiosque * CFrame.new(x, 3.9, z), s.bois, "Wood")
+			end
+			piece({ 0.6, 0.7, 9.4 }, kiosque * CFrame.new(x, 7.8, 0), s.bois, "Wood", { solide = false })
+		end
+		for _, z in { -4, 4 } do
+			piece({ 13.4, 0.7, 0.6 }, kiosque * CFrame.new(0, 7.4, z), s.bois, "Wood", { solide = false })
+		end
+	end)
+	B.toit(kiosque * CFrame.new(0, 8, 0), 12.6, 8.6, 3.4, s, 1.3)
+	for k = 0, 1 do -- marches du côté ouvert
+		piece({ 7, 0.4, 1.3 }, o * CFrame.new(0, 0.65 - k * 0.45, 10.1 + k * 1.1), B.nuance(c, 0.92), "WoodPlanks")
+	end
 end
 
 -- Ponton de bois qui part de `o` vers -Z.

@@ -1721,6 +1721,7 @@ Chair.LOIN = { -- visibles de loin, en studs
 	torii = 500,
 	toitjaponais = 1500,
 	abri = 500,
+	kiosque = 450,
 	ecailles = 900,
 	couverture = 450,
 	fleche = 1500,

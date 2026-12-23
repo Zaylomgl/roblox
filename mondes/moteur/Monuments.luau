@@ -348,6 +348,85 @@ return function(Chair)
 		return { bois, toit }
 	end)
 
+	-- Kiosque du belvédère : charpente ouverte de 12 × 8, dessus des sablières à 8. Le toit vient de `couverture`.
+	ajouter("kiosque", function(plan)
+		local bois, dur, loin = chose("Wood"), chose("Slate"), U.loin()
+		local c = plan.bois
+		for _, x in { -6, 6 } do
+			for _, z in { -4, 4 } do
+				local dx, dz = if x < 0 then 1 else -1, if z < 0 then 1 else -1
+				boite(dur, x, 0.35, z, 1.3, 0.7, 1.3, nuance(plan.pierre, 0.96), 0.12) -- dé de pierre
+				boite(dur, x, 0.76, z, 1.05, 0.14, 1.05, nuance(plan.pierre, 1.1), 0.05)
+				poutre(bois, { x, 0.8, z }, { x, 7.6, z }, 0.62, 0.62, veine(c, x + z), nil, 0.1)
+				if not loin then -- chapiteau
+					boite(bois, x, 7, z, 0.95, 0.24, 0.95, nuance(c, 1.12), 0.06)
+				end
+				-- aisseliers courbes, vers l'intérieur des deux côtés
+				tube(
+					bois,
+					{ { x, 5, z }, { x + dx * 0.5, 6.3, z }, { x + dx * 2.1, 7.3, z } },
+					0.2,
+					nuance(c, 0.92),
+					7,
+					3
+				)
+				tube(
+					bois,
+					{ { x, 5, z }, { x, 6.3, z + dz * 0.5 }, { x, 7.3, z + dz * 2 } },
+					0.2,
+					nuance(c, 0.92),
+					7,
+					3
+				)
+			end
+			poutre(bois, { x, 7.75, -4.7 }, { x, 7.75, 4.7 }, 0.5, 0.6, veine(nuance(c, 1.05), x), nil, 0.08)
+			-- pignon : poinçon, deux arbalétriers et des rayons en éventail
+			poutre(bois, { x, 8, 0 }, { x, 11.1, 0 }, 0.34, 0.34, c, nil, 0.05)
+			for _, d in { -1, 1 } do
+				poutre(bois, { x, 8.05, d * 4.2 }, { x, 11.2, 0 }, 0.34, 0.36, c, nil, 0.05)
+				for k = 1, 3 do
+					local a = k * 0.4
+					local l = 1 / (cos(a) / 4.1 + sin(a) / 3.1) - 0.1 -- jusqu'à l'arbalétrier
+					poutre(
+						bois,
+						{ x, 8.05, 0 },
+						{ x, 8.05 + sin(a) * l, d * cos(a) * l },
+						0.16,
+						0.16,
+						nuance(c, 1.15),
+						nil,
+						0.03
+					)
+				end
+			end
+		end
+		for _, z in { -4, 4 } do
+			poutre(bois, { -6.7, 7.35, z }, { 6.7, 7.35, z }, 0.5, 0.6, veine(nuance(c, 1.05), z), nil, 0.08)
+			if not loin then -- frise ajourée sous la sablière
+				poutre(bois, { -5.6, 6.35, z }, { 5.6, 6.35, z }, 0.14, 0.16, nuance(c, 1.12), nil, 0.03)
+				for k = -10, 10 do
+					poutre(bois, { k * 0.52, 6.35, z }, { k * 0.52, 7.1, z }, 0.1, 0.1, nuance(c, 1.18), nil, 0.02)
+				end
+			end
+		end
+		-- la lanterne pendue au milieu
+		poutre(bois, { -6, 8, 0 }, { 6, 8, 0 }, 0.36, 0.4, nuance(c, 0.95), nil, 0.06)
+		A.chaine(bois, function(t)
+			return 0, 7.9 - 1.1 * t, 0
+		end, 1.1, 0.035, { 60, 58, 60 })
+		A.tourner(bois, 0, 0, {
+			{ 5.7, 0.08 },
+			{ 5.78, 0.42 },
+			{ 5.9, 0.34 },
+			{ 6.6, 0.38 },
+			{ 6.68, 0.5 },
+			{ 6.95, 0.08 },
+		}, function(_, _, _, y)
+			return if y > 5.85 and y < 6.65 then { 255, 218, 140 } else { 58, 54, 54 }
+		end, 8, 1)
+		return { bois, dur }
+	end)
+
 	-- Facette à plat : les points dans n'importe quel sens, tournée vers (nx, ny, nz).
 	local function facette(m, c, nx, ny, nz, ...)
 		local p = { ... }

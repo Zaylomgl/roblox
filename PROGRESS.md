@@ -1,5 +1,12 @@
 # Travail accompli
 
+## 2026-12-23 — Version 35 : un kiosque au belvédère
+- **Belvédère** (onze mondes) : il n'y avait qu'un plancher et un banc. Il a maintenant un kiosque de charpente
+  (dés de pierre, aisseliers courbes, frise ajourée, pignons en éventail, lanterne pendue) et deux marches. Son toit
+  est celui du pays : tuiles, planches ou chaume.
+- Images de `automne` et `jungle` refaites.
+- Vérifié : tous les tests des onze mondes concernés. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 34 : de vraies chouettes, une tente cousue
 - **Hibou et harfang des neiges** : tête ronde, visage à deux disques, petit bec crochu, sourcils clairs, poitrail
   moucheté. Ils avaient un corps et une tête de merle.
