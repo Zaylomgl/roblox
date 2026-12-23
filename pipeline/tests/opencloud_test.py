@@ -22,6 +22,7 @@ JEU, AUTRE = "tour-volcan", "tour-glace"
 class UneExperienceParJeu(unittest.TestCase):
     def setUp(self):
         # Copie de travail : le vrai pipeline/experience.json n'est jamais touché.
+        (opencloud.RACINE / "build").mkdir(exist_ok=True)  # absent d'une copie neuve
         self.dossier = pathlib.Path(tempfile.mkdtemp(dir=opencloud.RACINE / "build"))
         fichier = self.dossier / "experience.json"
         donnees = json.loads(opencloud.EXPERIENCE.read_text())
