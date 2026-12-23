@@ -2064,6 +2064,7 @@ local CHAMPS = {
 	"felin",
 	"rondes",
 	"masqueClair",
+	"mignon",
 }
 
 -- Une créature : ses pièces simples (secours) et le plan de sa vraie peau, posée chez chaque joueur

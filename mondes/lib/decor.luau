@@ -2176,7 +2176,7 @@ function D.modeles(game, def)
 				haut = 1.4,
 				couleur = { 214, 112, 46 },
 				ventre = { 246, 236, 222 },
-				queue = 1.5,
+				queue = 2.3,
 				oreilles = 0.36,
 				fin = 0.12,
 				museau = 0.3,
@@ -2191,8 +2191,8 @@ function D.modeles(game, def)
 				haut = 2.1,
 				couleur = { 132, 138, 150 },
 				ventre = { 214, 216, 220 },
-				queue = 1.3,
-				oreilles = 0.4,
+				queue = 2.4,
+				oreilles = 0.5,
 				fin = 0.15,
 				museau = 0.3,
 				touffue = 1,
@@ -2204,11 +2204,12 @@ function D.modeles(game, def)
 		}
 	do
 		local m = B.quadrupede(o, {
-			long = c.haut * 1.25,
+			long = c.haut * 1.12,
 			haut = c.haut,
-			large = c.haut * 0.5,
-			cou = c.haut * 0.3,
-			tete = c.haut * 0.5,
+			large = c.haut * 0.56,
+			cou = c.haut * 0.26,
+			tete = c.haut * 0.62, -- grosse tête, grands yeux : un petit compagnon
+			mignon = 1,
 			queue = c.queue,
 			couleur = c.couleur,
 			ventre = c.ventre,
@@ -2280,6 +2281,7 @@ function D.modeles(game, def)
 			bec = c.bec,
 			ouvertes = 1,
 			chouette = if nom == "hibou" then 1 else nil,
+			dragon = if nom == "dragonnet" then 1 else nil,
 			aigrettes = 1,
 			iris = { 250, 200, 60 },
 		})

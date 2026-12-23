@@ -14,7 +14,7 @@ return function(Chair)
 	local membre, peau, boule, pointe, paupiere, robe = U.membre, U.peau, U.boule, U.pointe, U.paupiere, U.robe
 	local segment = U.segment
 	local NOIR, IVOIRE, CORNE, BLANC = U.NOIR, U.IVOIRE, U.CORNE, { 255, 255, 255 }
-	local max, abs, sqrt = math.max, math.abs, math.sqrt
+	local max, abs, sqrt, min, floor = math.max, math.abs, math.sqrt, math.min, math.floor
 	local sin, cos, pi = math.sin, math.cos, math.pi
 
 	-- Mèche de poils : une goutte aplatie, plantée en (x, y, z) et couchée vers (dx, dy, dz).
@@ -45,6 +45,9 @@ return function(Chair)
 			c = meler(c, nuance(base, 0.7), lisse(0.5, 1, u) * 0.7)
 			if plan.taches then
 				local t = bruit(x / W * 4.4, y / W * 4.4, z / W * 4.4)
+				if felin then -- presque plus de taches sur la tête : elles cachaient les yeux
+					t *= 1 - 0.4 * lisse(-L / 2 - W * 0.1 - cou * 0.4, -L / 2 - W * 0.35 - cou * 0.45, z)
+				end
 				if felin then -- rosettes : un anneau sombre autour d'un cœur plus chaud
 					c = meler(c, plan.taches, lisse(0.52, 0.6, t) * (1 - 0.75 * lisse(0.7, 0.78, t)) * 0.92)
 				else
@@ -129,25 +132,21 @@ return function(Chair)
 			end
 		end
 		if plan.touffue then -- fourrure : plastron, garrot, culotte
-			for rang = 0, 2 do
-				for n = -3, 3 do
-					local a = n * 0.34 + (rang % 2) * 0.17
-					local s = rang / 2
-					local y = H + W * (0.34 - 0.34 * s) + cou * 0.4 * (1 - s)
-					local z = -L * 0.5 - W * (0.4 - 0.1 * s) - cou * 0.2 * (1 - s)
-					meche(
-						enc,
-						sin(a) * W * 0.3 * epais,
-						y,
-						z + (1 - cos(a)) * W * 0.32,
-						sin(a) * W * 0.1 + (bruit(n + 5, rang, 7) - 0.5) * W * 0.12,
-						-W * (0.26 + 0.2 * bruit(n + 5, rang, 3)),
-						W * 0.02,
-						W * (0.075 + 0.05 * bruit(n + 5, rang, 5)),
-						nuance(ventre, 0.9 + 0.12 * bruit(n + 9, rang, 1))
-					)
-				end
+			-- jabot bombé et lisse : les mèches posées dessus faisaient des écailles
+			local function jabot(t) -- du haut de la gorge (0) au bas du poitrail (1)
+				return H + W * (0.5 - 0.62 * t) + cou * 0.55 * (1 - t),
+					-L * 0.5 - W * (0.3 - 0.12 * t * t) - cou * 0.34 * (1 - t),
+					W * (0.17 + 0.17 * sin(pi * min(1, t * 0.8 + 0.12))) * (0.6 + 0.4 * epais)
 			end
+			local pts = {}
+			for k = 0, 5 do
+				local y, z, l = jabot(k / 5)
+				pts[k + 1] = { 0, y, z, l, l * 0.62 }
+			end
+			local function poil(t)
+				return meler(couleur(0.5, 0.2, 0, H, 0), ventre, lisse(-0.05, 0.3, t))
+			end
+			peau(enc, pts, { couleur = poil, cotes = 18, pas = 2 })
 		end
 
 		------------------------------------------------------------------------
@@ -296,7 +295,7 @@ return function(Chair)
 				)
 			end
 		end
-		local re = T * (if felin then 0.09 else 0.075)
+		local re = T * (if felin then 0.09 else 0.075) * (if plan.mignon then 1.42 else 1)
 		local ex, ez = ox * 1, oz
 		local paup = membre("paupieres", { 0, oy, ez }, nil, "tete")
 		local membres = { corps, enc, tete }
@@ -330,7 +329,17 @@ return function(Chair)
 				boule(tete, ix, oy + re * 0.42, iz, re * 0.2, re * 0.2, re * 0.2, BLANC, 6)
 			end
 			-- la paupière coiffe tout l'œil, tournée comme lui : deux calottes, devant et de côté
-			paupiere(paup, x * (ex + re * 0.1), oy, ez, re * 1.16, 0.62, 2.3, nuance(base, 0.72), nuance(base, 0.3))
+			paupiere(
+				paup,
+				x * (ex + re * 0.1),
+				oy,
+				ez,
+				re * 1.16,
+				if plan.mignon then 0.9 else 0.62,
+				2.3,
+				nuance(base, 0.72),
+				nuance(base, 0.3)
+			)
 			if not felin then
 				boule(
 					tete,
@@ -368,16 +377,27 @@ return function(Chair)
 			local rond = if plan.rondes then 1 else 0
 			local pied = { x * T * 0.22, hTete + T * 0.3, zTete + T * 0.12 }
 			local or_ = if loin then tete else membre(if x < 0 then "oreilleG" else "oreilleD", pied, nil, "tete")
+			-- loup, renard, chat : un triangle large, posé sur le crâne ; cerf et cheval : une feuille étroite
+			local triangle = not plan.sabots and rond == 0
 			local large = max(T * 0.12, e * (0.2 + 0.2 * rond))
+			if triangle then
+				large = max(T * 0.17, e * 0.36)
+			end
 			peau(or_, {
-				{ pied[1], pied[2] - T * 0.04, pied[3], T * 0.08, T * 0.075 },
+				{ pied[1], pied[2] - T * 0.04, pied[3], if triangle then large * 0.92 else T * 0.08, T * 0.075 },
 				{ x * (T * 0.24 + e * 0.06), hTete + T * 0.32 + e * 0.2, zTete + T * 0.13, large * 0.95, T * 0.075 },
-				{ x * (T * 0.26 + e * 0.12), hTete + T * 0.33 + e * 0.5, zTete + T * 0.14, large, T * 0.06 },
+				{
+					x * (T * 0.26 + e * 0.12),
+					hTete + T * 0.33 + e * 0.5,
+					zTete + T * 0.14,
+					if triangle then large * 0.78 else large,
+					T * 0.06,
+				},
 				{
 					x * (T * 0.27 + e * 0.18),
 					hTete + T * 0.34 + e * 0.8,
 					zTete + T * 0.13,
-					large * (0.5 + 0.38 * rond),
+					large * (if triangle then 0.4 else 0.5 + 0.38 * rond),
 					T * 0.035,
 				},
 				{
@@ -545,29 +565,41 @@ return function(Chair)
 				end
 			else
 				local g = if plan.touffue then 0.3 else 0.095
+				local places = {}
 				local pts = {}
-				for k, q in { { 0, 0.55 }, { 0.2, 0.7 }, { 0.5, 1.05 }, { 0.78, 0.95 }, { 1, 0.1 } } do
+				for k, q in
+					{ { 0, 0.42 }, { 0.22, 0.78 }, { 0.52, 1.12 }, { 0.78, 0.92 }, { 0.93, 0.48 }, { 1.03, 0.06 } }
+				do
 					local y, z = ou(q[1])
-					local r = W * g * (if plan.touffue then q[2] else max(q[2], 0.35) * (if k == 5 then 0.6 else 1))
+					local r = W * g * (if plan.touffue then q[2] else max(q[2], 0.35) * (if k > 4 then 0.6 else 1))
+					places[k] = q[1]
 					pts[k] = { 0, y, z, r, r }
 				end
-				peau(queue, pts, { couleur = teinte, cotes = 14, pas = 3 })
+				peau(queue, pts, {
+					couleur = function(s2, u, x, y, z) -- rang de l'anneau → distance réelle le long de la queue
+						local k = min(4, floor(s2 * 5))
+						local d, f = places[k + 1], places[k + 2]
+						return teinte(d + (f - d) * (s2 * 5 - k), u, x, y, z)
+					end,
+					cotes = 14,
+					pas = 3,
+				})
 				if plan.touffue then
-					for n = 0, 13 do
-						local s, a = 0.22 + 0.05 * n, n * 2.4
+					for n = 0, 20 do -- mèches couchées, qui débordent à peine
+						local s, a = 0.24 + 0.027 * n, n * 2.4
 						local y, z = ou(s)
-						local y2, z2 = ou(math.min(1.1, s + 0.34))
-						local r = W * g * 0.8
+						local y2, z2 = ou(s + 0.24)
+						local r = W * g * (1.12 - 1.1 * abs(s - 0.52))
 						meche(
 							queue,
-							cos(a) * r * 0.75,
-							y + sin(a) * r * 0.6,
+							cos(a) * r * 0.8,
+							y + sin(a) * r * 0.8,
 							z,
-							cos(a) * r * 0.25,
-							y2 - y,
+							-cos(a) * r * 0.1,
+							y2 - y - sin(a) * r * 0.1,
 							z2 - z,
-							W * 0.09,
-							teinte(s + 0.12, 0.2, cos(a) * r, y, z)
+							W * 0.06,
+							teinte(s + 0.1, 0.2, cos(a) * r, y, z)
 						)
 					end
 				end
@@ -755,20 +787,6 @@ return function(Chair)
 			}),
 			{ couleur = couleur, cotes = 22, pas = 3 }
 		)
-		for n = -3, 3 do -- plastron
-			local a = n * 0.36
-			meche(
-				corps,
-				sin(a) * 0.19 * h,
-				0.66 * h,
-				(-0.74 + (1 - cos(a)) * 0.2) * h,
-				sin(a) * 0.06 * h,
-				-0.2 * h,
-				0.03 * h,
-				0.07 * h,
-				ventre
-			)
-		end
 		local tete = membre("tete", { 0, 0.76 * h, -0.5 * h }, nil, "corps")
 		local ox, oy, oz = 0.165 * h, 1.0 * h, -0.68 * h
 		peau(

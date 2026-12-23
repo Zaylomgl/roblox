@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 32 : des compagnons qui donnent envie
+- **Dragonnet** : le compagnon le plus cher était un oiseau à plumes. C'est maintenant un bébé dragon : ailes à
+  membrane, cornes, crête, oreilles en éventail, queue en fer de lance, quatre pattes.
+- **Chat, renard, loup** : tête plus grosse, grands yeux, oreilles en triangle, longue queue touffue, gorge lisse
+  au lieu d'éclats blancs. Les renards et loups sauvages profitent aussi des oreilles, de la queue et de la gorge.
+- **Hibou** : ailes en vraies plumes, sur deux rangs. **Poissons** : nageoires à rayons, queue fourchue, ouïes, bouche.
+- **Félin tacheté** : les taches ne cachent plus ses yeux.
+- Vérifié : planche de toutes les créatures, formes et charge dans quatre mondes. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 31 : la pyramide de la jungle, le moulin, des motifs nets
 - **Pyramide** : chaque étage est bâti en pierres taillées, avec niches, masques, frises de grecques, dallage et mousse.
   Escalier maçonné entre deux rampes en corps de serpent, petit temple à piliers sculptés et crête ajourée au sommet.

@@ -710,10 +710,286 @@ function GENRES.dino(plan)
 end
 
 --------------------------------------------------------------------------------
+-- Voile (nageoire, aile de dragon) et dragonnet
+--------------------------------------------------------------------------------
+
+-- Voile mince à deux faces, tendu entre base(u) et bord(u), u de 0 à 1. teinte(u, v) : v = 1 au bord.
+local function voile(m, base, bord, nu, nv, teinte, e)
+	if loin then
+		nu, nv = max(2, floor(nu / 2)), 1
+	end
+	local function point(u, v)
+		local a, b = base(u), bord(u)
+		return a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v, a[3] + (b[3] - a[3]) * v
+	end
+	local debut = m.nb
+	for _, face in { 1, -1 } do
+		local premier = m.nb
+		for i = 0, nu do
+			for j = 0, nv do
+				local u, v = i / nu, j / nv
+				local x, y, z = point(u, v)
+				-- la normale du voile, prise un peu à l'intérieur pour ne jamais être nulle
+				local ui, vi = clamp(u, 0.04, 0.96), clamp(v, 0.1, 0.96)
+				local ax, ay, az = point(ui + 0.02, vi)
+				local bx, by, bz = point(ui - 0.02, vi)
+				local cx, cy, cz = point(ui, vi + 0.02)
+				local dx, dy, dz = point(ui, vi - 0.02)
+				ax, ay, az, cx, cy, cz = ax - bx, ay - by, az - bz, cx - dx, cy - dy, cz - dz
+				local nx, ny, nz = ay * cz - az * cy, az * cx - ax * cz, ax * cy - ay * cx
+				local l = max(1e-9, sqrt(nx * nx + ny * ny + nz * nz)) / (e * face)
+				sommet(m, x + nx / l, y + ny / l, z + nz / l, teinte(u, v))
+			end
+		end
+		for i = 0, nu - 1 do
+			for j = 0, nv - 1 do
+				local a = premier + i * (nv + 1) + j + 1
+				local b, c, d = a + nv + 1, a + nv + 2, a + 1
+				if face > 0 then
+					triangle(m, a, b, c)
+					triangle(m, a, c, d)
+				else
+					triangle(m, a, c, b)
+					triangle(m, a, d, c)
+				end
+			end
+		end
+	end
+	-- la tranche, qui ferme les deux faces l'une sur l'autre
+	local n = (nu + 1) * (nv + 1)
+	local function tranche(i1, j1, i2, j2)
+		local a, b = debut + i1 * (nv + 1) + j1 + 1, debut + i2 * (nv + 1) + j2 + 1
+		triangle(m, a, a + n, b)
+		triangle(m, b, a + n, b + n)
+	end
+	for i = 0, nu - 1 do
+		tranche(i, 0, i + 1, 0)
+		tranche(i + 1, nv, i, nv)
+	end
+	for j = 0, nv - 1 do
+		tranche(0, j + 1, 0, j)
+		tranche(nu, j, nu, j + 1)
+	end
+end
+
+local function dragonnet(plan)
+	local r, h = plan.corps, plan.haut
+	local dos, ventre, aile = plan.couleur, plan.ventre, plan.aile
+	local corne = { 246, 232, 200 }
+	local function pt(x, y, z, rx, ry)
+		return { x * r, h + y * r, z * r, rx and rx * r, ry and ry * r }
+	end
+	local function ecailles(raies) -- dos écaillé, ventre en plaques claires
+		return robe(plan, dos, function(_, u, x, y, z)
+			local c = nuance(dos, 0.92 + 0.2 * sin(z / r * 15) * sin((x + y) / r * 15) + 0.1 * u)
+			local plaque = nuance(ventre, 0.98 + 0.12 * sin(z / r * raies))
+			return meler(plaque, c, lisse(-0.5, -0.32, u))
+		end)
+	end
+	local corps = membre("corps", { 0, h, 0 })
+	peau(corps, {
+		pt(0, 0.06, 1, 0.26, 0.3),
+		pt(0, -0.04, 0.55, 0.58, 0.62),
+		pt(0, -0.08, 0.02, 0.7, 0.76),
+		pt(0, 0.08, -0.5, 0.54, 0.62),
+		pt(0, 0.3, -0.82, 0.3, 0.38),
+	}, { couleur = ecailles(18), cotes = 22, pas = 4 })
+	local tete = membre("tete", pt(0, 0.4, -0.75))
+	peau(tete, {
+		pt(0, 0.12, -0.55, 0.36, 0.4),
+		pt(0, 0.55, -0.86, 0.29, 0.3),
+		pt(0, 0.95, -0.98, 0.27, 0.27),
+		pt(0, 1.2, -1.02, 0.25, 0.24),
+	}, { couleur = ecailles(18), cotes = 16, pas = 3 })
+	peau(tete, {
+		pt(0, 1.2, -0.52, 0.18, 0.18),
+		pt(0, 1.26, -0.76, 0.43, 0.41),
+		pt(0, 1.25, -1.1, 0.5, 0.46),
+		pt(0, 1.12, -1.48, 0.36, 0.3),
+		pt(0, 1.06, -1.82, 0.28, 0.21),
+		pt(0, 1.05, -2, 0.14, 0.11),
+	}, {
+		couleur = robe(plan, dos, function(_, u, _, _, z)
+			local c = meler(ventre, nuance(dos, 1 + 0.12 * u), lisse(-0.42, -0.3, u))
+			return if z < -1.42 * r and u > -0.36 and u < -0.16 then nuance(dos, 0.4) else c -- la bouche
+		end),
+		cotes = 26,
+		pas = 4,
+	})
+	local paup = membre("paupieres", pt(0, 1.34, -1.3), nil, "tete")
+	local queue = membre("queue", pt(0, 0.06, 0.85))
+	peau(queue, {
+		pt(0, 0.06, 0.8, 0.36, 0.38),
+		pt(0, -0.06, 1.25, 0.26, 0.27),
+		pt(0.04, -0.02, 1.75, 0.17, 0.17),
+		pt(0.16, 0.22, 2.2, 0.1, 0.1),
+		pt(0.26, 0.6, 2.42, 0.05, 0.05),
+	}, { couleur = ecailles(16), cotes = 14, pas = 4 })
+	peau(queue, { -- fer de lance
+		pt(0.24, 0.55, 2.4, 0.05, 0.05),
+		pt(0.28, 0.72, 2.48, 0.26, 0.05),
+		pt(0.32, 0.95, 2.56, 0.14, 0.04),
+		pt(0.35, 1.16, 2.62, 0.01, 0.01),
+	}, { couleur = aile, cotes = 8, pas = 2 })
+	-- crête : une plaque triangulaire tous les tiers de stud, de la nuque au bout de la queue
+	for _, q in
+		{
+			{ tete, 0, 1.66, -0.72, 0.24 },
+			{ tete, 0, 1.36, -0.5, 0.26 },
+			{ tete, 0, 0.98, -0.62, 0.24 },
+			{ corps, 0, 0.72, -0.5, 0.28 },
+			{ corps, 0, 0.7, -0.1, 0.32 },
+			{ corps, 0, 0.62, 0.32, 0.3 },
+			{ corps, 0, 0.44, 0.7, 0.26 },
+			{ queue, 0, 0.24, 1.1, 0.22 },
+			{ queue, 0.02, 0.16, 1.5, 0.18 },
+			{ queue, 0.08, 0.24, 1.9, 0.14 },
+		}
+	do
+		local t = q[5]
+		peau(q[1], {
+			pt(q[2], q[3] - 0.06, q[4] - 0.02, 0.06, t * 0.62),
+			pt(q[2], q[3] + t * 0.5, q[4] + t * 0.3, 0.04, t * 0.36),
+			pt(q[2], q[3] + t, q[4] + t * 0.8, 0.008, 0.02),
+		}, { couleur = aile, cotes = 6, pas = 1 })
+	end
+	local membres = { corps, tete, queue }
+	for _, x in { -1, 1 } do
+		oeil(tete, x * 0.4 * r, h + 1.36 * r, -1.3 * r, 0.15 * r, plan.iris)
+		paupiere(paup, x * 0.405 * r, h + 1.36 * r, -1.3 * r, 0.175 * r, 0.75, 2.4, nuance(dos, 0.85), nuance(dos, 0.4))
+		boule(tete, x * 0.1 * r, h + 1.17 * r, -1.96 * r, 0.035 * r, 0.03 * r, 0.03 * r, nuance(dos, 0.3), 6)
+		peau(tete, { -- corne
+			pt(x * 0.24, 1.56, -0.86, 0.1, 0.1),
+			pt(x * 0.34, 1.86, -0.7, 0.075, 0.075),
+			pt(x * 0.38, 2.1, -0.4, 0.045, 0.045),
+			pt(x * 0.36, 2.22, -0.14, 0.01, 0.01),
+		}, {
+			couleur = function(t)
+				return nuance(corne, 0.78 + 0.26 * t + 0.07 * sin(t * 40))
+			end,
+			cotes = 9,
+			pas = 3,
+		})
+		voile(
+			tete,
+			function(u) -- oreille en éventail
+				return pt(x * 0.42, 1.42 - 0.36 * u, -0.78 + 0.06 * u)
+			end,
+			function(u)
+				local d = 0.52 + 0.2 * abs(sin(u * 3 * pi))
+				return pt(x * (0.42 + d * (0.62 + 0.25 * u)), 1.42 - 0.36 * u + d * (0.7 - 1.15 * u), -0.72 + d * 0.62)
+			end,
+			12,
+			2,
+			function(_, v)
+				return nuance(aile, 0.72 + 0.4 * v)
+			end,
+			0.015 * r
+		)
+		for _, z in { -0.42, 0.5 } do -- pattes potelées
+			local avant = z < 0
+			local p = membre(
+				(if avant then "patteA" else "patteP") .. (if x < 0 then "G" else "D"),
+				pt(x * 0.4, -0.35, z),
+				if avant == (x < 0) then 0 else pi
+			)
+			peau(p, {
+				pt(x * 0.38, -0.2, z, 0.2, 0.26),
+				pt(x * 0.46, -0.6, z + 0.04, 0.18, 0.2),
+				pt(x * 0.47, -0.92, z - 0.02, 0.14, 0.15),
+				pt(x * 0.47, -1.06, z - 0.06, 0.16, 0.2),
+			}, { couleur = nuance(dos, 0.92), cotes = 12, pas = 2 })
+			for n = -1, 1 do
+				local g = pt(x * 0.47 + n * 0.09, -1.03, z - 0.2)
+				pointe(p, g[1], g[2], g[3], g[1], g[2] - 0.05 * r, g[3] - 0.17 * r, 0.05 * r, corne)
+			end
+			table.insert(membres, p)
+		end
+		-- aile de chauve-souris : bras, trois doigts, voile échancré entre les doigts
+		local m = membre(if x < 0 then "aileG" else "aileD", pt(x * 0.35, 0.45, -0.2))
+		local poignet = pt(x * 1.3, 1.24, -0.42)
+		local doigts = {
+			pt(x * 2.75, 1.62, -0.05),
+			pt(x * 2.5, 1.08, 0.85),
+			pt(x * 1.7, 0.72, 1.25),
+			pt(x * 0.42, 0.36, 0.8),
+		}
+		peau(m, {
+			pt(x * 0.3, 0.4, -0.2, 0.13, 0.15),
+			pt(x * 0.75, 0.85, -0.1, 0.1, 0.11),
+			pt(x * 1.3, 1.24, -0.42, 0.075, 0.08),
+		}, { couleur = nuance(dos, 0.9), cotes = 10, pas = 3 })
+		pointe(
+			m,
+			poignet[1],
+			poignet[2],
+			poignet[3],
+			poignet[1],
+			poignet[2] + 0.18 * r,
+			poignet[3] - 0.2 * r,
+			0.05 * r,
+			corne
+		)
+		for k = 1, 3 do
+			local d = doigts[k]
+			peau(m, {
+				{ poignet[1], poignet[2], poignet[3], 0.055 * r, 0.055 * r },
+				{
+					(poignet[1] + d[1]) / 2,
+					(poignet[2] + d[2]) / 2 + 0.07 * r,
+					(poignet[3] + d[3]) / 2,
+					0.042 * r,
+					0.042 * r,
+				},
+				{ d[1], d[2], d[3], 0.012 * r, 0.012 * r },
+			}, { couleur = nuance(dos, 0.82), cotes = 7, pas = 3 })
+			local e = doigts[k + 1]
+			voile(
+				m,
+				function(u)
+					if k < 3 then
+						return poignet
+					end -- le dernier pan rejoint le corps le long du bras
+					local v = u * u
+					return {
+						poignet[1] + (x * 0.4 * r - poignet[1]) * v,
+						poignet[2] + (h + 0.45 * r - poignet[2]) * v,
+						poignet[3] + (-0.1 * r - poignet[3]) * v,
+					}
+				end,
+				function(u)
+					local creux = 0.22 * sin(u * pi)
+					local q = {}
+					for i = 1, 3 do
+						local a = d[i] + (e[i] - d[i]) * u
+						q[i] = a + (poignet[i] - a) * creux
+					end
+					return q
+				end,
+				10,
+				5,
+				function(u, v)
+					return nuance(aile, 1.14 - 0.34 * v - 0.16 * abs(sin(u * pi)))
+				end,
+				0.014 * r
+			)
+		end
+		table.insert(membres, m)
+	end
+	if #paup.t > 0 then
+		table.insert(membres, paup)
+	end
+	return membres
+end
+
+--------------------------------------------------------------------------------
 -- Oiseau : échassier, canard, pingouin, hibou… et dragonnet
 --------------------------------------------------------------------------------
 
 function GENRES.oiseau(plan)
+	if plan.dragon then
+		return dragonnet(plan)
+	end
 	local r, h, cou = plan.corps, plan.haut, plan.cou
 	local dos, ventre = plan.couleur, plan.ventre or plan.couleur
 	local corps = membre("corps", { 0, h, 0 })
@@ -844,32 +1120,54 @@ function GENRES.oiseau(plan)
 	for _, x in { -1, 1 } do
 		local m = membre(if x < 0 then "aileG" else "aileD", { x * r * 0.45, h + r * 0.3, -r * 0.4 })
 		if plan.ouvertes then -- ailes déployées : trois rangs de rémiges
-			for n = 0, 5 do
-				local s = n / 5
-				local bx = x * r * (0.4 + s * 1.5)
+			-- une plume : de la base vers (sin a, cos a), de plus en plus dehors en allant vers le bout de l'aile
+			local function plume(bx, by, bz, a, long, large, c, sombre)
+				local dx, dz = x * sin(a), cos(a)
 				peau(m, {
-					{ bx, h + r * (0.32 + s * 0.35), -r * (0.35 - s * 0.1), r * 0.2, r * 0.07 },
-					{ bx + x * r * 0.1, h + r * (0.28 + s * 0.35), r * 0.25, r * 0.2, r * 0.04 },
-					{
-						bx + x * r * (0.16 + s * 0.2),
-						h + r * (0.2 + s * 0.35),
-						r * (0.95 - s * 0.35),
-						r * 0.04,
-						r * 0.015,
-					},
+					{ bx, by, bz, large * 0.5, r * 0.02 },
+					{ bx + dx * long * 0.45, by + r * 0.03, bz + dz * long * 0.45, large, r * 0.022 },
+					{ bx + dx * long * 0.85, by, bz + dz * long * 0.85, large * 0.8, r * 0.016 },
+					{ bx + dx * long, by - r * 0.03, bz + dz * long, large * 0.12, r * 0.008 },
 				}, {
 					couleur = function(q)
-						return nuance(aile, 1.05 - 0.4 * q + (n % 2) * 0.08)
+						return nuance(c, if q > 0.78 then sombre elseif floor(q * 9) % 2 == 0 then 1.06 else 0.86)
 					end,
-					cotes = 8,
-					pas = 2,
+					cotes = 6,
+					pas = 3,
 				})
 			end
+			local function bras(t) -- de l'épaule au bout de la main
+				return x * r * (0.4 + 1.25 * t),
+					h + r * (0.32 + 0.5 * t - 0.14 * t * t),
+					-r * (0.42 + 0.3 * sin(t * 2.4))
+			end
+			for n = 0, 10 do -- rémiges
+				local t = n / 10
+				local bx, by, bz = bras(t)
+				plume(
+					bx,
+					by - r * 0.02 * (n % 2),
+					bz + r * 0.05,
+					0.05 + 1.3 * t * t,
+					r * (1.25 + 0.2 * t - (if n == 10 then 0.2 else 0)),
+					r * 0.15,
+					aile,
+					0.6
+				)
+			end
+			for n = 0, 7 do -- couvertures, plus claires
+				local t = n / 7
+				local bx, by, bz = bras(t * 0.96)
+				plume(bx, by + r * 0.05, bz, 0.05 + 1.15 * t * t, r * 0.7, r * 0.15, nuance(aile, 1.22), 1.02)
+			end
+			local a1, a2, a3 = bras(0)
+			local b1, b2, b3 = bras(0.5)
+			local c1, c2, c3 = bras(1)
 			peau(m, {
-				{ x * r * 0.35, h + r * 0.3, -r * 0.4, r * 0.1, r * 0.13 },
-				{ x * r * 1.1, h + r * 0.55, -r * 0.52, r * 0.1, r * 0.1 },
-				{ x * r * 2, h + r * 0.72, -r * 0.3, r * 0.03, r * 0.03 },
-			}, { couleur = nuance(aile, 0.9), cotes = 8, pas = 3 })
+				{ a1, a2, a3, r * 0.14, r * 0.17 },
+				{ b1, b2 + r * 0.02, b3, r * 0.1, r * 0.11 },
+				{ c1, c2 + r * 0.02, c3, r * 0.05, r * 0.05 },
+			}, { couleur = nuance(aile, 1.08), cotes = 9, pas = 3, selonX = true })
 		else -- repliées contre le flanc, plumes en écailles puis longues rémiges
 			for n = 0, 3 do
 				local s = n / 3
@@ -931,11 +1229,11 @@ function GENRES.poisson(plan)
 	local corps = membre("corps", { 0, 0, 0 })
 	local ecailles = robe(plan, c, function(s, u, _, y, z)
 		local a = meler({ 236, 238, 232 }, c, lisse(-0.6, 0.1, u))
-		a = meler(a, nuance(c, 0.5), lisse(0.4, 1, u))
+		a = meler(a, nuance(c, 0.68), lisse(0.4, 1, u))
 		if plan.raie then
 			a = meler(a, plan.raie, lisse(0.5, 0.8, sin(z / k * 7)) * 0.8)
 		end
-		return nuance(a, 0.88 + 0.24 * (sin(z / k * 24 + s) * sin(y / k * 24) * 0.5 + 0.5))
+		return nuance(a, 0.96 + 0.2 * (sin(z / k * 17 + s) * sin(y / k * 17) * 0.5 + 0.5))
 	end)
 	peau(corps, {
 		{ 0, 0.02 * k, 1.35 * k, 0.05 * k, 0.16 * k },
@@ -945,37 +1243,61 @@ function GENRES.poisson(plan)
 		{ 0, -0.02 * k, -1 * k, 0.26 * k, 0.4 * k },
 		{ 0, -0.05 * k, -1.35 * k, 0.12 * k, 0.17 * k },
 		{ 0, -0.06 * k, -1.45 * k, 0.05 * k, 0.07 * k },
-	}, { couleur = ecailles, cotes = 14, pas = 3 })
+	}, { couleur = ecailles, cotes = 18, pas = 4 })
 	local nageoire = nuance(c, 1.2)
 	local dorsale = corps
 	if plan.brille then -- poisson rare : sa dorsale luit dans l'eau
 		dorsale = membre("lueur", { 0, 0, 0 }, nil, "corps")
 		dorsale.lueur = plan.brille
 	end
-	for n = 0, 4 do -- dorsale en rayons
-		local z = (-0.45 + n * 0.3) * k
-		peau(dorsale, {
-			{ 0, 0.42 * k, z, 0.03 * k, 0.2 * k },
-			{ 0, (0.8 - n * 0.05) * k, z + 0.16 * k, 0.02 * k, 0.17 * k },
-			{ 0, (1 - n * 0.09) * k, z + 0.32 * k, 0.01 * k, 0.04 * k },
-		}, { couleur = if plan.brille then { 255, 255, 255 } else nageoire, cotes = 6, pas = 1 })
+	local function p(x, y, z)
+		return { x * k, y * k, z * k }
 	end
+	local function rayons(u, v) -- rayons clairs, bord sombre
+		if plan.brille then
+			return { 255, 255, 255 }
+		end
+		return nuance(nageoire, (if v > 0.8 then 0.68 else 1) * (0.84 + 0.24 * abs(cos(u * 7 * pi))))
+	end
+	local function franges(u, v)
+		return nuance(nageoire, (if v > 0.8 then 0.68 else 1) * (0.84 + 0.24 * abs(cos(u * 7 * pi))))
+	end
+	voile(dorsale, function(u)
+		return p(0, 0.5 - 0.3 * u * u, -0.62 + 1.55 * u)
+	end, function(u)
+		local haut = 0.62 * sin(min(1, u * 2.6) * pi / 2) * (1 - 0.62 * u) + 0.05 * abs(cos(u * 7 * pi))
+		return p(0, 0.5 - 0.3 * u * u + haut, -0.5 + 1.75 * u)
+	end, 14, 3, rayons, 0.018 * k)
+	voile(corps, function(u) -- nageoire du ventre
+		return p(0, -0.4 + 0.16 * u, 0.3 + 0.6 * u)
+	end, function(u)
+		return p(0, -0.78 + 0.42 * u, 0.62 + 0.55 * u)
+	end, 7, 2, franges, 0.018 * k)
 	for _, x in { -1, 1 } do
-		peau(corps, {
-			{ x * 0.28 * k, -0.12 * k, -0.6 * k, 0.05 * k, 0.1 * k },
-			{ x * 0.5 * k, -0.26 * k, -0.3 * k, 0.03 * k, 0.16 * k },
-			{ x * 0.62 * k, -0.36 * k, 0.05 * k, 0.01 * k, 0.03 * k },
-		}, { couleur = nageoire, cotes = 6, pas = 2 })
-		oeil(corps, x * 0.24 * k, 0.12 * k, -1.05 * k, 0.085 * k, { 240, 210, 90 })
+		voile(corps, function(u)
+			return p(x * 0.29, -0.06 - 0.16 * u, -0.6 + 0.05 * u)
+		end, function(u)
+			return p(x * (0.62 - 0.1 * u), 0.02 - 0.5 * u, -0.12 + 0.1 * sin(u * pi))
+		end, 7, 2, franges, 0.016 * k)
+		oeil(corps, x * 0.235 * k, 0.1 * k, -1.02 * k, 0.095 * k, { 240, 210, 90 })
+		peau(corps, { -- ouïe
+			{ x * 0.2 * k, 0.3 * k, -0.76 * k, 0.03 * k, 0.03 * k },
+			{ x * 0.315 * k, 0.05 * k, -0.66 * k, 0.03 * k, 0.035 * k },
+			{ x * 0.24 * k, -0.26 * k, -0.76 * k, 0.03 * k, 0.03 * k },
+		}, { couleur = nuance(c, 0.5), cotes = 6, pas = 3 })
 	end
+	peau(corps, { -- lèvres
+		{ -0.09 * k, -0.08 * k, -1.36 * k, 0.03 * k, 0.03 * k },
+		{ 0, -0.06 * k, -1.47 * k, 0.04 * k, 0.04 * k },
+		{ 0.09 * k, -0.08 * k, -1.36 * k, 0.03 * k, 0.03 * k },
+	}, { couleur = nuance(c, 0.62), cotes = 6, pas = 2, selonX = true })
 	local queue = membre("queue", { 0, 0, 1.2 * k })
-	for _, y in { -1, 1 } do
-		peau(queue, {
-			{ 0, y * 0.05 * k, 1.15 * k, 0.05 * k, 0.12 * k },
-			{ 0, y * 0.34 * k, 1.6 * k, 0.03 * k, 0.17 * k },
-			{ 0, y * 0.72 * k, 2 * k, 0.01 * k, 0.04 * k },
-		}, { couleur = nageoire, cotes = 7, pas = 2 })
-	end
+	voile(queue, function(u)
+		return p(0, 0.02 + 0.13 * cos(u * pi), 1.2)
+	end, function(u)
+		local a = cos(u * pi) -- fourchue : les deux pointes loin, le milieu en retrait
+		return p(0, 0.02 + 0.74 * a, 1.62 + 0.48 * abs(a) ^ 1.6 + 0.03 * abs(cos(u * 9 * pi)))
+	end, 18, 3, franges, 0.02 * k)
 	return if dorsale == corps then { corps, queue } else { corps, queue, dorsale }
 end
 
