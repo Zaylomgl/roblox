@@ -23,6 +23,14 @@ def meche(p, a, b, r, k=0.03):
     p.fondre(p.oeuf(b, (r * 0.72,) * 3), 0.01)
 
 
+def boucle(p, c, r):
+    """Boucle ronde de crinière, à demi noyée, creusée d'un petit rond au milieu."""
+    p.fondre(p.oeuf(c, (r, r, r)), 0.02)
+    v = np.array(c) - np.array((0, 4.4, 0.1))
+    v = v / np.linalg.norm(v)
+    p.creuser(p.oeuf(tuple(np.array(c) + v * r * 1.02), (r * 0.36,) * 3), 0.05)
+
+
 def lion():
     """Lion gardien des sanctuaires, assis sur son socle : 6.4 de haut."""
     p = Pate((-1.75, -0.15, -2.35), (1.75, 6.5, 2.35), 0.05)
@@ -51,16 +59,19 @@ def lion():
     p.fondre(p.os((0.16, 5.08, -1.62), (0.74, 5.2, -1.32), 0.15, 0.12), 0.05)
     p.fondre(p.oeuf((0.82, 5.28, -0.72), (0.16, 0.34, 0.3), rot=0.4), 0.05)
     p.creuser(p.oeuf((0.95, 5.28, -0.82), (0.1, 0.2, 0.17), rot=0.4), 0.03)
-    # crinière en boucles, sur trois rangs
-    for rang, (z, r, y, n) in enumerate([(-0.75, 1.0, 4.68, 7), (-0.3, 1.05, 4.5, 8), (0.08, 0.92, 4.3, 7)]):
-        for k in range(n):
-            a = -1.35 + (k + 0.5 * (rang % 2)) * 2.75 / (n - 1)
-            c, s = np.cos(a), np.sin(a)
-            if c < 0.02 or (rang == 0 and s > 0.35 and s < 0.8):
-                continue
-            meche(p, (c * r * 0.75, y + s * r * 0.75, z), (c * (r + 0.16), y + s * (r + 0.16), z + 0.05), 0.23)
-    for k in range(3):
-        meche(p, (0.22 + 0.24 * k, 3.75 - 0.04 * k, -1.05 + 0.13 * k), (0.2 + 0.26 * k, 3.4, -1.15 + 0.14 * k), 0.2)
+    # crinière : une masse ronde, couverte de grosses boucles roulées, sur trois rangs
+    p.fondre(p.oeuf((0, 4.6, -0.1), (1.0, 1.0, 0.72)), 0.15)
+    p.fondre(p.oeuf((0, 3.75, -0.15), (0.92, 0.7, 0.75)), 0.15)
+    for z, r, y, angles in (
+        (-0.72, 0.98, 4.62, (-1.25, -0.72, -0.2, 0.3, 1.02, 1.5)),
+        (-0.2, 1.08, 4.55, (-1.2, -0.72, -0.24, 0.24, 0.72, 1.2)),
+        (0.3, 0.9, 4.5, (-1.3, -0.8, -0.3, 0.25, 0.8, 1.35)),
+        (0.62, 0.42, 4.45, (-1.2, -0.1, 1.1)),
+    ):
+        for a in angles:
+            boucle(p, (np.cos(a) * r, y + np.sin(a) * r, z), 0.3)
+    for x, y, z in ((0.25, 3.55, -0.98), (0.66, 3.6, -0.72), (0.9, 3.62, -0.2), (0.62, 3.5, 0.42), (0.2, 3.62, 0.62)):
+        boucle(p, (x, y, z), 0.28)
     # queue en flamme
     p.chaine(courbe([(0, 2.1, 1.55, 0.3), (0, 3.0, 1.78, 0.42), (0, 3.9, 1.5, 0.3), (0, 4.5, 1.65, 0.1)], 5), 0.05, 1.0)
     for y in (2.75, 3.3):
@@ -195,7 +206,7 @@ def dauphin():
 
 
 STATUES = {
-    "lion": (lion, (2600, 400), 0.35),
+    "lion": (lion, (3900, 420), 0.35),
     "serpent": (serpent, (2600, 380), 0.45),
     "dauphin": (dauphin, (1250, 260), 0.35),
     "geant": (geant, (3000, 460), 0.9),

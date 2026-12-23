@@ -2008,12 +2008,12 @@ local function merveilles(nom)
 			p.m:avancer(2)
 			local ici = a.Character.HumanoidRootPart.CFrame.Position
 			t.vrai((ici - depart).Magnitude > 12)
-			t.vrai(math.abs(ici.Y - o.eau - 2.17) < 0.5)
-			-- assis sur le banc du milieu (1,37 de haut, 0,9 en arrière), pas debout au-dessus
+			t.vrai(math.abs(ici.Y - o.eau - 2.54) < 0.5)
+			-- assis sur le banc du milieu (1,69 de haut, 0,9 en arrière), pas debout au-dessus
 			local coque = a.Character:FindFirstChild("Accroche_barque").PrimaryPart
 			local w = coque:FindFirstChildOfClass("Weld")
 			local origine = w.C0 * p.game:GetService("ServerStorage").Montures.barque.PrimaryPart.CFrame:Inverse()
-			local banc = origine * Vector3.new(0, 1.37, 0.9)
+			local banc = origine * Vector3.new(0, 1.69, 0.9)
 			t.vrai(math.abs(banc.Y + 1.3) < 0.15 and math.abs(banc.Z) < 0.15)
 			a.Character.Humanoid.MoveDirection = Vector3.new()
 			p.demander(a, "debarquer")
@@ -4944,6 +4944,44 @@ local function plantes(nom)
 end
 
 -- Le toit de l'abri du camp ne laisse pas voir le ciel : un rayon qui monte rencontre toujours une planche.
+-- Vu dans le vrai Roblox le 2026-12-23 : la queue de l'avion était montée sur le nez, et l'eau du lac
+-- se voyait au fond de la barque.
+M["fabrique : monuments, avion à l'endroit et barque au sec"] = function(t)
+	local Chair = monde.Chair
+	local function points(plan)
+		local tous = {}
+		for _, q in Chair.creature(plan, 1) do
+			for k = 1, #q.p, 3 do
+				table.insert(tous, { q.p[k], q.p[k + 1], q.p[k + 2] })
+			end
+		end
+		return tous
+	end
+	local nez, queue, gauche, droite = 0, 0, 0, 0
+	for _, p in points({ g = "avion", accent = { 190, 40, 40 } }) do
+		if p[3] < -15 then
+			nez = math.max(nez, math.abs(p[1]))
+		elseif p[3] > 15 then
+			queue = math.max(queue, math.abs(p[1]))
+		end
+		gauche, droite = math.max(gauche, -p[1]), math.max(droite, p[1])
+	end
+	t.vrai(nez < 4.5) -- rien ne dépasse du nez
+	t.vrai(queue > 7) -- l'empennage est derrière
+	t.vrai(gauche > 25 and droite < 15) -- l'aile entière est du côté du moteur, l'autre est cassée
+
+	-- la quille plonge de 0,45 + 0,12 de houle : plancher continu au-dessus, d'un bord à l'autre
+	local plancher = {}
+	for _, p in points({ g = "barque", couleur = { 120, 84, 56 }, rames = 1 }) do
+		if p[2] > 0.8 and p[2] < 1 and math.abs(p[3]) < 4 and math.abs(p[1]) < 2 then
+			plancher[math.floor(p[3])] = (plancher[math.floor(p[3])] or 0) + 1
+		end
+	end
+	for z = -4, 3 do
+		t.vrai((plancher[z] or 0) >= 8)
+	end
+end
+
 M["fabrique : abri du camp sans trou"] = function(t)
 	local Chair = monde.Chair
 	local plan = { g = "abri", demi = 9.6, bas = 14.4, haut = 20.4, bois = { 104, 78, 56 }, toit = { 122, 90, 62 } }

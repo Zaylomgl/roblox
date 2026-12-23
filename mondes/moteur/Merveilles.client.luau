@@ -364,7 +364,7 @@ local function naviguer(r, dt, temps)
 	else
 		barque.v = -barque.v * 0.25 -- petit choc contre la rive
 	end
-	local y = barque.eau + 2.17 + math.sin(temps * 1.7) * 0.22
+	local y = barque.eau + 2.54 + math.sin(temps * 1.7) * 0.12
 	barque.p = Vector3.new(barque.p.X, y, barque.p.Z)
 	r.CFrame = CFrame.new(barque.p)
 		* CFrame.Angles(0, barque.cap, 0)

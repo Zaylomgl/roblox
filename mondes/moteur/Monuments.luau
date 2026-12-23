@@ -826,12 +826,51 @@ return function(Chair)
 		for k = 0, 7 do
 			local a = k * pi / 4
 			c = nuance(teintes[k % 4 + 1], 0.95)
-			boule(verre, cos(a) * r * 0.67, sin(a) * r * 0.67, 0, r * 0.25, r * 0.25, 0.09, c, 8)
-			anneau(cadre, cos(a) * r * 0.67, sin(a) * r * 0.67, -0.04, r * 0.265, 0.08, bois, "z", 9)
+			-- pétale de vitrail : étroit au cœur, arrondi au bord, plus clair vers le milieu
+			local tour = {}
+			for _, q in
+				{
+					{ 0.4, -0.12 },
+					{ 0.62, -0.27 },
+					{ 0.8, -0.3 },
+					{ 0.91, -0.17 },
+					{ 0.95, 0 },
+					{ 0.91, 0.17 },
+					{ 0.8, 0.3 },
+					{ 0.62, 0.27 },
+					{ 0.4, 0.12 },
+				}
+			do
+				table.insert(tour, { cos(a + q[2]) * r * q[1], sin(a + q[2]) * r * q[1] })
+			end
+			local mx, my = cos(a) * r * 0.7, sin(a) * r * 0.7
+			for _, z in { -0.06, 0.06 } do
+				for q = 1, #tour do
+					local p1, p2 = tour[q], tour[q % #tour + 1]
+					facette(
+						verre,
+						nuance(c, 0.82 + 0.3 * ((q * 3) % 4) / 3),
+						0,
+						0,
+						z,
+						{ mx, my, z },
+						{ p1[1], p1[2], z },
+						{ p2[1], p2[2], z }
+					)
+				end
+			end
+			if not U.loin() then
+				local plomb = {}
+				for q = 1, #tour + 1 do
+					local p1 = tour[(q - 1) % #tour + 1]
+					table.insert(plomb, { p1[1], p1[2], -0.06 })
+				end
+				tube(cadre, plomb, 0.06, bois, 5, 1)
+			end
 			local b = a + pi / 8
 			tube(
 				cadre,
-				{ { cos(b) * r * 0.4, sin(b) * r * 0.4, 0 }, { cos(b) * r * 0.98, sin(b) * r * 0.98, 0 } },
+				{ { cos(b) * r * 0.36, sin(b) * r * 0.36, 0 }, { cos(b) * r * 0.98, sin(b) * r * 0.98, 0 } },
 				0.08,
 				bois,
 				6,

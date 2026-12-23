@@ -303,7 +303,7 @@ function V.amarres(R, s, monde)
 			end
 			B.lanterne(o * CFrame.new(-2.2, 0.2, -17), s)
 			local bitte = B.colonne(1, 2.4, o * CFrame.new(2.2, 0.2, -16), B.nuance(s.bois, 0.7), "Wood")
-			B.barque(o * CFrame.new(6.4, -2.2, -14), s)
+			B.barque(o * CFrame.new(6.4, -2.05, -14), s)
 			return bitte
 		end)
 		m:SetAttribute("Depart", Vector3.new(a.x + a.dx * 32, a.eau, a.z + a.dz * 32))

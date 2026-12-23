@@ -621,8 +621,22 @@ return function(Chair)
 	ajouter("barque", function(plan)
 		local c = plan.couleur
 		local m = chose("Wood")
-		local L, l, h = 11, 1.95, 1.75
+		local L, l, h = 11, 1.95, 2.1
 		local forme = coque(m, L, l, h, c, { nb = 16 })
+		local function largeur(z, haut) -- demi-largeur intérieure à cette hauteur
+			local t = (z + L / 2) / L
+			local bas, sommet_ = 0, 1
+			for _ = 1, 12 do
+				local g = (bas + sommet_) / 2
+				local _, y = forme(t, g)
+				if y < haut then
+					bas = g
+				else
+					sommet_ = g
+				end
+			end
+			return (forme(t, bas))
+		end
 		for _, d in { -1, 1 } do -- plat-bord
 			local bord = {}
 			for k = 0, 10 do
@@ -631,22 +645,26 @@ return function(Chair)
 			end
 			tube(m, bord, 0.11, nuance(c, 0.62), 7, 2)
 		end
-		tube(
-			m,
-			{ { 0, 0.12, 5.4 }, { 0, 0.05, 0 }, { 0, 0.2, -3.6 }, { 0, 1.2, -5.1 }, { 0, 2.55, -5.75 } },
-			0.15,
-			nuance(c, 0.6),
-			8,
-			4
-		)
+		tube(m, {
+			{ 0, 0.12, 5.4 },
+			{ 0, 0.05, 0 },
+			{ 0, 0.12, -3.4 },
+			{ 0, 0.62, -5.15 },
+			{ 0, 1.5, -5.55 },
+			{ 0, 3, -5.8 },
+		}, 0.15, nuance(c, 0.6), 8, 4)
 		nappe(m, 6, 4, 0.12, c, function(u, v) -- tableau arrière
 			local x = forme(1, max(0.02, 1 - v))
 			local _, y = forme(1, 1 - v)
 			return (u - 0.5) * 2 * x, y, L / 2
 		end)
-		for k = 0, 4 do -- fond et membrures
-			boite(m, -1 + k * 0.5, 0.42, 0.6, 0.44, 0.08, 7.2, nuance(c, 0.86 + 0.07 * (k % 3)))
-		end
+		-- plancher d'un bord à l'autre, au-dessus de la flottaison : l'eau du dehors ne se voit pas dedans
+		nappe(m, 12, 9, 0.08, function(_, v)
+			return nuance(c, 0.8 + 0.09 * (floor(v * 9) % 3))
+		end, function(u, v)
+			local z = -L / 2 + 0.25 + (L - 0.3) * u
+			return (0.5 - v) * 2 * largeur(z, 0.88), 0.88, z
+		end)
 		for k = 1, 7 do
 			local t = 0.16 + k * 0.105
 			local couple = {}
@@ -657,23 +675,22 @@ return function(Chair)
 			tube(m, couple, 0.07, nuance(c, 0.7), 5, 1)
 		end
 		for _, z in { -2.3, 0.9, 3.6 } do -- bancs de nage
-			local x = forme((z + L / 2) / L, 0.8)
-			boite(m, 0, 1.3, z, x * 2, 0.14, 0.95, nuance(c, 1.12))
+			boite(m, 0, 1.62, z, largeur(z, 1.62) * 2, 0.14, 0.95, nuance(c, 1.12))
 		end
 		if plan.rames then
 			for _, d in { -1, 1 } do
 				tube(
 					m,
-					{ { d * 0.9, 2, -0.3 }, { d * 1.9, 1.75, 0.1 }, { d * 5, 0.35, 1.3 } },
+					{ { d * 0.9, 2.5, -0.3 }, { d * 1.95, 2.2, 0.1 }, { d * 5, 0.5, 1.3 } },
 					0.09,
 					nuance(c, 1.2),
 					7,
 					2
 				)
 				peau(m, {
-					{ d * 4.8, 0.42, 1.24, 0.12, 0.09 },
-					{ d * 5.5, 0.15, 1.5, 0.05, 0.36 },
-					{ d * 6.3, -0.2, 1.8, 0.04, 0.34 },
+					{ d * 4.8, 0.6, 1.24, 0.12, 0.09 },
+					{ d * 5.5, 0.22, 1.5, 0.05, 0.36 },
+					{ d * 6.3, -0.22, 1.8, 0.04, 0.34 },
 				}, { couleur = nuance(c, 1.25), cotes = 10, pas = 3 })
 			end
 		end
@@ -837,15 +854,58 @@ return function(Chair)
 				return if abs(y - 0.1) < 0.55 and z > -17 then meler(f, accent, 0.75) else f
 			end,
 			cotes = 36,
-			pas = if U.finesse() >= 1 then 11 else 6,
+			pas = if U.finesse() >= 1 then 10 else 6,
 		})
+		-- point du nez : angle depuis le haut, recul z, écart à la tôle
+		local NEZ =
+			{ { -20.4, 0.7, 0.6 }, { -19.6, 1.9, 1.7 }, { -18.6, 2.7, 2.55 }, { -17.6, 3.2, 3.1 }, { -14.5, 3.9, 3.9 } }
+		local function nez(a, z, e)
+			for k = 1, #NEZ - 1 do
+				local p, q = NEZ[k], NEZ[k + 1]
+				if z <= q[1] or k == #NEZ - 1 then
+					local t = (z - p[1]) / (q[1] - p[1])
+					return {
+						sin(a) * (p[2] + (q[2] - p[2]) * t + e),
+						0.02 + cos(a) * (p[3] + (q[3] - p[3]) * t + e),
+						z - e * 0.5,
+					}
+				end
+			end
+			return { 0, 0, z }
+		end
+		local function vitre(d, a0, a1, z0, z1)
+			nappe(sombre, 4, 4, 0.1, function(u, v)
+				return nuance({ 58, 84, 104 }, 0.7 + 0.7 * v * (1 - 0.4 * u)) -- le ciel s'y reflète en haut
+			end, function(u, v)
+				local a = a0 + (a1 - a0) * (if d > 0 then u else 1 - u)
+				local q = nez(d * a, z1 + (z0 - z1) * v, 0.16)
+				return q[1], q[2], q[3]
+			end)
+			local tour = {}
+			for _, q in
+				{ { 0, 0 }, { 0.5, 0 }, { 1, 0 }, { 1, 0.5 }, { 1, 1 }, { 0.5, 1 }, { 0, 1 }, { 0, 0.5 }, { 0, 0 } }
+			do
+				table.insert(tour, nez(d * (a0 + (a1 - a0) * q[1]), z1 + (z0 - z1) * q[2], 0.18))
+			end
+			tube(tole, tour, 0.09, { 122, 126, 132 }, 6, 1)
+		end
+		-- porte de cabine, ouverte sur le noir, et son escalier qui pend
+		boite(sombre, -3.86, 0.35, -15, 0.3, 3.4, 1.9, { 16, 18, 22 }, 0.1)
+		for _, z in { -16.02, -13.98 } do
+			boite(tole, -3.88, 0.35, z, 0.36, 3.7, 0.2, { 150, 152, 156 }, 0.05)
+		end
+		boite(tole, -3.88, 2.15, -15, 0.36, 0.2, 2.2, { 150, 152, 156 }, 0.05)
 		for _, d in { -1, 1 } do
 			for k = 0, 10 do -- hublots
-				boule(sombre, d * 3.86, 1.35, -12.4 + k * 2.1, 0.22, 0.52, 0.44, { 34, 44, 54 }, 12)
+				local z = -12.4 + k * 2.1
+				local x = 3.8 - max(0, z - 4) * 0.075
+				boule(sombre, d * x, 1.35, z, 0.2, 0.5, 0.4, { 44, 62, 78 }, 12)
+				if U.finesse() >= 1 then
+					anneau(tole, d * (x + 0.06), 1.35, z, 0.5, 0.07, { 236, 238, 240 }, "x", 8)
+				end
 			end
-			for k = 0, 1 do -- vitres du poste
-				local a = d * (0.24 + k * 0.52)
-				boule(sombre, sin(a) * 2.95, cos(a) * 2.85, -17.9 + k * 0.25, 0.62, 0.5, 0.8, { 30, 42, 52 }, 14)
+			for k = 0, 1 do -- vitres du poste : panneaux plats qui suivent le nez, cernés de métal
+				vitre(d, 0.05 + k * 0.56, 0.53 + k * 0.5, -17.15 + k * 0.5, -18.75 + k * 0.35)
 			end
 			-- aile : profil épais au bord d'attaque ; celle de droite est cassée
 			local long = if d < 0 then 28 else 13
@@ -868,7 +928,7 @@ return function(Chair)
 			end
 			local debut = tole.nb
 			peau(tole, couchee, { couleur = rouille(c, 7 + d), cotes = 22, pas = 3 })
-			deplacer(tole, debut, 0, 0, 0, pi / 2)
+			deplacer(tole, debut, 0, 0, 0, -pi / 2)
 			-- empennage horizontal
 			debut = tole.nb
 			peau(tole, {
@@ -876,7 +936,7 @@ return function(Chair)
 				{ 18.6, 2.1, -d * 4, 1.5, 0.2 },
 				{ 19.6, 2.3, -d * 8, 0.9, 0.12 },
 			}, { couleur = rouille(c, 12), cotes = 16, pas = 3 })
-			deplacer(tole, debut, 0, 0, 0, pi / 2)
+			deplacer(tole, debut, 0, 0, 0, -pi / 2)
 		end
 		-- dérive
 		peau(tole, {

@@ -6,6 +6,7 @@
 - **Bug corrigé** : une surface parasite bouchait les bassins, les jarres et les paniers. Un test vérifie qu'ils restent creux.
 - **Serres des mondes jardin** : fonte cintrée, vitres cassées, murets de brique, faîtage ouvragé, lierre.
 - **Arbustes et buissons cultivés** : de vraies feuilles qui se chevauchent au lieu de boules lisses, sans coûter plus cher à l'affichage.
+- **Vus par l'agent dans le vrai Roblox (version 25), corrigés** : la queue de l'avion était montée sur son nez ; l'eau se voyait au fond des barques (plancher fermé, au-dessus de l'eau) ; la crinière du lion de la pagode ressemblait à des cristaux (resculptée dans Blender) ; les vitraux ronds de l'église sont devenus des pétales.
 - Non vérifié dans Roblox : tout ce qui précède.
 
 ## 2026-12-23 — Version 26 : de vrais toits, et des villages plus légers

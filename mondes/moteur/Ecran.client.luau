@@ -726,8 +726,8 @@ local ASSIS = { -- au volant
 local AU_BANC = { -- dans une barque : genoux moins pliés, sinon les pieds traversent le fond
 	LeftHip = CFrame.Angles(1.35, 0, -0.18),
 	RightHip = CFrame.Angles(1.35, 0, 0.18),
-	LeftKnee = CFrame.Angles(-0.6, 0, 0),
-	RightKnee = CFrame.Angles(-0.6, 0, 0),
+	LeftKnee = CFrame.Angles(-0.4, 0, 0),
+	RightKnee = CFrame.Angles(-0.4, 0, 0),
 }
 local EN_SELLE = { -- une jambe de chaque côté, comme la tenue « cheval » de Chair.luau
 	LeftHip = CFrame.Angles(0.79, 0, -0.96),

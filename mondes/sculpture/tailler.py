@@ -34,7 +34,7 @@ def fabriquer(nom):
     niveaux = []
     peau = pate.peau()
     for i, cible in enumerate(cibles):
-        p, n, t = lire_vif(alleger(*peau, cible), 0.85 if nom in STATUES else 0.6)
+        p, n, t = lire_vif(alleger(*peau, cible), 1.15 if nom == "lion" else 0.85 if nom in STATUES else 0.6)
         o = ombre(pate, p, n, loin)
         m = np.zeros(len(p), int)
         if creux is not None:
