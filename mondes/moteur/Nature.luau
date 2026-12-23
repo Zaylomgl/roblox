@@ -1737,6 +1737,155 @@ function PORTS.boisflotte(e, detail, h)
 	return { m }
 end
 
+-- Neige (def.nature.hiver) : ce que le vent et le froid laissent sur les étendues blanches.
+
+-- Congère : longue vague de neige, dos doux au vent, crête nette, creux du côté abrité.
+function PORTS.congere(e, detail, h)
+	local m = maillage("neige")
+	local nu, nv = if detail == 1 then 18 elseif detail == 2 then 9 else 5, if detail == 1 then 10 else 5
+	local onde, courbe = h(0, 6), h(0.5, 0.9)
+	local function point(a, b) -- a le long de la crête (-1 à 1), b du vent (-1) vers l'abri (1)
+		local bout = max(0, 1 - a * a)
+		local haut = e.H * bout ^ 0.8 * (0.86 + 0.14 * sin(a * 5 + onde))
+		local crete = 0.28 + 0.1 * sin(a * 3 + onde)
+		local y = if b < crete
+			then haut * sin(pi / 2 * max(0, (b + 1) / (crete + 1))) ^ 1.5
+			else haut * (1 - (b - crete) / (1 - crete)) ^ 1.9
+		local x = a * e.R * 2
+		return x, y - 0.12, b * e.R * (0.35 + 0.65 * bout) - a * a * e.R * courbe
+	end
+	local rangs = {}
+	for i = 0, nu do
+		rangs[i] = {}
+		for j = 0, nv do
+			local a, b = i / nu * 2 - 1, j / nv * 2 - 1
+			local x, y, z = point(a, b)
+			local x1, y1, z1 = point(a + 0.02, b)
+			local x2, y2, z2 = point(a, b + 0.02)
+			local nx, ny, nz = croix(x2 - x, y2 - y, z2 - z, x1 - x, y1 - y, z1 - z)
+			if ny < 0 then
+				nx, ny, nz = -nx, -ny, -nz
+			end
+			rangs[i][j] = sommet(m, x, y, z, nx, ny + 1e-4, nz, x / 5, z / 5, if b > 0.35 then 0.9 else 1)
+		end
+	end
+	for i = 0, nu - 1 do
+		for j = 0, nv - 1 do
+			triangle(m, rangs[i][j], rangs[i][j + 1], rangs[i + 1][j + 1])
+			triangle(m, rangs[i][j], rangs[i + 1][j + 1], rangs[i + 1][j])
+		end
+	end
+	return { m }
+end
+
+-- Cornouiller : tiges rouges qui percent la neige, un bourrelet blanc au pied.
+function PORTS.cornouiller(e, detail, h)
+	local bois, blanc = maillage("ecorce"), maillage("neige")
+	local cotes = if detail == 1 then 5 else 3
+	for k = 0, if detail == 1 then e.nb - 1 elseif detail == 2 then 6 else 4 do
+		local a = k * 2.39996
+		local ouvre, long = h(0.25, 0.75), e.H * h(0.7, 1.05)
+		local dx, dz = cos(a) * ouvre, sin(a) * ouvre
+		local gros = if detail == 3 then 0.1 else 0.065
+		local function tige(t)
+			return dx * long * t * (0.4 + 0.45 * t), long * t * (1 - 0.12 * t) - 0.2, dz * long * t * (0.4 + 0.45 * t)
+		end
+		local points = {}
+		for q = 0, 4 do
+			local x, y, z = tige(q / 4)
+			points[q + 1] = { x, y, z, gros * (1.1 - 0.9 * q / 4), 0.7 + 0.3 * q / 4 }
+		end
+		tube(bois, points, cotes, { pas = 2 })
+		for q = 1, if detail == 1 then 3 elseif detail == 2 then 1 else 0 do -- rameaux
+			local x, y, z = tige(0.3 + 0.18 * q)
+			local b, l = a + (if q % 2 == 0 then 1 else -1) * h(0.6, 1.3), long * h(0.24, 0.38)
+			tube(bois, {
+				{ x, y, z, gros * 0.55, 0.85 },
+				{ x + cos(b) * l * 0.4, y + l * 0.55, z + sin(b) * l * 0.4, gros * 0.4, 0.95 },
+				{ x + cos(b) * l * 0.55, y + l, z + sin(b) * l * 0.55, 0.012, 1 },
+			}, 3, { pas = 2 })
+		end
+	end
+	if detail < 3 then
+		local n = if detail == 1 then 12 else 6
+		tube(
+			blanc,
+			{
+				{ 0, -0.3, 0, e.R * 0.62, 0.9 },
+				{ 0, 0.05, 0, e.R * 0.52, 0.96 },
+				{ 0.05, 0.22, 0, e.R * 0.28, 1 },
+				{ 0.05, 0.28, 0, 0.02, 1 },
+			},
+			n,
+			{
+				tours = 2,
+				pas = 3,
+				profil = function(b)
+					return 1 + 0.14 * sin(b * 3 + 1)
+				end,
+			}
+		)
+	end
+	return { bois, if detail < 3 then blanc else nil }
+end
+
+-- Jeune sapin : assez léger pour le sous-bois, avec le feuillage de son espèce.
+function PORTS.pousse(e, detail, h)
+	local m = maillage("feuillage")
+	local H, R = e.H, e.R
+	tube(
+		m,
+		{ { 0, -0.6, 0, 0.16 }, { 0, H * 0.5, 0, 0.1 }, { 0, H * 0.95, 0, 0.03 } },
+		if detail == 1 then 6 else 3,
+		{ zone = ECORCE, clair = 0.7 }
+	)
+	local etages = if detail == 1 then 11 elseif detail == 2 then 7 else 5
+	for n = 0, etages - 1 do
+		local s = n / (etages - 1)
+		local y, nb = H * (0.06 + 0.86 * s ^ 0.92), if s > 0.75 then 4 else 6
+		local depart = h(0, 6.28)
+		for k = 0, nb - 1 do
+			local a = depart + (k + h(-0.2, 0.2)) * 2 * pi / nb
+			local long = R * ((1 - s) ^ 0.85 * 1.05 + 0.16) * h(0.82, 1.1)
+			local pente = -0.12 + 0.75 * s
+			rameau(
+				m,
+				0,
+				y,
+				0,
+				cos(a) * cos(pente),
+				sin(pente),
+				sin(a) * cos(pente),
+				long,
+				long * 0.85 + 0.25,
+				h(-0.3, 0.3),
+				{
+					cx = 0,
+					cy = y - R * 0.8,
+					cz = 0,
+					c1 = 0.42,
+					c2 = 0.85 + 0.15 * s,
+					zone = 1 + (n + k) % 2,
+					tombe = 0.18 * (1 - s),
+					pas = if detail == 1 then 2 else 1,
+					volume = 0.62,
+					leve = 0.2,
+				}
+			)
+		end
+	end
+	for k = 0, 1 do -- flèche
+		rameau(m, 0, H * 0.86, 0, 0.02, 1, 0.02, H * 0.2, H * 0.1, k * pi / 2, {
+			cx = 0,
+			cy = H * 0.7,
+			cz = 0,
+			c1 = 0.8,
+			c2 = 1,
+		})
+	end
+	return { m }
+end
+
 -- Coussin de mousse, ou petit dôme de bruyère : bas, bosselé, posé au ras du sol.
 function PORTS.coussin(e, detail, h)
 	local m = maillage("mousse")
@@ -2354,6 +2503,40 @@ function Nature.catalogue(def)
 			{ essence = { port = "boisflotte", R = 0.42, H = 8 }, graine = 28, textures = { ecorce = "flotte" } }
 		modeles.oyat = { essence = { port = "touffe", H = 2.8, R = 1.3 }, graine = 29, textures = { herbe = "oyat" } }
 	end
+	if nat.hiver then -- étendues de neige : congères, tiges rouges, jeunes sapins
+		textures.congere = {
+			genre = "matiere",
+			o = { genre = "mousse", couleur = { 246, 249, 254 }, seconde = { 236, 242, 252 }, relief = 0.06 },
+			cote = 64,
+		}
+		textures.cornouiller =
+			{ genre = "matiere", o = { genre = "sillons", couleur = { 138, 42, 40 }, relief = 0.3 }, cote = 64 }
+		modeles.congere = {
+			essence = { port = "congere", H = 1.15, R = 2.6, hiver = true },
+			graine = 31,
+			textures = { neige = "congere" },
+		}
+		modeles.cornouiller = {
+			essence = { port = "cornouiller", H = 3.4, R = 1.5, nb = 13, hiver = true },
+			graine = 32,
+			textures = { ecorce = "cornouiller", neige = "congere" },
+		}
+		local especes = {}
+		for nom, e in def.especes or {} do
+			local ess = Nature.essence(e)
+			if ess and ess.port == "conifere" then
+				table.insert(especes, (if e.neige then "0" else "1") .. nom) -- une espèce enneigée d'abord
+			end
+		end
+		table.sort(especes)
+		if especes[1] then
+			modeles.pousse = {
+				essence = { port = "pousse", H = 7, R = 2.3, hiver = true },
+				graine = 33,
+				textures = { feuillage = "f_" .. string.sub(especes[1], 2) },
+			}
+		end
+	end
 	if nat.champignons ~= false then
 		textures.pied =
 			{ genre = "matiere", o = { genre = "roche", couleur = { 226, 214, 190 }, relief = 0.3 }, cote = 128 }
@@ -2412,7 +2595,7 @@ function Nature.catalogue(def)
 					genre = PARTIES[partie][1],
 					couleur = ess.couleur,
 					seconde = ess.seconde,
-					relief = PARTIES[partie][2],
+					relief = ess.relief or PARTIES[partie][2],
 				},
 				cote = 128,
 			}
@@ -2528,6 +2711,10 @@ local ESTRAN = { { "varech", 0.1 }, { "rocher", 0.09 } } -- rochers de la côte
 local COTE = { Slate = ESTRAN, Rock = ESTRAN, Basalt = ESTRAN, Limestone = ESTRAN }
 local SEMIS_EGAL = { [BERGE] = true, [MASSIF] = true, [LAISSE] = true, [DUNE] = true, [ESTRAN] = true }
 
+-- Étendue de neige (def.nature.hiver) : `cornouiller` et `pousse` poussent par bouquets.
+local HIVER = { { "congere", 0.016 }, { "cornouiller", 0.03 }, { "pousse", 0.012 }, { "rocher", 0.01, 0.6 } }
+local BOUQUETS = { oyat = true, cornouiller = true, pousse = true }
+
 -- Niveau de l'eau la plus proche d'un point (lac ou mer), ou nil.
 local function niveauEau(def, x, z)
 	for _, lac in def.lacs or {} do
@@ -2579,7 +2766,17 @@ local function contreLaNeige(sol, x, z)
 	return false
 end
 
-local LARGEUR = { boisflotte = 4, rocher = 1.5, buisson = 2.4, souche = 1.4, chicot = 1.2, fougere = 1.2 } -- pour échelle 1
+local LARGEUR = {
+	congere = 5,
+	pousse = 2.2,
+	cornouiller = 1.5,
+	boisflotte = 4,
+	rocher = 1.5,
+	buisson = 2.4,
+	souche = 1.4,
+	chicot = 1.2,
+	fougere = 1.2,
+} -- pour échelle 1
 
 --[[
 	Plantes et rochers d'un carreau de 32 × 32 studs. `sol(x, z)` renvoie hauteur, normale
@@ -2637,6 +2834,10 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 						})
 					end
 				end
+				if matiere == "Snow" and nat.hiver and not choix then
+					choix = HIVER
+					dense = clamp((math.noise(x / 30, z / 30, g + 0.5) + 0.1) * 5, 0, 2)
+				end
 				if y and matiere and not (SEMIS_EGAL[choix] and choix ~= MASSIF) then -- plante propre au paysage : elle prend la place de l'herbe
 					local de = grain(ci, cj, g + 9)
 					for rang, f in cat.flore[matiere] or {} do
@@ -2657,8 +2858,8 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 					local plaque = clamp(0.75 + math.noise(x / 26 + g, z / 26, 0.5) * 1.5, 0.12, 1.25)
 					local cumul = 0
 					for _, q in choix do
-						local nom, dens = q[1], q[2] * (if choix == BERGE or nom == "oyat" then dense else 1)
-						local regulier = nom == "rocher" or nom == "souche" or SEMIS_EGAL[choix]
+						local nom, dens = q[1], q[2] * (if choix == BERGE or BOUQUETS[nom] then dense else 1)
+						local regulier = nom == "rocher" or nom == "souche" or choix == HIVER or SEMIS_EGAL[choix]
 						cumul += if regulier then dens else dens * plaque
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)
@@ -2691,7 +2892,12 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 									(cat.modeles[nom].essence.large or LARGEUR[string.match(nom, "^%a+")] or 0.3)
 										* echelle
 								)
-								and (string.sub(nom, 1, 6) == "rocher" or not cat.neige or not contreLaNeige(sol, x, z))
+								and (
+									string.sub(nom, 1, 6) == "rocher"
+									or not cat.neige
+									or cat.modeles[nom].essence.hiver
+									or not contreLaNeige(sol, x, z)
+								)
 							then
 								table.insert(liste, {
 									modele = nom,

@@ -196,6 +196,10 @@ demandait en plus un compte à l'identité vérifiée ; la page actuelle n'en pa
 
 Sans ce réglage, le jeu marche quand même : il garde des arbres plus simples.
 
+**Bord de mer et neige** : dans la table `nature` d'un monde, `rivage = "Sand"` (ou la matière de la grève) pose algues,
+coquillages, étoiles de mer, bois flotté et oyats ; `hiver = true` habille la neige de congères, de cornouillers aux
+tiges rouges et de jeunes sapins.
+
 **Encore plus réaliste** : ranger un modèle d'arbre dans `ServerStorage`, dossier `Modeles`, avec
 le nom de l'espèce (`sapin`, `erable`… : table `especes` de la définition). Il remplace tous les
 arbres de cette espèce. Il doit être libre de droits, sans script caché à l'intérieur.
@@ -222,6 +226,17 @@ Aperçu, icône et miniature d'un coup, puis contrôle des images et fiches de l
 
 ```bash
 node mondes/apercu/beaute.mjs fjord
+```
+
+Avant / après : ce qu'un changement a fait à l'aperçu d'un monde (planche dans `build/avant-apres/`), et les vues
+les plus vides de tous les mondes, à regarder d'abord :
+
+```bash
+node mondes/apercu/comparer.mjs fjord
+```
+
+```bash
+node mondes/apercu/comparer.mjs --classement
 ```
 
 ```bash

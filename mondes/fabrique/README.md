@@ -90,6 +90,10 @@ Ces seuils ont été réglés sur les 60 images des dix mondes d'origine, toutes
 cadrages ratés : sous un pont (clarté 0,11, aplat 0,78), sur un toit d'île (aplat 0,83). Ils écartent
 ce qui est raté ; ils ne remplacent pas un regard.
 
+[`comparer.mjs`](../apercu/comparer.mjs) complète ce contrôle : il montre l'avant, l'après et ce qui a bougé, et range les
+vues de tous les mondes par part « vide » (sans aucun détail hors du ciel). Une vue de mer calme est vide sans être
+laide : c'est une liste d'endroits à regarder, pas une note de beauté.
+
 Pour un monde écrit à la main ou retouché, `lune run mondes/cadrer <nom>` propose quatre photos. À
 relancer quand son relief change : un arbre a pu pousser devant l'objectif. Son affiche se règle dans
 [`apercu/affiche.luau`](../apercu/affiche.luau).

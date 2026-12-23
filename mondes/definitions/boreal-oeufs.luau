@@ -78,7 +78,7 @@ return {
 			{
 				"mousse",
 				{ Salt = 0.01, Snow = 0.012 },
-				{ H = 0.6, R = 1.9, couleur = { 226, 236, 248 }, seconde = { 200, 216, 238 } },
+				{ H = 0.6, R = 1.9, couleur = { 240, 245, 252 }, relief = 0.1, seconde = { 226, 236, 250 } },
 			},
 		},
 		fougere = { { 168, 148, 112 }, { 148, 130, 100 }, { 186, 166, 130 } },
@@ -88,6 +88,7 @@ return {
 			fleurs = { { 236, 242, 250 }, { 150, 180, 226 }, { 214, 84, 84 } },
 			hauteur = 1.5,
 		},
+		hiver = true,
 		roche = { couleur = { 128, 136, 148 }, force = 0.6, lichen = { 206, 214, 226 } },
 	},
 	especes = {

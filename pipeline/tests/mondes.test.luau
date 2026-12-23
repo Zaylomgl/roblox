@@ -4976,7 +4976,12 @@ local function plantes(nom)
 						if (p.x - l.x) ^ 2 + (p.z - l.z) ^ 2 < 118 ^ 2 then
 							total += poids[p.modele]
 							vus += if string.find(p.modele, "^flore") then 1 else 0
-							if cat.neige and not string.find(p.modele, "^rocher") and p.modele ~= "nenuphar" then
+							if
+								cat.neige
+								and not string.find(p.modele, "^rocher")
+								and p.modele ~= "nenuphar"
+								and not cat.modeles[p.modele].essence.hiver
+							then
 								for _, d in { { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } } do
 									local _, _, _, _, m = R.surface(p.x + d[1], p.z + d[2])
 									assert(m ~= "Snow" and m ~= "Glacier", `{l.cle} : {p.modele} contre la neige`)
@@ -4989,6 +4994,23 @@ local function plantes(nom)
 			assert(total < 215000, `{l.cle} : {total // 1000} k triangles de plantes autour du joueur`)
 		end
 		t.vrai(vus >= 5) -- les plantes du paysage se voient près des lieux
+		if def.nature and def.nature.hiver then -- neige habillée : congères, tiges rouges et jeunes sapins, là seulement
+			local poses, n = { congere = 0, cornouiller = 0, pousse = 0 }, R.demi // 32
+			for i = -n, n - 1, 3 do
+				for j = -n, n - 1, 3 do
+					for _, p in N.semis(def, cat, i, j, R.surface) do
+						if poses[p.modele] then
+							poses[p.modele] += 1
+							local _, _, _, _, m = R.surface(p.x, p.z)
+							assert(m == "Snow", `{p.modele} sur {m} ({p.x // 1}, {p.z // 1})`)
+						end
+					end
+				end
+			end
+			for cle, combien in poses do
+				assert(combien >= 3, `{cle} : {combien} dans tout le monde`)
+			end
+		end
 		if not (def.nature and def.nature.rivage) then
 			return
 		end

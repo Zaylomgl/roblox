@@ -75,6 +75,7 @@ return {
 
 	mailleArbres = 32,
 	nature = { -- pas de rochers : on roule partout
+		rivage = "Sand",
 		flore = {
 			{ "tulipe", { Grass = 0.034 }, { couleur = { 234, 60, 80 } } },
 			{ "tulipe", { Grass = 0.03 }, { couleur = { 252, 200, 60 }, seconde = { 240, 120, 50 } } },

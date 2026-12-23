@@ -81,11 +81,12 @@ return {
 		},
 	},
 	nature = {
+		hiver = true,
 		flore = {
 			{
 				"mousse",
 				{ Snow = 0.012, Salt = 0.01 },
-				{ couleur = { 226, 236, 248 }, seconde = { 200, 216, 238 }, H = 0.6, R = 1.9 },
+				{ couleur = { 240, 245, 252 }, seconde = { 226, 236, 250 }, relief = 0.1, H = 0.6, R = 1.9 },
 			},
 		},
 		champignons = false,

@@ -49,6 +49,7 @@ return {
 
 	mailleArbres = 28,
 	nature = {
+		hiver = true,
 		flore = {
 			{ "mousse", { Grass = 0.015, LeafyGrass = 0.03, Rock = 0.03 } },
 		},

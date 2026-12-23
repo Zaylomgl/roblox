@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-23 — Version 38 : avant/après automatique, et une neige habillée
+- **Avant/après** : chaque aperçu refait est comparé à l'ancien (`comparer.mjs`) ; une planche montre ce qui a bougé, et
+  une vue devenue plus vide, plus terne ou plus plate est signalée.
+- **Où regarder d'abord** : les 72 vues des mondes rangées de la plus vide à la plus fournie. C'est ce classement qui a
+  désigné les deux points suivants. Ce n'est pas une note de beauté.
+- **Neige** (boreal-oeufs, fjord, mine, île de `peche`) : congères, cornouillers aux tiges rouges et jeunes sapins, au
+  lieu d'étendues nues. Une ligne pour un nouveau monde : `nature.hiver = true`.
+- **Plage de `ville`** : oubliée en version 37, elle a maintenant sa laisse de mer.
+- Vérifié : tous les tests des cinq mondes, avec un nouveau contrôle de la neige. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 37 : de vraies plages
 - **Bord de mer** (jungle, pêche, dinos, fjord, volcan) : des roseaux et des nénuphars, plantes d'étang, poussaient
   dans l'eau salée, parfois posés sur le sable. À leur place : varech, coquillages, étoiles de mer et galets au ras
