@@ -1,5 +1,6 @@
 // Réunit la page et les mondes emballés dans build/visite/site : node mondes/visite/site.mjs
 import { readFile, writeFile, readdir, copyFile, stat, open } from "node:fs/promises";
+import { GAMMES } from "./sons.js";
 
 const site = "build/visite/site", modules = "fabrique/apercu/node_modules";
 const ORDRE = ["automne", "lavande-jardin", "pastel-jardin", "dinos", "mine", "peche", "nuits", "ville", "fjord", "canyon", "jungle", "volcan"];
@@ -9,7 +10,8 @@ await copyFile(`${modules}/three/build/three.module.min.js`, `${site}/three.modu
 await copyFile(`${modules}/meshoptimizer/meshopt_decoder.mjs`, `${site}/meshopt_decoder.js`);
 await copyFile(`${modules}/meshoptimizer/meshopt_decoder_reference.js`, `${site}/meshopt_decoder_reference.js`);
 const presents = (await readdir(site)).filter((f) => f.endsWith(".bin")).map((f) => f.slice(0, -4));
-const mondes = [];
+const mondes = [], muets = presents.filter((n) => !GAMMES[n] || !NOMS[n]);
+if (muets.length) throw new Error(`sans air (sons.js) ou sans nom (site.mjs) : ${muets.join(", ")}`);
 for (const nom of ORDRE.filter((n) => presents.includes(n))) {
 	const f = await open(`${site}/${nom}.bin`), n = (await f.read(Buffer.alloc(4), 0, 4, 0)).buffer.readUInt32LE(0);
 	const E = JSON.parse((await f.read(Buffer.alloc(n), 0, n, 4)).buffer.toString("utf8"));

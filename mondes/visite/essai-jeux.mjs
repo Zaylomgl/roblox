@@ -23,7 +23,12 @@ const robot = () => {
 	R.immobile(); return dernier.x;
 };
 const jouer = async (nom, quoi, f) => { try { const r = await p.evaluate(f); vrai(`${nom} : ${quoi}`, r === true, JSON.stringify(r)); } catch (e) { vrai(`${nom} : ${quoi}`, false, e.message.split("\n")[0]); } };
-const entrer = async (nom) => { await ouvrir(p, nom); await p.evaluate(robot); };
+// Les messages s'effacent en quatre secondes : on les note tous, même sur une machine lente.
+await p.addInitScript(() => addEventListener("DOMContentLoaded", () => new MutationObserver((l) => { globalThis.lus = (globalThis.lus ?? "") + l.flatMap((m) => [...m.addedNodes].map((n) => n.textContent)).join(" "); }).observe(document.getElementById("notes"), { childList: true })));
+const entrer = async (nom) => {
+	await ouvrir(p, nom); await p.evaluate(robot); await p.evaluate(() => R.P.sons.reveiller());
+	await jouer(nom, "un air, sans casser la partie", async () => { const { P, v } = R, S = P.sons; for (let k = 0; k < 50 && !S.pret; k++) await new Promise((f) => setTimeout(f, 100)); if (!S.pret) return "son refusé"; S.air = { quand: S.c.currentTime, k: 0, note: 0 }; S.mesure(v.fiche.nom, false); return S.air.k === 1; });
+};
 
 if (veut("dinos")) {
 	await entrer("dinos");
@@ -44,7 +49,7 @@ for (const nom of ["lavande-jardin", "pastel-jardin"]) if (veut(nom)) {
 	await jouer(nom, "l'orage arrose et foudroie", () => { const { P, m } = R; m.J.mutations.find((x) => x.cle === "foudre").chance = 100; P.meteo.changer("orage"); m.saison = 999; R.tour(1.2); return m.e.semis[0].a && m.e.semis[0].m === "foudre" || m.e.semis[0]; });
 	await jouer(nom, "partir, puis retrouver ses plantes mûres", () => { const { P, m } = R; m.e.semis[0].f = Date.now() - 1; P.sauver(); return P.garder(P.cle).graines.includes(2); });
 	await p.reload(); await p.waitForFunction(() => globalThis.visite); await p.evaluate(robot);
-	await jouer(nom, "la page rouverte annonce et rend la récolte", () => { const { m } = R; if (!document.getElementById("notes").textContent.includes("Pendant ton absence")) return "pas d'annonce"; R.poser(m.J.carres[0], 1); R.agir("Récolter"); return m.e.recoltes.length === 1 && m.e.recoltes[0].m === "foudre"; });
+	await jouer(nom, "la page rouverte annonce et rend la récolte", () => { const { m } = R; if (!globalThis.lus?.includes("Pendant ton absence")) return "pas d'annonce"; R.poser(m.J.carres[0], 1); R.agir("Récolter"); return m.e.recoltes.length === 1 && m.e.recoltes[0].m === "foudre"; });
 	await jouer(nom, "choisir sa graine, même la plus lente", () => { const { P, m } = R; m.e.graines = [1, 2, 3, 4, 5]; P.e.bourse = 1e5; m.choix().liste.at(-1).faire(); R.poser(m.J.carres[1], 1); R.agir("Semer"); if (m.e.semis[1].c !== 10) return m.e.semis[1]; P.e.bourse = 0; R.poser(m.J.carres[2], 1); R.agir("Semer"); return m.e.semis[2].c === 1; });
 }
 if (veut("mine")) {

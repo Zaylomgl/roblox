@@ -10,7 +10,7 @@ const $ = (i) => document.getElementById(i);
 const COURIR = 1.45; // Systemes/Corps.luau
 const PAR_SOL = ["pierre", "herbe", "neige", "herbe", "pierre", "pierre", "sable", "herbe", "pierre"];
 const MER = { peche: 1, fjord: 0.7, volcan: 0.6, jungle: 0.5, dinos: 0.6, ville: 0.6, nuits: 0.2, automne: 0.1, canyon: 0, mine: 0.1 };
-const BOISES = new Set(["automne", "nuits", "jungle", "fjord", "dinos", "peche"]);
+const BOISES = new Set(["lavande-jardin", "pastel-jardin", "automne", "nuits", "jungle", "fjord", "dinos", "peche"]);
 export const nombre = (n) => Math.floor(n).toLocaleString("fr-FR");
 
 export class Partie {
