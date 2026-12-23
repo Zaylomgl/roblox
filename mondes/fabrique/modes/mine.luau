@@ -169,7 +169,7 @@ function E.composer(ctx)
 		largeurChemin = 9,
 		chemins = { chemin },
 		jeu = { minerais = minerais, qualites = REFERENCE.qualites, objets = c.objets },
-		monnaie = { nom = "Or", nomEn = "Gold", icone = "🪙" },
+		monnaie = { nom = "Or", nomEn = "Gold", icone = "💰" },
 		recit = c.recit,
 		page = {
 			genre = "Simulation",

@@ -92,9 +92,9 @@ export class Partie {
 	monter() {
 		if (this.monture) return this.descendre();
 		const r = this.reserve(this.selle()); if (!r || this.mode.aPied || this.mode.fige || this.aile) return;
-		const etre = this.jeu.vie.creer(r); this.monture = { etre, haut: this.J.voiture ? 0.9 : 3.1, cote: this.J.voiture ? -1.4 : 0 };
+		const etre = this.jeu.vie.creer(r); this.monture = { etre, haut: this.J.voiture ? 0.9 : r.assise ?? 3.1, cote: this.J.voiture ? -1.4 : 0, recul: r.recul ?? 0 };
 		etre.groupe.visible = true; etre.monte = true; etre.cap = this.jeu.moi.cap; etre.poser(this.jeu.x, this.jeu.y, this.jeu.z); etre.avant.set(this.jeu.x, this.jeu.y, this.jeu.z);
-		this.jeu.moi.assis = true; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
+		this.jeu.moi.assis = this.J.voiture ? "volant" : "selle"; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
 		this.sons.jouer(this.J.voiture ? "moteur" : this.J.mode === "oeufs" ? "cri" : "hennit"); this.signaler("monture");
 	}
 	descendre() { if (!this.monture) return; this.retirer(this.monture.etre); this.monture = null; this.jeu.moi.assis = false; }
@@ -121,7 +121,7 @@ export class Partie {
 		this.gerbes.avancer(dt, h);
 		if (this.lucioles) { this.lucioles.visible = U.nuit.value > 0.5 && this.meteo.pluie < 0.3; this.lucioles.ici.set(J.x, J.y, J.z); this.lucioles.ecran.value = h / 800; }
 		if (this.libre) this.mode.avancer(dt);
-		if (this.monture) { const e = this.monture.etre, c = Math.cos(J.moi.cap), s = Math.sin(J.moi.cap); e.cap = J.moi.cap; e.poser(J.x - this.monture.cote * c, J.y, J.z + this.monture.cote * s); e.situer(); e.animer(dt, oeil); }
+		if (this.monture) { const e = this.monture.etre, c = Math.cos(J.moi.cap), s = Math.sin(J.moi.cap); e.cap = J.moi.cap; e.poser(J.x - this.monture.cote * c - this.monture.recul * s, J.y, J.z + this.monture.cote * s - this.monture.recul * c); e.situer(); e.animer(dt, oeil); }
 		if (this.aile) { this.aile.cap = J.moi.cap; this.aile.poser(J.x, J.y, J.z); this.aile.situer(); }
 		for (const f of this.figurants) { const d = Math.hypot(f.x - oeil.x, f.z - oeil.z); f.groupe.visible = d < J.q.vie; if (f.groupe.visible) { f.situer(); f.animer(dt, oeil); } }
 		for (const e of this.eclats) { const d = Math.hypot(e.p[0] - J.x, e.p[2] - J.z), pris = this.e.eclats.includes(e.k); e.o.visible = !pris && d < 260; if (!e.o.visible) continue; e.o.position.y = e.p[1] + Math.sin(this.temps * 2 + e.p[0]) * 0.4; e.o.rotation.set(0.35, this.temps * 1.6, 0); if (this.libre && this.loin(e.p) < 9 + this.niveau("aimant") * 3) this.prendreEclat(e); }

@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-23 — Version 20 : un vrai cheval, et un joueur qui fait n'importe quoi
+- **Cheval sculpté dans Blender** (`mondes/sculpture/`) : muscles, crinière, selle, bride et étriers. La forme est écrite dans le code (122 ko) : rien à envoyer chez Roblox.
+- **Cheval de travers** : dans la visite, il avançait de côté. Corrigé. D'après le code, le vrai jeu n'avait pas ce défaut.
+- **Cavalier enfoncé** : il était assis dans sa monture, dans la visite et dans le vrai jeu. Chaque monture dit maintenant où est sa selle ; le pingouin, qui se tient debout, a la sienne derrière les épaules. Les jambes passent de chaque côté.
+- **Joueur imprévisible** : deux robots font 260 gestes dans le désordre dans chaque monde, un autre 400 dans la visite. Défaut trouvé : on pouvait être en barque sous l'aile du planeur. En relisant le code autour, deux autres cas ont été fermés : la barque emmenée à terre par la carte, et la monture appelée sur la tyrolienne. Liste de tout ce qu'un joueur peut faire : `mondes/ESSAIS-JOUEUR.md`.
+- **Émojis invisibles dans Roblox** : l'oie sortait en carré vide, et la pièce du compteur d'argent en blanc. Neuf émojis trop récents remplacés partout, avec un test qui interdit les suivants.
+- **Essai pour le vrai Roblox** : `mondes/studio/essai-joueur.luau` refait ces gestes dans Studio, avec la vraie physique.
+- Enclos et potagers libres : « Libre · Open » au lieu de « … ». Lavande plus basse au village. Plus de « +0 par seconde » pendant que l'œuf éclot.
+- Non vérifié dans Roblox : tout ce qui précède, sauf le constat des émojis.
+
 ## 2026-12-23 — Version 19 : ce que le deuxième essai dans Roblox a montré
 - **Correction confirmée dans Studio** : plus d'erreur `Faune:262` en quatre lancements, 17 onglets dans le carnet, enseigne lisible.
 - **Sol trop haut** : sur les captures, la dalle et les socles de l'enclos n'apparaissent pas, l'herbe les recouvre. D'après la taille des poteaux à l'image, le sol dépasse d'un stud environ (estimation, pas une mesure). `mondes/moteur/Systemes/Sol.luau` mesure au lancement comment Roblox dessine un cube de sol à moitié plein, et corrige le relief. La fiche 📋 affiche l'écart restant.

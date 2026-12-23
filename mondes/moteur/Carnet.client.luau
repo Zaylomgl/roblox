@@ -455,7 +455,7 @@ O.onglet(9, "reglages", "⚙️", "Réglages", "Settings", function(l)
 		nom = "secours",
 		haut = dire("Coincé ?", "Stuck?"),
 		bas = dire("Te ramène en lieu sûr", "Takes you back to safety"),
-		action = "🛟 " .. dire("Aide", "Help"),
+		action = "🆘 " .. dire("Aide", "Help"),
 		f = function()
 			versServeur:FireServer("secours")
 			O.fermerAutres(nil)

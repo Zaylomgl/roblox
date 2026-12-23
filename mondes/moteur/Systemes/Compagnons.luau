@@ -69,7 +69,7 @@ M.CHAPEAUX = {
 	{ cle = "paille", icone = "👒", fr = "Chapeau de paille", en = "Straw Hat", prix = 5, niveau = 1 },
 	{ cle = "bonnet", icone = "🧢", fr = "Bonnet à pompon", en = "Bobble Hat", prix = 14, niveau = 2 },
 	{ cle = "haut_de_forme", icone = "🎩", fr = "Haut-de-forme", en = "Top Hat", prix = 45, niveau = 5 },
-	{ cle = "casque", icone = "🪖", fr = "Casque à cornes", en = "Horned Helmet", prix = 120, niveau = 9 },
+	{ cle = "casque", icone = "🐂", fr = "Casque à cornes", en = "Horned Helmet", prix = 120, niveau = 9 },
 	{ cle = "fleurs", icone = "🌸", fr = "Couronne de fleurs", en = "Flower Crown", prix = 260, niveau = 13 },
 	{ cle = "couronne", icone = "👑", fr = "Couronne d'or", en = "Golden Crown", prix = 800, niveau = 20 },
 }

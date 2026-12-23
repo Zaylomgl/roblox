@@ -69,7 +69,7 @@ function M.action(ctx, s, action, argument)
 		elseif ctx.vivant(s) then
 			s.secours = os.clock()
 			M.secourir(ctx, s)
-			ctx.noter(s, "🛟 Te voilà en lieu sûr", "🛟 You're safe now", "bien")
+			ctx.noter(s, "🆘 Te voilà en lieu sûr", "🆘 You're safe now", "bien")
 		end
 		return true
 	end

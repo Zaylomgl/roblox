@@ -211,7 +211,7 @@ local function donner(ctx, s, c)
 	if M.bati(c.cle) then
 		return ctx.noter(s, `{c.icone} Déjà bâti !`, `{c.icone} Already built!`, "bien")
 	elseif s.bois == 0 then
-		return ctx.noter(s, "Il te faut des bûches 🪵", "You need logs 🪵", "mal")
+		return ctx.noter(s, "Il te faut des bûches 🌲", "You need logs 🌲", "mal")
 	end
 	local n = math.min(s.bois, c.bois - (E.bois[c.cle] or 0))
 	s.bois -= n
@@ -351,7 +351,7 @@ function M.demarrer(ctx)
 		distance = 15,
 	}, function(s)
 		if s.bois == 0 then
-			return ctx.noter(s, "Trouve des bûches dans la forêt 🪵", "Find logs in the forest 🪵", "mal")
+			return ctx.noter(s, "Trouve des bûches dans la forêt 🌲", "Find logs in the forest 🌲", "mal")
 		end
 		local gain = ctx.gagner(s, s.bois * 2, "bois")
 		E.feu = math.min(100, E.feu + s.bois * BUCHE)
@@ -472,7 +472,7 @@ local function planter(ctx, s)
 		miennes += if t.s == s then 1 else 0
 	end
 	if s.bois < M.TORCHE.bois then
-		return ctx.noter(s, `Il te faut {M.TORCHE.bois} bûches 🪵`, `You need {M.TORCHE.bois} logs 🪵`, "mal")
+		return ctx.noter(s, `Il te faut {M.TORCHE.bois} bûches 🌲`, `You need {M.TORCHE.bois} logs 🌲`, "mal")
 	elseif miennes >= M.TORCHE.parJoueur then
 		return ctx.noter(s, "Tes deux torches brûlent déjà", "Your two torches are already burning", "mal")
 	elseif (p - E.centre).Magnitude < M.rayon() then
@@ -585,7 +585,7 @@ function M.objectif(ctx, s)
 	elseif s.bois >= M.capacite(ctx, s) or (s.bois > 0 and E.feu < 45) then
 		return "Rapporte le bois au feu 🔥", "Bring the wood to the fire 🔥"
 	elseif E.feu < 60 then
-		return "Ramasse des bûches avant la nuit 🪵", "Collect logs before nightfall 🪵"
+		return "Ramasse des bûches avant la nuit 🌲", "Collect logs before nightfall 🌲"
 	elseif E.secourus < #E.campeurs then
 		return `Retrouve les campeurs perdus ({E.secourus}/{#E.campeurs})`,
 			`Find the lost campers ({E.secourus}/{#E.campeurs})`
@@ -611,8 +611,8 @@ function M.fiche(_, s)
 		},
 		{
 			cle = "Torche",
-			fr = `🔥 Planter une torche ici  ·  {M.TORCHE.bois} 🪵`,
-			en = `🔥 Plant a torch here  ·  {M.TORCHE.bois} 🪵`,
+			fr = `🔥 Planter une torche ici  ·  {M.TORCHE.bois} 🌲`,
+			en = `🔥 Plant a torch here  ·  {M.TORCHE.bois} 🌲`,
 			basFr = "Un cercle de lumière où la Bête n'entre pas, près de deux minutes",
 			basEn = "A circle of light the Beast won't enter, for almost two minutes",
 			boutonFr = if s.bois >= M.TORCHE.bois then "Planter" else nil,
@@ -638,8 +638,8 @@ function M.fiche(_, s)
 		local n = E.bois[c.cle] or 0
 		table.insert(lignes, {
 			cle = c.cle,
-			fr = `{c.icone} {c.fr}  ·  {n}/{c.bois} 🪵`,
-			en = `{c.icone} {c.en}  ·  {n}/{c.bois} 🪵`,
+			fr = `{c.icone} {c.fr}  ·  {n}/{c.bois} 🌲`,
+			en = `{c.icone} {c.en}  ·  {n}/{c.bois} 🌲`,
 			basFr = `{c.effetFr}. Panneau près du feu`,
 			basEn = `{c.effetEn}. Sign near the fire`,
 			part = n / c.bois,
@@ -656,7 +656,7 @@ function M.jauges(ctx, s)
 			valeur = math.ceil(E.reste),
 			max = if E.phase == "jour" then ctx.def.jeu.jour else ctx.def.jeu.nuit,
 		},
-		{ icone = "🪵", valeur = s.bois, max = M.capacite(ctx, s) },
+		{ icone = "🌲", valeur = s.bois, max = M.capacite(ctx, s) },
 	}
 end
 

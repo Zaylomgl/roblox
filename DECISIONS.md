@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## 2026-12-23 — Sculpter les belles créatures dans Blender
+Demande du propriétaire. Blender sert à fabriquer la forme, qui est ensuite écrite dans le code du jeu : aucun modèle à envoyer chez Roblox, rien à faire valider, et la visite montre exactement la même. Le cheval est le premier.
+
+## 2026-12-23 — Tout essayer, même ce qui n'a pas de sens
+Demande du propriétaire : prévoir tout ce qu'un joueur peut faire et l'essayer en vrai. Des robots jouent dans le désordre à chaque contrôle, et `mondes/ESSAIS-JOUEUR.md` dit, geste par geste, ce qui a été essayé et où. Une case « vrai Roblox » ne se coche qu'après un essai dans Studio.
+
 ## 2026-12-23 — Mesurer la hauteur du sol au lancement
 **Ce qu'on pensait** : un cube de terrain à moitié plein donne un sol à mi-hauteur.
 **Pourquoi on a tourné** : sur les captures de Studio, les dalles des enclos sont sous l'herbe. Aucune page trouvée ne donne la formule de Roblox.

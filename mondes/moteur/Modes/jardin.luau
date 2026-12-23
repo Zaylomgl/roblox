@@ -580,7 +580,7 @@ function M.sortir(_, s)
 		carre.Color, carre.Transparency = s.terre, 0
 		carre:FindFirstChildOfClass("ProximityPrompt").Enabled = false -- plus personne : rien à y faire
 	end
-	nommerPotager(s.potager, "…")
+	nommerPotager(s.potager, "Libre · Open")
 	libres[s.numero] = s.potager
 end
 

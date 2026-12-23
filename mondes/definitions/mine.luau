@@ -192,7 +192,7 @@ return {
 			{ "Bouclier", "Shield" },
 		},
 	},
-	monnaie = { nom = "Or", nomEn = "Gold", icone = "🪙" },
+	monnaie = { nom = "Or", nomEn = "Gold", icone = "💰" },
 	style = {
 		murs = { { 226, 212, 186 }, { 206, 186, 156 }, { 214, 200, 180 } },
 		mur = { 226, 212, 186 },

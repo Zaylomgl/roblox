@@ -287,7 +287,7 @@ return {
 			{ nom = "LÉGENDAIRE", nomEn = "LEGENDARY", chance = 1, fois = 30 },
 		},
 	},
-	monnaie = { nom = "Or", nomEn = "Gold", icone = "🪙" },
+	monnaie = { nom = "Or", nomEn = "Gold", icone = "💰" },
 	climat = { brume = 4, clair = 5, pluie = 3 },
 	prenoms = { "Lan", "Minh", "Mai", "Bao", "Linh", "Quang", "Thuy", "Khoa", "Hoa", "Duc" },
 	plantes = {

@@ -150,9 +150,10 @@ NODE_PATH=$(npm root -g) node mondes/visite/essai.mjs
 
 ```bash
 NODE_PATH=$(npm root -g) node mondes/visite/essai-jeux.mjs
+NODE_PATH=$(npm root -g) node mondes/visite/essai-imprevu.mjs   # touche à tout dans le désordre
 ```
 
-Ce dernier robot joue aussi sur GitHub à chaque pull request qui touche aux mondes (`.github/workflows/visite.yml`).
+Ces deux derniers robots jouent aussi sur GitHub à chaque pull request qui touche aux mondes (`.github/workflows/visite.yml`).
 
 ```bash
 NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
@@ -169,7 +170,7 @@ NODE_PATH=$(npm root -g) node mondes/visite/affiches.mjs
 | `index.html`, `style.css`, `visite.js` | La page, ses boutons et le visiteur |
 | `matieres.py`, `matieres.js` | Les douze matières vues de près : calcul des images, puis lecture par la carte graphique |
 | `site.mjs`, `affiches.mjs` | Réunissent la page, font les images de l'accueil |
-| `essai.mjs`, `essai-jeux.mjs`, `serveur.mjs` | Essaient la page, puis jouent à chaque jeu |
+| `essai.mjs`, `essai-jeux.mjs`, `essai-imprevu.mjs`, `serveur.mjs` | Essaient la page, jouent à chaque jeu, puis font n'importe quoi |
 
 ## Arbres, rochers et sous-bois
 
@@ -236,12 +237,14 @@ lune run mondes/cadrer fjord
 | `moteur/Foret.client.luau` | Fabrique ces modèles sur l'appareil du joueur et les place autour de lui |
 | `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
 | `moteur/Bestiaire.luau` | La même peau pour les quinze créatures de la fabrique (pingouins, dragons, loup de givre, baleine…) et pour les œufs |
+| `moteur/Sculptures.luau` | Le cheval, sculpté dans Blender. **Fichier fabriqué** : voir « Sculpter une créature » |
 | `moteur/Gens.luau`, `moteur/Pelages.luau` | Les personnages ; les animaux à quatre pattes. Utilisés par `Chair.luau` |
 | `moteur/Places.luau`, `lib/places.luau` | Ce qui remplit les places de village : les objets, et le choix des endroits |
 | `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, stèles, longue-vue |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai » et bouton ⏩, dans Roblox Studio seulement |
+| `studio/essai-joueur.luau` | Joueur imprévisible, à exécuter dans le vrai Studio (`ESSAIS-JOUEUR.md`). Ne fait pas partie du jeu |
 | `moteur/Ecran.client.luau` | Interface, en français ou en anglais |
 | `moteur/Outils.luau`, autres `*.client.luau` | Boîte à outils commune des écrans ; carnet, carte, ambiance, animaux, voyages |
 | `moteur/Systemes/` | Un fichier par idée commune à tous les mondes (événements, courses, amis, marchand…), chargé tout seul |
@@ -271,3 +274,14 @@ Roblox ne serait pas exactement celui prévu.
 Durées estimées par un calcul simple, joueur efficace : dernier nid des dinosaures vers 20 min,
 dernière mine vers 20 min et pioche au maximum vers 2 h 15, dernières eaux de pêche vers 40 min.
 Un vrai joueur mettra sans doute plus longtemps.
+
+## Sculpter une créature dans Blender
+
+Le cheval vient de Blender, sans aucun envoi d'image ni de modèle chez Roblox : la forme voyage dans le code.
+
+1. `mondes/sculpture/cheval.py` décrit la forme (os, muscles, crinière, selle, bride). C'est le fichier à modifier.
+2. Installer Blender une fois : `python3 -m venv blender && blender/bin/pip install bpy scikit-image scipy`.
+3. `blender/bin/python -W ignore mondes/sculpture/sculpter.py` refait `mondes/moteur/Sculptures.luau` en vingt secondes environ. Ne jamais modifier ce fichier à la main.
+4. Contrôler : `lune run pipeline/test mondes "peau lisse"`, puis `"bien en selle"`.
+
+Une monture porte deux attributs : `Assise` (de combien elle soulève les pieds du cavalier) et `Recul` (de combien il s'assoit en arrière).

@@ -4,7 +4,7 @@
 	devant l'appareil photo. Affiche la caméra, au format de rendre.mjs (--camera=).
 
 	Un sujet : { modèle, distance devant la caméra, décalage à droite, tour (degrés), hauteur }.
-	Tour 0 : il regarde la caméra. « heros », « amie » et « cavalier » (à poser à 4,1 studs, sur un
+	Tour 0 : il regarde la caméra. « heros », « amie » et « cavalier » (à poser à 3,35 studs, sur un
 	cheval) n'existent que sur les affiches ; les autres sont des modèles du jeu.
 ]]
 
@@ -77,21 +77,21 @@ local AFFICHES = {
 	fjord = {
 		miniature = {
 			camera = { -157, 6, -1486, 138, 24, -1434, 58 },
-			sujets = { { "cheval", 17, 7, -52 }, { "cavalier", 17, 7, -52, 4.1 } },
+			sujets = { { "cheval", 17, 7, -52 }, { "cavalier", 17, 7, -52, 3.35 } },
 		},
 		icone = {
 			camera = { -157, 5, -1486, 138, 24, -1434, 50 },
-			sujets = { { "cheval", 16, 1.6, -40 }, { "cavalier", 16, 1.6, -40, 4.1 } },
+			sujets = { { "cheval", 16, 1.6, -40 }, { "cavalier", 16, 1.6, -40, 3.35 } },
 		},
 	},
 	canyon = {
 		miniature = {
 			camera = { -520, 6, 660, -590, 40, 900, 60 },
-			sujets = { { "cheval", 15, -5.5, 48 }, { "cavalier", 15, -5.5, 48, 4.1 } },
+			sujets = { { "cheval", 15, -5.5, 48 }, { "cavalier", 15, -5.5, 48, 3.35 } },
 		},
 		icone = {
 			camera = { -520, 5, 660, -590, 40, 900, 50 },
-			sujets = { { "cheval", 17, -1.4, 44 }, { "cavalier", 17, -1.4, 44, 4.1 } },
+			sujets = { { "cheval", 17, -1.4, 44 }, { "cavalier", 17, -1.4, 44, 3.35 } },
 		},
 	},
 	jungle = {
@@ -104,11 +104,11 @@ local AFFICHES = {
 	automne = {
 		miniature = {
 			camera = { 489, 6, 753, 296, 24, 983, 58 },
-			sujets = { { "cheval", 18, -9, 46 }, { "cavalier", 18, -9, 46, 4.1 } },
+			sujets = { { "cheval", 18, -9, 46 }, { "cavalier", 18, -9, 46, 3.35 } },
 		},
 		icone = {
 			camera = { 489, 5, 753, 296, 24, 983, 50 },
-			sujets = { { "cheval", 17, -1.6, 44 }, { "cavalier", 17, -1.6, 44, 4.1 } },
+			sujets = { { "cheval", 17, -1.6, 44 }, { "cavalier", 17, -1.6, 44, 3.35 } },
 		},
 	},
 	volcan = {

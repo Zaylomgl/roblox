@@ -108,7 +108,9 @@ for _, service in { "ReplicatedStorage", "ServerStorage" } do
 			local plan = Chair.lire(m:GetAttribute("Chair"))
 			if not Chair.CHOSES[plan.g] or OUTILS[m.Name] then
 				local cf, ech = placer(m)
-				local axe = m.PrimaryPart.CFrame
+				-- sans la rotation de la pièce principale : sinon le cheval, dont le tronc est un
+				-- cylindre couché, avançait de côté dans la visite
+				local axe = roblox.CFrame.new(m.PrimaryPart.CFrame.Position)
 				local ecart = axe:ToObjectSpace(cf)
 				local function ranger(cle, plus)
 					table.insert(reserve, {
@@ -118,6 +120,8 @@ for _, service in { "ReplicatedStorage", "ServerStorage" } do
 						cle = cle,
 						nom = m:GetAttribute("Fr") or nommer(m.Name),
 						rare = m:GetAttribute("Rare"),
+						assise = m:GetAttribute("Assise"), -- de combien monte son cavalier
+						recul = m:GetAttribute("Recul"),
 						haut = axe.Position.Y, -- hauteur du corps au-dessus du sol
 						ecart = { ecart:GetComponents() },
 					})
@@ -161,7 +165,7 @@ for _, g in game:GetService("Workspace"):GetDescendants() do
 	end
 	local lignes = {}
 	-- la place du visiteur porte son nom, celles des autres joueurs sont libres
-	local libre = ({ Potager1 = "Mon potager", Enclos1 = "Mon enclos" })[p.Parent.Name] or "À louer"
+	local libre = ({ Potager1 = "Mon potager", Enclos1 = "Mon enclos" })[p.Parent.Name] or "Libre"
 	for _, t in g:GetChildren() do
 		if t:IsA("TextLabel") then
 			local mot = t:GetAttribute("Fr") or t.Text
@@ -170,7 +174,7 @@ for _, g in game:GetService("Workspace"):GetDescendants() do
 				mot = `{rang}.  —` -- rempli par le jeu quand il y a des joueurs
 			end
 			table.insert(lignes, {
-				t = if mot == "…" then libre else mot,
+				t = if mot == "Libre · Open" then libre else mot,
 				x = t.Position.X.Scale,
 				y = t.Position.Y.Scale,
 				l = t.Size.X.Scale,

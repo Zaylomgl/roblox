@@ -55,7 +55,7 @@ M.DECORS = {
 	{ cle = "barbecue", icone = "🍔", fr = "Coin barbecue", en = "Barbecue corner", prix = 520 },
 	{ cle = "trampoline", icone = "🤸", fr = "Trampoline", en = "Trampoline", prix = 900 },
 	{ cle = "balancoire", icone = "🎠", fr = "Balançoires", en = "Swings", prix = 1400 },
-	{ cle = "toboggan", icone = "🛝", fr = "Toboggan de piscine", en = "Pool slide", prix = 2200 },
+	{ cle = "toboggan", icone = "🎢", fr = "Toboggan de piscine", en = "Pool slide", prix = 2200 },
 	{ cle = "kiosque", icone = "🎪", fr = "Kiosque", en = "Gazebo", prix = 3600 },
 	{ cle = "fontaine", icone = "⛲", fr = "Fontaine dorée", en = "Golden fountain", prix = 6000 },
 }

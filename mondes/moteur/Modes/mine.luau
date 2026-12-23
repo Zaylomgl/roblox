@@ -651,7 +651,7 @@ local function vendre(ctx, s)
 	s.donnees.objets = {}
 	local gain = ctx.gagner(s, total, "vente")
 	ctx.signaler(s, "vente", 1)
-	ctx.noter(s, `🪙 Vendu pour {gain}`, `🪙 Sold for {gain}`, "bien")
+	ctx.noter(s, `💰 Vendu pour {gain}`, `💰 Sold for {gain}`, "bien")
 	s.change = true
 end
 
@@ -730,8 +730,8 @@ end
 
 function M.objectif(ctx, s)
 	if #s.donnees.objets > 0 and not trois(s) then
-		return `Vends tes {#s.donnees.objets} pièce(s) au marchand 🪙`,
-			`Sell your {#s.donnees.objets} item(s) to the merchant 🪙`
+		return `Vends tes {#s.donnees.objets} pièce(s) au marchand 💰`,
+			`Sell your {#s.donnees.objets} item(s) to the merchant 💰`
 	elseif charge(s) >= M.capacite(ctx, s) or (trois(s) and #s.donnees.objets > 0) then
 		return "Forge tes minerais à l'enclume 🔨", "Forge your ores at the anvil 🔨"
 	end

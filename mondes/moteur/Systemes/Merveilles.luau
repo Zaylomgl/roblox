@@ -44,7 +44,7 @@ end
 
 local TEXTES = {
 	sommets = { "🚩 Sommet", "🚩 Summit", 1.4 },
-	perles = { "🫧 Perle", "🫧 Pearl", 0.35 },
+	perles = { "⚪ Perle", "⚪ Pearl", 0.35 },
 	esprits = { "✨ Esprit", "✨ Spirit", 0.8 },
 }
 
@@ -81,7 +81,7 @@ local function respirer(ctx, s, p, dt)
 	if s.souffle <= 0 then -- jamais mortel : on remonte
 		s.souffle = SOUFFLE
 		ctx.systemes.Corps.secourir(ctx, s)
-		ctx.noter(s, "🫧 Plus d'air ! Te voilà sur la berge", "🫧 Out of air! You're back on shore", "mal")
+		ctx.noter(s, "💧 Plus d'air ! Te voilà sur la berge", "💧 Out of air! You're back on shore", "mal")
 	end
 end
 

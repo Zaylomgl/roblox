@@ -1,4 +1,4 @@
-# 🪿 Steal A Goose Egg
+# 🦢 Steal A Goose Egg
 
 Fiche écrite par `lune run mondes/fiches`, à ne pas modifier à la main. Le déroulé complet d'une sortie est dans [`JOUR-J.md`](../../JOUR-J.md).
 
@@ -9,7 +9,7 @@ Fiche écrite par `lune run mondes/fiches`, à ne pas modifier à la main. Le d�
 **Nom**
 
 ```text
-🪿 Steal A Goose Egg
+🦢 Steal A Goose Egg
 ```
 
 **Description** (anglais, langue de la page)
@@ -18,7 +18,7 @@ Fiche écrite par `lune run mondes/fiches`, à ne pas modifier à la main. Le d�
 HONK. That is the sound of your bad decisions.
 
 🥚 Steal eggs from 5 nests in the lavender fields
-🪿 Hatch geese that earn coins and judge you
+🦢 Hatch geese that earn coins and judge you
 🌈 Giant geese, rainbow geese, cosmic geese. Yes, really
 🔁 Merge three geese into a golden goose
 🌾 Ride your goose through purple hills at sunset
@@ -32,7 +32,7 @@ Play with friends for a bonus. Your progress is saved.
 COIN. C'est le bruit de tes mauvaises décisions.
 
 🥚 Vole des œufs dans 5 nids, au milieu de la lavande
-🪿 Fais éclore des oies qui gagnent des pièces et te jugent
+🦢 Fais éclore des oies qui gagnent des pièces et te jugent
 🌈 Oies géantes, arc-en-ciel, cosmiques. Oui, vraiment
 🔁 Réunis trois oies en une oie dorée
 🌾 Traverse les collines violettes à dos d'oie
@@ -60,9 +60,9 @@ Joue avec tes amis pour un bonus. Ta progression est gardée.
 | Pièces x2 (Coins x2) | passe, à vie | 149 R$ | Tout ce que tu gagnes en jouant compte double, pour toujours. Cadeau du jour non compris. |
 | Couveuse royale (Royal incubator) | passe, à vie | 149 R$ | Tes œufs éclosent 2 fois plus vite, pour toujours. |
 | Ami du monde (World supporter) | passe, à vie | 49 R$ | Traînée comète, cape étoilée et cœur doré près de ton titre. Que du style. |
-| Bourse : 10 000 pièces (Pouch: 10,000 coins) | achat répétable | 25 R$ | +10 000 🪙, tout de suite. |
-| Sacoche : 50 000 pièces (Bag: 50,000 coins) | achat répétable | 99 R$ | +50 000 🪙, tout de suite. |
-| Coffre : 200 000 pièces (Chest: 200,000 coins) | achat répétable | 299 R$ | +200 000 🪙, tout de suite. |
+| Bourse : 10 000 pièces (Pouch: 10,000 coins) | achat répétable | 25 R$ | +10 000 💰, tout de suite. |
+| Sacoche : 50 000 pièces (Bag: 50,000 coins) | achat répétable | 99 R$ | +50 000 💰, tout de suite. |
+| Coffre : 200 000 pièces (Chest: 200,000 coins) | achat répétable | 299 R$ | +200 000 💰, tout de suite. |
 | Élan : gains x2, 15 min (Boost: 2x earnings, 15 min) | achat répétable | 39 R$ | Tes gains x2 pendant 15 minutes de jeu. Le temps s'arrête quand tu pars. |
 | Fête pour tout le serveur (Party for the whole server) | achat répétable | 79 R$ | Fusées et gains x2 pour tous les joueurs présents, 10 minutes. |
 

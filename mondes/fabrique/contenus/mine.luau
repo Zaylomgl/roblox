@@ -292,7 +292,7 @@ return {
 			{ "Île de l'étoile tombée", "Fallen Star Isle" },
 		},
 		minerais = {
-			{ "Sucre rose", "Pink Sugar", "🩷", { 255, 150, 196 } },
+			{ "Sucre rose", "Pink Sugar", "💗", { 255, 150, 196 } },
 			{ "Caramel", "Caramel", "🟠", { 236, 156, 76 } },
 			{ "Menthe glacée", "Frosty Mint", "🟢", { 130, 240, 200 } },
 			{ "Quartz arc-en-ciel", "Rainbow Quartz", "🌈", { 184, 130, 255 } },

@@ -12,7 +12,7 @@ Aujourd'hui : **8 paysages, 6 modes de jeu, 33 mélanges possibles**, et une inf
 | Cerisiers (`cerisiers`) | ✔ | | ✔ | | 🦊 renarde | 🌸 pétales |
 | Karst (`karst`) | ✔ | 🐉 dragons | ✔ | ✔ | | |
 | Landes (`landes`) | ✔ | 🦅 griffons | ✔ | | 🗿 géant de pierre | |
-| Lavande (`lavande`) | ✔ | 🪿 oies | | | | 🌻 tournesols |
+| Lavande (`lavande`) | ✔ | 🦢 oies | | | | 🌻 tournesols |
 | Oasis (`oasis`) | ✔ | 🔥 phénix | | ✔ | | |
 | Pastel (`pastel`) | ✔ | 🦄 licornes | ✔ | ✔ | | 🍭 bonbons |
 | Savane (`savane`) | ✔ | 🐦 autruches | | ✔ | 🦁 lion | 🥭 fruits du soleil |

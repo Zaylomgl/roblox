@@ -19,6 +19,7 @@ local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Chair = require(dossier:WaitForChild("Chair"))
 require(dossier:WaitForChild("Gens"))(Chair) -- personnages
 require(dossier:WaitForChild("Pelages"))(Chair) -- animaux à quatre pattes
+require(dossier:WaitForChild("Sculptures"))(Chair) -- le cheval, modelé dans Blender
 require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
 require(dossier:WaitForChild("Places"))(Chair) -- ce qui remplit les places
 require(dossier:WaitForChild("Monuments"))(Chair) -- pierre taillée et grands ouvrages
@@ -295,7 +296,8 @@ local function gestes(b, dt, loin, devant, leve)
 	end
 	if plan.g == "quadrupede" and not plan.yeux then
 		if plan.sabots then -- broute, et relève la tête quand on approche
-			but.broute = if b.calme > 1.5 and loin > 9 and b.t % 19 < 13 then 1 else 0
+			local montee = b.modele.Name == "Accroche_cheval" -- son cavalier tient les rênes
+			but.broute = if not montee and b.calme > 1.5 and loin > 9 and b.t % 19 < 13 then 1 else 0
 		elseif not plan.grosses then
 			but.assis = if b.calme > 4 then 1 else 0
 		end

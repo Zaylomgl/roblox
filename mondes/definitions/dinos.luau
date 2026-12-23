@@ -228,7 +228,7 @@ return {
 		},
 		dinos = { { 122, 134, 84 }, { 84, 124, 106 }, { 104, 84, 120 }, { 166, 112, 66 }, { 88, 52, 50 } },
 	},
-	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "🪙" },
+	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "💰" },
 	style = {
 		mur = { 214, 196, 160 },
 		murM = "Wood",

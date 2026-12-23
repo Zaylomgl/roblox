@@ -61,3 +61,6 @@ jobs:
 
       - name: Jouer
         run: node mondes/visite/essai-jeux.mjs $MONDES
+
+      - name: Faire n'importe quoi
+        run: node mondes/visite/essai-imprevu.mjs $MONDES

@@ -35,6 +35,7 @@ local function embarquer(ctx, s, m)
 		return ctx.noter(s, "Impossible maintenant", "You can't do that now", "mal")
 	end
 	ctx.descendre(s)
+	ctx.replier(s)
 	local p, vers = m:GetAttribute("Depart"), m:GetAttribute("Vers")
 	ctx.placer(s, p + Vector3.new(0, 3.4, 0), p + Vector3.new(0, 3.4, 0) + vers)
 	local modele = ctx.accrocher(s, "barque", CFrame.new(0, -3.4, 0))

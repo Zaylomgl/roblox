@@ -38,7 +38,8 @@ class Etre {
 	}
 	// En selle, ou les bras occupés : ce que les gestes ordinaires ne savent pas faire.
 	attitude(nom) {
-		if (this.assis) { if (nom.startsWith("jamb")) return [1.35, 0, nom.endsWith("G") ? -0.25 : 0.25, 0]; if (nom.startsWith("moll")) return [-1.2, 0, 0, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.75, 0, 0, 0]; }
+		if (this.assis === "selle") { const c = nom.endsWith("G") ? -1 : 1; if (nom.startsWith("jamb")) return [0.79, 0, 0.96 * c, 0]; if (nom.startsWith("moll")) return [-1.03, 0, -0.42 * c, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.62, 0, -0.12 * c, 0]; if (nom.startsWith("avan") && !this.tenir) return [0.7, 0, 0, 0]; }
+		else if (this.assis) { if (nom.startsWith("jamb")) return [1.35, 0, nom.endsWith("G") ? -0.25 : 0.25, 0]; if (nom.startsWith("moll")) return [-1.2, 0, 0, 0]; if (nom.startsWith("bras") && !this.tenir) return [0.75, 0, 0, 0]; }
 		if (this.tenir) { const x = this.tenir[nom.endsWith("D") ? 0 : 1]; if (x != null && nom.startsWith("bras")) return [x, 0, 0, 0]; if (x != null && nom.startsWith("avan")) return [0.25, 0, 0, 0]; }
 	}
 	detruire() { this.groupe.traverse((o) => { if (o.material && o !== this.rond) o.material.dispose(); }); }

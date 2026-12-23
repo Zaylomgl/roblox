@@ -365,7 +365,7 @@ function M.sortir(_, s)
 	end
 	for _, t in s.enclos.Enseigne:GetDescendants() do
 		if t.Name == "Nom" then
-			t.Text = "…"
+			t.Text = "Libre · Open"
 		end
 	end
 	libres[s.numero] = s.enclos
@@ -759,6 +759,9 @@ function M.objectif(ctx, s)
 		return "Passe sous l'arche et vole un œuf 🥚", "Go through the arch and steal an egg 🥚"
 	end
 	local r = math.floor(M.revenu(ctx, s))
+	if r == 0 then -- rien n'a encore éclos : « +0 par seconde » découragerait
+		return "Ton œuf va éclore dans ton enclos 🐣", "Your egg is hatching in your pen 🐣"
+	end
 	if n < 3 then
 		return `+{r} par seconde. Vole d'autres œufs !`, `+{r} per second. Steal more eggs!`
 	end

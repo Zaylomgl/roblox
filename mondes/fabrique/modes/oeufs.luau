@@ -132,7 +132,7 @@ function E.composer(ctx)
 		largeurChemin = 11,
 		chemins = { chemin },
 		jeu = { creature = c.creature, bete = c.bete, rangs = rangs, dinos = c.gardiennes },
-		monnaie = { nom = "Pièces", nomEn = "Coins", icone = "🪙" },
+		monnaie = { nom = "Pièces", nomEn = "Coins", icone = "💰" },
 		recit = c.recit,
 		page = {
 			genre = "Simulation",

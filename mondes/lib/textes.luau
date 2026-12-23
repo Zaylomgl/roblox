@@ -12,7 +12,7 @@ local NOM = 14 -- longueur prévue pour un texte écrit plus tard par le jeu (no
 
 local function longueur(texte: string): number
 	local n = utf8.len(texte) or #texte
-	return if texte == "…" or n == 0 then NOM else n
+	return if texte == "Libre · Open" or n == 0 then NOM else n
 end
 
 -- Cadre d'un texte, en pixels de sa toile.

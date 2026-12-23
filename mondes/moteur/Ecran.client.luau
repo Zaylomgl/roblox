@@ -717,20 +717,28 @@ end)
 -- Boucle d'images
 --------------------------------------------------------------------------------
 
-local ASSIS = {
+local ASSIS = { -- au volant ou dans une barque
 	LeftHip = CFrame.Angles(1.35, 0, -0.25),
 	RightHip = CFrame.Angles(1.35, 0, 0.25),
 	LeftKnee = CFrame.Angles(-1.2, 0, 0),
 	RightKnee = CFrame.Angles(-1.2, 0, 0),
 }
+local EN_SELLE = { -- une jambe de chaque côté, comme la tenue « cheval » de Chair.luau
+	LeftHip = CFrame.Angles(0.79, 0, -0.96),
+	RightHip = CFrame.Angles(0.79, 0, 0.96),
+	LeftKnee = CFrame.Angles(-1.03, 0, 0.42),
+	RightKnee = CFrame.Angles(-1.03, 0, -0.42),
+}
 
 RunService.Stepped:Connect(function() -- jambes pliées à cheval et en voiture, après l'animation de marche
 	for _, j in Players:GetPlayers() do
 		local perso = j.Character
-		if perso and perso:GetAttribute("Monture") then
+		local sur = perso and perso:GetAttribute("Monture")
+		if sur then
+			local pose = if sur == "voiture" or sur == "barque" then ASSIS else EN_SELLE
 			for _, m in perso:GetDescendants() do
-				if m:IsA("Motor6D") and ASSIS[m.Name] then
-					m.Transform = ASSIS[m.Name]
+				if m:IsA("Motor6D") and pose[m.Name] then
+					m.Transform = pose[m.Name]
 				end
 			end
 		end

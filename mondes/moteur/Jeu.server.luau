@@ -282,6 +282,14 @@ function ctx.ajusterVitesse(s)
 	end
 end
 
+-- Replie l'aile du planeur : on ne monte ni n'embarque avec elle.
+function ctx.replier(s)
+	if s.aile then
+		s.aile:Destroy()
+		s.aile = nil
+	end
+end
+
 function ctx.descendre(s)
 	if s.barque then
 		ctx.systemes.Barque.debarquer(ctx, s)
@@ -302,9 +310,10 @@ local function monter(s)
 	if s.monture or s.barque then
 		return ctx.descendre(s)
 	end
-	if not Definition.monture or not ctx.vivant(s) or (Mode.aPied and Mode.aPied(s)) then
+	if not Definition.monture or s.tyro or not ctx.vivant(s) or (Mode.aPied and Mode.aPied(s)) then
 		return
 	end
+	ctx.replier(s)
 	local voiture = Definition.monture == "voiture"
 	local nom = if voiture then "voiture" .. math.min(4, ctx.niveau(s, "monture") + 1) else Definition.monture
 	if Mode.selle then -- le mode choisit la monture, ou explique pourquoi il n'y en a pas encore
@@ -313,9 +322,14 @@ local function monter(s)
 			return
 		end
 	end
-	s.elevation = if voiture then 0.9 else 3.1
-	s.monture =
-		ctx.accrocher(s, nom, CFrame.new(if voiture then -1.4 else 0, -3 - s.elevation, if voiture then -0.4 else 0))
+	local modele = montures:FindFirstChild(nom) -- chaque monture dit à quelle hauteur est sa selle
+	s.elevation = if voiture then 0.9 else modele and modele:GetAttribute("Assise") or 3.1
+	local recul = modele and modele:GetAttribute("Recul") or 0
+	s.monture = ctx.accrocher(
+		s,
+		nom,
+		CFrame.new(if voiture then -1.4 else 0, -3 - s.elevation, if voiture then -0.4 else -recul)
+	)
 	if s.monture then
 		s.joueur.Character:FindFirstChildOfClass("Humanoid").HipHeight += s.elevation
 		s.joueur.Character:SetAttribute("Monture", Definition.monture)
@@ -481,13 +495,17 @@ local function voyager(s, cle)
 	if not l or not s.donnees.lieux[cle] or not ctx.vivant(s) then
 		return
 	end
-	if Mode.aPied and Mode.aPied(s) then
+	if s.tyro or (Mode.aPied and Mode.aPied(s)) then
 		return ctx.noter(s, "Impossible maintenant", "You can't do that now", "mal")
 	end
 	if os.clock() - (s.voyage or -10) < 3 then
 		return
 	end
 	s.voyage = os.clock()
+	if s.barque then -- la barque reste sur l'eau
+		ctx.descendre(s)
+	end
+	ctx.replier(s)
 	local arrivee = monde.Balises["Balise_" .. cle]:GetAttribute("Arrivee")
 	pcall(function() -- demande au client de charger la zone d'abord (StreamingEnabled)
 		s.joueur:RequestStreamAroundAsync(arrivee, 3)
@@ -755,11 +773,8 @@ versServeur.OnServerEvent:Connect(function(joueur, action, argument)
 	elseif action == "monter" then
 		monter(s)
 	elseif action == "planer" and Mode.planeur then
-		if s.aile then
-			s.aile:Destroy()
-			s.aile = nil
-		end
-		if argument == true and not s.monture and not s.barque then
+		ctx.replier(s)
+		if argument == true and not s.monture and not s.barque and not s.tyro and ctx.vivant(s) then
 			s.aile = ctx.accrocher(s, "planeur", CFrame.new(0, -3, 0))
 		end
 	else

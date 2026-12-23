@@ -547,7 +547,7 @@ local DECOUVERTES = {
 		"Climb to the very top and plant your flag",
 	},
 	perles = {
-		"🫧",
+		"💧",
 		"Perles",
 		"Pearls",
 		"Au fond de l'eau, là où ça brille",

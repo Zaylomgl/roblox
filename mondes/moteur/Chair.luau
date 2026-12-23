@@ -1016,10 +1016,10 @@ local TENUES = {
 		brasD = { 0.6, 0, -0.1 },
 		avantG = { 0.75, 0, 0 },
 		avantD = { 0.75, 0, 0 },
-		jambeG = { 0.95, 0, -0.5 },
-		jambeD = { 0.95, 0, 0.5 },
-		molletG = { -1, 0, 0.3 },
-		molletD = { -1, 0, -0.3 },
+		jambeG = { 0.79, 0, -0.96 }, -- de part et d'autre de la selle, pieds dans les étriers
+		jambeD = { 0.79, 0, 0.96 },
+		molletG = { -1.03, 0, 0.42 },
+		molletD = { -1.03, 0, -0.42 },
 	},
 }
 

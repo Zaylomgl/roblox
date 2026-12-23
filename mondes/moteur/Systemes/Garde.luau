@@ -162,8 +162,8 @@ function M.pas(ctx, dt)
 				ctx.systemes.Corps.secourir(ctx, s)
 				ctx.noter(
 					s,
-					"🛟 Tu étais tombé hors du monde : te revoilà",
-					"🛟 You fell out of the world: welcome back",
+					"🆘 Tu étais tombé hors du monde : te revoilà",
+					"🆘 You fell out of the world: welcome back",
 					"bien"
 				)
 			end

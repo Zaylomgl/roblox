@@ -135,7 +135,19 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	end
 	local nature = dossier("MondeNature", game:GetService("ReplicatedStorage"))
 	for _, n in
-		{ "Nature", "Maille", "Chair", "Gens", "Pelages", "Objets", "Places", "Monuments", "Bestiaire", "Cultures" }
+		{
+			"Nature",
+			"Maille",
+			"Chair",
+			"Gens",
+			"Pelages",
+			"Sculptures",
+			"Objets",
+			"Places",
+			"Monuments",
+			"Bestiaire",
+			"Cultures",
+		}
 	do
 		script("ModuleScript", n, fs.readFile(`mondes/moteur/{n}.luau`), nature)
 	end

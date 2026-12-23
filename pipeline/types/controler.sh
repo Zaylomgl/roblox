@@ -30,7 +30,7 @@ if ! diff <(grep -n -- '-- FAUTE' "$ici/essai.luau" | cut -d: -f1) \
 fi
 
 if [ "$#" -eq 0 ]; then
-	mapfile -t scripts < <(find src mondes/moteur pipeline/reel -name '*.luau' | sort)
+	mapfile -t scripts < <(find src mondes/moteur mondes/studio pipeline/reel -name '*.luau' | sort)
 	for map in maps/*.lua; do # scripts des petits jeux, sortis des places construites par le validateur
 		dossier="build/$(basename "$map" .lua)/scripts"
 		if [ -d "$dossier" ]; then scripts+=("$dossier"/*.luau); fi

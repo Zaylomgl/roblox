@@ -30,6 +30,9 @@ return function(Chair)
 	end
 
 	Chair.GENRES.quadrupede = function(plan)
+		if plan.sculpture then -- forme modelée dans Blender (Sculptures.luau), mêmes gestes
+			return Chair.sculpture(plan)
+		end
 		local loin = U.loin()
 		local L, H, W = plan.long, plan.haut, plan.large
 		local cou, T = plan.cou, plan.tete

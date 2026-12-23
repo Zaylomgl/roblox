@@ -39,6 +39,7 @@ local function glisser(ctx, s, m)
 		long += if i > 1 then (p - points[i - 1]).Magnitude else 0
 	end
 	ctx.descendre(s)
+	ctx.replier(s)
 	local duree = long / ALLURE_CABLE + 0.6 -- l'élan du départ
 	s.tyro = { fin = os.clock() + duree, arrivee = points[#points] }
 	ctx.systemes.Garde.elan(s, ALLURE_CABLE * 1.8, duree + 2)

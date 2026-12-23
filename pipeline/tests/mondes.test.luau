@@ -3012,6 +3012,272 @@ local function mourir(nom)
 	end
 end
 
+-- Le cavalier est assis sur sa monture : ni enfoncé dedans, ni au-dessus, et elle regarde devant (-Z).
+local function enSelle(nom)
+	return function(t)
+		local vus = 0
+		for _, m in assembler.place(nom):GetService("ServerStorage").Montures:GetChildren() do
+			local chair = m:GetAttribute("Chair")
+			if chair and (m.Name == "cheval" or string.find(m.Name, "^selle")) then
+				vus += 1
+				local ech, assise = m:GetAttribute("Echelle") or 1, m:GetAttribute("Assise")
+				assert(assise, `{m.Name} : pas de hauteur de selle`)
+				local z0, dessus, tete, nez = -(m:GetAttribute("Recul") or 0), 0, 0, 0
+				for _, q in monde.Chair.creature(monde.Chair.lire(chair), 1) do
+					for k = 1, #q.p, 3 do
+						local x, y, z = q.p[k] * ech, q.p[k + 1] * ech, q.p[k + 2] * ech
+						if q.nom == "tete" then
+							tete, nez = tete + 1, nez + z
+						elseif math.abs(x) < 0.5 and math.abs(z + z0) < 0.45 then
+							dessus = math.max(dessus, y)
+						end
+					end
+				end
+				t.vrai(tete > 0)
+				assert(nez / tete < -1, `{m.Name} ne regarde pas devant`)
+				-- le bassin est à 1,7 stud au-dessus des pieds du cavalier, que « Assise » soulève
+				local ecart = assise + 1.7 - dessus
+				assert(math.abs(ecart) < 0.75, `{m.Name} : cavalier à {ecart} stud(s) du dos ({dessus})`)
+			end
+		end
+		local monture = monde.relief(nom).def.monture
+		t.egal(vus > 0, monture == "cheval" or monture == "dino")
+	end
+end
+
+-- Joueur imprévisible : deux robots font tout ce qu'un joueur peut faire, dans le désordre (cliquer
+-- sur chaque bouton visible, actionner ce qui est à portée, monter, planer, voyager, embarquer, tomber
+-- à l'eau, mourir, partir et revenir). Après chaque geste, leur état doit rester sain. La graine rend
+-- la suite rejouable : l'erreur donne les derniers gestes.
+local NB_GESTES = tonumber(process.env.GESTES or "") or 260
+local GRAINE = tonumber(process.env.GRAINE or "") or 11
+local function imprevisible(nom)
+	return function(t)
+		-- mode œufs : Lina a déjà de quoi monter, sinon aucun robot ne serait jamais en selle
+		local p = partie(
+			nom,
+			MODES[nom] == "oeufs"
+					and { donnees = { version = 1, monnaie = 500, jeu = { dinos = { { r = 3, f = 1, e = true } } } } }
+				or nil
+		)
+		local m, R = p.m, p.R
+		local alea = GRAINE
+		local function hasard(n)
+			alea = (alea * 1103515245 + 12345) % 2147483648
+			return alea // 65536 % n + 1
+		end
+		local robots = { p.arrive("Lina", 1), p.arrive("Max", 2, "en-us") }
+		m:avancer(4)
+		local journal, faits = {}, {}
+		local function boutons(joueur)
+			local liste = {}
+			local function parcourir(o)
+				for _, e in o:GetChildren() do
+					if e:IsA("ScreenGui") then
+						if e.Enabled then
+							parcourir(e)
+						end
+					elseif not e:IsA("GuiObject") then
+						parcourir(e)
+					elseif e.Visible then
+						if e:IsA("GuiButton") then
+							table.insert(liste, e)
+						end
+						parcourir(e)
+					end
+				end
+			end
+			parcourir(joueur.PlayerGui)
+			return liste
+		end
+		local function invites()
+			local liste = {}
+			for _, d in p.game:GetService("Workspace"):GetDescendants() do
+				if d:IsA("ProximityPrompt") and d.Enabled and d.Parent and d.Parent:IsA("BasePart") then
+					table.insert(liste, d)
+				end
+			end
+			return liste
+		end
+		local G = {}
+		function G.bouton(j)
+			local liste = boutons(j)
+			local b = liste[hasard(math.max(1, #liste))]
+			if b then
+				local nomBouton = b.Name -- le clic peut effacer le bouton lui-même
+				m:signal(b, "Activated"):Fire()
+				return nomBouton
+			end
+			return "aucun"
+		end
+		G.bouton2, G.bouton3 = G.bouton, G.bouton -- le geste le plus courant
+		function G.actionner(j)
+			local liste = invites()
+			local i = liste[hasard(math.max(1, #liste))]
+			if not i then
+				return "rien"
+			end
+			local nomInvite = i.Parent.Name .. " " .. i.ActionText
+			m.avantDeplacement(j)
+			j.Character:PivotTo(CFrame.new(i.Parent.CFrame.Position + Vector3.new(3, 0, 0)))
+			m:signal(i, "Triggered"):Fire(j)
+			if hasard(3) == 1 then -- double appui
+				m:signal(i, "Triggered"):Fire(j)
+			end
+			return nomInvite
+		end
+		G.actionner2 = G.actionner
+		function G.monter(j)
+			for _ = 1, hasard(3) do
+				m:signal(p.remote, "OnServerEvent"):Fire(j, "monter")
+			end
+		end
+		function G.planer(j)
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "planer", hasard(3) > 1)
+		end
+		function G.voyager(j)
+			local l = R.def.lieux[hasard(#R.def.lieux)]
+			local avant = j.Character.HumanoidRootPart.CFrame.Position
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "voyager", l.cle)
+			if (j.Character.HumanoidRootPart.CFrame.Position - avant).Magnitude > 60 then
+				assert(not j.Character:FindFirstChild("Accroche_barque"), "barque emmenée à terre par le voyage")
+			end
+			return l.cle
+		end
+		function G.debarquer(j)
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "debarquer")
+		end
+		function G.marcher(j)
+			local l = R.def.lieux[hasard(#R.def.lieux)]
+			local x, z = l.x + hasard(80) - 40, l.z + hasard(80) - 40
+			p.poser(j, CFrame.new(x, R.hauteur(x, z) + 3, z))
+			return l.cle
+		end
+		function G.nager(j)
+			for _ = 1, 40 do
+				local x, z = hasard(R.demi * 2) - R.demi, hasard(R.demi * 2) - R.demi
+				local eau = R.niveauEau(x, z)
+				if eau and R.hauteur(x, z) < eau - 4 then
+					p.poser(j, CFrame.new(x, eau, z))
+					return
+				end
+			end
+		end
+		function G.mourir(j)
+			local h = j.Character:FindFirstChildOfClass("Humanoid")
+			h.Health = 0
+			m:signal(h, "Died"):Fire()
+			m:avancer(0.3)
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "monter") -- on insiste, même mort
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "planer", true)
+			m:avancer(7)
+			if j.Character:FindFirstChildOfClass("Humanoid").Health <= 0 then
+				m:reapparaitre(j)
+			end
+			m:avancer(1)
+		end
+		function G.argent(j)
+			p.donner(j, 10 ^ hasard(5))
+		end
+		function G.attendre()
+			m:avancer(hasard(8))
+		end
+		function G.revenir(j)
+			if hasard(3) > 1 then
+				return
+			end
+			local k = table.find(robots, j)
+			m:retirerJoueur(j)
+			m:avancer(1.5)
+			robots[k] = p.arrive(j.Name, j.UserId, j.LocaleId)
+			m:avancer(3)
+		end
+		local noms = {}
+		for g in G do
+			table.insert(noms, g)
+		end
+		table.sort(noms)
+
+		local function sain(j)
+			local c = j.Character
+			assert(c and c.Parent, "plus de personnage")
+			local compte = {}
+			for _, o in c:GetChildren() do
+				if string.find(o.Name, "^Accroche_") then
+					compte[o.Name] = (compte[o.Name] or 0) + 1
+					assert(compte[o.Name] == 1, `{o.Name} accroché deux fois`)
+				end
+			end
+			for a in compte do
+				faits[a] = (faits[a] or 0) + 1
+			end
+			local sur = c:GetAttribute("Monture")
+			local barque, aile = compte.Accroche_barque, compte.Accroche_planeur
+			local bete = nil
+			for a in compte do
+				if
+					string.find(a, "^Accroche_selle")
+					or a == "Accroche_cheval"
+					or string.find(a, "^Accroche_voiture")
+				then
+					assert(not bete, `{a} et {bete} ensemble`)
+					bete = a
+				end
+			end
+			assert(not (bete and barque), "monté ET en barque")
+			assert(not (bete and aile), "monté ET sous l'aile")
+			assert(not (barque and aile), "en barque ET sous l'aile")
+			assert((sur ~= nil) == ((bete or barque) ~= nil), `Monture = {sur}, porté par {bete or barque}`)
+			p.libre(j)
+			local h, r = c:FindFirstChildOfClass("Humanoid"), c:FindFirstChild("HumanoidRootPart")
+			assert(h.WalkSpeed == h.WalkSpeed and h.WalkSpeed >= 0 and h.WalkSpeed < 400, `vitesse {h.WalkSpeed}`)
+			local q = r.CFrame.Position
+			assert(q.X == q.X and q.Y == q.Y and q.Magnitude < 1e5, `position {q}`)
+			local v = j.leaderstats:GetChildren()[1].Value
+			assert(v == v and v >= 0 and v == math.floor(v), `argent {v}`)
+		end
+
+		for k = 1, NB_GESTES do
+			local j = robots[hasard(#robots)]
+			local g = noms[hasard(#noms)]
+			local ok, detail = pcall(G[g], j)
+			table.insert(journal, `{k}. {j.Name} {g} {detail or ""}`)
+			local ok2, message = true, nil
+			if ok then
+				m:avancer(0.4)
+				ok2, message = pcall(function()
+					for _, x in robots do
+						sain(x)
+					end
+					p.sansErreur()
+				end)
+			end
+			if not ok or not ok2 then
+				error(
+					`{message or detail}\n  derniers gestes : {table.concat(journal, " | ", math.max(1, #journal - 7))}`
+				)
+			end
+		end
+		-- à la fin, chacun peut de nouveau marcher : personne ne reste figé
+		m:avancer(45)
+		for _, j in robots do
+			m:signal(p.remote, "OnServerEvent"):Fire(j, "debarquer")
+			m:avancer(12)
+			sain(j)
+			t.vrai(vitesse(j) > 0)
+		end
+		p.sansErreur()
+		if process.env.GESTES then -- ce que les robots ont vraiment vécu
+			local vus = {}
+			for a, n in faits do
+				table.insert(vus, `{a}={n}`)
+			end
+			table.sort(vus)
+			print(`  {nom} : {table.concat(vus, " ")}`)
+		end
+	end
+end
+
 -- Serveur ouvert longtemps : des joueurs vont et viennent, la mémoire ne grossit pas.
 local function longue(nom)
 	return function(_)
@@ -4365,6 +4631,8 @@ for nom, mode in MODES do
 		M[`{nom} : tricheurs, rafales et pannes`] = robuste(nom)
 		M[`{nom} : envie de revenir`] = retour(nom)
 		M[`{nom} : mourir au pire moment`] = mourir(nom)
+		M[`{nom} : cavalier bien en selle`] = enSelle(nom)
+		M[`{nom} : joueur imprévisible`] = imprevisible(nom)
 		M[`{nom} : serveur ouvert longtemps`] = longue(nom)
 		M[`{nom} : équipes, mercis et buts`] = equipe(nom)
 	end

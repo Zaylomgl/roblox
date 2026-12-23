@@ -282,7 +282,7 @@ return {
 		},
 	},
 	monture = "dino",
-	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "🪙" },
+	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "💰" },
 	climat = { brume = 1, clair = 5, neige = 4, nuageux = 2 },
 	prenoms = { "Aila", "Nilla", "Joki", "Marja", "Ante", "Risten", "Elle", "Matti", "Sanna", "Áilu" },
 	plantes = {

@@ -11,7 +11,7 @@ return {
 	nom = "lavande-oeufs",
 	titre = "Steal A Goose Egg",
 	titres = { "#fdf3ff", "#a874ff" },
-	emoji = "🪿",
+	emoji = "🦢",
 	mode = "oeufs",
 	fabrique = { numero = 5, paysage = "lavande", relief = "collines", version = 2 },
 	graine = 698451,
@@ -254,7 +254,7 @@ return {
 		{ "depart", "nid1", { -102, 230 }, "nid2", { -112, -10 }, "nid3", { -34, -260 }, "nid4", { 74, -520 }, "nid5" },
 	},
 	jeu = {
-		bete = { fr = "oie", en = "goose", ens = "geese", frs = "oies", icone = "🪿" },
+		bete = { fr = "oie", en = "goose", ens = "geese", frs = "oies", icone = "🦢" },
 		creature = "oie",
 		dinos = { { 238, 234, 224 }, { 176, 186, 198 }, { 178, 160, 206 }, { 226, 200, 140 }, { 90, 84, 96 } },
 		rangs = {
@@ -311,7 +311,7 @@ return {
 		},
 	},
 	monture = "dino",
-	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "🪙" },
+	monnaie = { nom = "Pièces", nomEn = "Coins", icone = "💰" },
 	climat = { clair = 8, nuageux = 2, orage = 1, pluie = 1 },
 	prenoms = {
 		"Magali",
@@ -415,8 +415,8 @@ return {
 		},
 	},
 	page = {
-		fr = "COIN. C'est le bruit de tes mauvaises décisions.\n\n🥚 Vole des œufs dans {nids} nids, au milieu de la lavande\n🪿 Fais éclore des oies qui gagnent des pièces et te jugent\n🌈 Oies géantes, arc-en-ciel, cosmiques. Oui, vraiment\n🔁 Réunis trois oies en une oie dorée\n🌾 Traverse les collines violettes à dos d'oie",
-		en = "HONK. That is the sound of your bad decisions.\n\n🥚 Steal eggs from {nids} nests in the lavender fields\n🪿 Hatch geese that earn coins and judge you\n🌈 Giant geese, rainbow geese, cosmic geese. Yes, really\n🔁 Merge three geese into a golden goose\n🌾 Ride your goose through purple hills at sunset",
+		fr = "COIN. C'est le bruit de tes mauvaises décisions.\n\n🥚 Vole des œufs dans {nids} nids, au milieu de la lavande\n🦢 Fais éclore des oies qui gagnent des pièces et te jugent\n🌈 Oies géantes, arc-en-ciel, cosmiques. Oui, vraiment\n🔁 Réunis trois oies en une oie dorée\n🌾 Traverse les collines violettes à dos d'oie",
+		en = "HONK. That is the sound of your bad decisions.\n\n🥚 Steal eggs from {nids} nests in the lavender fields\n🦢 Hatch geese that earn coins and judge you\n🌈 Giant geese, rainbow geese, cosmic geese. Yes, really\n🔁 Merge three geese into a golden goose\n🌾 Ride your goose through purple hills at sunset",
 		contenu = "Une créature imaginaire (oie) poursuit le joueur ; s'il est touché, il perd l'œuf et repart. Pas de sang, pas d'arme.",
 		genre = "Simulation",
 		joueurs = 8,

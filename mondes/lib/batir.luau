@@ -12,6 +12,7 @@ local CFrame, Vector3, Color3, Enum, Instance =
 local Chair = require("../moteur/Chair")
 require("../moteur/Gens")(Chair)
 require("../moteur/Pelages")(Chair)
+require("../moteur/Sculptures")(Chair)
 require("../moteur/Objets")(Chair)
 require("../moteur/Places")(Chair)
 require("../moteur/Monuments")(Chair)
@@ -2375,7 +2376,7 @@ function B.enseigne(o, s)
 		local t = Instance.new("TextLabel")
 		t.Name = "Nom"
 		t.Size, t.BackgroundTransparency, t.TextScaled = roblox.UDim2.fromScale(1, 1), 1, true
-		t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.encre(B.nuance(s.bois, 1.2)), "…"
+		t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.encre(B.nuance(s.bois, 1.2)), "Libre · Open" -- dans les deux langues : le serveur l'écrit pour tous
 		t.Parent = g
 		g.Parent = planche
 	end

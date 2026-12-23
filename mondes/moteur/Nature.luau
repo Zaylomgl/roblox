@@ -1626,6 +1626,10 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 	local nat = def.nature or {}
 	local sols = nat.sols or SOLS
 	local tapis = nat.massif and nat.massif.sol
+	local depart = nil
+	for _, l in def.lieux or {} do
+		depart = if l.cle == "depart" then l else depart
+	end
 	local g = def.graine
 	local pas = nat.pas or 3.4
 	local nb = floor(Nature.CARREAU / pas)
@@ -1672,6 +1676,10 @@ function Nature.semis(def, cat, i, j, sol, part: number?)
 						if tirage < cumul then
 							local r = grain(ci, cj, g + 5)
 							local echelle = 0.7 + 0.65 * r
+							if nom == "massif" and depart then -- taillé bas au village : on voit ses pieds
+								local loin = sqrt((x - depart.x) ^ 2 + (z - depart.z) ^ 2) / depart.r
+								echelle *= clamp(0.5 + (loin - 0.8) * 1.25, 0.5, 1)
+							end
 							if nom == "rocher" then
 								echelle = 0.35 + 3.4 * r ^ 5 * (q[3] or 1) + 0.5 * r
 								nom = "rocher_" .. (1 + floor(grain(ci, cj, g + 6) * 4))

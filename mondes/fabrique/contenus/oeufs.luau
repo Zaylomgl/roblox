@@ -421,7 +421,7 @@ return {
 	lavande = {
 		creature = "oie",
 		camp = { "Mas des Oies", "Goose Farm" },
-		bete = { icone = "🪿", fr = "oie", frs = "oies", en = "goose", ens = "geese" },
+		bete = { icone = "🦢", fr = "oie", frs = "oies", en = "goose", ens = "geese" },
 		titres = { "Steal A Goose Egg", "Angry Goose Chase", "Hatch A Golden Goose" },
 		versants = { "collines" },
 		bout = "cone",
@@ -494,15 +494,15 @@ return {
 			},
 		},
 		page = {
-			en = "HONK. That is the sound of your bad decisions.\n\n🥚 Steal eggs from {nids} nests in the lavender fields\n🪿 Hatch geese that earn coins and judge you\n🌈 Giant geese, rainbow geese, cosmic geese. Yes, really\n🔁 Merge three geese into a golden goose\n🌾 Ride your goose through purple hills at sunset",
-			fr = "COIN. C'est le bruit de tes mauvaises décisions.\n\n🥚 Vole des œufs dans {nids} nids, au milieu de la lavande\n🪿 Fais éclore des oies qui gagnent des pièces et te jugent\n🌈 Oies géantes, arc-en-ciel, cosmiques. Oui, vraiment\n🔁 Réunis trois oies en une oie dorée\n🌾 Traverse les collines violettes à dos d'oie",
+			en = "HONK. That is the sound of your bad decisions.\n\n🥚 Steal eggs from {nids} nests in the lavender fields\n🦢 Hatch geese that earn coins and judge you\n🌈 Giant geese, rainbow geese, cosmic geese. Yes, really\n🔁 Merge three geese into a golden goose\n🌾 Ride your goose through purple hills at sunset",
+			fr = "COIN. C'est le bruit de tes mauvaises décisions.\n\n🥚 Vole des œufs dans {nids} nids, au milieu de la lavande\n🦢 Fais éclore des oies qui gagnent des pièces et te jugent\n🌈 Oies géantes, arc-en-ciel, cosmiques. Oui, vraiment\n🔁 Réunis trois oies en une oie dorée\n🌾 Traverse les collines violettes à dos d'oie",
 		},
 	},
 
 	savane = {
 		creature = "autruche",
 		camp = { "Ranch des Autruches", "Ostrich Ranch" },
-		bete = { icone = "🪶", fr = "autruche", frs = "autruches", en = "ostrich", ens = "ostriches" },
+		bete = { icone = "🐦", fr = "autruche", frs = "autruches", en = "ostrich", ens = "ostriches" },
 		titres = { "Steal An Ostrich Egg", "Ostrich Egg Rush", "Hatch A Giant Ostrich" },
 		versants = { "marches", "collines" },
 		bout = "table",
@@ -575,8 +575,8 @@ return {
 			},
 		},
 		page = {
-			en = "Ostriches run fast. Very fast. Guess who has their egg.\n\n🥚 Swipe giant eggs from {nids} savanna nests\n🪶 Hatch ostriches that earn coins for your pen\n💪 Get a giant one, a rainbow one or a cosmic one\n🔁 Merge three into a golden ostrich\n🌅 Ride at sunrise between the baobabs",
-			fr = "Une autruche court vite. Très vite. Et devine qui a son œuf.\n\n🥚 Chipe des œufs géants dans {nids} nids de la savane\n🪶 Fais éclore des autruches qui gagnent des pièces pour ton enclos\n💪 Tente d'avoir une géante, une arc-en-ciel ou une cosmique\n🔁 Réunis-en trois en une dorée\n🌅 Galope au lever du soleil entre les baobabs",
+			en = "Ostriches run fast. Very fast. Guess who has their egg.\n\n🥚 Swipe giant eggs from {nids} savanna nests\n🐦 Hatch ostriches that earn coins for your pen\n💪 Get a giant one, a rainbow one or a cosmic one\n🔁 Merge three into a golden ostrich\n🌅 Ride at sunrise between the baobabs",
+			fr = "Une autruche court vite. Très vite. Et devine qui a son œuf.\n\n🥚 Chipe des œufs géants dans {nids} nids de la savane\n🐦 Fais éclore des autruches qui gagnent des pièces pour ton enclos\n💪 Tente d'avoir une géante, une arc-en-ciel ou une cosmique\n🔁 Réunis-en trois en une dorée\n🌅 Galope au lever du soleil entre les baobabs",
 		},
 	},
 }
