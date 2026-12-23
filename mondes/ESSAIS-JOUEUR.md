@@ -7,7 +7,7 @@ Trois sortes d'essais. **Robot du jeu** : le vrai code du jeu, dans un Roblox si
 | Toucher chaque bouton visible, menus ouverts ou non, sans ordre | ✔ | ✔ | à essayer |
 | Actionner chaque objet à portée, appui double compris | ✔ | ✔ | à essayer |
 | Monter, descendre, remonter vite de suite | ✔ | ✔ | à essayer |
-| Être assis au bon endroit, monture face à la route | ✔ | ✔ | à essayer |
+| Être assis au bon endroit, monture face à la route | ✔ | ✔ | réussi le 23/12 (`a698429`) : cheval, oie, pingouin. Barque et voiture à essayer |
 | Ouvrir l'aile en selle, en barque, sur la tyrolienne | ✔ | en selle | à essayer |
 | Voyager par la carte en barque, en selle, avec l'aile | ✔ | ✔ | à essayer |
 | Nager loin du bord, tomber de haut | ✔ (posé dans l'eau) | ✔ | à essayer |
@@ -15,7 +15,7 @@ Trois sortes d'essais. **Robot du jeu** : le vrai code du jeu, dans un Roblox si
 | Insister sur les boutons une fois mort | ✔ | sans objet | à essayer |
 | Partir en plein geste et revenir | ✔ | ✔ (page rouverte) | à essayer |
 | Acheter sans argent, avec trop d'argent | ✔ | ✔ | à essayer |
-| Voler un œuf : fuir, hésiter, se faire rattraper | ✔ | ✔ | rapporté le 23/12 dans `oasis-oeufs` |
+| Voler un œuf : fuir, hésiter, se faire rattraper | ✔ | ✔ | volé, rapporté et éclos le 23/12 dans `oasis-oeufs`, `lavande-oeufs` et `boreal-oeufs`. Se faire rattraper : à essayer |
 | Tricher : demandes absurdes, rafales, déplacements impossibles | ✔ | sans objet | non |
 | Jouer à deux au même endroit, voler son voisin | ✔ | sans objet | à essayer (deux joueurs) |
 | Jouer au téléphone : boutons assez grands, rien ne se chevauche | ✔ (mise en page calculée) | ✔ | à essayer (émulateur) |
