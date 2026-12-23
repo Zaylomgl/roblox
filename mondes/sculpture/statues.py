@@ -159,8 +159,44 @@ def geant():
     return p, None
 
 
+def dauphin():
+    """Dauphin de fontaine, tête en bas, la queue porte la vasque : 5.4 de haut, sol à y = 0.
+
+    Trois autour d'un axe (x = z = 0), museau vers -Z."""
+    p = Pate((-1.9, -0.15, -4.7), (1.9, 6.0, 0.5), 0.05)
+    corps = courbe([(0, 1.55, -3.3, 0.5), (0, 1.75, -2.65, 0.8), (0, 2.2, -1.85, 0.86), (0, 3.0, -1.25, 0.72), (0, 3.95, -1.1, 0.48),
+                    (0, 4.75, -1.4, 0.29), (0, 5.2, -1.95, 0.2)], 6)
+    p.chaine(corps, 0.12, 0.92)
+    p.fondre(p.oeuf((0, 1.85, -3.25), (0.56, 0.5, 0.55)), 0.15)  # front bombé
+    # bec entrouvert, en bouton rond
+    p.fondre(p.os((0, 1.46, -3.5), (0, 1.4, -4.3), 0.36, 0.2, 1.25), 0.16)
+    p.fondre(p.os((0, 1.12, -3.4), (0, 0.98, -4.05), 0.28, 0.16, 1.25), 0.1)
+    p.creuser(p.os((0, 1.24, -3.7), (0, 1.17, -4.6), 0.05, 0.12, 3.0), 0.04)
+    # œil bombé dans son creux
+    p.creuser(p.oeuf((0.72, 1.7, -3.15), (0.22, 0.24, 0.3)), 0.08)
+    p.fondre(p.oeuf((0.52, 1.7, -3.15), (0.14, 0.15, 0.18)), 0.02)
+
+    def lame(points, plat, axe, k):  # nageoire : une lame mince
+        for a, b in zip(points, points[1:]):
+            p.fondre(p.os(a[:3], b[:3], a[3], b[3], plat, axe=axe), k)
+
+    # aileron du dos en faucille, nageoires, queue en croissant
+    lame(courbe([(0, 2.85, -1.75, 0.62), (0, 3.4, -2.2, 0.46), (0, 3.95, -2.42, 0.26), (0, 4.35, -2.35, 0.1)], 5), 0.28, 0, 0.08)
+    lame(courbe([(0.62, 1.85, -2.3, 0.46), (1.1, 1.4, -2.05, 0.4), (1.5, 1.05, -1.6, 0.14)], 5), 0.34, 1, 0.08)
+    lame(courbe([(0, 5.25, -2.0, 0.42), (0.5, 5.4, -2.15, 0.5), (1.05, 5.45, -1.95, 0.42), (1.6, 5.4, -1.45, 0.12)], 6), 0.3, 1, 0.06)
+    # la vague qui le porte, roulée de chaque côté
+    p.fondre(p.oeuf((0, 0.3, -1.6), (1.1, 0.95, 1.45)), 0.12)
+    for z, r in ((-2.75, 1.0), (-1.55, 1.12), (-0.55, 0.9)):
+        volute = [(0.55, 0.15, 0.5), (1.0, 0.55, 0.36), (1.38, 0.72, 0.26), (1.6, 0.5, 0.18), (1.42, 0.3, 0.13), (1.28, 0.42, 0.09)]
+        lame(courbe([(x * r, y * r, z + 0.25 * x, e * r) for x, y, e in volute], 5), 1.5, 2, 0.04)
+    p.d = np.maximum(p.d, -p.y)
+    vieillir(p, 21, 0, 0.1, 0.008)
+    return p, None
+
+
 STATUES = {
     "lion": (lion, (2600, 400), 0.35),
     "serpent": (serpent, (2600, 380), 0.45),
+    "dauphin": (dauphin, (1250, 260), 0.35),
     "geant": (geant, (3000, 460), 0.9),
 }

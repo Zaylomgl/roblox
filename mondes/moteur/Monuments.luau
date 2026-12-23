@@ -251,12 +251,12 @@ return function(Chair)
 		return { tuiles, bois }
 	end)
 
-	-- Abri de rondins : quatre poteaux à jambes de force, toit à quatre pans en longs bardeaux de bois.
-	-- demi : du centre au bord du toit ; bas, haut : hauteurs du bord et de la pointe.
-	ajouter("abri", function(plan)
-		local bois, toit = chose("Wood"), chose("Wood")
-		local demi, bas, monte = plan.demi, plan.bas, plan.haut - plan.bas
-		local p, loin = demi * 0.81, U.loin()
+	--[[
+		Toit à quatre pans en longs bardeaux, pointe au milieu. demi : du centre au bord ; bas, haut : hauteurs
+		du bord et de la pointe. `chaque(cote, ici)` dessine ce qui va avec chaque côté.
+	]]
+	local function pavillon(bois, toit, plan, demi, bas, chaque)
+		local monte, loin = plan.haut - bas, U.loin()
 		local alea = A.hasard(5)
 		local long = math.sqrt(demi * demi + monte * monte)
 		local ny, nz = demi / long, monte / long -- normale d'un pan
@@ -265,23 +265,8 @@ return function(Chair)
 			local function ici(x, y, z) -- repère du pan : x le long du bord, z vers le dehors
 				return { x * ca + z * sa, y, -x * sa + z * ca }
 			end
-			tube(
-				bois,
-				{ ici(p, -0.6, p), ici(p, bas * 0.5, p), ici(p, bas + 0.5, p) },
-				0.62,
-				veine(plan.bois, cote),
-				11,
-				4
-			)
-			local tasse = ici(p, 0.1, p)
-			if not loin then -- pierre au pied du poteau
-				A.bloc(chose("Slate"), tasse[1], 0.1, tasse[3], 1.1, { 118, 114, 108 }, cote + 3, 0.6, 1)
-			end
-			-- sablière, qui dépasse aux coins comme deux rondins croisés
-			local h = bas + 0.35 + (cote % 2) * 0.35
-			tube(bois, { ici(-p - 1.2, h, p), ici(p + 1.2, h, p) }, 0.42, veine(plan.bois, cote + 4), 9, 3)
-			for _, d in { -1, 1 } do
-				tube(bois, { ici(d * p, bas - 3.2, p), ici(d * (p - 3), h, p) }, 0.26, plan.bois, 7, 1)
+			if chaque then
+				chaque(cote, ici)
 			end
 			-- arêtier et chevrons
 			tube(
@@ -301,7 +286,7 @@ return function(Chair)
 			for rang = 0, rangs - 1 do
 				local t0, t1 = rang / rangs - 0.03, (rang + 1) / rangs + 0.05
 				local large = demi * (1 - t0) -- demi-largeur au bas du rang
-				local nb = math.max(1, floor(large * 2 / (if loin then 3.2 else 1.5) + 0.5))
+				local nb = math.max(1, floor(large * 2 / (if loin then 3.2 else plan.planche or 1.5) + 0.5))
 				local pas = large * 2 / nb
 				for k = 0, nb - 1 do
 					local x = -large + (k + 0.5) * pas
@@ -324,6 +309,34 @@ return function(Chair)
 				end
 			end
 		end
+	end
+
+	-- Abri de rondins : quatre poteaux à jambes de force, toit à quatre pans en longs bardeaux de bois.
+	-- demi : du centre au bord du toit ; bas, haut : hauteurs du bord et de la pointe.
+	ajouter("abri", function(plan)
+		local bois, toit = chose("Wood"), chose("Wood")
+		local demi, bas = plan.demi, plan.bas
+		local p, loin = demi * 0.81, U.loin()
+		pavillon(bois, toit, plan, demi, bas, function(cote, ici)
+			tube(
+				bois,
+				{ ici(p, -0.6, p), ici(p, bas * 0.5, p), ici(p, bas + 0.5, p) },
+				0.62,
+				veine(plan.bois, cote),
+				11,
+				4
+			)
+			local tasse = ici(p, 0.1, p)
+			if not loin then -- pierre au pied du poteau
+				A.bloc(chose("Slate"), tasse[1], 0.1, tasse[3], 1.1, { 118, 114, 108 }, cote + 3, 0.6, 1)
+			end
+			-- sablière, qui dépasse aux coins comme deux rondins croisés
+			local h = bas + 0.35 + (cote % 2) * 0.35
+			tube(bois, { ici(-p - 1.2, h, p), ici(p + 1.2, h, p) }, 0.42, veine(plan.bois, cote + 4), 9, 3)
+			for _, d in { -1, 1 } do
+				tube(bois, { ici(d * p, bas - 3.2, p), ici(d * (p - 3), h, p) }, 0.26, plan.bois, 7, 1)
+			end
+		end)
 		tube(
 			bois,
 			{ { 0, plan.haut - 1.4, 0, 0.4 }, { 0, plan.haut + 1, 0, 0.46 }, { 0, plan.haut + 2.2, 0, 0.12 } },
@@ -872,6 +885,237 @@ return function(Chair)
 		local q = p(l * 0.34, 0, 0.3)
 		boule(fer, q[1], q[2], q[3], 0.17, 0.17, 0.17, { 196, 160, 84 }, 8)
 	end
+
+	--[[
+		Tour de guet. haut : dessus du plancher ; pied, tete : demi-écart des poteaux en bas et sous le plancher ;
+		plate : demi-plancher ; `pierre` : un fût de pierres taillées au lieu des quatre rondins.
+	]]
+	ajouter("guet", function(plan)
+		local bois, toit, fer, etoffe = chose("Wood"), chose("Wood"), chose("Metal"), chose("Fabric")
+		local mur, feu = chose("Limestone"), chose("Neon")
+		local H, P, T, D = plan.haut, plan.pied, plan.tete, plan.plate
+		local loin, alea = U.loin(), A.hasard(9)
+		local sombre = nuance(plan.bois, 0.8)
+		local function coin(x, z, y) -- un poteau penche vers l'intérieur
+			local e = P + (T - P) * y / H
+			return { x * e, y, z * e }
+		end
+		local function croix(p, q, r, c) -- deux bois chevillés
+			tube(bois, { p[1], p[2] }, r, c, 7, 1)
+			tube(bois, { q[1], q[2] }, r, nuance(c, 0.92), 7, 1)
+		end
+		if plan.pierre then
+			local function rayon(y)
+				return (P + 0.9 * (1 - lisse(-0.8, 2.4, y))) * (1 - 0.2 * y / H) + 1.1 * lisse(H - 5, H - 0.6, y)
+			end
+			tourner(
+				mur,
+				0,
+				0,
+				{ { -0.7, P }, { H * 0.5, P * 0.86 }, { H - 0.9, P * 0.86 } },
+				nuance(plan.pierre, 0.42),
+				14
+			)
+			local rangs = floor(H / (if loin then 2.9 else 1.45))
+			local pas = (H + 0.2) / rangs
+			for r = 0, rangs - 1 do -- assises de pierres, les joints décalés
+				local y0, y1 = -0.6 + r * pas, -0.6 + (r + 1) * pas - (if loin then 0 else 0.1)
+				local nb = if loin then 10 else 15
+				for k = 0, nb - 1 do
+					local a0 = (k + (r % 2) * 0.5) * 2 * pi / nb
+					local a1 = a0 + 2 * pi / nb - (if loin then 0 else 0.025)
+					local sort = if loin then 0 else alea(0, 0.24)
+					local r0, r1 = rayon(y0) + sort, rayon(y1) + sort
+					local c = nuance(plan.pierre, alea(0.8, 1.12))
+					local n = { sin((a0 + a1) / 2), 0, cos((a0 + a1) / 2) }
+					local a, b = { sin(a0) * r0, y0, cos(a0) * r0 }, { sin(a1) * r0, y0, cos(a1) * r0 }
+					local d, e = { sin(a1) * r1, y1, cos(a1) * r1 }, { sin(a0) * r1, y1, cos(a0) * r1 }
+					facette(mur, c, n[1], 0, n[3], a, b, d, e)
+					if not loin then -- dessus et côtés : c'est l'épaisseur qui accroche la lumière
+						local k1 = (r1 - 0.45) / r1
+						local d2, e2 = { d[1] * k1, y1, d[3] * k1 }, { e[1] * k1, y1, e[3] * k1 }
+						facette(mur, nuance(c, 1.08), 0, 1, 0, e, d, d2, e2)
+						local b2 = { b[1] * k1, y0, b[3] * k1 }
+						facette(mur, nuance(c, 0.8), n[3], 0, -n[1], b, d, d2, b2)
+						facette(mur, nuance(c, 0.6), 0, -1, 0, a, b, b2, { a[1] * k1, y0, a[3] * k1 })
+					end
+				end
+			end
+			porte(bois, fer, 0, 4.4, rayon(1.4) + 0.2, 3.8, 6.6, plan.bois)
+			for k = 0, 2 do
+				local y = 13 + k * 6
+				local ici, n = baie(bois, k * 1.9, y, rayon(y) + 0.26, 1.3, 2.6, nuance(plan.bois, 0.85))
+				facette(
+					feu,
+					{ 255, 206, 130 },
+					n[1],
+					n[2],
+					n[3],
+					ici(-0.6, -1.3, 0),
+					ici(0.6, -1.3, 0),
+					ici(0.6, 1.3, 0),
+					ici(-0.6, 1.3, 0)
+				)
+			end
+			for k = 0, 11 do -- corbeaux de pierre sous le plancher
+				local a = (k + 0.5) * pi / 6
+				local x, z = sin(a), cos(a)
+				poutre(
+					mur,
+					{ x * (P * 0.7), H - 3.4, z * (P * 0.7) },
+					{ x * (D - 0.6), H - 1.1, z * (D - 0.6) },
+					0.9,
+					0.9,
+					nuance(plan.pierre, 0.9)
+				)
+			end
+		else
+			for _, x in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					local a, b = coin(x, z, -0.5), coin(x, z, H - 0.9)
+					a[4], b[4] = 0.78, 0.6
+					tube(bois, { a, coin(x, z, H * 0.5), b }, 0.68, veine(plan.bois, x + z * 3), 11, 4)
+					if not loin then
+						local q = coin(x, z, 0)
+						A.bloc(mur, q[1], 0.1, q[3], 1.5, { 122, 118, 110 }, 5 + x + z * 2, 0.6, 1)
+					end
+				end
+			end
+			local etages = 3
+			local pas = (H - 3.4) / etages
+			for cote = 0, 3 do
+				local ca, sa = ({ 1, 0, -1, 0 })[cote + 1], ({ 0, 1, 0, -1 })[cote + 1]
+				local function ici(x, y, dehors)
+					local q = coin(x, -1, y)
+					local z = q[3] - dehors
+					return { q[1] * ca + z * sa, y, -q[1] * sa + z * ca }
+				end
+				for e = 0, etages - 1 do
+					local y0, y1 = 1.8 + e * pas, 1.8 + (e + 1) * pas
+					croix(
+						{ ici(-1, y0 + 0.7, 0.5), ici(1, y1 - 0.7, 0.5) },
+						{ ici(1, y0 + 0.7, 0.2), ici(-1, y1 - 0.7, 0.2) },
+						0.24,
+						nuance(sombre, alea(0.92, 1.1))
+					)
+					tube(
+						bois,
+						{ ici(-1.13, y1, 0.25), ici(1.13, y1, 0.25) },
+						0.36,
+						veine(plan.bois, e + cote * 3),
+						8,
+						2
+					)
+					if not loin then -- cordes nouées autour des poteaux
+						local q = coin(1, 1, y1)
+						tourner(etoffe, q[1] * ca + q[3] * sa, q[3] * ca - q[1] * sa, {
+							{ y1 - 0.4, 0.6 },
+							{ y1 - 0.26, 0.86 },
+							{ y1 - 0.13, 0.76 },
+							{ y1, 0.88 },
+							{ y1 + 0.13, 0.76 },
+							{ y1 + 0.26, 0.86 },
+							{ y1 + 0.4, 0.6 },
+						}, { 196, 168, 118 }, 10)
+					end
+				end
+			end
+			-- échelle, le long du plancher
+			local z = -D - 0.5
+			for _, x in { -1, 1 } do
+				tube(bois, { { x * 1.05, -0.4, z }, { x * 1.05, H + 3.2, z } }, 0.2, veine(plan.bois, 9), 7, 3)
+			end
+			for k = 0, floor((H + 2.4) / (if loin then 2.4 else 1.2)) do
+				local y = 0.8 + k * (if loin then 2.4 else 1.2)
+				tube(bois, { { -1.1, y, z }, { 1.1, y, z } }, 0.13, nuance(plan.bois, 1.1), 6, 1)
+			end
+		end
+		-- plancher sur ses solives
+		for _, x in { -0.62, 0, 0.62 } do
+			poutre(bois, { x * D, H - 0.75, -D }, { x * D, H - 0.75, D }, 0.6, 0.7, sombre)
+		end
+		local nb = if loin then 4 else 13
+		for k = 0, nb - 1 do
+			local x = -D + (k + 0.5) * 2 * D / nb
+			local bout = D + (if loin then 0 else alea(-0.12, 0.2))
+			poutre(
+				bois,
+				{ x, H - 0.22, -bout },
+				{ x, H - 0.22, bout },
+				2 * D / nb - 0.05,
+				0.4,
+				nuance(plan.bois, alea(0.92, 1.2))
+			)
+		end
+		-- toit porté par quatre poteaux, garde-corps croisillonné, étendards
+		local bas = H + 8.4
+		local e = D - 0.7
+		local pans = { planche = 1.9, haut = bas + D * 0.72, bois = plan.bois, toit = plan.toit }
+		pavillon(bois, toit, pans, D + 1.7, bas, function(cote, ici)
+			local entree = cote == 2 and not plan.pierre
+			tube(bois, { ici(e, H - 0.3, e), ici(e, bas + 0.4, e) }, 0.42, veine(plan.bois, cote), 9, 3)
+			tube(bois, { ici(-e - 0.9, bas + 0.2, e), ici(e + 0.9, bas + 0.2, e) }, 0.34, sombre, 8, 2)
+			for _, d in { -1, 1 } do
+				tube(bois, { ici(d * e, bas - 2.4, e), ici(d * (e - 2.2), bas + 0.1, e) }, 0.2, sombre, 6, 1)
+			end
+			local travees = if entree then { { -e, -1.6 }, { 1.6, e } } else { { -e, 0 }, { 0, e } }
+			for _, t in travees do
+				for _, y in { 0.7, 3.3 } do
+					tube(
+						bois,
+						{ ici(t[1], H + y, e), ici(t[2], H + y, e) },
+						if y > 3 then 0.24 else 0.18,
+						plan.bois,
+						7,
+						1
+					)
+				end
+				croix(
+					{ ici(t[1], H + 0.7, e), ici(t[2], H + 3.3, e) },
+					{ ici(t[1], H + 3.3, e), ici(t[2], H + 0.7, e) },
+					0.13,
+					sombre
+				)
+				local pied = if abs(t[1]) < abs(t[2]) then t[1] else t[2]
+				tube(bois, { ici(pied, H - 0.1, e), ici(pied, H + 3.6, e) }, 0.24, plan.bois, 7, 1)
+			end
+			if plan.accent then -- étendard à deux pointes, un peu gonflé
+				local n = ici(0, 0, 1)
+				for face = -1, 1, 2 do
+					nappe(etoffe, 4, 4, { n[1] * face, 0, n[3] * face }, function(i, j)
+						local x, v = (i / 4 - 0.5) * 2.2, j / 4
+						local bout = 3 - (if j == 4 then 0.7 * (1 - abs(i / 2 - 1)) else 0)
+						local q = ici(x, bas - 0.2 - v * bout, e + 0.5 + 0.22 * sin(v * 3 + i * 0.6) + face * 0.02)
+						local lisere = i == 0 or i == 4 or j == 0
+						return q,
+							if lisere then nuance(plan.accent, 1.35) else nuance(plan.accent, 0.95 + 0.1 * sin(i * 1.7))
+					end)
+				end
+			end
+		end)
+		-- pointe et girouette
+		local y = pans.haut
+		tube(bois, { { 0, y - 1, 0, 0.5 }, { 0, y + 0.9, 0, 0.42 }, { 0, y + 1.5, 0, 0.16 } }, 0.42, sombre, 9, 2)
+		tube(fer, { { 0, y + 1, 0 }, { 0, y + 4.4, 0 } }, 0.09, { 60, 58, 60 }, 6, 1)
+		boule(fer, 0, y + 4.5, 0, 0.24, 0.24, 0.24, { 206, 164, 88 }, 8)
+		poutre(fer, { -1.1, y + 3.2, 0 }, { 1.2, y + 3.2, 0 }, 0.12, 0.12, { 60, 58, 60 })
+		if plan.accent then
+			for _, x in { -1.1, 1 } do
+				boite(
+					fer,
+					x,
+					y + 3.25,
+					0,
+					if x < 0 then 0.7 else 0.3,
+					if x < 0 then 0.75 else 0.5,
+					0.08,
+					plan.accent,
+					0.02
+				)
+			end
+		end
+		return { mur, bois, toit, fer, etoffe, feu }
+	end)
 
 	-- Phare : fût rayé, porte, fenêtres, galerie sur consoles, lanterne. La vitre et le feu restent à part.
 	ajouter("phare", function(plan)

@@ -4788,7 +4788,7 @@ M["fabrique : pierres et statues sculptées"] = function(t)
 			end
 		end
 	end
-	t.egal(sortes, 16)
+	t.egal(sortes, 17)
 end
 
 -- Grands monuments bâtis seuls : leurs sculptures sont là, et un linteau repose sur ses deux pierres.
@@ -4804,10 +4804,17 @@ M["fabrique : monuments sculptés"] = function(t)
 				n[cle] = n[cle] or {}
 				table.insert(n[cle], m)
 				if
-					table.find(
-						{ "statue", "toitjaponais", "ecailles", "fleche", "rosace", "epave", "avion", "couverture" },
-						plan.g
-					)
+					table.find({
+						"statue",
+						"toitjaponais",
+						"ecailles",
+						"fleche",
+						"rosace",
+						"epave",
+						"avion",
+						"couverture",
+						"guet",
+					}, plan.g)
 				then
 					peauSaine(t, m)
 				end
@@ -4842,6 +4849,36 @@ M["fabrique : monuments sculptés"] = function(t)
 	end
 	bati("epave", "fjord")
 	bati("avion", "volcan")
+	-- tours de guet : l'échelle longe le plancher sans passer dessous, et dépasse assez pour y poser le pied
+	for _, nom in { "savane-nuits", "lavande-jardin" } do
+		local tour = bati("phare", nom).guet
+		t.egal(#tour, 1)
+		local echelle, plancher = tour[1]:FindFirstChildWhichIsA("TrussPart", true), nil
+		t.egal(echelle ~= nil, nom == "savane-nuits")
+		if echelle then
+			for _, q in tour[1]:GetDescendants() do
+				if q:IsA("BasePart") and q.Size.X > 13 and q.Size.Z > 13 and q.Size.Y < 1 then
+					plancher = q
+				end
+			end
+			local d = plancher.CFrame:PointToObjectSpace(echelle.CFrame.Position)
+			t.vrai(-d.Z - echelle.Size.Z / 2 >= plancher.Size.Z / 2 - 0.05)
+			t.vrai(d.Y + echelle.Size.Y / 2 > 1)
+		end
+	end
+	-- vases et margelles restent creux : aucune facette ne traverse l'objet d'un bord à l'autre
+	for _, plan in { { g = "bassin", couleur = { 200, 200, 200 } }, { g = "fontaine" } } do
+		local m = monde.Chair.creature(plan, 1)[1]
+		local large = 0
+		for k = 1, #m.p, 3 do
+			large = math.max(large, math.abs(m.p[k]))
+		end
+		for k = 1, #m.t, 3 do
+			local a, b = m.t[k] * 3 - 2, m.t[k + 1] * 3 - 2
+			local d = math.sqrt((m.p[a] - m.p[b]) ^ 2 + (m.p[a + 2] - m.p[b + 2]) ^ 2)
+			assert(d < large * 1.05, `{plan.g} : une facette le traverse`)
+		end
+	end
 
 	local cercle = bati("pierres", "nuits")
 	t.egal(#cercle.menhir, 9)

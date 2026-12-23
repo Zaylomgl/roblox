@@ -181,6 +181,21 @@ local function peau(m, points, o)
 	local forme, serre = o.forme, o.serre or 0
 	local premiers = {}
 	local bouts = {}
+	-- Vase, margelle : un profil vertical qui monte puis redescend. Tous ses anneaux tournent dans le même sens
+	-- (celui qui donne un volume positif) ; sinon la peau traverserait l'objet au changement de sens.
+	local sens, monte, descend, volume = nil, false, false, 0
+	for k = 2, #anneaux do
+		local a, b = anneaux[k - 1], anneaux[k]
+		if abs(b[1] - a[1]) + abs(b[3] - a[3]) > 1e-6 then
+			monte = false
+			break
+		end
+		monte, descend = monte or b[2] > a[2] + 1e-6, descend or b[2] < a[2] - 1e-6
+		volume += (b[2] - a[2]) * (a[4] * a[5] + b[4] * b[5])
+	end
+	if monte and descend then
+		sens = if volume < 0 then -1 else 1
+	end
 	for k, r in anneaux do
 		local av, ap = anneaux[max(1, k - 1)], anneaux[min(#anneaux, k + 1)]
 		local tx, ty, tz = ap[1] - av[1], ap[2] - av[2], ap[3] - av[3]
@@ -197,6 +212,9 @@ local function peau(m, points, o)
 			cx, cy, cz, tx, ty, tz = 1, 0, 0, 0, if ty < 0 then -1 else 1, 0
 		end
 		local hx, hy, hz = cy * tz - cz * ty, cz * tx - cx * tz, cx * ty - cy * tx
+		if sens then
+			cx, cy, cz, hx, hy, hz = 1, 0, 0, 0, 0, sens
+		end
 		premiers[k] = m.nb + 1
 		for i = 0, cotes - 1 do
 			local a = i / cotes * 2 * pi
@@ -1295,6 +1313,7 @@ Chair.LOIN = { -- visibles de loin, en studs
 	voilier = 1500,
 	phare = 1500,
 	moulin = 1500,
+	guet = 1500,
 	avion = 700,
 	epave = 700,
 	torii = 500,
@@ -1347,13 +1366,13 @@ Chair.GRANDS = { -- détaillés de plus loin (× 90 studs)
 	etal = 0.8,
 	puits = 0.8,
 	foin = 0.8,
-	lampadaire = 0.8,
+	lampadaire = 0.7,
 	piquenique = 0.8,
 	sechoir = 0.8,
 	brouette = 0.7,
 	terrasse = 0.8,
 	borne = 0.7,
-	signal = 0.7,
+	signal = 0.6,
 	haie = 0.7,
 	voiture = 0.9,
 }

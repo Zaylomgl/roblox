@@ -2017,28 +2017,89 @@ return function(Chair)
 			{ 2.5, 14.8 },
 			{ 2.2, 14.5 },
 			{ 0.9, 14.4 },
-		}, marbre, 22)
-		tourner(m, 0, 0, {
-			{ 0.8, 4 },
-			{ 1.6, 3.8 },
-			{ 2, 2.6 },
-			{ 3, 1.7 },
-			{ 4.6, 1.5 },
-			{ 5.6, 2 },
-			{ 6.4, 4.2 },
-			{ 7, 6.4 },
-			{ 7.4, 6.8 },
-			{ 7.5, 6.4 },
-			{ 7.1, 3 },
-			{ 7, 1.2 },
-			{ 8, 0.8 },
-			{ 8.4, 1 },
-		}, marbre, 16)
-		for k = 0, 7 do -- mufles de bronze sous la vasque
-			local a = k * pi / 4
-			boule(fer, cos(a) * 6.7, 6.9, sin(a) * 6.7, 0.42, 0.42, 0.42, { 146, 110, 62 }, 6)
+		}, function(q, w, x, y, z) -- au fond, une mosaïque bleue
+			if y < 0.95 and x * x + z * z < 215 then
+				return { 74, 150, 172 }
+			end
+			return marbre(q, w, x, y, z)
+		end, if U.loin() then 40 else 36)
+		-- fût au milieu des trois dauphins (sculptés dans Blender), qui portent la vasque sur leur queue
+		tourner(m, 0, 0, { { 0.8, 2.6 }, { 1.3, 2.4 }, { 1.7, 1 }, { 4.4, 0.8 }, { 5.6, 1.5 }, { 6.2, 3 } }, marbre, 12)
+		for k = 0, 2 do
+			local d = sculpture(Chair.statues.dauphin, "Marble", function(x, y, z)
+				return marbre(0, 0, x + k * 7, y, z)
+			end, { 1.12, 1.06, 1.12 })
+			local ca, sa = cos(k * 2 * pi / 3), sin(k * 2 * pi / 3)
+			local base = m.nb
+			for i = 1, d.nb do
+				local j = i * 3
+				local x, z = d.p[j - 2], d.p[j]
+				U.sommet(m, x * ca + z * sa, d.p[j - 1] + 0.75, z * ca - x * sa, { 0, 0, 0 })
+				local n, nz = d.n[j - 2], d.n[j]
+				local q = (base + i) * 3
+				m.n[q - 2], m.n[q - 1], m.n[q] = n * ca + nz * sa, d.n[j - 1], nz * ca - n * sa
+				m.c[q - 2], m.c[q - 1], m.c[q] = d.c[j - 2], d.c[j - 1], d.c[j]
+			end
+			for _, i in d.t do
+				table.insert(m.t, base + i)
+			end
 		end
-		return { m, fer }
+		-- vasque godronnée comme un coquillage, puis la petite, et une pomme de pin d'où sort le jet
+		local COTES = if U.loin() then 16 else 48
+		local function vasque(profil, godrons, creux)
+			for j = 1, #profil do
+				for i = 0, COTES - 1 do
+					local a = i / COTES * 2 * pi
+					local r = profil[j][2] * (1 + creux * (profil[j][3] or 0) * (abs(cos(a * godrons / 2)) - 0.5))
+					local x, y, z = cos(a) * r, profil[j][1], sin(a) * r
+					U.sommet(m, x, y, z, nuance(marbre(0, 0, x, y, z), 0.9 + 0.1 * abs(cos(a * godrons / 2))))
+				end
+			end
+			local debut = m.nb - #profil * COTES
+			for j = 0, #profil - 2 do
+				for i = 0, COTES - 1 do
+					local a, b = debut + j * COTES + i + 1, debut + j * COTES + (i + 1) % COTES + 1
+					U.triangle(m, a, a + COTES, b + COTES)
+					U.triangle(m, a, b + COTES, b)
+				end
+			end
+		end
+		vasque({
+			{ 5.9, 1.2 },
+			{ 6.1, 3.2, 1 },
+			{ 6.6, 5.4, 1 },
+			{ 7.3, 6.7, 1 },
+			{ 7.65, 7, 0.4 },
+			{ 7.75, 6.7 },
+			{ 7.3, 6.2 },
+			{ 7, 0.6 },
+		}, 12, if U.loin() then 0 else 0.14)
+		tourner(m, 0, 0, { { 6.8, 1.1 }, { 7.3, 0.7 }, { 8.2, 0.55 }, { 8.6, 0.8 } }, marbre, 10)
+		-- l'eau : un filet à chaque creux du coquillage, un jet dans le bec de chaque dauphin
+		local eau = chose("Glass", 0, 0.45)
+		if not U.loin() then
+			for k = 0, 11 do
+				local a = (k + 0.5) * pi / 6
+				local x, z = cos(a), sin(a)
+				tube(eau, {
+					{ x * 6.5, 7.7, z * 6.5, 0.16 },
+					{ x * 7.1, 7.5, z * 7.1, 0.16 },
+					{ x * 7.6, 5.4, z * 7.6, 0.13 },
+					{ x * 7.9, 1.7, z * 7.9, 0.2 },
+				}, 0.15, { 206, 234, 244 }, 5, 1)
+			end
+			for k = 0, 2 do
+				local a = k * 2 * pi / 3
+				local x, z = -sin(a), -cos(a)
+				tube(eau, {
+					{ x * 4.7, 2.1, z * 4.7, 0.12 },
+					{ x * 6.4, 3.3, z * 6.4, 0.13 },
+					{ x * 8.4, 3.3, z * 8.4, 0.14 },
+					{ x * 10.2, 1.7, z * 10.2, 0.2 },
+				}, 0.14, { 206, 234, 244 }, 5, 2)
+			end
+		end
+		return { m, fer, eau }
 	end)
 
 	-- Mât d'antenne en treillis, trois montants et leurs croisillons, bandes rouges et blanches.
@@ -2358,6 +2419,9 @@ return function(Chair)
 			for q = 0, 8 do
 				local a = q / 8 * pi
 				table.insert(pts, { cos(a) * 0.46, y + sin(a) * 0.46, -0.95, 0.05, 0.3 })
+			end
+			if U.loin() then
+				break
 			end
 			peau(m, pts, { couleur = { 24, 26, 28 }, cotes = 8, pas = 1 })
 		end

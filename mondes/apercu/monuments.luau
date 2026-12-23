@@ -23,6 +23,7 @@ local LISTE = {
 	{ "eglise", "fjord" },
 	{ "phare", "peche" },
 	{ "phare", "nuits" },
+	{ "phare", "lavande-jardin" },
 	{ "belvedere", "automne" },
 	{ "station", "volcan" },
 	{ "source", "volcan" },

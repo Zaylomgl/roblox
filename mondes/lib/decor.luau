@@ -889,20 +889,36 @@ function GENRES.feu(o, s, l, monde)
 	)
 	B.dans(dossier("Tour", chantiers))
 	local tour = o * CFrame.new(l.r * 0.5, 0, l.r * 0.42)
-	for _, x in { -4, 4 } do
-		for _, z in { -4, 4 } do
-			B.colonne(0.6, 30, tour * CFrame.new(x, -1, z), { 104, 78, 56 }, "Wood")
+	B.objet("TourDeGuet", tour, {
+		g = "guet",
+		haut = 21.35,
+		pied = 4.6,
+		tete = 3.9,
+		plate = 5.5,
+		bois = rondin,
+		toit = bardeau,
+	}, function()
+		for _, x in { -4, 4 } do
+			for _, z in { -4, 4 } do
+				B.colonne(0.6, 30, tour * CFrame.new(x, -1, z), { 104, 78, 56 }, "Wood")
+			end
 		end
-	end
-	B.piece({ 11, 0.7, 11 }, tour * CFrame.new(0, 21, 0), { 132, 100, 70 }, "WoodPlanks")
-	for k = 0, 3 do
-		local q = tour * CFrame.Angles(0, k * math.pi / 2, 0)
-		B.piece({ 11, 0.5, 0.5 }, q * CFrame.new(0, 24.4, -5.2), { 104, 78, 56 }, "Wood")
-		B.piece({ 0.4, 12, 0.4 }, q * CFrame.new(0, 10, -4) * CFrame.Angles(0, 0, 0.75), { 104, 78, 56 }, "Wood", noir)
-	end
-	B.piece({ 13, 0.5, 13 }, tour * CFrame.new(0, 29.4, 0), { 92, 70, 52 }, "WoodPlanks")
-	B.pyramide(tour * CFrame.new(0, 29.6, 0), 7.2, 4.2, { 112, 82, 58 }, "WoodPlanks")
-	B.piece({ 2, 24, 1 }, tour * CFrame.new(0, 11, -6), { 150, 116, 82 }, "Wood", { classe = "TrussPart" })
+		B.piece({ 11, 0.7, 11 }, tour * CFrame.new(0, 21, 0), { 132, 100, 70 }, "WoodPlanks")
+		for k = 0, 3 do
+			local q = tour * CFrame.Angles(0, k * math.pi / 2, 0)
+			B.piece({ 11, 0.5, 0.5 }, q * CFrame.new(0, 24.4, -5.2), { 104, 78, 56 }, "Wood")
+			B.piece(
+				{ 0.4, 12, 0.4 },
+				q * CFrame.new(0, 10, -4) * CFrame.Angles(0, 0, 0.75),
+				{ 104, 78, 56 },
+				"Wood",
+				noir
+			)
+		end
+		B.piece({ 13, 0.5, 13 }, tour * CFrame.new(0, 29.4, 0), { 92, 70, 52 }, "WoodPlanks")
+		B.pyramide(tour * CFrame.new(0, 29.6, 0), 7.2, 4.2, { 112, 82, 58 }, "WoodPlanks")
+		B.piece({ 2, 24, 1 }, tour * CFrame.new(0, 11, -6), { 150, 116, 82 }, "Wood", { classe = "TrussPart" })
+	end)
 	B.lumiere(B.boule(0.8, tour * CFrame.new(0, 27.6, 0), { 255, 200, 120 }, "Neon", noir), { 255, 200, 120 }, 50, 1.6)
 	B.dans(chantiers)
 	for k, cle in { "Palissade", "Abri", "Tour" } do
