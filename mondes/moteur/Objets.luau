@@ -170,7 +170,11 @@ return function(Chair)
 			table.insert(pts, { x, q[1], z, q[2], q[2] })
 		end
 		local o = options or {}
-		peau(m, pts, { couleur = c, cotes = cotes or 16, pas = pas or 1, bout = o.bout or 0, carre = o.carre })
+		peau(
+			m,
+			pts,
+			{ couleur = c, cotes = cotes or 16, pas = pas or 1, bout = o.bout or 0, carre = o.carre, net = o.net }
+		)
 	end
 
 	-- Tube suivant des points { x, y, z, rayon? }.
@@ -226,9 +230,13 @@ return function(Chair)
 	end
 
 	-- Toile : f(u, v) → x, y, z ; deux faces écartées de `ep`, bords fermés.
-	local function nappe(m, nu, nv, ep, c, f)
+	-- net = { a, b } : motif net de a × b carreaux, la couleur est prise au milieu de chaque maille
+	local function nappe(m, nu, nv, ep, c, f, net)
 		if U.loin() then
 			nu, nv = max(2, math.ceil(nu / 2)), max(2, math.ceil(nv / 2))
+		end
+		if net then
+			nu, nv = max(1, floor(nu / net[1] + 0.5)) * net[1], max(1, floor(nv / net[2] + 0.5)) * net[2]
 		end
 		local P = {}
 		for i = 0, nu do
@@ -269,6 +277,11 @@ return function(Chair)
 			for i = 0, nu - 1 do
 				for j = 0, nv - 1 do
 					local A, B, C, D = S[i][j], S[i + 1][j], S[i + 1][j + 1], S[i][j + 1]
+					if net then
+						local t = c((i + 0.5) / nu, (j + 0.5) / nv)
+						t = if cote == 2 then nuance(t, 0.82) else t
+						A, B, C, D = U.teindre(m, A, t), U.teindre(m, B, t), U.teindre(m, C, t), U.teindre(m, D, t)
+					end
 					if cote == 1 then
 						triangle(m, A, B, C)
 						triangle(m, A, C, D)
@@ -734,7 +747,7 @@ return function(Chair)
 		end, function(u, v)
 			local large = (1 - v) ^ 0.85 * 10.6 + 0.25
 			return 0.1 + sin(u * pi) * 2.1 * (1 - v * 0.7), 5.5 + v * 22.4, -1.6 + u * large
-		end)
+		end, { 1, 16 })
 		nappe(toile, 8, 12, 0.08, { 240, 236, 224 }, function(u, v) -- foc
 			local z1, y1 = -16.6 + v * 14.4, 4.9 + v * 20
 			local large = (1 - v) * 12 + 0.2
@@ -761,11 +774,10 @@ return function(Chair)
 			couleur = function(s, _, x, _, z)
 				local q = (math.atan2(x, z) / (2 * pi) + 0.5) * 16
 				local pan = floor(q) % 2 == 0
-				local couture = lisse(0.42, 0.5, abs(q % 1 - 0.5))
-				local teinte = if s > 0.44 and s < 0.56 then (if pan then b else a) else if pan then a else b
-				return nuance(teinte, 1.04 - 0.24 * couture)
+				return if s > 0.44 and s < 0.56 then (if pan then b else a) else if pan then a else b
 			end,
 			cotes = 64,
+			net = 16,
 			pas = 1,
 			bout = 0.05,
 		})
@@ -780,7 +792,7 @@ return function(Chair)
 			tube(
 				reste,
 				{ { sin(q) * 1.9, 3, cos(q) * 1.9 }, { sin(q) * 2.15, 10.2, cos(q) * 2.15 } },
-				0.05,
+				if U.loin() then 0.08 else 0.05,
 				{ 70, 62, 56 },
 				5,
 				1
@@ -1858,7 +1870,7 @@ return function(Chair)
 		end
 		nappe(toile, 30, 8, 0.07, function(u, v) -- toile rayée, creusée, bord festonné
 			local raie = floor(u * 9.999) % 2 == 0
-			return nuance(if raie then a else { 240, 234, 220 }, 0.93 + 0.08 * sin(u * 60) * v)
+			return nuance(if raie then a else { 240, 234, 220 }, 1 - 0.1 * v)
 		end, function(u, v)
 			local x = (u - 0.5) * 9
 			if v > 0.87 then -- volant qui tombe devant
@@ -1867,7 +1879,7 @@ return function(Chair)
 			end
 			local q = v / 0.75
 			return x, 8.35 - q * 1.35 - 0.26 * sin(q * pi) * (0.6 + 0.4 * abs(sin(u * pi * 2))), 3.3 - q * 6.35
-		end)
+		end, { 10, 8 })
 		if METIERS[plan.contenu] then
 			local details = chose(nil, 0.05)
 			METIERS[plan.contenu](fruits, details, alea)
@@ -1971,45 +1983,92 @@ return function(Chair)
 	end
 
 	-- Haie de `long` studs selon Z, `haut` studs : un cœur sombre et des touffes serrées.
-	ajouter("haie", function(plan)
-		local m = chose("Carpet")
+	ajouter("haie", function(plan) -- un cœur sombre taillé au carré, couvert de vraies feuilles
+		local coeur, m = chose(), chose(nil, 0.03)
 		local L, H, c = plan.long, plan.haut, plan.couleur
 		local g = plan.graine or 1
 		local alea = hasard(g + L)
-		local function feuillage(_, _, x, y, z) -- creux sombres, jeunes pousses claires en haut
-			local fin = bruit(x * 6 + g, y * 6, z * 6)
-			local gros = bruit(x * 1.6, y * 1.6 + g, z * 1.6)
-			return nuance(c, 0.42 + 0.62 * fin + 0.3 * gros + 0.22 * lisse(H * 0.4, H, y))
-		end
-		-- le corps, taillé au carré, un peu plus étroit en haut
+		local loin = U.loin()
 		local pts = {}
-		local n = max(8, floor(L / (if U.loin() then 6 else 1.5))) -- sous 90 faces, un objet lointain serait refait en entier
+		local n = max(8, floor(L / (if loin then 6 else 2.5))) -- sous 90 faces, un objet lointain serait refait en entier
+		local function demi(z) -- demi-largeur
+			return 0.78 + 0.07 * sin(z * 1.3 + g) + 0.04 * sin(z * 2.9)
+		end
 		for k = 0, n do
-			local r = 0.86 + 0.1 * sin(k * 1.9 + g) + 0.07 * sin(k * 4.1)
-			table.insert(
-				pts,
-				{ 0.05 * sin(k * 2.7), H * 0.47, -L / 2 + L * k / n, r, H * (0.5 + 0.03 * sin(k * 2.3 + g)) }
-			)
+			local z = -L / 2 + L * k / n
+			local r = demi(z) - (if loin then 0 else 0.08)
+			table.insert(pts, { 0, H * 0.47, z, r, H * (0.5 + 0.02 * sin(k * 2.3 + g)) - (if loin then 0 else 0.08) })
 		end
-		peau(m, pts, { couleur = feuillage, cotes = if U.loin() then 15 else 12, pas = 1, bout = 0.5, carre = 2.6 })
-		-- petites touffes qui dépassent : le bord n'est jamais lisse
-		for _ = 1, if U.loin() then 0 else floor(L * 0.5) do
-			local cote = floor(alea(0, 3.99))
-			local y = alea(0.2, 0.95) * H
-			local r = alea(0.28, 0.5)
-			boule(
-				m,
-				if cote > 1 then alea(-0.75, 0.75) else (cote * 2 - 1) * alea(0.66, 0.82),
-				if cote > 1 then H * alea(0.88, 0.94) else y,
-				alea(-L / 2, L / 2),
-				r * 1.2,
-				r * 0.8,
-				r * 1.3,
-				feuillage,
-				6
-			)
+		peau(coeur, pts, {
+			couleur = function(_, _, x, y, z)
+				local t = bruit(x * 3 + g, y * 3, z * 3)
+				return nuance(c, if loin then 0.72 + 0.5 * t + 0.2 * lisse(H * 0.4, H, y) else 0.74 + 0.24 * t)
+			end,
+			cotes = if loin then 15 else 10,
+			pas = 1,
+			bout = 0.3,
+			carre = 3.4,
+		})
+		if loin then
+			return { coeur }
 		end
-		return { m }
+		-- feuilles pliées, posées comme des tuiles sur les deux flancs et le dessus ; jeunes pousses claires en haut
+		local facette = Chair.atelier.facette
+		local tour = H * 2 + 1.5
+		for k = 0, floor(L * tour * 6 * max(0.4, U.finesse())) do
+			local z = -L / 2 + L * ((k * 0.618034) % 1)
+			local s = alea(0, tour)
+			local x, y, nx, ny
+			local w = demi(z)
+			local nz, bout = 0, if k % 14 == 0 then -1 elseif k % 14 == 7 then 1 else 0
+			if bout ~= 0 then -- les deux bouts de la haie
+				x, y, z, nx, ny, nz = alea(-w, w), alea(0.1, 0.95) * H, bout * (L / 2 + 0.1), 0, 0.25, bout
+			elseif s < H * 2 then
+				nx, ny = if s < H then -1 else 1, 0.25
+				x, y = nx * w, s % H
+			else
+				nx, ny = alea(-0.4, 0.4), 1
+				x, y = (s - H * 2 - 0.75) / 0.75 * w, H * 0.97
+			end
+			local a, l = alea(-0.9, 0.9), alea(0.5, 0.78)
+			local sort = alea(0.02, 0.16)
+			-- `t` : vers la pointe de la feuille, `b` : en travers
+			local tx, ty, tz
+			if bout ~= 0 then
+				tx, ty, tz = sin(a), cos(a), bout * 0.1
+			elseif s < H * 2 then
+				tx, ty, tz = nx * 0.1, cos(a), sin(a)
+			else
+				tx, ty, tz = cos(a * 3.4), 0.2, sin(a * 3.4)
+			end
+			local q = sqrt(tx * tx + ty * ty + tz * tz)
+			tx, ty, tz = tx / q, ty / q, tz / q
+			local bx, by, bz = ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx
+			local teinte = nuance(
+				meler(c, { 150, 176, 82 }, 0.35 * lisse(H * 0.55, H, y)),
+				alea(0.86, 1.34) + 0.25 * lisse(0, H, y)
+			)
+			local function point(u, v, e)
+				return {
+					x + tx * u * l + bx * v * l + nx * e,
+					y + ty * u * l + by * v * l + ny * e,
+					z + tz * u * l + bz * v * l + nz * e,
+				}
+			end
+			for _, d in { -1, 1 } do
+				facette(
+					m,
+					if d < 0 then teinte else nuance(teinte, 0.86),
+					nx,
+					ny,
+					nz,
+					point(-0.4, 0, sort * 0.3),
+					point(0.2, d * 0.36, sort + 0.07),
+					point(0.8, 0, sort + 0.02)
+				)
+			end
+		end
+		return { coeur, m }
 	end)
 
 	-- Lierre plaqué contre un mur (dehors vers -Z) : tiges qui montent, feuilles en écailles.
@@ -2560,6 +2619,7 @@ return function(Chair)
 				cotes = 48,
 				pas = 1,
 				bout = 0,
+				net = 8,
 			})
 			boule(bois, 0, 9.15, 0, 0.16, 0.2, 0.16, LAITON, 8)
 		end
@@ -2775,15 +2835,15 @@ return function(Chair)
 			end
 			tube(bois, arc, 0.1, nuance(b, 0.8), 7, 2)
 		end
-		nappe(toile, 44, 14, 0.08, function(u, v) -- bâche rayée tendue sur les arceaux
+		nappe(toile, 44, 14, 0.08, function(u, _) -- bâche rayée tendue sur les arceaux
 			local raie = floor(u * 10.999) % 2 == 0
-			return nuance(if raie then a else { 246, 238, 220 }, 0.92 + 0.08 * sin(v * 20))
+			return if raie then a else { 246, 238, 220 }
 		end, function(u, v)
 			local x = (u - 0.5) * 10.9
 			local t = (0.1 + 0.8 * v) * pi
 			local creux = 1 - 0.045 * abs(sin(u * pi * 4.36))
 			return x, 4.2 + sin(t) * 5.12 * creux, 1.6 + cos(t) * 2.95 * creux
-		end)
+		end, { 11, 1 })
 		local alea = hasard(8)
 		for k = 0, 4 do -- ballots ficelés, jarres
 			local x = -4 + k * 2
@@ -3422,31 +3482,43 @@ return function(Chair)
 		return { bouee, bois, toile }
 	end)
 
-	ajouter("corail", function(plan) -- branches qui se divisent
-		local m = chose("Slate")
+	ajouter("corail", function(plan) -- branches courbes qui se divisent, bouts ronds et pâles, sur leur caillou
+		local m, pied = chose(nil, 0.02), chose("Slate")
 		local alea = hasard(plan.graine or 1)
 		local c = plan.couleur
+		local loin = U.loin()
 		local function branche(x, y, z, dx, dy, dz, r, reste)
-			local long = alea(0.4, 0.65) * (0.6 + reste * 0.22)
+			r = if loin then max(r, 0.075) else r
+			local long = alea(0.3, 0.46) * (0.8 + reste * 0.1)
 			local x2, y2, z2 = x + dx * long, y + dy * long, z + dz * long
-			tube(
-				m,
-				{ { x, y, z, r }, { x2, y2, z2, r * 0.8 } },
-				r,
-				meler(c, { 255, 240, 226 }, max(0, 0.55 - reste * 0.17)),
-				7,
-				1
-			)
-			if reste > 0 then
-				for _ = 1, 3 do
-					local a, b, e = dx + alea(-0.7, 0.7), max(0.2, dy + alea(-0.25, 0.25)), dz + alea(-0.7, 0.7)
-					local l = sqrt(a * a + b * b + e * e)
-					branche(x2, y2 - 0.03, z2, a / l, b / l, e / l, r * 0.76, reste - 1)
-				end
+			local teinte = meler(c, { 255, 240, 226 }, max(0, 0.42 - reste * 0.14))
+			tube(m, {
+				{ x, y, z, r },
+				{
+					x + dx * long * 0.5 + alea(-0.05, 0.05),
+					y + dy * long * 0.45,
+					z + dz * long * 0.5 + alea(-0.05, 0.05),
+					r * 0.84,
+				},
+				{ x2, y2, z2, r * 0.8 },
+			}, r, teinte, if loin then 4 elseif reste > 1 then 7 else 5, if loin or reste == 0 then 1 else 2)
+			if reste == 0 then
+				boule(m, x2, y2, z2, r * 0.84, r * 0.9, r * 0.84, meler(c, { 255, 244, 232 }, 0.6), 6)
+				return
+			end
+			local depart = alea(0, 6.28)
+			local nb = if reste == 4 then 5 else 2
+			for k = 1, nb do -- les rameaux s'écartent en éventail, puis remontent vers la lumière
+				local e = depart + k * 2 * pi / nb
+				local w = if reste == 4 then 0.95 else 0.5
+				local a, b, d = dx * 0.7 + cos(e) * w, dy * 0.7 + 0.45, dz * 0.7 + sin(e) * w
+				local l = sqrt(a * a + b * b + d * d)
+				branche(x2, y2 - 0.02, z2, a / l, b / l, d / l, r * 0.82, reste - 1)
 			end
 		end
-		branche(0, -0.1, 0, 0, 1, 0, 0.2, 3)
-		return { m }
+		bloc(pied, 0, -0.12, 0, 0.42, { 146, 132, 120 }, (plan.graine or 1) + 2, 0.5, 1)
+		branche(0, 0, 0, 0, 1, 0, 0.12, 4)
+		return { m, pied }
 	end)
 
 	-- outils prêtés à Places.luau

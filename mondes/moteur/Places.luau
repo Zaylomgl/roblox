@@ -155,11 +155,17 @@ return function(Chair)
 			toile,
 			{ { 0, 2.3, 0, 1.15, 0.6 }, { 0, 3.4, 0, 0.95, 0.6 }, { 0, 4.6, 0, 0.95, 0.55 }, { 0, 5.3, 0, 0.5, 0.35 } },
 			{
-				couleur = function(_, _, x, y)
-					return if (floor(x * 2.2 + 20) + floor(y * 2.2)) % 2 == 0 then c else nuance(c, 0.62)
+				couleur = function(_, _, x, y, z) -- chemise à carreaux
+					local a = floor((math.atan2(x, z * 1.7) / (2 * pi) + 1) * 20) % 2
+					local b = floor(y * 4) % 2
+					return if a + b == 2
+						then nuance(c, 0.5)
+						elseif a + b == 1 then nuance(c, 0.78)
+						else meler(c, { 255, 236, 214 }, 0.3)
 				end,
-				cotes = 18,
+				cotes = 20,
 				pas = 4,
+				net = 20,
 			}
 		)
 		for _, d in { -1, 1 } do
@@ -167,7 +173,20 @@ return function(Chair)
 				{ d * 0.7, 5, 0.1, 0.45, 0.45 },
 				{ d * 1.6, 4.95, 0.15, 0.42, 0.42 },
 				{ d * 2.3, 4.9, 0.2, 0.5, 0.5 },
-			}, { couleur = nuance(c, 0.92), cotes = 12, pas = 3, bout = 0, selonX = true })
+			}, {
+				couleur = function(_, _, x, y, z)
+					local a = floor((math.atan2(y - 4.94, z - 0.15) / (2 * pi) + 1) * 12) % 2 + floor(abs(x) * 4) % 2
+					return if a == 2
+						then nuance(c, 0.5)
+						elseif a == 1 then nuance(c, 0.78)
+						else meler(c, { 255, 236, 214 }, 0.3)
+				end,
+				cotes = 12,
+				pas = 3,
+				bout = 0,
+				selonX = true,
+				net = 12,
+			})
 			for k = 0, 6 do -- paille aux manches
 				local a = k * 0.9
 				tube(
@@ -630,14 +649,21 @@ return function(Chair)
 
 	ajouter("jarres", function(plan)
 		local m = chose(nil, 0.03)
+		local damier = if U.loin() then 14 else 28
 		for k, q in { { -1.1, 0, 1.15 }, { 0.9, 0.5, 0.9 }, { 0.5, -1.3, 0.66 } } do
 			local e = q[3]
 			local c = nuance(plan.couleur, 0.85 + 0.14 * k)
 			tourner(m, q[1], q[2], {
 				{ 0, 0.42 * e },
 				{ 0.1 * e, 0.5 * e },
-				{ 1.1 * e, 0.98 * e },
-				{ 1.9 * e, 0.92 * e },
+				{ 0.55 * e, 0.8 * e },
+				{ 1 * e, 0.96 * e },
+				{ 1.3 * e, 1 * e },
+				{ 1.38 * e, 1 * e },
+				{ 1.56 * e, 0.99 * e },
+				{ 1.74 * e, 0.96 * e },
+				{ 1.82 * e, 0.94 * e },
+				{ 2.15 * e, 0.74 * e },
 				{ 2.5 * e, 0.42 * e },
 				{ 2.75 * e, 0.4 * e },
 				{ 2.9 * e, 0.56 * e },
@@ -646,13 +672,12 @@ return function(Chair)
 				{ 2.2 * e, 0.04 },
 			}, function(_, _, x, y, z)
 				local t = y / e
-				if t > 1.3 and t < 1.75 then -- frise peinte
-					return if abs(sin(math.atan2(x - q[1], z - q[2]) * 6)) > (t - 1.3) * 2.2
-						then { 58, 44, 40 }
-						else { 236, 216, 178 }
+				if t > 1.3 and t < 1.9 then -- frise peinte : damier entre deux filets
+					local pair = floor((math.atan2(x - q[1], z - q[2]) / (2 * pi) + 1) * damier) % 2 == 0
+					return if t < 1.4 or t > 1.72 or pair then { 58, 44, 40 } else { 236, 216, 178 }
 				end
-				return nuance(c, 0.92 + 0.14 * bruit(x * 3, y * 3, z * 3))
-			end, 28, 2)
+				return nuance(c, if y < 0.3 * e then 0.8 else 1)
+			end, 28, 1, { net = damier })
 			if k < 3 then
 				for _, d in { -1, 1 } do
 					tube(m, {
@@ -687,13 +712,13 @@ return function(Chair)
 				poutre(bois, { x, 1.52, -2.9 }, { x, 1.52, 2.9 }, 0.2, 0.26, nuance(plan.bois, 0.8))
 			end
 		end
-		nappe(toile, 24, 18, 0.05, function(u, v)
-			return if (floor(u * 11.99) + floor(v * 8.99)) % 2 == 0 then plan.couleur else { 246, 240, 230 }
+		nappe(toile, 24, 22, 0.05, function(u, v)
+			return if (floor(u * 11.99) + floor(v * 10.99)) % 2 == 0 then plan.couleur else { 246, 240, 230 }
 		end, function(u, v)
-			local x, z = (u - 0.5) * 4.2, (0.5 - v) * 3.6
+			local x, z = (u - 0.5) * 4.2, (0.5 - v) * 4.4
 			local bord = max(0, abs(z) - 1.45)
-			return x, 3.06 - bord * 2.4, if bord > 0 then (if z > 0 then 1 else -1) * (1.45 + bord * 0.2) else z
-		end)
+			return x, 3.06 - bord * 1.5, if bord > 0 then (if z > 0 then 1 else -1) * (1.45 + bord * 0.2) else z
+		end, { 12, 11 })
 		osier(mets, -1.1, 0.1, 3.08, 0.62, 0.7, { 190, 138, 82 })
 		for k = 0, 4 do
 			boule(
@@ -830,7 +855,14 @@ return function(Chair)
 		for _, d in { -1, 1 } do
 			tube(bois, { { d * 4.2, 0, 0.5 }, { d * 4.5, 5.2, 0 }, { d * 4.4, 5.8, 0 } }, 0.24, { 140, 104, 70 }, 9, 2)
 			for k = -2, 2 do
-				tube(toile, { { d * 4.35, 4.9, 0 }, { d * 2.9, 3.6, k * 0.42 } }, 0.04, { 226, 210, 176 }, 5, 1)
+				tube(
+					toile,
+					{ { d * 4.35, 4.9, 0 }, { d * 2.9, 3.6, k * 0.42 } },
+					if U.loin() then 0.075 else 0.04,
+					{ 226, 210, 176 },
+					5,
+					1
+				)
 			end
 		end
 		nappe(toile, 26, 10, 0.07, function(_, v)
@@ -840,7 +872,7 @@ return function(Chair)
 			local w = (0.5 - v) * 2
 			local large = 0.85 + 0.5 * cos(x / 2.9 * pi / 2)
 			return x, 1.75 + (x / 2.9) ^ 2 * 1.85 + abs(w) ^ 2 * 0.55 * cos(x / 2.9 * pi / 2), w * large
-		end)
+		end, { 1, 9 })
 		boule(toile, -1.7, 2.75, 0, 0.55, 0.26, 0.65, { 240, 236, 226 }, 12)
 		return { bois, toile }
 	end)

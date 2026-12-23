@@ -1506,73 +1506,61 @@ end
 
 function B.temple(o, s) -- pyramide à degrés que l'on peut gravir
 	local c, m = s.pierre, s.pierreM
-	for k = 0, 5 do
+	local mousse = if m == "Sandstone" then nil else 1 -- pas de mousse dans le désert
+	for k = 0, 5 do -- un étage : le bloc, sa corniche (moteur/Monuments, « gradin »)
 		local t = 60 - k * 8.6
-		piece({ t, 6, t }, o * CFrame.new(0, 2 + k * 6 - 1, 0), B.nuance(c, 0.92 + 0.03 * (k % 3)), m)
-		piece({ t + 1.2, 0.9, t + 1.2 }, o * CFrame.new(0, 4.6 + k * 6, 0), B.nuance(c, 1.08), m)
+		local plan = { g = "gradin", taille = t, couleur = c, graine = k + 1, decor = 1 - k % 2, mousse = mousse }
+		if k == 0 then
+			plan.pied = 1
+		elseif k == 5 then
+			plan.sommet = 1
+		end
+		B.objet("Gradin", o * CFrame.new(0, k * 6 - 2, 0), plan, function()
+			piece({ t, 6, t }, o * CFrame.new(0, 2 + k * 6 - 1, 0), B.nuance(c, 0.92 + 0.03 * (k % 3)), m)
+			piece({ t + 1.2, 0.9, t + 1.2 }, o * CFrame.new(0, 4.6 + k * 6, 0), B.nuance(c, 1.08), m)
+		end)
 	end
-	local pas = 36
-	for k = 0, pas - 1 do
-		piece({ 12, 1.05, 2.4 }, o * CFrame.new(0, 0.5 + k, -36.5 + k * 0.66), B.nuance(c, 1.02 + 0.05 * (k % 2)), m)
-	end
+	B.objet("Degres", o, { g = "degres", couleur = c, mousse = mousse }, function()
+		for k = 0, 35 do
+			piece(
+				{ 12, 1.05, 2.4 },
+				o * CFrame.new(0, 0.5 + k, -36.5 + k * 0.66),
+				B.nuance(c, 1.02 + 0.05 * (k % 2)),
+				m
+			)
+		end
+		for _, x in { -7.2, 7.2 } do
+			B.barre(
+				(o * CFrame.new(x, 0.8, -37.5)).Position,
+				(o * CFrame.new(x, 36.6, -13.6)).Position,
+				2.2,
+				B.nuance(c, 0.95),
+				m
+			)
+		end
+		for k = 0, 5 do -- massif plein sous les marches ; le dernier sert de palier
+			local avant, fond = -33.4 + 3.96 * k, -29.6 + 4.3 * k
+			piece({ 16.4, 6, fond - avant }, o * CFrame.new(0, 2 + k * 6, (avant + fond) / 2), B.nuance(c, 0.9), m)
+		end
+	end)
 	for _, x in { -7.2, 7.2 } do
-		B.barre(
-			(o * CFrame.new(x, 0.8, -37.5)).Position,
-			(o * CFrame.new(x, 36.6, -13.6)).Position,
-			2.2,
-			B.nuance(c, 0.95),
-			m
-		)
 		B.statue("serpent", o * CFrame.new(x * 1.06, 0, -40), B.nuance(c, 1.05), m, { ech = 1.5 })
 	end
-	local h = o * CFrame.new(0, 35.4, 0)
-	for _, x in { -6, 6 } do
-		for _, z in { -5, 5 } do
-			piece({ 2.4, 9, 2.4 }, h * CFrame.new(x, 4.5, z), B.nuance(c, 1.04), m)
+	local h = o * CFrame.new(0, 35, 0)
+	B.objet("Naos", h, { g = "naos", couleur = c, mousse = mousse }, function()
+		piece({ 15.6, 0.4, 13.6 }, h * CFrame.new(0, 0.2, 0), B.nuance(c, 0.95), m)
+		for _, x in { -6, 6 } do
+			for _, z in { -5, 5 } do
+				piece({ 2.4, 9, 2.4 }, h * CFrame.new(x, 4.9, z), B.nuance(c, 1.04), m)
+			end
 		end
-	end
-	piece({ 17, 2, 15 }, h * CFrame.new(0, 10, 0), c, m)
-	piece({ 13, 2.4, 11 }, h * CFrame.new(0, 12.2, 0), B.nuance(c, 0.95), m)
-	piece({ 5, 3, 3 }, h * CFrame.new(0, 1.5, 3), B.nuance(c, 1.1), m)
-	local g = B.boule(1.3, h * CFrame.new(0, 4.6, 3), s.lumiere, "Neon", { solide = false })
+		piece({ 17, 2.4, 15 }, h * CFrame.new(0, 10.6, 0), c, m)
+		piece({ 13, 2.6, 11 }, h * CFrame.new(0, 13.1, 0), B.nuance(c, 0.95), m)
+		piece({ 9, 5.6, 1.4 }, h * CFrame.new(0, 17.2, 0), B.nuance(c, 1.02), m)
+		piece({ 5, 3, 3 }, h * CFrame.new(0, 1.9, 3), B.nuance(c, 1.1), m)
+	end)
+	local g = B.boule(1.1, h * CFrame.new(0, 5, 3), s.lumiere, "Neon", { solide = false })
 	B.lumiere(g, s.lumiere, 40, 2)
-	-- niches (un gradin sur deux) et blocs en relief sur les trois côtés sans escalier, pierres d'angle
-	for k = 0, 4 do
-		local t = 60 - k * 8.6
-		for cote = 1, 3 do
-			local face = o * CFrame.Angles(0, cote * math.pi / 2, 0) * CFrame.new(0, 1.2 + k * 6, -t / 2)
-			if k % 2 == 0 then
-				for n = -1, 1 do
-					local q = face * CFrame.new(n * (t / 3.4), 0, 0)
-					piece({ 2.6, 3.8, 0.24 }, q * CFrame.new(0, 0, -0.03), B.nuance(c, 0.66), m, { solide = false })
-					piece({ 4, 0.7, 0.9 }, q * CFrame.new(0, 2.2, -0.2), B.nuance(c, 1.08), m, { solide = false })
-					for _, x in { -1.65, 1.65 } do
-						piece({ 0.7, 3.8, 0.7 }, q * CFrame.new(x, 0, -0.15), B.nuance(c, 1.02), m, { solide = false })
-					end
-				end
-			else
-				for n = 0, 5 do -- appareil irrégulier : quelques blocs avancent
-					piece(
-						{ hasard(2.4, 5), 1.7, hasard(0.3, 0.6) },
-						face * CFrame.new(hasard(-t / 2 + 4, t / 2 - 4), -1.7 + (n % 3) * 1.75, 0),
-						B.nuance(c, hasard(0.84, 1.06)),
-						m,
-						{ solide = false }
-					)
-				end
-			end
-		end
-		for x = -1, 1, 2 do
-			for z = -1, 1, 2 do
-				piece(
-					{ 2.6, 6.1, 2.6 },
-					o * CFrame.new(x * (t / 2 - 1), 1 + k * 6, z * (t / 2 - 1)),
-					B.nuance(c, 0.86 + 0.06 * (k % 2)),
-					m
-				)
-			end
-		end
-	end
 	for k = 0, 8 do -- lianes qui tombent d'un gradin
 		local gradin = k % 3
 		local t = 60 - gradin * 8.6

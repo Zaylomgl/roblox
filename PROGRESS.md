@@ -1,5 +1,16 @@
 # Travail accompli
 
+## 2026-12-23 — Version 31 : la pyramide de la jungle, le moulin, des motifs nets
+- **Pyramide** : chaque étage est bâti en pierres taillées, avec niches, masques, frises de grecques, dallage et mousse.
+  Escalier maçonné entre deux rampes en corps de serpent, petit temple à piliers sculptés et crête ajourée au sommet.
+  Pas de mousse dans les mondes de désert. Corrigé : un vide de 3 studs entre la dernière marche et le sommet.
+- **Moulin** : toit de bardeaux posés un par un, porte sous un encadrement de pierre (le mur la traversait),
+  fenêtres avec carreaux et volets.
+- **Motifs nets** : ballon, bâches d'étal, voile, parasol, nappe, hamac, jarres et chemise de l'épouvantail
+  ont des carreaux et des rayures francs, au lieu de taches floues.
+- **Haies** en vraies feuilles, **coraux** en branches fines à bouts clairs.
+- Vérifié : formes et charge d'affichage, images. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 30 : des maisons à regarder de près
 - **Façades** : volets à lamelles, jardinières de bois sur consoles, touffes de vraies feuilles et corolles ;
   croisillons et volets aussi à l'étage. Le massif de pierre et la jardinière de place ont les mêmes fleurs.

@@ -115,14 +115,38 @@ local function sommet(m, x, y, z, c)
 	return m.nb
 end
 
+-- Même point, autre couleur : un motif net (damier, rayures) sans arête dans la lumière. Le double pousse
+-- sa part de lissage vers l'original, qui la lui rend à la fin (`finir`).
+local function teindre(m, i, c)
+	m.freres, m.doubles = m.freres or {}, m.doubles or {}
+	local liste = m.doubles[i]
+	if not liste then
+		liste = {}
+		m.doubles[i] = liste
+	end
+	for _, d in liste do
+		if d[1] == c[1] and d[2] == c[2] and d[3] == c[3] then
+			return d[4]
+		end
+	end
+	local k = i * 3
+	local j = sommet(m, m.p[k - 2], m.p[k - 1], m.p[k], c)
+	m.freres[j] = i
+	table.insert(liste, { c[1], c[2], c[3], j })
+	return j
+end
+
 local function triangle(m, a, b, c)
-	local p, n = m.p, m.n
+	local p, n, freres = m.p, m.n, m.freres
 	local i, j, k = a * 3, b * 3, c * 3
 	local ux, uy, uz = p[j - 2] - p[i - 2], p[j - 1] - p[i - 1], p[j] - p[i]
 	local vx, vy, vz = p[k - 2] - p[i - 2], p[k - 1] - p[i - 1], p[k] - p[i]
 	local nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
 	if nx * nx + ny * ny + nz * nz < 1e-14 then
 		return -- triangle écrasé
+	end
+	if freres then
+		i, j, k = (freres[a] or a) * 3, (freres[b] or b) * 3, (freres[c] or c) * 3
 	end
 	for _, q in { i, j, k } do -- lissage : somme des faces voisines, pondérée par leur surface
 		n[q - 2] += nx
@@ -160,6 +184,10 @@ local function peau(m, points, o)
 		end
 	end
 	local cotes = max(if loin then 4 else 5, floor((o.cotes or 16) * finesse + 0.5))
+	local net = o.net -- motif net : chaque carreau garde sa couleur ; un nombre force autant de tranches égales
+	if type(net) == "number" then
+		cotes = max(1, floor(cotes / net + 0.5)) * net
+	end
 	local pas = max(1, floor((o.pas or 3) * finesse + 0.5))
 	local anneaux = {}
 	local nb = #points
@@ -242,8 +270,17 @@ local function peau(m, points, o)
 		local a, b = premiers[k], premiers[k + 1]
 		for i = 0, cotes - 1 do
 			local j = (i + 1) % cotes
-			triangle(m, a + i, b + i, a + j)
-			triangle(m, a + j, b + i, b + j)
+			local p, q, r, s = a + i, b + i, a + j, b + j
+			if net then
+				local x, y, z = 0, 0, 0
+				for _, v in { p, q, r, s } do
+					x, y, z = x + m.p[v * 3 - 2] / 4, y + m.p[v * 3 - 1] / 4, z + m.p[v * 3] / 4
+				end
+				local c = couleur((anneaux[k].s + anneaux[k + 1].s) / 2, sin((i + 0.5) / cotes * 2 * pi), x, y, z)
+				p, q, r, s = teindre(m, p, c), teindre(m, q, c), teindre(m, r, c), teindre(m, s, c)
+			end
+			triangle(m, p, q, r)
+			triangle(m, r, q, s)
 		end
 	end
 	local a, b = premiers[1], premiers[#anneaux]
@@ -310,6 +347,24 @@ local function finir(membres)
 			else
 				m.n[k], m.n[k + 1], m.n[k + 2] = x / l, y / l, z / l
 			end
+		end
+		if m.freres then
+			for j, i in m.freres do
+				m.n[j * 3 - 2], m.n[j * 3 - 1], m.n[j * 3] = m.n[i * 3 - 2], m.n[i * 3 - 1], m.n[i * 3]
+			end
+			-- les originaux que plus aucun triangle ne touche s'en vont
+			local p, n, c, place, nb = {}, {}, {}, {}, 0
+			for k, i in m.t do
+				if not place[i] then
+					nb += 1
+					place[i] = nb
+					for q = -2, 0 do
+						p[nb * 3 + q], n[nb * 3 + q], c[nb * 3 + q] = m.p[i * 3 + q], m.n[i * 3 + q], m.c[i * 3 + q]
+					end
+				end
+				m.t[k] = place[i]
+			end
+			m.p, m.n, m.c, m.nb, m.freres, m.doubles = p, n, c, nb, nil, nil
 		end
 	end
 	return membres
@@ -1313,6 +1368,9 @@ Chair.LOIN = { -- visibles de loin, en studs
 	voilier = 1500,
 	phare = 1500,
 	moulin = 1500,
+	gradin = 1500,
+	degres = 1500,
+	naos = 1500,
 	guet = 1500,
 	serre = 700,
 	avion = 700,
@@ -1365,6 +1423,7 @@ Chair.GRANDS = { -- détaillés de plus loin (× 90 studs)
 	bac = 0.4,
 	facade = 0.35,
 	nidpaille = 0.35,
+	corail = 0.5,
 	potager = 0.7,
 	velo = 0.7,
 	etal = 0.8,
@@ -1390,6 +1449,7 @@ Chair.outils = {
 	membre = membre,
 	sommet = sommet,
 	triangle = triangle,
+	teindre = teindre,
 	peau = peau,
 	boule = boule,
 	pointe = pointe,

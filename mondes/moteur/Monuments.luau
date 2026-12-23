@@ -12,7 +12,7 @@ return function(Chair)
 	local chose, ajouter, peau, poutre, boite = A.chose, A.ajouter, A.peau, A.poutre, A.boite
 	local sculpture, mousse = A.sculpture, A.mousse
 	local tourner, tube, anneau, veine = A.tourner, A.tube, A.anneau, A.veine
-	local sin, cos, pi, abs, floor, sqrt = math.sin, math.cos, math.pi, math.abs, math.floor, math.sqrt
+	local sin, cos, pi, abs, floor, sqrt, max = math.sin, math.cos, math.pi, math.abs, math.floor, math.sqrt, math.max
 
 	-- Pierre claire salie par la pluie : coulures sombres, lichen ocre.
 	local function calcaire(c, g)
@@ -1474,7 +1474,7 @@ return function(Chair)
 			end
 		end
 	end
-	A.massif, A.corolle = massif, corolle
+	A.massif, A.corolle, A.facette = massif, corolle, facette
 
 	-- Fenêtre habillée : volets à lamelles et jardinière fleurie. Repère au centre de la fenêtre, dehors vers -Z.
 	-- volets : 2, 1 (l'autre est tombé) ou 0 ; vide = 1 : plus de fleurs.
@@ -1931,10 +1931,46 @@ return function(Chair)
 				return nuance(c, 0.92 + 0.14 * bruit(x * 0.7, y * 0.5, z * 0.7) - 0.13 * pluie - 0.16 * pied)
 			end,
 		})
-		porte(bois, fer, 0, 4.2, rayon(4.2) - 0.15, 3.4, 6, b)
+		porte(bois, fer, 0, 4.2, rayon(1.2) - 0.02, 3.4, 6, b)
+		for _, x in { -2.2, 2.2 } do -- encadrement de pierre, qui rattrape la pente du mur
+			for q = 0, 3 do
+				local y = 1.2 + q * 1.62
+				boite(
+					mur,
+					x,
+					y + 0.8,
+					-6.9,
+					if q % 2 == 0 then 1 else 0.75,
+					1.56,
+					1.5,
+					nuance(plan.pierre, 0.9 + 0.08 * q),
+					0.1
+				)
+			end
+		end
+		boite(mur, 0, 8.05, -6.7, 6, 0.95, 2, nuance(plan.pierre, 1.06), 0.14)
+		boite(mur, 0, 0.75, -8.1, 4.6, 0.7, 1.8, nuance(plan.pierre, 0.96), 0.12)
 		for k = 0, 2 do
-			local y = 9 + k * 7
-			baie(bois, k * 2.2 + 0.5, y, rayon(y) - 0.1, 2, 2.7, b)
+			local y = ({ 5.4, 15.4, 21.6 })[k + 1]
+			local p, dehors = baie(bois, ({ 2.3, 0.7, 2.9 })[k + 1], y, rayon(y) + 0.12, 2, 2.7, b)
+			poutre(toit, p(0, -1.3, 0.02), p(0, 1.3, 0.02), 2, 0.24, { 58, 74, 92 }, dehors, 0.02) -- carreaux
+			poutre(bois, p(0, -1.3, 0.2), p(0, 1.3, 0.2), 0.16, 0.16, nuance(b, 1.2), dehors, 0.02)
+			poutre(bois, p(-1, 0.2, 0.2), p(1, 0.2, 0.2), 0.16, 0.16, nuance(b, 1.2), dehors, 0.02)
+			for _, x in { -1.75, 1.75 } do -- volets ouverts
+				poutre(bois, p(x, -1.3, 0), p(x, 1.3, 0), 1.1, 0.24, { 74, 112, 128 }, dehors, 0.05)
+				for _, dy in { -0.8, 0.8 } do
+					poutre(
+						bois,
+						p(x - 0.45, dy, 0.16),
+						p(x + 0.45, dy, 0.16),
+						0.22,
+						0.12,
+						{ 56, 88, 102 },
+						dehors,
+						0.02
+					)
+				end
+			end
 		end
 		local loin = U.loin()
 		for k = 0, 23 do -- galerie : planches rayonnantes
@@ -1969,23 +2005,36 @@ return function(Chair)
 		anneau(bois, 0, 12.4, 0, 8.35, 0.1, b, "y", 32)
 		-- calotte de bardeaux et arbre des ailes
 		tourner(bois, 0, 0, { { 28.2, 4.6 }, { 28.4, 5.2 }, { 29, 5.2 }, { 29.1, 4.4 } }, nuance(b, 0.85), 24)
-		local rangs = {}
-		for k = 0, 6 do
-			local t = k / 6
-			local r = 5.5 * (1 - t) ^ 0.8 + 0.12
-			table.insert(rangs, { 0, 28.9 + 7.4 * t, 0, r, r })
-			if k < 6 then
-				table.insert(rangs, { 0, 28.98 + 7.4 * (t + 0.15), 0, r * 0.9, r * 0.9 })
-			end
+		local function calotte(t) -- rayon et hauteur du toit, t : 0 au bord, 1 à la pointe
+			return 5.55 * (1 - t) ^ 0.72 + 0.1, 28.9 + 7.4 * t
 		end
-		peau(toit, rangs, {
-			cotes = 26,
-			pas = 1,
-			bout = 0,
-			couleur = function(_, _, x, y, z)
-				return nuance(plan.toit, 0.75 + 0.4 * bruit(x * 2.4, floor(y * 1.7), z * 2.4))
-			end,
-		})
+		local rangs, alea = {}, A.hasard(4)
+		for k = 0, 6 do
+			local r, y = calotte(k / 6)
+			table.insert(rangs, { 0, y, 0, r, r })
+		end
+		peau(toit, rangs, { cotes = 24, pas = 1, bout = 0, couleur = nuance(plan.toit, if loin then 0.9 else 0.5) })
+		if not loin then
+			for k = 0, 8 do -- bardeaux un par un, les joints décalés
+				local r0, y0 = calotte(k / 9 - 0.012)
+				local r1, y1 = calotte(math.min(0.995, (k + 1.12) / 9))
+				local nb = max(6, floor(r0 * 5))
+				for q = 0, nb - 1 do
+					local a0 = (q + k % 2 / 2) * 2 * pi / nb
+					local a1 = a0 + 2 * pi / nb - 0.03 / max(0.4, r0)
+					local e, bas = 0.16 + alea(0, 0.1), y0 - alea(0, 0.12)
+					local function coin(angle, r, y)
+						return { sin(angle) * r, y, cos(angle) * r }
+					end
+					local g, d = coin(a0, r0 + e, bas), coin(a1, r0 + e, bas)
+					local g2, d2 = coin(a0, r1 + 0.05, y1), coin(a1, r1 + 0.05, y1)
+					local gris, m = nuance(plan.toit, alea(0.82, 1.36)), (a0 + a1) / 2
+					facette(toit, gris, sin(m), 0.7, cos(m), g, d, d2, g2)
+					facette(toit, nuance(gris, 0.6), 0, -1, 0, g, d, coin(a1, r0 - 0.1, y0), coin(a0, r0 - 0.1, y0))
+				end
+			end
+			tourner(fer, 0, 0, { { 36, 0.5 }, { 36.5, 0.42 }, { 36.7, 0.14 }, { 37.6, 0.1 } }, { 62, 60, 64 }, 10)
+		end
 		tube(bois, { { 0, 26, -3 }, { 0, 26, -8.2 } }, 0.62, veine(nuance(b, 0.8), 2), 12, 1)
 		return { mur, bois, toit, fer }
 	end)
@@ -2086,6 +2135,403 @@ return function(Chair)
 			boite(cadre, x, 0.05, -1.6, 0.8, 0.3, 0.8, { 150, 150, 146 })
 		end
 		return { cadre, verre }
+	end)
+
+	--[[
+		Pyramide à degrés, posée étage par étage (lib/batir, B.temple). Une assise = une rangée de pierres
+		autour d'un rectangle ; chaque pierre a sa teinte et avance un peu plus ou un peu moins que sa voisine.
+	]]
+	local function versCote(cote, x, y, z) -- z : vers l'extérieur du côté (0 = devant, -Z)
+		local ca, sa = cos(cote * pi / 2), sin(cote * pi / 2)
+		return { x * ca - z * sa, y, -x * sa - z * ca }
+	end
+	local function joints(long, pas, alea) -- coupe une longueur en pierres inégales
+		local n = math.max(1, floor(long / pas + 0.5))
+		local t = { -long / 2 }
+		for k = 1, n - 1 do
+			table.insert(t, -long / 2 + long * (k + alea(-0.22, 0.22)) / n)
+		end
+		table.insert(t, long / 2)
+		return t
+	end
+	-- Assise de pierres chanfreinées (corniche, linteau) : lx × lz hors tout, `prof` d'épaisseur.
+	local function assise(m, lx, lz, y0, y1, prof, pas, teinte, alea)
+		local loin = U.loin()
+		for cote = 0, 3 do
+			local long, bord = if cote % 2 == 0 then lx else lz, (if cote % 2 == 0 then lz else lx) / 2
+			local t = joints(long - (if cote % 2 == 0 then 0 else prof * 2), if loin then 1000 else pas, alea)
+			for k = 1, #t - 1 do
+				local d = bord - prof / 2 + (if loin then 0 else alea(0, 0.12))
+				local j = if loin then 0 else 0.04
+				local y = (y0 + y1) / 2
+				poutre(
+					m,
+					versCote(cote, t[k] + j, y, d),
+					versCote(cote, t[k + 1] - j, y, d),
+					prof,
+					y1 - y0,
+					teinte(),
+					nil,
+					0.12
+				)
+			end
+		end
+	end
+	-- Masque de pierre, face vers l'extérieur du côté, 5 de large.
+	local function masque(m, cote, y, z, c)
+		local function bloc(x, dy, l, h, d, e, teinte)
+			poutre(
+				m,
+				versCote(cote, x * 1.3, y + dy * 1.12, z - 0.3),
+				versCote(cote, x * 1.3, y + dy * 1.12, z + d * 1.4),
+				l * 1.3,
+				h * 1.12,
+				nuance(c, teinte),
+				nil,
+				e
+			)
+		end
+		bloc(0, 0, 5.4, 3.9, 0.12, 0.08, 0.72) -- fond
+		bloc(0, 1.55, 4.6, 0.55, 0.62, 0.12, 1.05) -- coiffe
+		for k = -2, 2 do
+			bloc(k * 0.9, 1.98, 0.62, 0.7, 0.46, 0.12, 0.98 + 0.06 * (k % 2))
+		end
+		bloc(0, 0.35, 0.95, 1.9, 0.95, 0.24, 1.08) -- nez
+		bloc(0, -0.45, 1.6, 0.6, 1.05, 0.22, 1.02)
+		for _, d in { -1, 1 } do
+			bloc(d * 1.25, 0.55, 1.3, 1.1, 0.5, 0.2, 1.1) -- œil
+			bloc(d * 1.15, 0.45, 0.55, 0.62, 0.66, 0.2, 0.55)
+			bloc(d * 1.3, 1.12, 1.6, 0.34, 0.75, 0.1, 0.95) -- sourcil
+			bloc(d * 2.4, 0.2, 0.75, 1.5, 0.42, 0.2, 1.04) -- boucle d'oreille
+			bloc(d * 2.4, 0.2, 0.32, 0.6, 0.56, 0.1, 0.6)
+			bloc(d * 1, -1.45, 0.4, 0.8, 0.72, 0.12, 1.16) -- crocs
+		end
+		bloc(0, -1.25, 3.3, 0.95, 0.4, 0.12, 0.6) -- gueule
+		bloc(0, -1.78, 3.5, 0.34, 0.66, 0.12, 1)
+	end
+	-- Un étage. taille : côté du bloc ; décor 1 : niches et masque, 0 : frise de grecques ; pied : touche le sol.
+	ajouter("gradin", function(plan)
+		local m = chose("Limestone")
+		local c, T, loin, alea = plan.couleur, plan.taille, U.loin(), A.hasard(plan.graine or 1)
+		local R = T / 2
+		local function teinte()
+			local ici = nuance(c, alea(0.8, 1.1))
+			return if plan.mousse and alea() < 0.3 then meler(ici, { 104, 126, 66 }, alea(0.2, 0.62)) else ici
+		end
+		boite(m, 0, 3.05, 0, T - 0.7, 6.1, T - 0.7, nuance(c, 0.42)) -- le noyau, vu au fond des joints
+		boite(m, 0, 6.4, 0, T - 2, 1.14, T - 2, nuance(c, 0.6))
+		local rangs = if plan.pied then { 0.6, 2.4, 4.2, 6.15 } else { 0.9, 2.6, 4.3, 6.15 }
+		if loin then
+			rangs = { 0.6, 6.15 }
+		end
+		for cote = 0, 3 do
+			local n, u = versCote(cote, 0, 0, 1), versCote(cote, 1, 0, 0)
+			for r = 1, #rangs - 1 do
+				local y0, y1 = rangs[r], rangs[r + 1] - (if loin then 0 else 0.06)
+				local frise = r == 2 and not loin
+				local t = joints(T, if loin then math.min(12, T / 5) else 3.6, alea)
+				for k = 1, #t - 1 do
+					local x0, x1 = t[k], t[k + 1] - (if loin then 0 else 0.06)
+					if cote == 0 and x0 > -7 and x1 < 7 then
+						continue -- derrière l'escalier
+					end
+					local e = if loin then 0 else alea(0, 0.24)
+					local e0, e1 = e + 0.34 * (1 - y0 / 6), e + 0.34 * (1 - y1 / 6)
+					local ici = teinte()
+					local a, b = versCote(cote, x0, y0, R + e0), versCote(cote, x1, y0, R + e0)
+					local d, g = versCote(cote, x1, y1, R + e1), versCote(cote, x0, y1, R + e1)
+					facette(m, ici, n[1], 0, n[3], a, b, d, g)
+					if not loin then
+						local d2, g2 = versCote(cote, x1, y1, R - 0.4), versCote(cote, x0, y1, R - 0.4)
+						facette(m, nuance(ici, 1.06), 0, 1, 0, g, d, d2, g2)
+						facette(m, nuance(ici, 0.8), u[1], 0, u[3], b, d, d2, versCote(cote, x1, y0, R - 0.4))
+						facette(m, nuance(ici, 0.8), -u[1], 0, -u[3], a, g, g2, versCote(cote, x0, y0, R - 0.4))
+					end
+				end
+				-- pierres d'angle, une longue et une courte
+				if not loin then
+					local l = if r % 2 == 0 then 2 else 2.9
+					local q = versCote(cote, R - l / 2 + 0.42, (y0 + y1) / 2, R - 1)
+					poutre(
+						m,
+						versCote(cote, R - l + 0.42, q[2], R - 0.6),
+						versCote(cote, R + 0.42, q[2], R - 0.6),
+						2,
+						y1 - y0,
+						teinte(),
+						nil,
+						0.14
+					)
+				end
+				if frise and cote > 0 then
+					local y = (y0 + y1) / 2
+					if plan.decor == 1 then
+						for k = -1, 1 do
+							if k == 0 and T > 24 then
+								masque(m, cote, 3.6, R + 0.3, c)
+								continue
+							end
+							local x = k * T / 3.3 -- niche : fond sombre, montants, linteau, seuil
+							local function pave(dx, dy, l, h, d, v)
+								poutre(
+									m,
+									versCote(cote, x + dx, 3.5 + dy, R - 0.2),
+									versCote(cote, x + dx, 3.5 + dy, R + d),
+									l,
+									h,
+									nuance(c, v),
+									nil,
+									0.08
+								)
+							end
+							pave(0, 0, 2.5, 3.6, 0.36, 0.2)
+							pave(-1.5, 0, 0.7, 3.7, 0.72, 1.02)
+							pave(1.5, 0, 0.7, 3.7, 0.72, 1.06)
+							pave(0, 2.1, 4.4, 0.65, 0.95, 1.1)
+							pave(0, -2, 4, 0.45, 0.9, 1)
+							pave(0, 1.45, 1.4, 0.5, 0.6, 0.9)
+						end
+					else -- grecques à degrés entre deux filets
+						local nb = floor((T - 5) / 3.4)
+						for _, dy in { -1.08, 1.08 } do
+							poutre(
+								m,
+								versCote(cote, -nb * 1.7, y + dy, R + 0.36),
+								versCote(cote, nb * 1.7, y + dy, R + 0.36),
+								0.4,
+								0.26,
+								nuance(c, 1.08),
+								nil,
+								0.08
+							)
+						end
+						for k = 0, nb - 1 do
+							local x = (k - (nb - 1) / 2) * 3.4
+							for _, q in
+								{
+									{ -1.05, -0.5, 1, 0.5 },
+									{ -0.55, 0, 1, 0.5 },
+									{ 0.3, 0.55, 1.9, 0.42 },
+									{ 1.08, 0, 0.42, 0.7 },
+								}
+							do
+								poutre(
+									m,
+									versCote(cote, x + q[1], y + q[2], R),
+									versCote(cote, x + q[1], y + q[2], R + 0.5),
+									q[3],
+									q[4],
+									nuance(c, 1.12),
+									nil,
+									0.08
+								)
+							end
+						end
+					end
+				end
+			end
+			-- dallage de la terrasse
+			if not loin then
+				for r = 0, (if plan.sommet then 3 else 1) do
+					local d1 = R - 1.15 - r * 1.75
+					local t = joints(d1 * 2, 2.9, alea)
+					for k = 1, #t - 1 do
+						local x0, x1 = t[k] + 0.05, t[k + 1] - 0.05
+						local d0 = d1 - 1.67
+						local y = 7 + alea(0, 0.05)
+						local g0, g1 = math.max(x0, -d0), math.min(x1, d0)
+						facette(
+							m,
+							teinte(),
+							0,
+							1,
+							0,
+							versCote(cote, x0, y, d1),
+							versCote(cote, x1, y, d1),
+							versCote(cote, math.max(g1, g0 + 0.05), y, d0),
+							versCote(cote, g0, y, d0)
+						)
+					end
+				end
+			end
+		end
+		assise(m, T + 1.2, T + 1.2, 6.15, 7.05, 1.75, 3.4, function()
+			return nuance(teinte(), 1.12)
+		end, alea)
+		if plan.mousse and not loin then -- touffes d'herbe dans les joints de la terrasse
+			for _ = 1, floor(T / 5) do
+				local cote, x = floor(alea(0, 3.99)), alea(-R + 1, R - 1)
+				local q = versCote(cote, x, 6.98, R - alea(3.4, 4.1))
+				for k = 0, 5 do
+					local a, h = k * 1.05 + x, alea(0.5, 1.1)
+					local dx, dz = sin(a), cos(a)
+					local a1 = { q[1] - dz * 0.09, q[2], q[3] + dx * 0.09 }
+					local a2 = { q[1] + dz * 0.09, q[2], q[3] - dx * 0.09 }
+					local haut = { q[1] + dx * h * 0.5, q[2] + h, q[3] + dz * h * 0.5 }
+					local brin = nuance({ 104, 132, 62 }, alea(0.8, 1.25))
+					facette(m, brin, dx, 0.4, dz, a1, a2, haut)
+					facette(m, brin, -dx, -0.4, -dz, a1, a2, haut)
+				end
+			end
+		end
+		return { m }
+	end)
+
+	-- Le grand escalier de la pyramide : marches usées, joues maçonnées, rampes en corps de serpent.
+	ajouter("degres", function(plan)
+		local m, loin, alea = chose("Limestone"), U.loin(), A.hasard(5)
+		local c = plan.couleur
+		local function teinte()
+			local ici = nuance(c, alea(0.86, 1.14))
+			return if plan.mousse and alea() < 0.2 then meler(ici, { 104, 126, 66 }, alea(0.15, 0.5)) else ici
+		end
+		for k = 0, 35 do
+			local y, z = 0.5 + k, -36.5 + k * 0.66
+			local t = joints(12.2, if loin then 100 else 4, alea)
+			for i = 1, #t - 1 do
+				local j = if loin then 0 else 0.03
+				poutre(m, { t[i] + j, y - alea(0, 0.05), z }, { t[i + 1] - j, y, z }, 2.4, 1.05, teinte(), nil, 0.1)
+			end
+		end
+		for etage = 0, 5 do -- joues : du rampant jusqu'au mur de la pyramide
+			local fond = -(29.8 - 4.3 * etage)
+			local nb = if loin then 1 else 3
+			for r = 0, nb - 1 do
+				local y0, y1 = max(-0.8, -1 + 6 * etage + r * 6 / nb), -1 + 6 * etage + (r + 1) * 6 / nb
+				local z0 = -37.2 + (y0 + y1) / 2 * 0.664
+				for _, x in { -7.2, 7.2 } do
+					poutre(
+						m,
+						{ x, (y0 + y1) / 2, z0 },
+						{ x, (y0 + y1) / 2, fond },
+						2,
+						y1 - y0 - 0.05,
+						teinte(),
+						nil,
+						0.1
+					)
+				end
+			end
+		end
+		boite(m, 0, 34.5, -10.9, 12.2, 1, 5, nuance(c, 1.04)) -- palier du haut
+		local nb = if loin then 6 else 15
+		for _, x in { -7.2, 7.2 } do
+			local function rampe(t, e)
+				return { x, 0.8 + 35.8 * t + e * 0.555, -37.5 + 23.9 * t - e * 0.832 }
+			end
+			for k = 0, nb - 1 do
+				local a, b = k / nb, (k + 1) / nb - (if loin then 0 else 0.0015)
+				poutre(m, rampe(a, 0), rampe(b, 0), 2.2, 2.2, teinte(), { 0, 0.555, -0.832 }, 0.16)
+				if not loin then -- écailles en relief
+					for i = 0, 1 do
+						local u = a + (0.27 + 0.48 * i) / nb
+						for _, dx in { -0.5, 0.5 } do
+							local p, q = rampe(u - 0.012, 1.1), rampe(u + 0.012, 1.1)
+							p[1] += dx
+							q[1] += dx
+							poutre(m, p, q, 0.72, 0.36, nuance(c, alea(1, 1.2)), { 0, 0.555, -0.832 }, 0.16)
+						end
+					end
+				end
+			end
+		end
+		return { m }
+	end)
+
+	-- Le petit temple du sommet : piliers sculptés, linteau, toit en gradins, crête ajourée, autel.
+	ajouter("naos", function(plan)
+		local m, loin, alea = chose("Limestone"), U.loin(), A.hasard(3)
+		local c = plan.couleur
+		local function teinte()
+			local ici = nuance(c, alea(0.88, 1.12))
+			return if plan.mousse and alea() < 0.2 then meler(ici, { 104, 126, 66 }, alea(0.15, 0.5)) else ici
+		end
+		boite(m, 0, 0.2, 0, 15.6, 0.4, 13.6, nuance(c, 0.94))
+		for _, x in { -6, 6 } do
+			for _, z in { -5, 5 } do
+				local n = if loin then 1 else 4
+				for k = 0, n - 1 do
+					local e = if loin then 2.4 else 2.36 + alea(0, 0.16)
+					boite(m, x, 0.4 + (k + 0.5) * 9 / n, z, e, 9 / n - 0.05, e, teinte(), 0.14)
+				end
+				boite(m, x, 0.75, z, 3, 0.7, 3, nuance(c, 1.04), 0.14)
+				boite(m, x, 9.1, z, 3, 0.7, 3, nuance(c, 1.08), 0.14)
+				if not loin then -- glyphes : un cadre, un disque, deux barres
+					for cote = 0, 3 do
+						local function relief(dx, y, l, h, d, v)
+							local a, b = versCote(cote, dx, y, 1), versCote(cote, dx, y, 1.2 + d)
+							poutre(
+								m,
+								{ a[1] + x, a[2], a[3] + z },
+								{ b[1] + x, b[2], b[3] + z },
+								l,
+								h,
+								nuance(c, v),
+								nil,
+								0.07
+							)
+						end
+						relief(0, 5.6, 1.9, 2.6, 0.1, 0.7)
+						relief(0, 6, 1.1, 1.1, 0.26, 1.12)
+						relief(0, 6, 0.44, 0.44, 0.38, 0.55)
+						relief(-0.5, 4.8, 0.7, 0.3, 0.26, 1.1)
+						relief(0.5, 4.8, 0.7, 0.3, 0.26, 1.1)
+						relief(0, 3, 1.5, 0.3, 0.2, 1.08)
+						relief(0, 2.5, 1.1, 0.3, 0.2, 1.08)
+						relief(0, 2, 0.7, 0.3, 0.2, 1.08)
+					end
+				end
+			end
+		end
+		-- linteau, frise de disques, corniche, puis le toit qui se resserre
+		boite(m, 0, 10.4, 0, 16, 1.9, 14, nuance(c, 0.62))
+		assise(m, 17, 15, 9.45, 10.35, 1.4, 3.2, teinte, alea)
+		assise(m, 16.6, 14.6, 10.35, 11.35, 1, 2.6, teinte, alea)
+		assise(m, 17.8, 15.8, 11.35, 11.95, 1.6, 3.4, function()
+			return nuance(teinte(), 1.08)
+		end, alea)
+		if not loin then
+			for cote = 0, 3 do
+				local long, bord = if cote % 2 == 0 then 16 else 14, if cote % 2 == 0 then 7.3 else 8.3
+				local nb = floor(long / 1.9)
+				for k = 0, nb - 1 do
+					local x = (k - (nb - 1) / 2) * 1.9
+					local p, q = versCote(cote, x, 10.85, bord - 0.2), versCote(cote, x, 10.85, bord + 0.34)
+					tube(m, { p, q }, 0.36, nuance(c, 1.14), 8, 1)
+				end
+			end
+		end
+		for k = 0, 2 do
+			local lx, lz = 15.4 - k * 2.3, 13 - k * 2.6
+			boite(m, 0, 12.35 + k * 0.85, 0, lx - 1, 0.86, lz - 1, nuance(c, 0.7))
+			assise(m, lx, lz, 11.95 + k * 0.85, 12.78 + k * 0.85, 1.7, 2.8, teinte, alea)
+		end
+		-- crête ajourée
+		for rang = 0, 3 do
+			local nb = 7 - rang
+			local y = 14.5 + rang * 1.25
+			boite(m, 0, y + 1.1, 0, nb * 1.55 + 0.5, 0.36, 1.5 - rang * 0.12, teinte(), 0.1)
+			for k = 0, nb - 1 do
+				local x = (k - (nb - 1) / 2) * 1.55
+				boite(m, x, y + 0.42, 0, 0.72, 1.02, 1.2 - rang * 0.12, teinte(), 0.1)
+			end
+		end
+		for k = -1, 1 do
+			boite(m, k * 2.1, 19.9, 0, 0.9, 0.9 + (if k == 0 then 0.7 else 0), 0.8, nuance(c, 1.1), 0.14)
+		end
+		-- autel et sa coupe de feu
+		boite(m, 0, 0.7, 3, 5.6, 0.6, 3.6, nuance(c, 0.92), 0.12)
+		boite(m, 0, 1.75, 3, 4.4, 1.6, 2.5, nuance(c, 1.04), 0.14)
+		boite(m, 0, 2.95, 3, 5.4, 0.8, 3.4, nuance(c, 1.12), 0.16)
+		tourner(
+			m,
+			0,
+			3,
+			{ { 3.3, 0.6 }, { 3.6, 0.9 }, { 4.1, 1.5 }, { 4.3, 1.55 }, { 4.3, 1.3 }, { 4, 0.9 } },
+			nuance(c, 0.66),
+			if loin then 8 else 16
+		)
+		return { m }
 	end)
 
 	return Chair
