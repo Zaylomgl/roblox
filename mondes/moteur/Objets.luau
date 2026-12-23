@@ -1713,9 +1713,14 @@ return function(Chair)
 		local c = plan.couleur
 		local h, l, p = 5.6, 4.1, 5
 		for _, d in { -1, 1 } do -- pan de toile : tendu au faîte, creusé entre les piquets
-			nappe(toile, 14, 10, 0.09, function(u, v)
+			nappe(toile, 20, 12, 0.09, function(u, v)
 				local pli = 0.93 + 0.1 * abs(sin(u * pi * 3)) + 0.06 * bruit(u * 9, v * 9, d)
-				return nuance(c, pli * (if v < 0.05 or v > 0.94 then 0.72 else 1))
+				local ourlet = v > 0.9 or u < 0.05 or u > 0.95 -- bordure claire cousue
+				if ourlet then
+					return nuance({ 236, 222, 190 }, pli)
+				end
+				local couture = abs((u * 4) % 1 - 0.5) > 0.46 -- lés de toile
+				return nuance(c, pli * (if v < 0.05 or couture then 0.7 else 1.06))
 			end, function(u, v)
 				local w = v
 				local z = (if d > 0 then -1 else 1) * (u - 0.5) * 2 * p * (1 + 0.06 * w)
@@ -1757,6 +1762,22 @@ return function(Chair)
 			local x = (0.5 - u) * 2 * l * 0.97 * (1 - v)
 			return x, v * (h - 0.35) + 0.05, p - 0.12 - 0.1 * sin(u * pi)
 		end)
+		for _, z in { -1, 1 } do -- haubans du faîte
+			tube(bois, { { 0, h + 0.5, z * p }, { 0, 0.4, z * (p + 3) } }, 0.03, { 214, 200, 170 }, 4, 1)
+			tube(bois, { { 0, 0.02, z * (p + 3.15) }, { 0, 0.55, z * (p + 2.95) } }, 0.07, plan.bois, 6, 1)
+		end
+		-- lanterne pendue au mât d'entrée
+		tube(bois, { { 0, h * 0.7, -p - 0.1 }, { 0, h * 0.72, -p - 0.75 } }, 0.05, plan.bois, 6, 1)
+		tourner(bois, 0, -p - 0.75, {
+			{ h * 0.72 - 1, 0.1 },
+			{ h * 0.72 - 0.96, 0.26 },
+			{ h * 0.72 - 0.88, 0.2 },
+			{ h * 0.72 - 0.32, 0.2 },
+			{ h * 0.72 - 0.26, 0.28 },
+			{ h * 0.72 - 0.06, 0.05 },
+		}, function(_, _, _, y)
+			return if y > h * 0.72 - 0.9 and y < h * 0.72 - 0.3 then { 255, 214, 128 } else { 62, 56, 52 }
+		end, 10, 1)
 		for _, z in { -p, p } do
 			tube(bois, { { 0, 0, z }, { 0, h + 0.7, z } }, 0.13, plan.bois, 8, 1)
 			boule(bois, 0, h + 0.75, z, 0.18, 0.18, 0.18, plan.bois, 8)

@@ -1,5 +1,11 @@
 # Travail accompli
 
+## 2026-12-23 — Version 34 : de vraies chouettes, une tente cousue
+- **Hibou et harfang des neiges** : tête ronde, visage à deux disques, petit bec crochu, sourcils clairs, poitrail
+  moucheté. Ils avaient un corps et une tête de merle.
+- **Tente** : lés cousus, bordure claire, haubans, lanterne au mât.
+- Vérifié : formes et charge dans huit mondes. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 33 : rochers moussus et objets refaits
 - **Rochers** : mousse et lichen aux couleurs de chaque monde, couches de roche visibles, touffes d'herbe au pied
   quand le sol est vert. La mousse était prévue dans la forme, mais aucun monde ne la demandait.

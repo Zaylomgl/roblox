@@ -987,137 +987,66 @@ end
 -- Oiseau : échassier, canard, pingouin, hibou… et dragonnet
 --------------------------------------------------------------------------------
 
-function GENRES.oiseau(plan)
-	if plan.dragon then
-		return dragonnet(plan)
-	end
-	local r, h, cou = plan.corps, plan.haut, plan.cou
-	local dos, ventre = plan.couleur, plan.ventre or plan.couleur
-	local corps = membre("corps", { 0, h, 0 })
-	local plumes = robe(plan, dos, function(_, u, x, _, z)
-		local c = meler(ventre, dos, lisse(-0.35, 0.25, u))
-		return nuance(c, 0.86 + 0.22 * sin((z + abs(x) * 0.6) / r * 16) * lisse(0, 0.5, u)) -- rangs de plumes
-	end)
-	peau(corps, {
-		{ 0, h + r * 0.22, r * 2, r * 0.12, r * 0.06 },
-		{ 0, h + r * 0.14, r * 1.35, r * 0.32, r * 0.26 },
-		{ 0, h, r * 0.6, r * 0.56, r * 0.55 },
-		{ 0, h - r * 0.04, -r * 0.2, r * 0.64, r * 0.68 },
-		{ 0, h + r * 0.06, -r * 0.85, r * 0.5, r * 0.56 },
-		{ 0, h + r * 0.28, -r * 1.2, r * 0.28, r * 0.34 },
-		{ 0, h + r * 0.42, -r * 1.3, r * 0.16, r * 0.2 },
-	}, { couleur = plumes, cotes = 22, pas = 3 })
-	for n = -2, 2 do -- éventail de la queue
-		peau(corps, {
-			{ n * r * 0.07, h + r * 0.2, r * 1.25, r * 0.1, r * 0.04 },
-			{ n * r * 0.17, h + r * 0.24, r * 1.85, r * 0.13, r * 0.03 },
-			{ n * r * 0.26, h + r * 0.22, r * 2.35, r * 0.04, r * 0.015 },
-		}, { couleur = nuance(plan.queue or dos, 0.8 + (n % 2) * 0.18), cotes = 7, pas = 2 })
-	end
-	local yT, zT = h + r * 0.5 + cou, -r * 1.3 - cou * 0.3
-	local g = plan.grosseTete or 1
-	local tete = membre("tete", { 0, h + r * 0.4, -r * 1.15 })
-	local cTete = plan.tete or dos
-	local paup = membre("paupieres", { 0, yT + r * 0.12, zT - r * 0.14 * g }, nil, "tete")
-	local cCou = plan.colCou or meler(ventre, cTete, 0.4)
-	peau(tete, { -- cou en S, puis crâne
-		{ 0, h + r * 0.2, -r * 0.95, r * 0.36, r * 0.4 },
-		{ 0, h + r * 0.45 + cou * 0.15, -r * 1.25 - cou * 0.1, r * 0.25, r * 0.28 },
-		{ 0, h + r * 0.45 + cou * 0.5, -r * 1.2 + cou * 0.02, r * 0.17 * g, r * 0.19 * g },
-		{ 0, yT - r * 0.14, zT + r * 0.2, r * 0.2 * g, r * 0.22 * g },
-		{ 0, yT + r * 0.08, zT + r * 0.06, r * 0.34 * g, r * 0.35 * g },
-		{ 0, yT + r * 0.06, zT - r * 0.2, r * 0.3 * g, r * 0.29 * g },
-		{ 0, yT - r * 0.02, zT - r * 0.42, r * 0.12 * g, r * 0.12 * g },
-	}, {
-		couleur = function(s)
-			return meler(cCou, cTete, lisse(0.45, 0.7, s))
-		end,
-		cotes = 20,
-		pas = 3,
-	})
-	local b = plan.longBec
+-- Tête de chouette ou de hibou : ronde, visage plat à deux disques de plumes, petit bec crochu entre les yeux.
+local function teteChouette(tete, plan, h, r)
+	local dos, ventre = plan.tete or plan.couleur, plan.ventre or plan.couleur
+	local R = r * 0.62 * (0.75 + 0.25 * (plan.grosseTete or 1))
+	local y, z = h + r * 0.62 + (plan.cou or 0) * 0.6, -r * 0.98
 	peau(tete, {
-		{ 0, yT - r * 0.02, zT - r * 0.3, r * 0.13 * g, r * 0.12 * g },
-		{ 0, yT - r * 0.04, zT - r * 0.36 - b * 0.4, r * 0.1 * g, r * 0.075 * g },
-		{ 0, yT - r * 0.08 - b * (plan.crochu or 0.04), zT - r * 0.36 - b, r * 0.02, r * 0.02 },
+		{ 0, h + r * 0.1, -r * 0.6, R * 0.8, R * 0.7 },
+		{ 0, y - R * 0.1, z + R * 0.5, R * 0.9, R * 0.86 },
+		{ 0, y, z, R * 1.08, R },
+		{ 0, y, z - R * 0.45, R * 1.02, R * 0.94 },
+		{ 0, y - R * 0.02, z - R * 0.78, R * 0.74, R * 0.72 },
+		{ 0, y - R * 0.04, z - R * 0.88, R * 0.3, R * 0.3 },
 	}, {
-		couleur = function(s)
-			return meler(plan.bec, nuance(plan.bec, 0.45), lisse(0.6, 1, s))
+		couleur = function(_, _, x, py, pz)
+			return nuance(dos, 0.86 + 0.24 * bruit(x / R * 5, py / R * 5, pz / R * 5))
 		end,
-		cotes = 9,
+		cotes = 22,
 		pas = 3,
 	})
+	local function disque(x, dy, dz, a, b, e, c, n)
+		boule(tete, x, y + R * dy, z - R * dz, R * a, R * b, R * e, c, n)
+	end
 	for _, x in { -1, 1 } do
-		if plan.chouette then -- grands yeux de face, dans leur disque de plumes
-			boule(
-				tete,
-				x * r * 0.15 * g,
-				yT + r * 0.12,
-				zT - r * 0.24 * g,
-				r * 0.15 * g,
-				r * 0.16 * g,
-				r * 0.08 * g,
-				nuance(ventre, 1.1),
-				12
-			)
-			boule(
-				tete,
-				x * r * 0.15 * g,
-				yT + r * 0.13,
-				zT - r * 0.31 * g,
-				r * 0.085 * g,
-				r * 0.085 * g,
-				r * 0.04 * g,
-				plan.iris,
-				12
-			)
-			boule(
-				tete,
-				x * r * 0.15 * g,
-				yT + r * 0.13,
-				zT - r * 0.345 * g,
-				r * 0.045 * g,
-				r * 0.045 * g,
-				r * 0.02 * g,
-				NOIR,
-				8
-			)
-		else
-			oeil(tete, x * r * 0.27 * g, yT + r * 0.12, zT - r * 0.14 * g, r * 0.058 * g, plan.iris)
-			paupiere(
-				paup,
-				x * r * 0.275 * g,
-				yT + r * 0.12,
-				zT - r * 0.14 * g,
-				r * 0.068 * g,
-				0.7,
-				2.4,
-				nuance(cTete, 0.8),
-				nuance(cTete, 0.4)
-			)
+		local cx = x * R * 0.42
+		disque(cx, 0.04, 0.66, 0.53, 0.6, 0.2, nuance(dos, 0.62), 18) -- liseré sombre
+		disque(cx, 0.04, 0.7, 0.47, 0.54, 0.2, meler(ventre, { 250, 240, 222 }, 0.45), 18)
+		disque(cx, 0.08, 0.8, 0.27, 0.27, 0.16, nuance(dos, 0.4), 16)
+		disque(cx, 0.08, 0.83, 0.24, 0.24, 0.16, plan.iris, 16)
+		disque(cx, 0.08, 0.94, 0.125, 0.135, 0.07, NOIR, 14)
+		disque(cx + R * 0.07, 0.16, 0.995, 0.045, 0.045, 0.025, { 255, 255, 255 }, 8)
+		for n = 0, 3 do -- sourcils clairs, en V, du bec vers la tempe
+			local a = n / 3
+			peau(tete, {
+				{ x * R * (0.06 + 0.12 * a), y + R * (0.1 + 0.2 * a), z - R * 0.9, R * 0.07, R * 0.06 },
+				{ x * R * (0.24 + 0.2 * a), y + R * (0.42 + 0.12 * a), z - R * 0.84, R * 0.07, R * 0.05 },
+				{ x * R * (0.5 + 0.2 * a), y + R * (0.66 + 0.08 * a), z - R * 0.6, R * 0.015, R * 0.015 },
+			}, { couleur = nuance(meler(dos, ventre, 0.7), 0.95 + 0.06 * n), cotes = 6, pas = 2 })
 		end
 		if plan.aigrettes then
-			for n = 0, 2 do -- trois plumes en éventail
-				local bx, bz = x * r * (0.13 + n * 0.05) * g, zT - r * (0.02 - n * 0.05)
+			for n = 0, 3 do
+				local bx, bz = x * R * (0.42 + n * 0.1), z - R * (0.3 - n * 0.14)
 				peau(tete, {
-					{ bx, yT + r * 0.22 * g, bz, r * 0.09, r * 0.05 },
-					{ bx + x * r * 0.05, yT + r * (0.42 - n * 0.02) * g, bz + r * 0.06, r * 0.08, r * 0.035 },
-					{
-						bx + x * r * (0.12 + n * 0.05),
-						yT + r * (0.6 - n * 0.08) * g,
-						bz + r * 0.14,
-						r * 0.01,
-						r * 0.01,
-					},
-				}, { couleur = nuance(dos, 0.62 + n * 0.12), cotes = 7, pas = 2 })
+					{ bx, y + R * 0.7, bz, R * 0.15, R * 0.09 },
+					{ bx + x * R * 0.1, y + R * (1.12 - n * 0.05), bz + R * 0.05, R * 0.12, R * 0.06 },
+					{ bx + x * R * (0.26 + n * 0.05), y + R * (1.52 - n * 0.13), bz + R * 0.16, R * 0.015, R * 0.015 },
+				}, { couleur = nuance(dos, 0.62 + n * 0.13), cotes = 7, pas = 2 })
 			end
 		end
 	end
-	local membres = { corps, tete }
-	if #paup.t > 0 then
-		table.insert(membres, paup)
-	end
-	local aile = plan.aile or dos
+	peau(tete, { -- bec
+		{ 0, y - R * 0.06, z - R * 0.82, R * 0.13, R * 0.13 },
+		{ 0, y - R * 0.16, z - R * 1.06, R * 0.105, R * 0.12 },
+		{ 0, y - R * 0.34, z - R * 1.12, R * 0.05, R * 0.07 },
+		{ 0, y - R * 0.44, z - R * 1.08, R * 0.012, R * 0.012 },
+	}, { couleur = plan.bec, cotes = 9, pas = 3 })
+end
+
+-- Ailes et pattes, communes à tous les oiseaux.
+local function finirOiseau(plan, membres, h, r)
+	local aile, ventre = plan.aile or plan.couleur, plan.ventre or plan.couleur
 	for _, x in { -1, 1 } do
 		local m = membre(if x < 0 then "aileG" else "aileD", { x * r * 0.45, h + r * 0.3, -r * 0.4 })
 		if plan.ouvertes then -- ailes déployées : trois rangs de rémiges
@@ -1218,6 +1147,97 @@ function GENRES.oiseau(plan)
 		end
 	end
 	return membres
+end
+
+function GENRES.oiseau(plan)
+	if plan.dragon then
+		return dragonnet(plan)
+	end
+	local r, h, cou = plan.corps, plan.haut, plan.cou
+	local dos, ventre = plan.couleur, plan.ventre or plan.couleur
+	local corps = membre("corps", { 0, h, 0 })
+	local plumes = robe(plan, dos, function(_, u, x, _, z)
+		local c = meler(ventre, dos, lisse(-0.35, 0.25, u))
+		if plan.chouette and u < 0.3 then -- poitrail moucheté, en quinconce
+			local rang = floor(z / r * 5)
+			local tache = sin(x / r * 15 + (rang % 2) * pi) * sin(z / r * 5 * pi)
+			c = meler(c, nuance(dos, 0.7), 0.75 * lisse(0.25, 0.6, abs(tache)) * (1 - lisse(-0.1, 0.3, u)))
+		end
+		return nuance(c, 0.86 + 0.22 * sin((z + abs(x) * 0.6) / r * 16) * lisse(0, 0.5, u)) -- rangs de plumes
+	end)
+	local rond = if plan.chouette then 1.2 else 1
+	peau(corps, {
+		{ 0, h + r * 0.22, r * 2, r * 0.12, r * 0.06 },
+		{ 0, h + r * 0.14, r * 1.35, r * 0.32, r * 0.26 },
+		{ 0, h, r * 0.6, r * 0.56 * rond, r * 0.55 * rond },
+		{ 0, h - r * 0.04, -r * 0.2, r * 0.64 * rond, r * 0.68 * rond },
+		{ 0, h + r * 0.06, -r * 0.85, r * 0.5 * rond, r * 0.56 * rond },
+		{ 0, h + r * 0.28, -r * 1.2, r * 0.28, r * 0.34 },
+		{ 0, h + r * 0.42, -r * 1.3, r * 0.16, r * 0.2 },
+	}, { couleur = plumes, cotes = 22, pas = 3 })
+	for n = -2, 2 do -- éventail de la queue
+		peau(corps, {
+			{ n * r * 0.07, h + r * 0.2, r * 1.25, r * 0.1, r * 0.04 },
+			{ n * r * 0.17, h + r * 0.24, r * 1.85, r * 0.13, r * 0.03 },
+			{ n * r * 0.26, h + r * 0.22, r * 2.35, r * 0.04, r * 0.015 },
+		}, { couleur = nuance(plan.queue or dos, 0.8 + (n % 2) * 0.18), cotes = 7, pas = 2 })
+	end
+	local yT, zT = h + r * 0.5 + cou, -r * 1.3 - cou * 0.3
+	local g = plan.grosseTete or 1
+	local tete = membre("tete", { 0, h + r * 0.4, -r * 1.15 })
+	local cTete = plan.tete or dos
+	local paup = membre("paupieres", { 0, yT + r * 0.12, zT - r * 0.14 * g }, nil, "tete")
+	local cCou = plan.colCou or meler(ventre, cTete, 0.4)
+	if plan.chouette then
+		teteChouette(tete, plan, h, r)
+		return finirOiseau(plan, { corps, tete }, h, r)
+	end
+	peau(tete, { -- cou en S, puis crâne
+		{ 0, h + r * 0.2, -r * 0.95, r * 0.36, r * 0.4 },
+		{ 0, h + r * 0.45 + cou * 0.15, -r * 1.25 - cou * 0.1, r * 0.25, r * 0.28 },
+		{ 0, h + r * 0.45 + cou * 0.5, -r * 1.2 + cou * 0.02, r * 0.17 * g, r * 0.19 * g },
+		{ 0, yT - r * 0.14, zT + r * 0.2, r * 0.2 * g, r * 0.22 * g },
+		{ 0, yT + r * 0.08, zT + r * 0.06, r * 0.34 * g, r * 0.35 * g },
+		{ 0, yT + r * 0.06, zT - r * 0.2, r * 0.3 * g, r * 0.29 * g },
+		{ 0, yT - r * 0.02, zT - r * 0.42, r * 0.12 * g, r * 0.12 * g },
+	}, {
+		couleur = function(s)
+			return meler(cCou, cTete, lisse(0.45, 0.7, s))
+		end,
+		cotes = 20,
+		pas = 3,
+	})
+	local b = plan.longBec
+	peau(tete, {
+		{ 0, yT - r * 0.02, zT - r * 0.3, r * 0.13 * g, r * 0.12 * g },
+		{ 0, yT - r * 0.04, zT - r * 0.36 - b * 0.4, r * 0.1 * g, r * 0.075 * g },
+		{ 0, yT - r * 0.08 - b * (plan.crochu or 0.04), zT - r * 0.36 - b, r * 0.02, r * 0.02 },
+	}, {
+		couleur = function(s)
+			return meler(plan.bec, nuance(plan.bec, 0.45), lisse(0.6, 1, s))
+		end,
+		cotes = 9,
+		pas = 3,
+	})
+	for _, x in { -1, 1 } do
+		oeil(tete, x * r * 0.27 * g, yT + r * 0.12, zT - r * 0.14 * g, r * 0.058 * g, plan.iris)
+		paupiere(
+			paup,
+			x * r * 0.275 * g,
+			yT + r * 0.12,
+			zT - r * 0.14 * g,
+			r * 0.068 * g,
+			0.7,
+			2.4,
+			nuance(cTete, 0.8),
+			nuance(cTete, 0.4)
+		)
+	end
+	local membres = { corps, tete }
+	if #paup.t > 0 then
+		table.insert(membres, paup)
+	end
+	return finirOiseau(plan, membres, h, r)
 end
 
 --------------------------------------------------------------------------------

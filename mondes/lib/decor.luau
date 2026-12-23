@@ -2261,7 +2261,13 @@ function D.modeles(game, def)
 	B.dans(petits)
 	for nom, c in
 		{
-			hibou = { corps = { 142, 104, 72 }, aile = { 110, 78, 54 }, bec = { 240, 180, 70 }, taille = 0.9 },
+			hibou = {
+				corps = { 142, 104, 72 },
+				ventre = { 222, 190, 146 },
+				aile = { 110, 78, 54 },
+				bec = { 240, 180, 70 },
+				taille = 0.9,
+			},
 			dragonnet = { corps = { 86, 168, 122 }, aile = { 236, 128, 72 }, bec = { 250, 226, 150 }, taille = 1.15 },
 		}
 	do
@@ -2292,7 +2298,7 @@ function D.modeles(game, def)
 			longBec = t * 0.35,
 			crochu = if nom == "hibou" then 0.5 else 0.1,
 			couleur = c.corps,
-			ventre = B.nuance(c.corps, 1.4),
+			ventre = c.ventre or B.nuance(c.corps, 1.4),
 			aile = c.aile,
 			bec = c.bec,
 			ouvertes = 1,
