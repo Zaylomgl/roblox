@@ -13,8 +13,8 @@ StyLua, three.js, Playwright/Chromium, l'API Open Cloud de Roblox, GitHub Action
 le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **Tant que ce
 premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
 
-**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md), cinq
-minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
+**Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md) (où télécharger
+les fichiers y est écrit), cinq minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
 les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
 avec une capture d'écran si possible.
 

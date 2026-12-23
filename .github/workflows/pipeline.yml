@@ -1,7 +1,7 @@
 name: Pipeline maps Roblox
 
 # À chaque push ou pull request : tests du validateur, lint, construction et
-# validation de toutes les maps. Les rapports sont publiés en artefact.
+# validation de toutes les maps. Les rapports et les jeux à ouvrir dans Studio sont publiés en artefacts.
 on:
   push:
   pull_request:
@@ -45,6 +45,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rapports
-          path: |
-            reports/
-            build/*.rbxl
+          path: reports/
+
+      - name: Publier les jeux à ouvrir dans Studio
+        uses: actions/upload-artifact@v4
+        with:
+          name: jeux
+          path: build/*.rbxl

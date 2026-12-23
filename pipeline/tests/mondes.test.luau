@@ -3901,8 +3901,11 @@ local function aPied(nom)
 		for _, dalle in place.Jeu:GetDescendants() do
 			for _, p in if dalle.Name == "Dalle" then tout else {} do
 				if p:IsA("BasePart") and p.Transparency < 1 and not p:IsDescendantOf(dalle.Parent) then
-					local c, t = dalle.CFrame:PointToObjectSpace(p.CFrame.Position), dalle.Size
-					local dedans = math.abs(c.X) < t.X / 2 and math.abs(c.Z) < t.Z / 2 and c.Y > 0 and c.Y < 12
+					local c, taille = dalle.CFrame:PointToObjectSpace(p.CFrame.Position), dalle.Size
+					local dedans = math.abs(c.X) < taille.X / 2
+						and math.abs(c.Z) < taille.Z / 2
+						and c.Y > 0
+						and c.Y < 12
 					assert(not dedans, `{p:GetFullName()} posé dans {dalle.Parent.Name}`)
 				end
 			end

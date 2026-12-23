@@ -56,6 +56,10 @@ Les aperçus sont dessinés **hors de Roblox** : l'image réelle aura d'autres t
 
 ## Essayer un monde
 
+**Trouver les fichiers** : sur GitHub, onglet [Actions](https://github.com/Zaylomgl/roblox/actions/workflows/pipeline.yml),
+ouvrir le dernier passage ✔, puis télécharger « jeux » tout en bas (il faut être connecté). L'archive contient tous
+les jeux, déjà vérifiés.
+
 1. Double-cliquer sur `<nom>.rbxl` : Roblox Studio s'ouvre. Le sol est **vide**, c'est normal.
 2. Cliquer sur **Play**. Le jeu dessine le relief, un écran affiche « Création du monde… ».
 3. Le personnage apparaît quand le sol est prêt autour de lui.
