@@ -1,5 +1,11 @@
 # Travail accompli
 
+## 2026-12-23 — Version 43 : falaises d'ocre au pays de la lavande
+- **`lavande-jardin` et `lavande-oeufs`** : les montagnes, blanches et brûlées par la lumière, prennent les ocres de la
+  Provence, en contraste avec le violet des champs. Les plaques de terre nue deviennent du blé.
+- Changé dans le paysage de la fabrique : les prochains mondes de lavande en profitent.
+- Vérifié : tous les tests des deux mondes. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 42 : la fosse des mines
 - **Chevalement** au-dessus de chaque veine (`mine`, `karst-mine`) : tour de bois de 40 studs, échelle, treuil, benne
   pleine, grande roue qui tourne. Le fanion et la roue ont la couleur du minerai : on repère sa veine de loin.

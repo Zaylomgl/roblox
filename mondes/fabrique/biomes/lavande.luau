@@ -19,7 +19,7 @@ return {
 		roche = { "Limestone", "Rock", "Slate" },
 		eboulis = "Limestone",
 		talus = "Grass",
-		herbe = { "Grass", "Ground", "Sandstone" },
+		herbe = { "Grass", "Salt", "Sandstone" },
 		-- champs en rangs : lavande et blé, seulement là où le sol est doux
 		motif = [[
 	if h < 150 and pente < 0.34 then
@@ -41,9 +41,9 @@ return {
 		Sand = { 208, 118, 66 }, -- ocre rouge
 		Ground = { 158, 128, 94 },
 		Mud = { 74, 88, 56 },
-		Rock = { 168, 160, 146 },
-		Slate = { 182, 170, 150 },
-		Limestone = { 216, 206, 184 },
+		Rock = { 190, 128, 82 },
+		Slate = { 172, 142, 108 },
+		Limestone = { 182, 150, 108 },
 		Cobblestone = { 196, 182, 156 },
 	},
 	mailleArbres = 32,

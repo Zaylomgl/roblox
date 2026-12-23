@@ -53,7 +53,7 @@ return {
 		elseif h > 270 + v * 40 then
 			return "Limestone"
 		end
-		return if v > 0.42 then "Ground" elseif v < -0.7 then "Sandstone" else "Grass"
+		return if v > 0.42 then "Salt" elseif v < -0.7 then "Sandstone" else "Grass"
 	end,
 	mailleArbres = 32,
 	nature = {
@@ -505,13 +505,13 @@ return {
 		Grass = { 126, 144, 78 },
 		Ground = { 158, 128, 94 },
 		LeafyGrass = { 142, 112, 198 },
-		Limestone = { 216, 206, 184 },
+		Limestone = { 182, 150, 108 },
 		Mud = { 74, 88, 56 },
-		Rock = { 168, 160, 146 },
+		Rock = { 190, 128, 82 },
 		Salt = { 224, 190, 106 },
 		Sand = { 208, 118, 66 },
 		Sandstone = { 208, 178, 132 },
-		Slate = { 182, 170, 150 },
+		Slate = { 172, 142, 108 },
 	},
 	eau = { couleur = { 40, 118, 150 }, reflet = 0.6, transparence = 0.6, vague = 0.07, vitesse = 6 },
 	lumiere = {
