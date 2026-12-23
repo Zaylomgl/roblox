@@ -1,5 +1,7 @@
 # Avancement (RPG Givrecendre)
 
+- 2026-12-23 : textures photo CC0 ajoutées (`rpg/textures/polyhaven/`, pas encore sur Roblox) ; massue réaliste (`rpg/blender/massue_realiste.py`, 16 088 triangles, à valider sur image) ; deux essais d'ogre avec `generate_mesh`, jugés trop « dessin animé » (`rpg/apercus/ogre-essais.jpg`), non intégrés.
+
 ## 2026-12-23 — Essai de rendu sur l'arène de Grimmulf
 - Trois matières (pierre de mur, dallage, bois) générées par code, envoyées sur le compte Roblox (9 images) et posées sur l'arène : `studio/textures-arene.lua`. Retrait : `studio/retirer-rendu-arene.lua`.
 - Éclairage de la place passé de `Soft` à `Realistic`.

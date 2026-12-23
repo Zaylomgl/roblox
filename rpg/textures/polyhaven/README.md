@@ -15,3 +15,5 @@ Licence CC0 (domaine public) : https://polyhaven.com/license. Images 1k JPG, té
 ![Aperçu](../../apercus/textures-photo.jpg)
 
 Elles ne sont pas encore envoyées sur Roblox.
+
+Pour la massue réaliste : `ecorce` https://polyhaven.com/a/bark_willow, `rouille` https://polyhaven.com/a/rusty_metal_02, `cuir` https://polyhaven.com/a/brown_leather.
