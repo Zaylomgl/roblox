@@ -136,17 +136,7 @@ local function dessiner()
 	if ok then
 		ligne(if memoire < 2500 then BON else MOYEN, `Mémoire : {memoire} Mo`, `Memory: {memoire} MB`)
 	end
-	local total = recu.nombre + combien
-	if total == 0 then
-		ligne(BON, "Aucune erreur", "No errors")
-	else
-		ligne(MAL, `{total} erreurs, dont :`, `{total} errors, including:`)
-		for _, liste in { recu.erreurs, miennes } do
-			for _, e in liste do
-				table.insert(l, "• " .. e)
-			end
-		end
-	end
+	-- avant les erreurs : elles peuvent être longues
 	local n, pas = recu.faits, recu.faits + #recu.reste
 	if #recu.reste == 0 then
 		ligne(BON, `Premiers pas : les {pas} sont faits`, `First steps: all {pas} done`)
@@ -157,6 +147,17 @@ local function dessiner()
 			`Premiers pas : {n} sur {pas}. À essayer : {suite.fr}`,
 			`First steps: {n} of {pas}. Try this: {suite.en}`
 		)
+	end
+	local total = recu.nombre + combien
+	if total == 0 then
+		ligne(BON, "Aucune erreur", "No errors")
+	else
+		ligne(MAL, `{total} erreurs, dont :`, `{total} errors, including:`)
+		for _, liste in { recu.erreurs, miennes } do
+			for _, e in liste do
+				table.insert(l, "• " .. e)
+			end
+		end
 	end
 	corps.Text = table.concat(l, "\n")
 end

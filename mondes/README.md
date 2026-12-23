@@ -57,15 +57,17 @@ Les aperçus sont dessinés **hors de Roblox** : l'image réelle aura d'autres t
 ## Essayer un monde
 
 **Trouver les fichiers** : sur GitHub, onglet [Actions](https://github.com/Zaylomgl/roblox/actions/workflows/pipeline.yml),
-ouvrir le dernier passage ✔, puis télécharger « jeux » tout en bas (il faut être connecté). L'archive contient tous
-les jeux, déjà vérifiés.
+ouvrir le dernier passage ✔ **de la branche voulue** (son nom est écrit à droite ; une branche plus ancienne n'a pas
+les jeux récents), puis télécharger « jeux » tout en bas (il faut être connecté). L'archive contient tous les jeux,
+déjà vérifiés. Tant que les jardins ne sont pas fusionnés : [passages de `claude/nuit-2026-12-23`](https://github.com/Zaylomgl/roblox/actions/workflows/pipeline.yml?query=branch%3Aclaude%2Fnuit-2026-12-23).
 
 1. Double-cliquer sur `<nom>.rbxl` : Roblox Studio s'ouvre. Le sol est **vide**, c'est normal.
 2. Cliquer sur **Play**. Le jeu dessine le relief, un écran affiche « Création du monde… ».
 3. Le personnage apparaît quand le sol est prêt autour de lui.
 4. Le bouton 📋 ouvre le **bilan d'essai** : ce qui marche, les erreurs, quoi essayer ensuite. Son bouton ⏩ donne de
    quoi voir la suite du jeu sans attendre. À la fin, une photo de cette fiche suffit pour savoir quoi réparer.
-   Rien de cela n'existe dans le jeu publié.
+   Rien de cela n'existe dans le jeu publié. Sur une place déjà publiée, ce que donne ⏩ peut rester dans votre propre
+   sauvegarde.
 
 Commandes : boutons à droite de l'écran (⬆️ améliorer, 🗺️ voyager, 🐎 ou 🚗). Au clavier : E pour
 agir, G pour monter, F pour pêcher, Espace en l'air pour planer.

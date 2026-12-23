@@ -461,7 +461,8 @@ function M.demarrer(ctx)
 		for k = 1, CARRES do
 			ctx.invite(potager["Carre" .. k], { fr = "Arroser", en = "Water", distance = 7 }, function(s)
 				M.toucher(ctx, s, potager, k)
-			end)
+			end).Enabled =
+				false -- personne encore : rien à y faire
 		end
 	end
 	ctx.invite(ctx.jeu.Marchand, {

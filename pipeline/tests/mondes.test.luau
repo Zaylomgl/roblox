@@ -561,6 +561,9 @@ function JEUX.jardin(t, nom)
 	end
 	local mien, sien = potager("Lina"), potager("Tom")
 	t.vrai(mien ~= sien)
+	for _, e in p.jeu.Potagers:GetChildren() do -- sans jardinier, un potager n'invite personne
+		t.egal(e.Carre1:FindFirstChildOfClass("ProximityPrompt").Enabled, e == mien or e == sien)
+	end
 	local d = p.profil(a)
 	local function invite(e, k)
 		return e["Carre" .. k]:FindFirstChildOfClass("ProximityPrompt")

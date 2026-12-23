@@ -9,7 +9,7 @@
 - **PR 7 et 8 réunies** : chacune passait seule, ensemble quatre mondes échouaient à leurs contrôles. Dans deux d'entre eux, un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon. Dans les deux autres, un test attendait une maison ou un phare que ces mondes n'ont pas.
 - **Essai dans Studio plus court** : le bilan 📋 dit quoi essayer ensuite, et son bouton ⏩ montre la suite sans attendre (plantes mûres, monnaie). Studio seulement, avec un test qui le vérifie. Les fichiers à ouvrir se téléchargent à part sur GitHub (« jeux »).
 - **Visite réparée** : la réunion des PR avait laissé des gestes de côté : trois mondes ne s'y préparaient plus, et les œufs de `dinos` ne se prenaient plus. Le pipeline compare maintenant la visite au jeu, pour tous les mondes (`mondes/visite/gestes.sh`).
-- **Fuite dégagée** : dans les mondes à œufs, un rocher du sentier pouvait se trouver sur la route entre un nid et les enclos, et faire attraper un débutant. Plus aucun, avec un test.
+- **Fuite dégagée** : dans les mondes à œufs, un rocher simple du sentier pouvait barrer la route tout droit entre un nid et les enclos. Plus aucun, avec un test. Cela touchait la visite et les appareils où Roblox refuse les modèles 3D.
 - **Terrains des joueurs dégagés** : dans les cinq mondes à terrains (œufs, dinosaures, jardins), le classement, le moulin ou un feu de camp pouvaient tomber dans l'enclos ou le potager d'un joueur. Corrigé, avec un test. Plantes mûres moitié plus grandes : elles se perdaient dans leur carré.
 - Non vérifié : tout cela dans le vrai moteur Roblox.
 
