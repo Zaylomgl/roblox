@@ -93,11 +93,11 @@ return function(Chair)
 				{ 1.35, 1.55, 0, 1.4, 1.4 },
 			}, { couleur = spire, cotes = 26, pas = 2, bout = 0.02, selonX = true })
 			for r = 1, 4 do -- enroulement visible sur la tranche
-				anneau(m, 1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 18)
-				anneau(m, -1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 18)
+				anneau(m, 1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 6 + r * 2)
+				anneau(m, -1.37, 1.55, 0, r * 0.32, 0.045, { 176, 142, 76 }, "x", 6 + r * 2)
 			end
 			for _, x in { -0.6, 0.6 } do
-				anneau(m, x, 1.55, 0, 1.57, 0.04, { 150, 60, 48 }, "x", 24)
+				anneau(m, x, 1.55, 0, 1.57, 0.04, { 150, 60, 48 }, "x", 20)
 			end
 			deplacer(m, debut, q[1], 0, q[2], q[3] + k)
 		end
@@ -226,7 +226,7 @@ return function(Chair)
 					0.17,
 					nuance({ 220, 180, 100 }, 0.86 + 0.16 * (k % 2)),
 					"y",
-					22
+					15
 				)
 			end
 			tourner(
@@ -267,7 +267,7 @@ return function(Chair)
 			for i = 0, 5 do
 				local x, z = -3 + i * 1.2, k * 1.85
 				if k == -1 then -- choux
-					for f = 0, 7 do
+					for f = 0, 5 do
 						local a = f * 2.4
 						local r = 0.52 - f * 0.05
 						boule(
@@ -282,7 +282,7 @@ return function(Chair)
 							7
 						)
 					end
-					boule(feuilles, x, 1.05, z, 0.32, 0.3, 0.32, { 176, 212, 138 }, 9)
+					boule(feuilles, x, 1.05, z, 0.32, 0.3, 0.32, { 176, 212, 138 }, 7)
 				elseif k == 0 then -- carottes : la racine dépasse
 					boule(feuilles, x, 0.76, z, 0.17, 0.13, 0.17, { 238, 128, 48 }, 8)
 					for f = 0, 5 do
@@ -291,7 +291,7 @@ return function(Chair)
 							{ x, 0.8, z },
 							{ x + cos(a) * 0.2, 1.4, z + sin(a) * 0.2 },
 							{ x + cos(a) * 0.5, 1.6 + alea(0, 0.2), z + sin(a) * 0.5, 0.02 },
-						}, 0.05, { 92, 158, 72 }, 5, 2)
+						}, 0.05, { 92, 158, 72 }, 4, 1)
 					end
 				else -- tomates sur tuteur
 					tube(bois, { { x, 0.4, z }, { x, 3.1, z } }, 0.05, { 176, 142, 92 }, 5, 1)
@@ -318,7 +318,7 @@ return function(Chair)
 								0.16,
 								0.17,
 								{ 222, 58, 44 },
-								8
+								6
 							)
 						end
 					end
@@ -652,7 +652,7 @@ return function(Chair)
 						else { 236, 216, 178 }
 				end
 				return nuance(c, 0.92 + 0.14 * bruit(x * 3, y * 3, z * 3))
-			end, 30, 3)
+			end, 28, 2)
 			if k < 3 then
 				for _, d in { -1, 1 } do
 					tube(m, {
@@ -746,7 +746,7 @@ return function(Chair)
 					return nuance(c, 0.72 + 0.34 * abs(cos(math.atan2(x - q[1], z - q[2]) * 5)))
 				end,
 				cotes = 40,
-				pas = 2,
+				pas = 1,
 				bout = 0,
 			})
 			for s = debut * 3 + 1, m.nb * 3, 3 do -- côtes creusées
@@ -954,7 +954,7 @@ return function(Chair)
 					0.24,
 					0.25,
 					nuance(if k == 1 then plan.couleur else { 236, 170, 62 }, alea(0.82, 1.15)),
-					9
+					7
 				)
 			end
 			local anse = {}

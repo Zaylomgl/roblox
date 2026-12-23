@@ -3624,6 +3624,7 @@ local SUSPENDUS = {
 	-- posés sur un mur ou sur une charpente
 	ecailles = true,
 	rosace = true,
+	couverture = true,
 }
 
 -- Le plan écrit sur un modèle donne une peau saine : de près, sur téléphone, et de loin.
@@ -4309,20 +4310,7 @@ local function coins(nom)
 		end
 		-- vue la plus chargée, finesse « Belle » (voir Betes.client : 90 et 330 studs)
 		local Chair, poids, liste = monde.Chair, {}, {}
-		local LOIN = {
-			ballon = 1500,
-			voilier = 1500,
-			phare = 1500,
-			moulin = 1500,
-			avion = 700,
-			epave = 700,
-			torii = 500,
-			voiture = 420,
-		}
-		local GRANDS = { humain = 0.55, ballon = 3, voilier = 3, avion = 2, epave = 2, torii = 1.5 }
-		for _, g in { "baleine", "loch", "pilier", "serpent" } do
-			LOIN[g], GRANDS[g] = 900, 2
-		end
+		local LOIN, GRANDS = Chair.LOIN, Chair.GRANDS
 		for _, o in m:GetDescendants() do
 			local c = o:IsA("Model") and o:GetAttribute("Chair")
 			if c and o.PrimaryPart then
@@ -4816,7 +4804,10 @@ M["fabrique : monuments sculptés"] = function(t)
 				n[cle] = n[cle] or {}
 				table.insert(n[cle], m)
 				if
-					table.find({ "statue", "toitjaponais", "ecailles", "fleche", "rosace", "epave", "avion" }, plan.g)
+					table.find(
+						{ "statue", "toitjaponais", "ecailles", "fleche", "rosace", "epave", "avion", "couverture" },
+						plan.g
+					)
 				then
 					peauSaine(t, m)
 				end
@@ -4833,10 +4824,22 @@ M["fabrique : monuments sculptés"] = function(t)
 	t.egal(#bati("temple", "jungle").serpent, 2)
 	t.egal(#bati("ruines", "jungle").geant, 1)
 
+	for g = 1, 4 do -- un rocher de loin reste léger (il reprenait sa version complète)
+		local n = 0
+		for _, q in monde.Chair.creature({ g = "rocher", graine = g, couleur = { 120, 120, 120 } }, 0.35) do
+			n += #q.t / 3
+		end
+		t.vrai(n >= 90 and n < 300)
+	end
 	local eglise = bati("eglise", "fjord")
 	t.egal(#eglise.ecailles, 3)
 	t.egal(#eglise.fleche, 1)
 	t.egal(#eglise.rosace, 2)
+	-- une maison par sorte de toit : tuile, planches et neige, chaume, ardoise à trous
+	for _, nom in { "automne", "boreal-oeufs", "jungle", "landes-nuits" } do
+		local maison = bati("cabane", nom)
+		t.vrai(#maison.couverture >= 3) -- grand toit, lucarne, auvent
+	end
 	bati("epave", "fjord")
 	bati("avion", "volcan")
 

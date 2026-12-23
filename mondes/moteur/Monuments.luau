@@ -427,6 +427,316 @@ return function(Chair)
 		return { tuiles, bois }
 	end)
 
+	-- Nappe lisse de (nt + 1) × (nx + 1) points ; f(i, j) renvoie un point et sa couleur.
+	-- Elle regarde du côté de `n`.
+	local function nappe(m, nt, nx, n, f)
+		local pts, s = {}, {}
+		for j = 0, nt do
+			for i = 0, nx do
+				local p, c = f(i, j)
+				table.insert(pts, p)
+				table.insert(s, U.sommet(m, p[1], p[2], p[3], c))
+			end
+		end
+		local function sens(a, b, c)
+			local p, q, r = pts[a], pts[b], pts[c]
+			local ux, uy, uz = q[1] - p[1], q[2] - p[2], q[3] - p[3]
+			local vx, vy, vz = r[1] - p[1], r[2] - p[2], r[3] - p[3]
+			return (uy * vz - uz * vy) * n[1] + (uz * vx - ux * vz) * n[2] + (ux * vy - uy * vx) * n[3]
+		end
+		local milieu = floor(nt / 2) * (nx + 1) + floor(nx / 2) + 1
+		local droit = sens(milieu, milieu + 1, milieu + nx + 2) > 0
+		for j = 0, nt - 1 do
+			for i = 1, nx do
+				local a, b = j * (nx + 1) + i, (j + 1) * (nx + 1) + i
+				if droit then
+					U.triangle(m, s[a], s[a + 1], s[b + 1])
+					U.triangle(m, s[a], s[b + 1], s[b])
+				else
+					U.triangle(m, s[a], s[b + 1], s[a + 1])
+					U.triangle(m, s[a], s[b], s[b + 1])
+				end
+			end
+		end
+	end
+
+	local COUVERTURE = {}
+
+	-- Tuiles creuses en terre cuite : une bosse, une gouttière, chaque rang coiffe le suivant.
+	function COUVERTURE.tuile(m, plan, ici, n, large, long, alea)
+		local loin, fin = U.loin(), if plan.pans == 1 then 1 else U.finesse()
+		local seul = if plan.pans == 1 then 2.4 else 1 -- petit pan : ses rangs se voient encore de loin
+		local rangs = math.max(2, floor(long / (if loin then 3 / seul ^ 1.5 elseif fin >= 1 then 1.7 else 2.3) + 0.5))
+		local nb = math.max(
+			2,
+			floor(large / (if loin then 5 / seul ^ 2.3 elseif fin >= 1 then 1.8 / seul ^ 0.3 else 2.6) + 0.5)
+		)
+		local pas, haut = large / nb, long / rangs
+		local PROFIL = if loin
+			then { { 0, 0.1 }, { 1, 0.1 } }
+			elseif fin >= 1 then { { 0, 0 }, { 0.26, 0.32 }, { 0.68, 0.32 }, { 1, 0 } }
+			else { { 0, 0 }, { 0.47, 0.34 }, { 1, 0 } }
+		for r = 0, rangs - 1 do
+			for k = 0, nb - 1 do
+				local teinte = nuance(plan.couleur, alea(0.8, 1.16))
+				if not plan.vieux or loin or alea() > 0.08 then
+					local x0, t0, t1 = -large / 2 + k * pas, r * haut, (r + 1) * haut + 0.1
+					local glisse = if plan.vieux then alea(-0.1, 0.16) else 0
+					for q = 1, #PROFIL - 1 do
+						local a, b = PROFIL[q], PROFIL[q + 1]
+						local xa, xb = x0 + a[1] * pas, x0 + b[1] * pas
+						local c = nuance(teinte, 0.72 + 0.9 * (a[2] + b[2]) / 2)
+						facette(
+							m,
+							c,
+							n[1],
+							n[2],
+							n[3],
+							ici(xa, t0, 0.02 + a[2]),
+							ici(xb, t0, 0.02 + b[2]),
+							ici(xb, t1 + glisse, 0.16 + b[2]),
+							ici(xa, t1 + glisse, 0.16 + a[2])
+						)
+						if not loin and fin >= 1 and a[2] > 0 and b[2] > 0 then -- tranche sombre : l'ombre sous chaque tuile
+							local o, d = ici(0, 0, 0), ici(0, 1, 0)
+							facette(
+								m,
+								nuance(plan.couleur, 0.42),
+								d[1] - o[1],
+								d[2] - o[2],
+								d[3] - o[3],
+								ici(xa, t1 + glisse, 0.16 + a[2]),
+								ici(xb, t1 + glisse, 0.16 + b[2]),
+								ici(xb, t1 + glisse, 0),
+								ici(xa, t1 + glisse, 0)
+							)
+						end
+					end
+				end
+			end
+		end
+		return 0.34
+	end
+
+	-- Planches dans le sens de la pente, bouts inégaux, une sur deux posée par-dessus.
+	function COUVERTURE.planche(m, plan, ici, n, large, long, alea)
+		local loin, fin = U.loin(), if plan.pans == 1 then 1 else U.finesse()
+		local seul = if plan.pans == 1 then 2.4 else 1 -- petit pan : ses rangs se voient encore de loin
+		local nb = math.max(3, floor(large / (if loin then 4 / seul ^ 1.6 elseif fin >= 1 then 1.35 else 2.1) + 0.5))
+		local pas = large / nb
+		for k = 0, nb - 1 do
+			local x = -large / 2 + (k + 0.5) * pas
+			local e = if k % 2 == 0 then 0.1 else 0.24
+			local fin_ = long + alea(-0.3, 0.22)
+			if not plan.vieux or loin or alea() > 0.1 then
+				poutre(
+					m,
+					ici(x, 0, e),
+					ici(x + (if plan.vieux then alea(-0.2, 0.2) else 0), fin_, e),
+					pas * (if k % 2 == 0 then 1.02 else 1.16),
+					0.2,
+					nuance(plan.couleur, alea(0.74, 1.14)),
+					n,
+					0.04
+				)
+			end
+		end
+		if not loin then -- deux lattes clouées en travers
+			for _, t in { 0.3, 0.74 } do
+				poutre(m, ici(-large / 2, long * t, 0.4), ici(large / 2, long * t, 0.4), 0.34, 0.14, plan.bois, n, 0.03)
+			end
+		end
+		return 0.36
+	end
+
+	-- Chaume : épais, arrondi au bord, strié de paille ; faîtage festonné tenu par des baguettes.
+	function COUVERTURE.chaume(m, plan, ici, n, large, long, alea, bois)
+		local loin = U.loin()
+		local paille, g, ep = plan.couleur, alea(0, 50), plan.epais or 1
+		local seul = plan.pans == 1
+		-- au faîte, les deux pans se rejoignent sans laisser de fente
+		local function haut(e)
+			local o, d = ici(0, 0, e), ici(0, 1, e)
+			return if seul then 0 else -abs(o[3]) / abs(d[3] - o[3])
+		end
+		local function bord(x) -- côtés arrondis
+			return 1 - 0.5 * lisse(large / 2 - 0.8, large / 2, abs(x)) ^ 2
+		end
+		local nx = if loin then (if seul then 24 else 14) else math.clamp(floor(large * 1.5 * U.finesse()), 10, 44)
+		local PROFIL = if loin
+			then { { 0, 1.15 }, { long - 0.2, 1 }, { long, 0 } }
+			else {
+				{ 0, 1.2 },
+				{ long * 0.25, 1.14 },
+				{ long * 0.5, 1.1 },
+				{ long * 0.75, 1.08 },
+				{ long - 0.5, 1.04 },
+				{ long - 0.08, 0.86 },
+				{ long + 0.1, 0.5 },
+				{ long + 0.02, 0.18 },
+				{ long - 0.25, 0 },
+			}
+		nappe(m, #PROFIL - 1, nx, n, function(i, j)
+			local u = i / nx * 2 - 1
+			local p = PROFIL[j + 1]
+			local x = u * large / 2
+			local meche = bruit(x * 2.3 + g, p[1] * 0.35, g)
+			local e = p[2] * ep * bord(x) * (0.94 + 0.12 * meche)
+			local t = (if j == 0 then haut(e) else p[1])
+				+ (if j > #PROFIL - 5 then (bruit(x * 1.7, g, 3) - 0.5) * 0.35 else 0)
+			local ombre = if p[2] < 0.6 then 0.55 else 0.84
+			return ici(x, t, e),
+				nuance(paille, ombre + 0.3 * bruit(x * 5 + g, p[1] * 0.6, 1) + 0.08 * sin(p[1] * 4.2 + meche * 3))
+		end)
+		-- les deux bouts, sous l'arrondi
+		for _, x in { -1, 1 } do
+			local face = {}
+			for _, p in PROFIL do
+				local e = p[2] * ep * 0.5
+				table.insert(face, ici(x * large / 2, if p[1] == 0 then haut(e) else p[1], e))
+			end
+			for k = 1, #face - 1 do
+				local a, b = face[k], face[k + 1]
+				facette(m, nuance(paille, 0.6), x, 0, 0, a, b, ici(x * large / 2, PROFIL[k][1], -0.1))
+				facette(
+					m,
+					nuance(paille, 0.6),
+					x,
+					0,
+					0,
+					b,
+					ici(x * large / 2, PROFIL[k][1], -0.1),
+					ici(x * large / 2, PROFIL[k + 1][1], -0.1)
+				)
+			end
+		end
+		if not loin then
+			local festons = math.max(3, floor(large / 2.4))
+			nappe(m, 2, festons * 4, n, function(i, j)
+				local u = i / (festons * 4)
+				local bas = (1.5 + 0.5 * abs(sin(u * festons * pi))) * ep
+				local x = (u - 0.5) * (large + 0.16)
+				local e = (if j == 2 then 0.9 else 1.42 - j * 0.04) * ep * bord(x)
+				return ici(x, if j == 0 then haut(e) else bas, e),
+					nuance(paille, (if j == 2 then 0.5 else 0.98) + 0.2 * bruit(u * 60, j, g))
+			end)
+			for _, t in { 0.5 * ep, 1.25 * ep } do
+				tube(
+					bois,
+					{ ici(0.5 - large / 2, t, 1.4 * ep), ici(large / 2 - 0.5, t, 1.4 * ep) },
+					0.07,
+					nuance(plan.bois, 1.1),
+					5,
+					4
+				)
+			end
+		end
+		return 1.3
+	end
+
+	-- Bardeaux : les écailles, plus larges et droites.
+	function COUVERTURE.ardoise(m, plan, ici, n, large, long, alea)
+		local loin, fin = U.loin(), if plan.pans == 1 then 1 else U.finesse()
+		local seul = if plan.pans == 1 then 2.4 else 1 -- petit pan : ses rangs se voient encore de loin
+		local rangs = math.max(2, floor(long / (if loin then 2.6 / seul elseif fin >= 1 then 1.35 else 2) + 0.5))
+		local nb = math.max(
+			2,
+			floor(large / (if loin then 60 / seul ^ 5 elseif fin >= 1 then 1.55 / seul ^ 0.75 else 2.5) + 0.5)
+		)
+		local pas, haut = large / nb, long / rangs
+		for r = rangs - 1, 0, -1 do
+			local decale = if r % 2 == 1 and nb > 2 then 0.5 else 0
+			for k = 0, nb - (if decale > 0 then 0 else 1) do
+				local g = math.max(-large / 2, -large / 2 + (k - decale) * pas)
+				local f = math.min(large / 2, -large / 2 + (k + 1 - decale) * pas)
+				if not plan.vieux or loin or alea() > 0.08 then
+					ecaille(
+						m,
+						nuance(plan.couleur, alea(0.76, 1.14)),
+						ici,
+						(g + f) / 2,
+						(f - g) * 0.97,
+						r * haut,
+						math.min(long + 0.12, (r + 1) * haut + 0.12),
+						n,
+						0.28
+					)
+				end
+			end
+		end
+		return 0.3
+	end
+
+	--[[
+		Couverture d'une maison : tuile, ardoise, planche ou chaume (`style`). Faîte le long de X, long × prof au sol,
+		`haut` au faîte, `debord` autour. pans = 1 : un seul pan, qui descend vers -Z depuis l'origine (auvent, appentis).
+		vieux : tuiles tombées ; neige : couche de neige arrondie sur le haut du toit.
+	]]
+	ajouter("couverture", function(plan)
+		local pose = COUVERTURE[plan.style] or COUVERTURE.ardoise
+		local dessus = chose(plan.matiere or "Slate")
+		local bois, blanc = chose("Wood"), chose("Limestone")
+		local seul = plan.pans == 1
+		local h, demi, d = plan.haut, if seul then plan.prof else plan.prof / 2, plan.debord or 0
+		local pente = math.sqrt(h * h + demi * demi)
+		local cy, cz = h / pente, demi / pente
+		local long, large = pente + d, plan.long + d * 2
+		local loin = U.loin()
+		local alea = A.hasard(plan.graine or 5)
+		local sommet = 0.3
+		for _, s in if seul then { -1 } else { -1, 1 } do
+			local n = { 0, cz, s * cy }
+			local base = if seul then 0 else h
+			local function ici(x, t, e)
+				local q = e + 0.2
+				return { x, base - t * cy + q * cz, s * (t * cz + q * cy) }
+			end
+			poutre(dessus, ici(0, 0, -0.1), ici(0, long - 0.1, -0.1), large - 0.1, 0.2, nuance(plan.bois, 0.7), n, 0.02)
+			sommet = pose(dessus, plan, ici, n, large, long, alea, bois)
+			if plan.style ~= "chaume" then
+				for _, x in { -1, 1 } do -- planches de rive
+					poutre(bois, ici(x * large / 2, 0, 0), ici(x * large / 2, long, 0), 0.3, 0.8, plan.bois, n)
+				end
+			end
+			if not loin and not seul then
+				local nc = math.max(2, floor(plan.long / 3.4))
+				for k = 0, nc do -- bouts de chevrons, sous le débord
+					local x = (k / nc - 0.5) * (plan.long - 0.6)
+					tube(
+						bois,
+						{ ici(x, long - d - 0.6, -0.36), ici(x, long - 0.35, -0.36) },
+						0.22,
+						nuance(plan.bois, 0.9),
+						4,
+						1
+					)
+				end
+			end
+			if plan.neige then
+				local nx, nt = if loin then 4 else math.clamp(floor(large * 0.9), 8, 26), if loin then 2 else 6
+				local g = alea(0, 90)
+				nappe(blanc, nt, nx, n, function(i, j)
+					local x = (i / nx - 0.5) * (large - 0.1)
+					local bas = long * (0.62 + 0.42 * bruit(x * 0.42 + g, g, 2))
+					local v = j / nt
+					local e = (sommet + 0.42) * (1 - v ^ 9) + 0.08 * bruit(x, v * 5, g)
+					e *= 1 - 0.6 * lisse(0.93, 1, abs(i / nx * 2 - 1))
+					return ici(x, bas * v, e), nuance({ 236, 241, 250 }, 0.94 + 0.06 * v)
+				end)
+			end
+		end
+		if not seul and plan.style ~= "chaume" then -- faîtière
+			local pts, nb = {}, if loin then 1 else math.max(2, floor(large / 1.9))
+			local y = h + sommet + 0.18
+			for k = 0, nb - 1 do
+				local a, b = -large / 2 + k * large / nb, -large / 2 + (k + 1) * large / nb
+				pts = { { a, y, 0, 0.42 }, { b + 0.06, y, 0, 0.36 } }
+				tube(dessus, pts, 0.42, nuance(plan.couleur, alea(0.7, 0.9)), if loin then 5 else 8, 1)
+			end
+		end
+		return { dessus, bois, blanc }
+	end)
+
 	-- Flèche de clocher : jupe carrée qui se resserre en huit pans, rangs d'écailles, boule et croix dorées.
 	ajouter("fleche", function(plan)
 		local tuiles, dore = chose(plan.matiere or "Slate"), chose("Metal", 0.2)

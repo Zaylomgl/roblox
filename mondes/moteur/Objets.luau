@@ -400,8 +400,8 @@ return function(Chair)
 					local a = -0.35 + k / 8 * (pi + 0.7)
 					table.insert(arc, { d * 2.86, 1.36 + sin(a) * 1.52, z - cos(a) * 1.52, 0.32, 0.17 })
 				end
-				peau(caisse, arc, { couleur = nuance(c, 1.03), cotes = 10, pas = 2 })
-				boule(sombre, d * 2.72, 1.4, z, 0.34, 1.5, 1.5, { 12, 12, 13 }, 20) -- passage de roue
+				peau(caisse, arc, { couleur = nuance(c, 1.03), cotes = 9, pas = 1 })
+				boule(sombre, d * 2.72, 1.4, z, 0.34, 1.5, 1.5, { 12, 12, 13 }, 11) -- passage de roue
 			end
 			-- lignes de caisse : joints de portière, poignée, bas de caisse, rétroviseur
 			for _, z in { -2.05, 2.1 } do
@@ -412,16 +412,16 @@ return function(Chair)
 			tube(metal, { { d * 2.8, 3.25, -1.9 }, { d * 3.15, 3.5, -1.95 } }, 0.06, CHROME, 6)
 			boule(caisse, d * 3.32, 3.58, -1.95, 0.3, 0.2, 0.2, c, 12)
 			-- phares ronds sertis, feux arrière
-			boule(metal, d * 1.86, 2.2, -5.78, 0.52, 0.5, 0.34, CHROME, 18)
-			boule(lampes, d * 1.86, 2.2, -5.94, 0.42, 0.4, 0.3, { 255, 246, 218 }, 16)
-			boule(metal, d * 1.7, 2.25, 6.12, 0.6, 0.36, 0.3, CHROME, 14)
-			boule(lampes, d * 1.7, 2.25, 6.26, 0.52, 0.29, 0.28, { 226, 30, 30 }, 14)
+			boule(metal, d * 1.86, 2.2, -5.78, 0.52, 0.5, 0.34, CHROME, 13)
+			boule(lampes, d * 1.86, 2.2, -5.94, 0.42, 0.4, 0.3, { 255, 246, 218 }, 11)
+			boule(metal, d * 1.7, 2.25, 6.12, 0.6, 0.36, 0.3, CHROME, 11)
+			boule(lampes, d * 1.7, 2.25, 6.26, 0.52, 0.29, 0.28, { 226, 30, 30 }, 11)
 			boule(lampes, d * 2.35, 1.78, -5.42, 0.2, 0.11, 0.24, { 255, 168, 60 }, 10)
 			-- échappement
 			tube(metal, { { d * 1.4, 0.95, 5.4 }, { d * 1.4, 0.94, 6.2 } }, 0.15, CHROME, 10, 1)
 		end
 		-- calandre bordée de chrome, pare-chocs cintrés, plaques
-		boule(sombre, 0, 1.95, -5.84, 1.05, 0.4, 0.26, { 14, 14, 16 }, 22)
+		boule(sombre, 0, 1.95, -5.84, 1.05, 0.4, 0.26, { 14, 14, 16 }, 14)
 		for k = -3, 3 do
 			tube(
 				metal,
@@ -524,14 +524,14 @@ return function(Chair)
 					{ x, 3.02, -0.55, 0.85, 0.24 },
 					{ x, 3.1, 0.3, 0.95, 0.32 },
 					{ x, 3.05, 1.3, 0.9, 0.3 },
-				}, { couleur = couture, cotes = 24, pas = 3, carre = 1.7 })
+				}, { couleur = couture, cotes = 16, pas = 2, carre = 1.7 })
 				peau(cuir, {
 					{ x, 3.1, 1.35, 0.85, 0.28 },
 					{ x, 4, 1.55, 0.95, 0.28 },
 					{ x, 4.8, 1.82, 0.82, 0.24 },
 					{ x, 5.05, 1.9, 0.5, 0.2 },
-				}, { couleur = couture, cotes = 24, pas = 3, carre = 1.7 })
-				boule(cuir, x, 5.38, 1.94, 0.45, 0.27, 0.2, peauSiege, 14)
+				}, { couleur = couture, cotes = 16, pas = 2, carre = 1.7 })
+				boule(cuir, x, 5.38, 1.94, 0.45, 0.27, 0.2, peauSiege, 10)
 			end
 		end
 		local membres = { caisse, metal, sombre, verre, cuir, lampes }
@@ -1037,7 +1037,11 @@ return function(Chair)
 		y a une gravure, le membre qui brille au fond.
 	]]
 	local function sculpture(forme, matiere: string, couleur, ech)
-		local f = Chair.pierres.lire(forme, if U.loin() then #forme.niveaux else 1)
+		local niveau = if U.loin() then #forme.niveaux else 1
+		while niveau > 1 and #forme.niveaux[niveau].t < 90 * 6 do -- trop léger : `creature` reprendrait la version de près
+			niveau -= 1
+		end
+		local f = Chair.pierres.lire(forme, niveau)
 		local m, creux = chose(matiere), nil
 		local ex, ey, ez = ech[1], ech[2], ech[3]
 		local numeros = {}
@@ -1254,6 +1258,7 @@ return function(Chair)
 	ajouter("banc", function(plan)
 		local bois, fer = chose("Wood"), chose("Metal", 0.05)
 		local c = nuance(plan.couleur, 1.12)
+		local pas = if U.loin() then 1 else 2
 		for k = 0, 4 do -- assise bombée, puis dossier incliné
 			local z = -0.85 + k * 0.42
 			local y = 1.72 - 0.06 * sin(k / 4 * pi) + (if k == 0 then -0.05 else 0)
@@ -1280,17 +1285,17 @@ return function(Chair)
 				{ x, 1.58, 0.8 },
 				{ x, 2.2, 1.18 },
 				{ x, 3.75, 1.55 },
-			}, 0.11, FER, 7, 2)
-			tube(fer, { { x, 0.05, 1.5 }, { x, 0.8, 1.1 }, { x, 1.6, 0.75 } }, 0.11, FER, 7, 2)
+			}, 0.11, FER, 7, pas)
+			tube(fer, { { x, 0.05, 1.5 }, { x, 0.8, 1.1 }, { x, 1.6, 0.75 } }, 0.11, FER, 7, pas)
 			tube(
 				fer,
 				{ { x, 1.6, -0.9 }, { x, 2.45, -0.95 }, { x, 2.62, -0.5 }, { x, 2.56, 0.5 }, { x, 2.7, 1.2 } },
 				0.09,
 				FER,
 				7,
-				2
+				pas
 			)
-			for _, z in { -1.05, 1.5 } do
+			for _, z in if U.loin() then {} else { -1.05, 1.5 } do
 				boule(fer, x, 0.07, z, 0.18, 0.09, 0.22, FER, 8)
 			end
 		end
@@ -1545,7 +1550,7 @@ return function(Chair)
 				peau(
 					pierre,
 					pts,
-					{ couleur = nuance(plan.pierre, alea(0.72, 1.12)), cotes = 10, pas = 2, carre = 1.9, bout = 0.15 }
+					{ couleur = nuance(plan.pierre, alea(0.72, 1.12)), cotes = 8, pas = 1, carre = 1.9, bout = 0.15 }
 				)
 			end
 		end
@@ -1577,15 +1582,15 @@ return function(Chair)
 		)
 		for _, e in { -1, 1 } do -- toit : rangs de bardeaux
 			for rang = 0, 5 do
-				for k = 0, 8 do
+				for k = 0, 6 do
 					local t = rang / 5
-					local x = -3.55 + k * 0.89 + (rang % 2) * 0.2
+					local x = -3.45 + k * 1.13 + (rang % 2) * 0.2
 					local y, z = 6.55 + t * 2.1, e * (2.55 - t * 2.35)
 					poutre(
 						toit,
 						{ x, y - 0.3, z + e * 0.34 },
 						{ x, y + 0.3, z - e * 0.3 },
-						0.82,
+						1.05,
 						0.1,
 						nuance(plan.toit, alea(0.72, 1.12)),
 						{ 0, 0.75, e * 0.66 },
@@ -1687,7 +1692,7 @@ return function(Chair)
 				)
 			end
 		end
-		nappe(toile, 40, 8, 0.07, function(u, v) -- toile rayée, creusée, bord festonné
+		nappe(toile, 30, 8, 0.07, function(u, v) -- toile rayée, creusée, bord festonné
 			local raie = floor(u * 9.999) % 2 == 0
 			return nuance(if raie then a else { 240, 234, 220 }, 0.93 + 0.08 * sin(u * 60) * v)
 		end, function(u, v)

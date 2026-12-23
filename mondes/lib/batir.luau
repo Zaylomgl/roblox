@@ -817,7 +817,7 @@ function B.maison(o, l, p, s, options)
 		end
 	end
 	for _, z in { -p / 2, p / 2 } do
-		piece({ l + 1, 0.8, 0.85 }, base * CFrame.new(0, h, z), s.bois, "Wood")
+		piece({ l + 1, 0.8, 0.85 }, base * CFrame.new(0, h - 0.75, z), s.bois, "Wood") -- sous le toit, jamais à travers
 	end
 	Details.soubassement(o * CFrame.new(0, 0.2, 0), l, p, s, alea)
 	Details.porte(base * CFrame.new(0, 0, -p / 2), s)
@@ -861,11 +861,12 @@ function B.maison(o, l, p, s, options)
 		h += 7.4
 	elseif variante == 2 then -- appentis et réserve de bois
 		local q = base * CFrame.new(l / 2 + 3.2, 0, p * 0.12)
-		piece(
-			{ 6.6, 0.4, p * 0.68 },
-			q * CFrame.new(0, 6.3, 0) * CFrame.Angles(0, 0, -0.32),
-			s.toit,
-			s.toitM or "Slate"
+		Details.pan(
+			q * CFrame.new(-3.13, 7.3, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+			p * 0.68,
+			6.6 * math.cos(0.32),
+			6.6 * math.sin(0.32),
+			s
 		)
 		for _, z in { -1, 1 } do
 			piece({ 0.6, 5.6, 0.6 }, q * CFrame.new(2.6, 2.4, z * p * 0.3), s.bois, "Wood")
@@ -885,7 +886,7 @@ function B.maison(o, l, p, s, options)
 	elseif variante == 3 then -- porche sur toute la façade, avec un banc
 		local q = base * CFrame.new(0, 0, -p / 2 - 2.8)
 		piece({ l, 0.5, 5 }, q * CFrame.new(0, -0.15, 0), B.nuance(s.bois, 1.1), "WoodPlanks")
-		piece({ l + 1.4, 0.4, 6 }, q * CFrame.new(0, 8.2, 0) * CFrame.Angles(-0.2, 0, 0), s.toit, s.toitM or "Slate")
+		Details.pan(q * CFrame.new(0, 8.75, 2.9), l + 1.4, 5.9, 1.2, s)
 		for n = 0, 3 do
 			if n ~= 1 or l > 26 then
 				piece({ 0.6, 7.8, 0.6 }, q * CFrame.new((n / 3 - 0.5) * (l - 1), 3.7, -2.1), s.bois, "Wood")
@@ -966,12 +967,9 @@ function B.maison(o, l, p, s, options)
 		})
 	end
 	-- auvent, lanterne et intérieur
-	piece(
-		{ 6.4, 0.35, 3 },
-		base * CFrame.new(0, 8.3, -p / 2 - 1.6) * CFrame.Angles(-0.22, 0, 0),
-		s.toit,
-		s.toitM or "Slate"
-	)
+	if variante ~= 3 then
+		Details.pan(base * CFrame.new(0, 8.5, -p / 2 - 0.2), 6.4, 2.9, 0.75, s)
+	end
 	local v = piece(
 		{ 0.7, 1, 0.7 },
 		base * CFrame.new(2.9, 6.6, -p / 2 - 0.7),
@@ -1687,7 +1685,7 @@ function B.sanctuaire(o, s)
 		couleur = s.toit,
 		bois = s.bois,
 	}, function()
-		B.toit(faite, 18, 14, 5, s, 2.4)
+		Details.toitPlat(faite, 18, 14, 5, s, 2.4)
 	end)
 	for _, x in { -6, 6 } do
 		B.statue("lion", o * CFrame.new(x, 0, 3.4), s.pierre, s.pierreM, { miroir = if x < 0 then 1 else nil })
@@ -1721,7 +1719,7 @@ function B.eglise(o, s) -- église en bois debout
 			bois = s.bois,
 			matiere = ecailles,
 		}, function()
-			B.toit(q, l, p, h, s, debord)
+			Details.toitPlat(q, l, p, h, s, debord)
 		end)
 	end
 	couvrir(bas * CFrame.new(0, 7, 0), 26, 18, 6, 2)

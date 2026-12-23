@@ -27,11 +27,98 @@ return function(B)
 	--------------------------------------------------------------------------------
 
 	local EPAIS = { Grass = 1.1, WoodPlanks = 0.35, ClayRoofTiles = 0.5 }
+	-- Couverture posée pièce par pièce chez le joueur ; un matériau absent d'ici garde le toit plat.
+	local COUVERTURE = {
+		ClayRoofTiles = { "tuile", "Limestone" },
+		Slate = { "ardoise", "Slate" },
+		RoofShingles = { "ardoise", "Slate" },
+		WoodPlanks = { "planche", "Wood" },
+		Grass = { "chaume", "Wood" },
+	}
 	local GOUTTIERE = { ClayRoofTiles = true, Slate = true, RoofShingles = true }
 
 	-- Toit à deux pans posé à la hauteur de `o`, faîte le long de X. `l` × `p` au sol, `h` de haut.
 	-- Chaque pan est d'un seul tenant : le motif des tuiles vient du matériau de Roblox.
 	function M.toit(o, l, p, h, s, debord: number?, options)
+		local op = options or {}
+		local style = COUVERTURE[s.toitM or "Slate"]
+		if style and not op.simple then
+			B.objet("Toiture", o, {
+				g = "couverture",
+				style = style[1],
+				matiere = style[2],
+				long = l,
+				prof = p,
+				haut = h,
+				debord = debord or 1.6,
+				couleur = s.toit,
+				bois = B.nuance(s.bois, 0.9),
+				vieux = s.abandon,
+				neige = s.neige,
+				epais = op.epais,
+				graine = math.floor(M.suite(o)(1, 90)),
+			}, function()
+				M.toitPlat(o, l, p, h, s, debord, { simple = op.epais ~= nil })
+			end)
+			if GOUTTIERE[s.toitM or "Slate"] and l > 9 and not s.abandon then
+				M.gouttieres(o, l, p, h, debord or 1.6)
+			end
+		else
+			M.toitPlat(o, l, p, h, s, debord, op)
+		end
+	end
+
+	-- Un seul pan (auvent, appentis) : `o` au milieu du bord haut, le pan descend vers -Z.
+	function M.pan(o, l, p, h, s)
+		local m = s.toitM or "Slate"
+		local style = COUVERTURE[m]
+		local function plat()
+			local e, long = EPAIS[m] or 0.4, math.sqrt(p * p + h * h)
+			piece(
+				{ l, e, long },
+				o * CFrame.Angles(-math.atan2(h, p), 0, 0) * CFrame.new(0, e / 2, -long / 2),
+				s.toit,
+				m
+			)
+		end
+		if not style then
+			return plat()
+		end
+		B.objet("Auvent", o, {
+			g = "couverture",
+			style = style[1],
+			matiere = style[2],
+			pans = 1,
+			long = l,
+			prof = p,
+			haut = h,
+			couleur = s.toit,
+			bois = B.nuance(s.bois, 0.9),
+			graine = math.floor(M.suite(o)(1, 90)),
+		}, plat)
+	end
+
+	function M.gouttieres(o, l, p, h, d)
+		local long = math.sqrt(h * h + (p / 2) ^ 2) + d
+		for _, cote in { 0, math.pi } do
+			local q = o
+				* CFrame.new(0, h, 0)
+				* CFrame.Angles(0, cote, 0)
+				* CFrame.Angles(-math.atan2(h, p / 2), 0, 0)
+				* CFrame.new(0, -0.12, -long - 0.22)
+			local x = l / 2 + d
+			B.tuyau(
+				(q * CFrame.new(-x, 0, 0)).Position,
+				(q * CFrame.new(x, 0, 0)).Position,
+				0.26,
+				{ 92, 88, 84 },
+				"Metal",
+				LIBRE
+			)
+		end
+	end
+
+	function M.toitPlat(o, l, p, h, s, debord: number?, options)
 		local op = options or {}
 		local d, m = debord or 1.6, s.toitM or "Slate"
 		local e = EPAIS[m] or 0.4
@@ -57,17 +144,6 @@ return function(B)
 						q * CFrame.new(x * (large / 2 - 0.05), -0.2, -long / 2),
 						B.nuance(s.bois, 0.9),
 						"Wood",
-						LIBRE
-					)
-				end
-				if GOUTTIERE[m] and large > 12 then
-					local y, z = -0.12, -long - 0.22
-					B.tuyau(
-						(q * CFrame.new(-large / 2, y, z)).Position,
-						(q * CFrame.new(large / 2, y, z)).Position,
-						0.26,
-						{ 92, 88, 84 },
-						"Metal",
 						LIBRE
 					)
 				end
@@ -229,7 +305,7 @@ return function(B)
 				{ classe = "WedgePart", solide = false }
 			)
 		end
-		M.toit(t, prof, 3.4, 1.4, s, 0.5, { simple = true })
+		M.toit(t, prof, 3.4, 1.4, s, 0.5, { epais = 0.5 })
 	end
 
 	-- Porte ouverte vers l'intérieur. `q` au seuil, dehors vers -Z.

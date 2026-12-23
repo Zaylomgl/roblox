@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 26 : de vrais toits, et des villages plus légers
+- **Toits** posés pièce par pièce dans tous les villages : tuiles creuses, ardoises, planches ou chaume selon le monde, lucarnes et auvents compris. Quelques tuiles manquent dans les villages abandonnés ; vraie couche de neige sur les planches du monde de glace.
+- La poutre qui perçait le bas de chaque toit est descendue dessous.
+- **Neige** : plus d'herbe ni de mousse à moins de 3,5 studs, sauf dans le monde de glace, qui a ses plantes à lui.
+- **Bug de vitesse corrigé** : vus de loin, les rochers sculptés gardaient leur version complète (660 triangles au lieu de 210), dans tous les mondes.
+- Petits objets (tonneaux, bancs, paniers…) en version légère un peu plus tôt. Les distances sont maintenant au même endroit pour le jeu et pour le test, qui en avait une copie incomplète.
+- **Classement** : la prochaine place libre invite le joueur au lieu d'une ardoise vide.
+- Non vérifié dans Roblox : tout ce qui précède.
+
 ## 2026-12-23 — Version 25 : églises, drakkar et avion
 - **Église** : toits couverts d'écailles une par une, flèche évasée à croix dorée, rosaces de verre coloré, poteaux d'angle et croix de Saint-André. Les murs perçaient le bas du toit : corrigé.
 - **Drakkar échoué** : la proue finit en crosse sculptée au lieu d'une boule rouge.

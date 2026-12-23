@@ -104,7 +104,8 @@ return {
 		mur = { 158, 62, 50 },
 		murM = "WoodPlanks",
 		bois = { 96, 72, 56 },
-		toit = { 226, 234, 244 },
+		toit = { 122, 88, 64 },
+		neige = true, -- sur les toits
 		toitM = "WoodPlanks",
 		pierre = { 136, 142, 152 },
 		pierreM = "Slate",

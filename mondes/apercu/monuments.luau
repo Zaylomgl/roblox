@@ -31,6 +31,10 @@ local LISTE = {
 	{ "camp", "savane-nuits" },
 	{ "cabane", "fjord" },
 	{ "eglise", "landes-nuits" },
+	{ "cabane", "automne", "maisons" },
+	{ "cabane", "boreal-oeufs", "maisons" },
+	{ "cabane", "jungle", "maisons" },
+	{ "cabane", "landes-nuits", "maisons" },
 }
 
 local COINS = {}
@@ -136,7 +140,7 @@ for _, a in process.args do
 end
 local planche = {}
 for _, l in LISTE do
-	if next(voulus) == nil or voulus[l[1]] then
+	if next(voulus) == nil or voulus[l[3] or l[1]] then
 		local d = decor.seul(l[1], monde.relief(l[2]).def.style)
 		local liste = peaux.liste(d)
 		for _, p in d:GetDescendants() do
