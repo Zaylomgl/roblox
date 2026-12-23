@@ -890,7 +890,8 @@ end
 local function preparerArbres(terrain)
 	for nom, c in Definition.couleurs or {} do
 		pcall(function() -- tous les matériaux ne se colorent pas
-			terrain:SetMaterialColor(Enum.Material[nom], Color3.fromRGB(c[1], c[2], c[3]))
+			local v = Nature.teinteSol(nom, c)
+			terrain:SetMaterialColor(Enum.Material[nom], Color3.fromRGB(v[1], v[2], v[3]))
 		end)
 	end
 	local palette = setmetatable({}, {

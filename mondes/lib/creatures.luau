@@ -117,19 +117,19 @@ end
 
 function K.licorne(a, c, raie)
 	local clair = B.nuance(c, 1.12)
-	local corps = a.bloc({ 2.6, 2.8, 5.2 }, a.q(0, 6.2, 0), c, "Fabric")
-	a.boule(1.55, 0, 6.35, -2.5, c, "Fabric")
-	a.boule(1.55, 0, 6.3, 2.5, c, "Fabric")
+	local corps = a.bloc({ 2.6, 2.8, 5.2 }, a.q(0, 6.2, 0), c, "Carpet")
+	a.boule(1.55, 0, 6.35, -2.5, c, "Carpet")
+	a.boule(1.55, 0, 6.3, 2.5, c, "Carpet")
 	pattes(a, 0.98, { -2.3, 2.3 }, 0.62, c, OR)
-	a.tube({ 0, 7, -2.8 }, { 0, 10.4, -4.5 }, 0.95, c, "Fabric")
-	a.boule(1.15, 0, 10.9, -4.9, c, "Fabric")
-	a.bloc({ 1.35, 1.25, 2.1 }, a.q(0, 10.4, -6.2) * CFrame.Angles(-0.35, 0, 0), c, "Fabric")
-	a.bloc({ 1.25, 0.95, 0.9 }, a.q(0, 9.95, -7.3) * CFrame.Angles(-0.35, 0, 0), clair, "Fabric")
+	a.tube({ 0, 7, -2.8 }, { 0, 10.4, -4.5 }, 0.95, c, "Carpet")
+	a.boule(1.15, 0, 10.9, -4.9, c, "Carpet")
+	a.bloc({ 1.35, 1.25, 2.1 }, a.q(0, 10.4, -6.2) * CFrame.Angles(-0.35, 0, 0), c, "Carpet")
+	a.bloc({ 1.25, 0.95, 0.9 }, a.q(0, 9.95, -7.3) * CFrame.Angles(-0.35, 0, 0), clair, "Carpet")
 	a.yeux(0.78, 11.05, -5.75, 0.44, { 70, 44, 110 })
 	a.tube({ 0, 11.7, -5.4 }, { 0, 14.6, -6.8 }, 0.26, OR, "Neon")
 	a.tube({ 0, 11.6, -5.35 }, { 0, 12.6, -5.8 }, 0.36, OR, "SmoothPlastic")
 	for _, s in { -1, 1 } do
-		a.bloc({ 0.4, 0.95, 0.28 }, a.q(s * 0.62, 12.1, -4.6) * CFrame.Angles(0, 0, -s * 0.25), c, "Fabric")
+		a.bloc({ 0.4, 0.95, 0.28 }, a.q(s * 0.62, 12.1, -4.6) * CFrame.Angles(0, 0, -s * 0.25), c, "Carpet")
 	end
 	-- crinière et queue en grosses mèches
 	for n, m in { { 11.9, -4.4, 0.8 }, { 11.1, -3.6, 0.95 }, { 10, -3.1, 1 }, { 8.9, -2.5, 0.95 }, { 8, -1.9, 0.8 } } do
@@ -139,47 +139,47 @@ function K.licorne(a, c, raie)
 			m[1],
 			m[2],
 			if n % 2 == 0 then raie else B.nuance(raie, 1.25),
-			"Fabric"
+			"Carpet"
 		)
 	end
 	for n, x in { -0.4, 0.1, 0.5 } do
 		local t = if n == 2 then B.nuance(raie, 1.25) else raie
-		a.tube({ x * 0.4, 7.2, 3.6 }, { x, 6, 5.4 }, 0.5, t, "Fabric")
-		a.tube({ x, 6.1, 5.3 }, { x * 1.4, 3, 5.9 }, 0.42, t, "Fabric")
+		a.tube({ x * 0.4, 7.2, 3.6 }, { x, 6, 5.4 }, 0.5, t, "Carpet")
+		a.tube({ x, 6.1, 5.3 }, { x * 1.4, 3, 5.9 }, 0.42, t, "Carpet")
 	end
 	return corps
 end
 
 function K.griffon(a, c, raie)
 	local plume = B.nuance(raie, 1.1)
-	local corps = a.bloc({ 2.8, 2.9, 5.2 }, a.q(0, 6.1, 0.2), c, "Fabric")
-	a.boule(1.75, 0, 6.4, -2.4, plume, "Fabric")
-	a.boule(1.6, 0, 6.1, 2.6, c, "Fabric")
+	local corps = a.bloc({ 2.8, 2.9, 5.2 }, a.q(0, 6.1, 0.2), c, "Carpet")
+	a.boule(1.75, 0, 6.4, -2.4, plume, "Carpet")
+	a.boule(1.6, 0, 6.1, 2.6, c, "Carpet")
 	pattes(a, 1.2, { -2.4, 2.5 }, 0.76, c, { 90, 74, 58 })
-	a.boule(1.5, 0, 7.8, -3.2, plume, "Fabric")
-	a.boule(1.4, 0, 9.2, -3.9, plume, "Fabric")
-	a.boule(1.42, 0, 10.6, -4.5, B.nuance(plume, 1.15), "Fabric")
+	a.boule(1.5, 0, 7.8, -3.2, plume, "Carpet")
+	a.boule(1.4, 0, 9.2, -3.9, plume, "Carpet")
+	a.boule(1.42, 0, 10.6, -4.5, B.nuance(plume, 1.15), "Carpet")
 	a.bloc({ 0.95, 0.9, 1.3 }, a.q(0, 10.4, -6.1), OR, "SmoothPlastic")
 	a.bloc({ 0.6, 1, 0.6 }, a.q(0, 9.9, -6.8) * CFrame.Angles(0.3, 0, 0), B.nuance(OR, 0.85), "SmoothPlastic")
 	a.yeux(0.85, 11, -5.35, 0.46, { 60, 40, 16 })
 	for _, s in { -1, 1 } do
-		a.bloc({ 0.45, 1.5, 0.4 }, a.q(s * 0.85, 12.1, -4.1) * CFrame.Angles(0.5, 0, -s * 0.4), raie, "Fabric")
-		a.bloc({ 0.35, 0.3, 1 }, a.q(s * 0.75, 11.6, -5.4) * CFrame.Angles(0.15, s * 0.25, 0), raie, "Fabric")
+		a.bloc({ 0.45, 1.5, 0.4 }, a.q(s * 0.85, 12.1, -4.1) * CFrame.Angles(0.5, 0, -s * 0.4), raie, "Carpet")
+		a.bloc({ 0.35, 0.3, 1 }, a.q(s * 0.75, 11.6, -5.4) * CFrame.Angles(0.15, s * 0.25, 0), raie, "Carpet")
 	end
-	a.tube({ 0, 6.4, 3.6 }, { 0, 7.2, 6.2 }, 0.32, c, "Fabric")
-	a.tube({ 0, 7.2, 6.2 }, { 0, 9.2, 7.4 }, 0.28, c, "Fabric")
-	a.boule(0.85, 0, 9.6, 7.5, raie, "Fabric")
-	ailes(a, 7.2, plume, B.nuance(raie, 0.6), "Fabric")
+	a.tube({ 0, 6.4, 3.6 }, { 0, 7.2, 6.2 }, 0.32, c, "Carpet")
+	a.tube({ 0, 7.2, 6.2 }, { 0, 9.2, 7.4 }, 0.28, c, "Carpet")
+	a.boule(0.85, 0, 9.6, 7.5, raie, "Carpet")
+	ailes(a, 7.2, plume, B.nuance(raie, 0.6), "Carpet")
 	return corps
 end
 
 function K.phenix(a, c, raie)
 	local feu, braise = B.nuance(c, 1.25), B.nuance(raie, 1.1)
-	local corps = a.boule(2.05, 0, 5.8, 0.2, c, "Fabric")
-	a.boule(1.85, 0, 5.9, -1.5, feu, "Fabric")
-	a.boule(1.5, 0, 6, 1.9, c, "Fabric")
-	a.tube({ 0, 6.8, -2.1 }, { 0, 9.6, -3.2 }, 0.85, feu, "Fabric")
-	a.boule(1.2, 0, 10.2, -3.5, feu, "Fabric")
+	local corps = a.boule(2.05, 0, 5.8, 0.2, c, "Carpet")
+	a.boule(1.85, 0, 5.9, -1.5, feu, "Carpet")
+	a.boule(1.5, 0, 6, 1.9, c, "Carpet")
+	a.tube({ 0, 6.8, -2.1 }, { 0, 9.6, -3.2 }, 0.85, feu, "Carpet")
+	a.boule(1.2, 0, 10.2, -3.5, feu, "Carpet")
 	a.bloc({ 0.7, 0.6, 1.2 }, a.q(0, 10, -4.9), OR, "SmoothPlastic")
 	a.bloc({ 0.45, 0.7, 0.4 }, a.q(0, 9.7, -5.45) * CFrame.Angles(0.3, 0, 0), B.nuance(OR, 0.85), "SmoothPlastic")
 	a.yeux(0.78, 10.55, -4.15, 0.42, { 70, 26, 10 })
@@ -194,35 +194,35 @@ function K.phenix(a, c, raie)
 			{ x, 6.6 - math.abs(n) * 0.3, 6.4 },
 			0.46,
 			if n % 2 == 0 then c else raie,
-			"Fabric"
+			"Carpet"
 		)
-		a.tube({ x, 6.6 - math.abs(n) * 0.3, 6.3 }, { x * 1.9, 5.4, 10.4 }, 0.34, raie, "Fabric")
+		a.tube({ x, 6.6 - math.abs(n) * 0.3, 6.3 }, { x * 1.9, 5.4, 10.4 }, 0.34, raie, "Carpet")
 		a.boule(0.62, x * 1.95, 5.3, 10.6, braise, "Neon")
 	end
 	for _, s in { -1, 1 } do
-		a.tube({ s * 0.9, 4.4, 0.3 }, { s * 1, 2.2, 0.9 }, 0.5, c, "Fabric")
+		a.tube({ s * 0.9, 4.4, 0.3 }, { s * 1, 2.2, 0.9 }, 0.5, c, "Carpet")
 		a.tube({ s * 1, 2.3, 0.9 }, { s * 1, 0.3, 0.3 }, 0.22, OR, "SmoothPlastic")
 		a.bloc({ 1, 0.3, 1.8 }, a.q(s * 1, 0.2, -0.2), OR, "SmoothPlastic")
 	end
-	ailes(a, 6.7, c, braise, "Fabric")
+	ailes(a, 6.7, c, braise, "Carpet")
 	return corps
 end
 
 function K.oie(a, c, raie)
-	local corps = a.boule(2.45, 0, 5.2, 0.5, c, "Fabric")
-	a.boule(2.1, 0, 5.3, -1.1, B.nuance(c, 1.06), "Fabric")
-	a.boule(1.6, 0, 5.7, 2.5, c, "Fabric")
-	a.bloc({ 1.8, 0.7, 2 }, a.q(0, 6.4, 4) * CFrame.Angles(0.5, 0, 0), raie, "Fabric")
-	a.tube({ 0, 6, -2.2 }, { 0, 10.2, -3 }, 0.7, B.nuance(c, 1.06), "Fabric")
-	a.boule(1.1, 0, 10.9, -3.2, B.nuance(c, 1.06), "Fabric")
+	local corps = a.boule(2.45, 0, 5.2, 0.5, c, "Carpet")
+	a.boule(2.1, 0, 5.3, -1.1, B.nuance(c, 1.06), "Carpet")
+	a.boule(1.6, 0, 5.7, 2.5, c, "Carpet")
+	a.bloc({ 1.8, 0.7, 2 }, a.q(0, 6.4, 4) * CFrame.Angles(0.5, 0, 0), raie, "Carpet")
+	a.tube({ 0, 6, -2.2 }, { 0, 10.2, -3 }, 0.7, B.nuance(c, 1.06), "Carpet")
+	a.boule(1.1, 0, 10.9, -3.2, B.nuance(c, 1.06), "Carpet")
 	a.bloc({ 0.95, 0.55, 1.5 }, a.q(0, 10.6, -4.8), ORANGE, "SmoothPlastic")
 	a.bloc({ 0.8, 0.3, 1.2 }, a.q(0, 10.25, -4.6), B.nuance(ORANGE, 0.85), "SmoothPlastic")
 	a.yeux(0.72, 11.2, -3.85, 0.38)
-	a.bloc({ 1.7, 0.5, 1.6 }, a.q(0, 7.6, -2.5) * CFrame.Angles(0.2, 0, 0), raie, "Fabric") -- foulard
+	a.bloc({ 1.7, 0.5, 1.6 }, a.q(0, 7.6, -2.5) * CFrame.Angles(0.2, 0, 0), raie, "Carpet") -- foulard
 	for _, s in { -1, 1 } do
 		local q = a.q(s * 2.35, 5.7, 0.9) * CFrame.Angles(0.15, 0, s * 0.22)
-		a.bloc({ 0.5, 2.3, 4 }, q, B.nuance(c, 0.94), "Fabric")
-		a.bloc({ 0.46, 1.5, 1.8 }, a.q(s * 2.2, 6, 3.4) * CFrame.Angles(0.35, 0, s * 0.2), raie, "Fabric")
+		a.bloc({ 0.5, 2.3, 4 }, q, B.nuance(c, 0.94), "Carpet")
+		a.bloc({ 0.46, 1.5, 1.8 }, a.q(s * 2.2, 6, 3.4) * CFrame.Angles(0.35, 0, s * 0.2), raie, "Carpet")
 		a.tube({ s * 0.95, 3.2, 0.5 }, { s * 1, 0.4, 0.5 }, 0.3, ORANGE, "SmoothPlastic")
 		a.bloc({ 1.5, 0.3, 2 }, a.q(s * 1, 0.2, -0.1), ORANGE, "SmoothPlastic")
 	end
@@ -231,25 +231,25 @@ end
 
 function K.autruche(a, c, raie)
 	local peau = { 226, 176, 156 }
-	local corps = a.boule(2.1, 0, 5.7, 0.4, c, "Fabric")
-	a.boule(1.8, 0, 5.8, -1.1, c, "Fabric")
-	a.boule(1.6, 0, 6, 1.9, B.nuance(c, 1.15), "Fabric")
+	local corps = a.boule(2.1, 0, 5.7, 0.4, c, "Carpet")
+	a.boule(1.8, 0, 5.8, -1.1, c, "Carpet")
+	a.boule(1.6, 0, 6, 1.9, B.nuance(c, 1.15), "Carpet")
 	for n = -2, 2 do -- panache
-		a.tube({ n * 0.3, 6.2, 2.8 }, { n * 0.8, 7.6 - math.abs(n) * 0.35, 4.8 }, 0.5, raie, "Fabric")
+		a.tube({ n * 0.3, 6.2, 2.8 }, { n * 0.8, 7.6 - math.abs(n) * 0.35, 4.8 }, 0.5, raie, "Carpet")
 	end
-	a.tube({ 0, 6.6, -2 }, { 0, 9.4, -2.9 }, 0.46, peau, "Fabric")
-	a.tube({ 0, 9.3, -2.9 }, { 0, 12, -3.1 }, 0.36, peau, "Fabric")
-	a.boule(0.95, 0, 12.4, -3.3, peau, "Fabric")
+	a.tube({ 0, 6.6, -2 }, { 0, 9.4, -2.9 }, 0.46, peau, "Carpet")
+	a.tube({ 0, 9.3, -2.9 }, { 0, 12, -3.1 }, 0.36, peau, "Carpet")
+	a.boule(0.95, 0, 12.4, -3.3, peau, "Carpet")
 	a.bloc({ 1.05, 0.4, 1.4 }, a.q(0, 12.1, -4.6), ORANGE, "SmoothPlastic")
 	a.yeux(0.66, 12.75, -3.85, 0.44)
 	for n = -1, 1 do
-		a.tube({ n * 0.2, 13.2, -3.1 }, { n * 0.5, 14, -2.7 }, 0.09, raie, "Fabric")
+		a.tube({ n * 0.2, 13.2, -3.1 }, { n * 0.5, 14, -2.7 }, 0.09, raie, "Carpet")
 	end
 	for _, s in { -1, 1 } do
-		a.bloc({ 0.5, 1.9, 3.4 }, a.q(s * 2.05, 6, 0.5) * CFrame.Angles(0.1, 0, s * 0.3), B.nuance(c, 1.1), "Fabric")
-		a.bloc({ 0.46, 1.4, 1.5 }, a.q(s * 2.05, 5.8, 2.6) * CFrame.Angles(0.3, 0, s * 0.3), raie, "Fabric")
-		a.tube({ s * 0.95, 4.4, 0.3 }, { s * 1.05, 2.7, -0.4 }, 0.62, peau, "Fabric")
-		a.tube({ s * 1.05, 2.8, -0.4 }, { s * 1.05, 0.4, 0.5 }, 0.26, peau, "Fabric")
+		a.bloc({ 0.5, 1.9, 3.4 }, a.q(s * 2.05, 6, 0.5) * CFrame.Angles(0.1, 0, s * 0.3), B.nuance(c, 1.1), "Carpet")
+		a.bloc({ 0.46, 1.4, 1.5 }, a.q(s * 2.05, 5.8, 2.6) * CFrame.Angles(0.3, 0, s * 0.3), raie, "Carpet")
+		a.tube({ s * 0.95, 4.4, 0.3 }, { s * 1.05, 2.7, -0.4 }, 0.62, peau, "Carpet")
+		a.tube({ s * 1.05, 2.8, -0.4 }, { s * 1.05, 0.4, 0.5 }, 0.26, peau, "Carpet")
 		a.bloc({ 0.8, 0.35, 1.9 }, a.q(s * 1.05, 0.2, -0.1), B.nuance(peau, 0.75), "SmoothPlastic")
 	end
 	return corps
@@ -258,29 +258,29 @@ end
 -- Penché en avant, comme quand il court : la selle tient sur son dos.
 function K.manchot(a, c, raie)
 	local blanc = { 246, 246, 250 }
-	local corps = a.boule(2.5, 0, 4.9, 0.3, c, "Fabric")
-	a.boule(2.45, 0, 3.3, 1.2, c, "Fabric")
-	a.boule(2, 0, 6.7, -1.2, c, "Fabric")
-	a.boule(2.3, 0, 2.75, 0.55, blanc, "Fabric")
-	a.boule(2.2, 0, 4.4, -0.45, blanc, "Fabric")
-	a.boule(1.75, 0, 6.1, -1.85, blanc, "Fabric")
-	a.boule(1.7, 0, 9, -2.5, c, "Fabric")
+	local corps = a.boule(2.5, 0, 4.9, 0.3, c, "Carpet")
+	a.boule(2.45, 0, 3.3, 1.2, c, "Carpet")
+	a.boule(2, 0, 6.7, -1.2, c, "Carpet")
+	a.boule(2.3, 0, 2.75, 0.55, blanc, "Carpet")
+	a.boule(2.2, 0, 4.4, -0.45, blanc, "Carpet")
+	a.boule(1.75, 0, 6.1, -1.85, blanc, "Carpet")
+	a.boule(1.7, 0, 9, -2.5, c, "Carpet")
 	for _, s in { -1, 1 } do
-		a.boule(0.95, s * 0.62, 8.9, -3.3, blanc, "Fabric")
-		a.boule(0.55, s * 1.35, 8.5, -2.7, raie, "Fabric") -- joues colorées
+		a.boule(0.95, s * 0.62, 8.9, -3.3, blanc, "Carpet")
+		a.boule(0.55, s * 1.35, 8.5, -2.7, raie, "Carpet") -- joues colorées
 		a.bloc(
 			{ 0.5, 1.5, 4 },
 			a.q(s * 2.7, 5.5, 0.6) * CFrame.Angles(-0.45, s * 0.35, s * 0.3),
 			B.nuance(c, 0.85),
-			"Fabric"
+			"Carpet"
 		)
 		a.tube({ s * 1.05, 1.6, 0.2 }, { s * 1.1, 0.3, 0.1 }, 0.55, ORANGE, "SmoothPlastic") -- chevilles
 		a.bloc({ 1.6, 0.5, 2.6 }, a.q(s * 1.15, 0.25, -0.5) * CFrame.Angles(0, -s * 0.2, 0), ORANGE, "SmoothPlastic")
-		a.tube({ s * 0.4, 10.4, -2.7 }, { s * 1.5, 11.2, -1.8 }, 0.16, raie, "Fabric")
+		a.tube({ s * 0.4, 10.4, -2.7 }, { s * 1.5, 11.2, -1.8 }, 0.16, raie, "Carpet")
 	end
 	a.bloc({ 0.8, 0.55, 1.5 }, a.q(0, 8.5, -4.6), ORANGE, "SmoothPlastic")
 	a.yeux(0.68, 9.35, -4, 0.42)
-	a.bloc({ 1.3, 0.5, 1.6 }, a.q(0, 1.7, 3.6) * CFrame.Angles(-0.4, 0, 0), B.nuance(c, 0.85), "Fabric")
+	a.bloc({ 1.3, 0.5, 1.6 }, a.q(0, 1.7, 3.6) * CFrame.Angles(-0.4, 0, 0), B.nuance(c, 0.85), "Carpet")
 	return corps
 end
 
@@ -335,13 +335,13 @@ local ROBES =
 -- long de `long`, des crocs, et des yeux posés sur la boule, jamais dedans.
 local function tete(a, r, h, z, c, oeil, long)
 	local avant = z - r * 0.72
-	a.boule(r, 0, h, z, c, "Fabric")
-	a.bloc({ r * 0.86, r * 0.66, long }, a.q(0, h - r * 0.3, avant - long / 2), B.nuance(c, 1.12), "Fabric")
+	a.boule(r, 0, h, z, c, "Carpet")
+	a.bloc({ r * 0.86, r * 0.66, long }, a.q(0, h - r * 0.3, avant - long / 2), B.nuance(c, 1.12), "Carpet")
 	a.bloc(
 		{ r * 0.7, r * 0.24, long * 0.88 },
 		a.q(0, h - r * 0.86, avant - long / 2) * CFrame.Angles(-0.2, 0, 0),
 		B.nuance(c, 0.7),
-		"Fabric"
+		"Carpet"
 	)
 	a.boule(r * 0.19, 0, h - r * 0.04, avant - long, { 16, 14, 18 }, "SmoothPlastic")
 	for _, s in { -1, 1 } do
@@ -361,26 +361,26 @@ end
 -- Loup de givre : pelage bleu nuit, échine de glace.
 function R.loup(a)
 	local c, glace = ROBES.loup, { 150, 222, 255 }
-	local corps = a.bloc({ 2.7, 3, 5.4 }, a.q(0, 6.9, 0.2), c, "Fabric")
-	a.boule(2, 0, 7.1, -2.5, c, "Fabric")
-	a.boule(1.55, 0, 6.8, 2.8, c, "Fabric")
-	a.bloc({ 2.1, 0.9, 4.8 }, a.q(0, 5.5, 0), B.nuance(c, 1.4), "Fabric")
+	local corps = a.bloc({ 2.7, 3, 5.4 }, a.q(0, 6.9, 0.2), c, "Carpet")
+	a.boule(2, 0, 7.1, -2.5, c, "Carpet")
+	a.boule(1.55, 0, 6.8, 2.8, c, "Carpet")
+	a.bloc({ 2.1, 0.9, 4.8 }, a.q(0, 5.5, 0), B.nuance(c, 1.4), "Carpet")
 	pattes(a, 1.15, { -2.4, 2.7 }, 0.84, c, B.nuance(c, 0.6))
-	a.tube({ 0, 7.7, -2.6 }, { 0, 8.7, -5 }, 1.62, c, "Fabric")
+	a.tube({ 0, 7.7, -2.6 }, { 0, 8.7, -5 }, 1.62, c, "Carpet")
 	tete(a, 1.6, 9, -5.9, B.nuance(c, 1.1), { 150, 242, 255 }, 1.7)
 	for _, s in { -1, 1 } do
-		a.bloc({ 0.85, 1.7, 0.45 }, a.q(s * 1.02, 10.8, -5.6) * CFrame.Angles(0.1, 0, -s * 0.24), c, "Fabric")
+		a.bloc({ 0.85, 1.7, 0.45 }, a.q(s * 1.02, 10.8, -5.6) * CFrame.Angles(0.1, 0, -s * 0.24), c, "Carpet")
 		for n = 0, 2 do -- collerette de fourrure
 			a.bloc(
 				{ 0.9, 1.9, 0.9 },
 				a.q(s * (1.5 - n * 0.42), 8.3 - n * 1.1, -4.2 + n * 0.1) * CFrame.Angles(0.5, 0, s * (0.5 - n * 0.3)),
 				B.nuance(c, 1.4 - n * 0.1),
-				"Fabric"
+				"Carpet"
 			)
 		end
 	end
-	a.tube({ 0, 7.4, 3.9 }, { 0, 6.6, 6.2 }, 0.8, c, "Fabric")
-	a.tube({ 0, 6.7, 6 }, { 0, 4.9, 7.9 }, 0.56, B.nuance(c, 1.5), "Fabric")
+	a.tube({ 0, 7.4, 3.9 }, { 0, 6.6, 6.2 }, 0.8, c, "Carpet")
+	a.tube({ 0, 6.7, 6 }, { 0, 4.9, 7.9 }, 0.56, B.nuance(c, 1.5), "Carpet")
 	for n = 0, 6 do
 		local z, haut = -4 + n * 1.25, 3 - math.abs(n - 2) * 0.32
 		local y = if n < 2 then 9.3 - n * 0.4 else 8.5
@@ -427,27 +427,27 @@ end
 -- Renarde aux neuf queues : blanche, une flamme rose au bout de chaque queue.
 function R.renarde(a)
 	local c, flamme = ROBES.renarde, { 255, 122, 190 }
-	local corps = a.bloc({ 2.2, 2.4, 5.2 }, a.q(0, 6.7, 0.2), c, "Fabric")
-	a.boule(1.55, 0, 6.9, -2.4, c, "Fabric")
-	a.boule(1.4, 0, 6.7, 2.7, c, "Fabric")
+	local corps = a.bloc({ 2.2, 2.4, 5.2 }, a.q(0, 6.7, 0.2), c, "Carpet")
+	a.boule(1.55, 0, 6.9, -2.4, c, "Carpet")
+	a.boule(1.4, 0, 6.7, 2.7, c, "Carpet")
 	pattes(a, 0.85, { -2.3, 2.6 }, 0.5, c, { 70, 54, 72 })
-	a.tube({ 0, 7.3, -2.5 }, { 0, 8.7, -4.5 }, 1.15, c, "Fabric")
+	a.tube({ 0, 7.3, -2.5 }, { 0, 8.7, -4.5 }, 1.15, c, "Carpet")
 	tete(a, 1.45, 9.2, -5.2, c, { 255, 196, 70 }, 1.7)
 	for _, s in { -1, 1 } do
-		a.bloc({ 1, 2.4, 0.4 }, a.q(s * 0.95, 11.2, -4.9) * CFrame.Angles(0.1, 0, -s * 0.26), c, "Fabric")
+		a.bloc({ 1, 2.4, 0.4 }, a.q(s * 0.95, 11.2, -4.9) * CFrame.Angles(0.1, 0, -s * 0.26), c, "Carpet")
 		a.bloc({ 0.54, 1.6, 0.2 }, a.q(s * 0.95, 11.1, -5.16) * CFrame.Angles(0.1, 0, -s * 0.26), flamme, "Neon")
 		a.bloc(
 			{ 0.8, 1.7, 0.8 },
 			a.q(s * 0.75, 7.4, -3.9) * CFrame.Angles(0.45, 0, s * 0.3),
 			B.nuance(c, 1.08),
-			"Fabric"
+			"Carpet"
 		)
 	end
 	for n = -4, 4 do
 		local t = n * 0.3
 		local x, y, z = math.sin(t) * 5.6, 8.6 + math.cos(t) * 3.4, 6.6 - math.abs(n) * 0.16
-		a.tube({ n * 0.1, 7, 3.5 }, { x * 0.6, 7 + (y - 7) * 0.5, 6 }, 0.46, B.nuance(c, 0.94), "Fabric")
-		a.tube({ x * 0.6, 7 + (y - 7) * 0.48, 5.95 }, { x, y, z }, 0.62, c, "Fabric")
+		a.tube({ n * 0.1, 7, 3.5 }, { x * 0.6, 7 + (y - 7) * 0.5, 6 }, 0.46, B.nuance(c, 0.94), "Carpet")
+		a.tube({ x * 0.6, 7 + (y - 7) * 0.48, 5.95 }, { x, y, z }, 0.62, c, "Carpet")
 		a.boule(0.78, x * 1.08, y + 0.7 * math.cos(t), z + 0.1, flamme, "Neon")
 	end
 	return corps
@@ -456,11 +456,11 @@ end
 -- Lion d'ombre : noir, une crinière de braises.
 function R.lion(a)
 	local c, braise = ROBES.lion, { 255, 116, 40 }
-	local corps = a.bloc({ 3, 3, 5.6 }, a.q(0, 6.8, 0.3), c, "Fabric")
-	a.boule(2, 0, 7, -2.4, c, "Fabric")
-	a.boule(1.7, 0, 6.8, 3, c, "Fabric")
+	local corps = a.bloc({ 3, 3, 5.6 }, a.q(0, 6.8, 0.3), c, "Carpet")
+	a.boule(2, 0, 7, -2.4, c, "Carpet")
+	a.boule(1.7, 0, 6.8, 3, c, "Carpet")
 	pattes(a, 1.25, { -2.4, 2.8 }, 0.96, c, B.nuance(c, 0.6))
-	a.tube({ 0, 7.7, -2.6 }, { 0, 8.9, -4.4 }, 1.5, c, "Fabric")
+	a.tube({ 0, 7.7, -2.6 }, { 0, 8.9, -4.4 }, 1.5, c, "Carpet")
 	tete(a, 1.75, 9.1, -5.2, B.nuance(c, 1.15), { 255, 226, 90 }, 1.2)
 	for rang, m in { { 2.35, -4.1, 15 }, { 2.75, -3.1, 17 }, { 2.4, -2.1, 14 } } do
 		for n = 0, m[3] - 1 do
@@ -472,15 +472,15 @@ function R.lion(a)
 					* CFrame.Angles(0, 0, -t)
 					* CFrame.Angles(0.5, 0, 0),
 				if vif then braise else B.nuance({ 120, 44, 30 }, 0.7 + (n % 4) * 0.16),
-				if vif then "Neon" else "Fabric"
+				if vif then "Neon" else "Carpet"
 			)
 		end
 	end
 	for _, s in { -1, 1 } do
-		a.boule(0.55, s * 1.25, 10.5, -5.1, c, "Fabric")
+		a.boule(0.55, s * 1.25, 10.5, -5.1, c, "Carpet")
 	end
-	a.tube({ 0, 7.4, 4.4 }, { 0, 6.2, 7.2 }, 0.3, c, "Fabric")
-	a.tube({ 0, 6.2, 7.1 }, { 0, 7.4, 9 }, 0.26, c, "Fabric")
+	a.tube({ 0, 7.4, 4.4 }, { 0, 6.2, 7.2 }, 0.3, c, "Carpet")
+	a.tube({ 0, 6.2, 7.1 }, { 0, 7.4, 9 }, 0.26, c, "Carpet")
 	a.boule(0.75, 0, 7.8, 9.5, braise, "Neon")
 	return corps
 end
@@ -491,7 +491,7 @@ function C.cheval(o, robe, accent, parentModele)
 	local ancien = B.courant()
 	local m = Instance.new("Model")
 	B.dans(m)
-	local a = atelier(o, 1, "Fabric")
+	local a = atelier(o, 1, "Carpet")
 	local clair = robe[1] * 0.3 + robe[2] * 0.59 + robe[3] * 0.11 > 120
 	-- la crinière tranche toujours sur la robe : on reconnaît un cheval à sa silhouette
 	local crin = if clair then Chair.outils.meler(B.nuance(robe, 0.5), accent, 0.35) else { 236, 214, 170 }
@@ -571,7 +571,7 @@ function C.rodeur(nom: string, o, parentModele)
 	local ancien = B.courant()
 	local m = Instance.new("Model")
 	B.dans(m)
-	local a = atelier(o, 1.18, "Fabric")
+	local a = atelier(o, 1.18, "Carpet")
 	a.k = 1.18
 	m.PrimaryPart = f(a)
 	vetir(m, o, { g = nom, k = 1.18, couleur = ROBES[nom] })

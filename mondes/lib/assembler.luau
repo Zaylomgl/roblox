@@ -142,6 +142,8 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 			"Gens",
 			"Pelages",
 			"Sculptures",
+			"Pierres",
+			"Statues",
 			"Objets",
 			"Places",
 			"Monuments",

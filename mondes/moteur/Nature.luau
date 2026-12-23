@@ -989,8 +989,46 @@ end
 -- Rochers et sous-bois
 --------------------------------------------------------------------------------
 
+-- Rocher sculpté dans Blender (Pierres.luau). La texture est projetée face par face : un sommet
+-- partagé par deux faces tournées autrement est dédoublé, sinon la roche s'étirerait.
+local function rocherSculpte(forme, detail)
+	local f = Nature.pierres.lire(forme, detail)
+	local m, vus = maillage("roche"), {}
+	local p, n = f.p, f.n
+	for k = 1, #f.t, 3 do
+		local a, b, c = f.t[k] * 3, f.t[k + 1] * 3, f.t[k + 2] * 3
+		local nx, ny, nz = croix(
+			p[b - 2] - p[a - 2],
+			p[b - 1] - p[a - 1],
+			p[b] - p[a],
+			p[c - 2] - p[a - 2],
+			p[c - 1] - p[a - 1],
+			p[c] - p[a]
+		)
+		nx, ny, nz = abs(nx), abs(ny), abs(nz)
+		local axe = if ny > nx and ny > nz then 1 elseif nx > nz then 2 else 3
+		local coins = {}
+		for q, i in { a, b, c } do
+			local cle = i * 3 + axe
+			if not vus[cle] then
+				local x, y, z = p[i - 2], p[i - 1], p[i]
+				local u = (if axe == 2 then z else x) * 0.31 + axe * 0.37
+				local v = (if axe == 1 then z else y) * 0.31 + axe * 0.21
+				vus[cle] = sommet(m, x, y, z, n[i - 2], n[i - 1], n[i], u, v, 0.4 + 0.6 * f.o[i / 3])
+			end
+			coins[q] = vus[cle]
+		end
+		triangle(m, coins[1], coins[2], coins[3])
+	end
+	return { m }
+end
+
 -- Rocher de rayon 1 : boule subdivisée, taillée par des plans puis érodée.
 function PORTS.rocher(e, detail, h)
+	local sculpte = Nature.pierres and Nature.pierres.FORMES["rocher" .. (e.forme or "")]
+	if sculpte then
+		return rocherSculpte(sculpte, detail)
+	end
 	local n = if detail == 1 then 11 elseif detail == 2 then 5 else 3
 	local plans = {}
 	for k = 1, e.plans or 13 do
@@ -1425,7 +1463,7 @@ function Nature.catalogue(def)
 	}
 	for v = 1, 4 do
 		modeles["rocher_" .. v] = {
-			essence = { port = "rocher", plans = 10 + v * 2, haut = if v == 4 then 1.5 else 1 },
+			essence = { port = "rocher", forme = v, plans = 10 + v * 2, haut = if v == 4 then 1.5 else 1 },
 			graine = v * 13,
 			textures = { roche = "roche" },
 		}
@@ -1529,6 +1567,33 @@ function Nature.modele(m, detail: number)
 		end
 	end
 	return parties
+end
+
+--[[
+	Couleur à donner au terrain pour voir celle qu'on a choisie. Le vrai Roblox assombrit l'herbe et le
+	grès de moitié et rend les terres plus vives (nuancier et captures dans Studio, 23/12/2026) :
+	`clair` éclaircit, `gris` retire de la couleur.
+]]
+local SOLS_REELS = {
+	Grass = { clair = 1.24, gris = 0.08 },
+	LeafyGrass = { clair = 1.2, gris = 0.12 },
+	Sandstone = { clair = 1.18, gris = 0.15 },
+	Cobblestone = { clair = 1.1, gris = 0.1 },
+	Ground = { clair = 1.06, gris = 0.25 },
+}
+function Nature.teinteSol(nom: string, c)
+	local r = SOLS_REELS[nom]
+	if not r then
+		return c
+	end
+	-- un tapis qui n'est pas vert (lavande) vire au bleu vif : on retire davantage de couleur
+	local gris = if nom == "LeafyGrass" and c[2] < max(c[1], c[3]) then 0.45 else r.gris
+	local moyen = (c[1] + c[2] + c[3]) / 3
+	local v = {}
+	for k = 1, 3 do
+		v[k] = floor(clamp((c[k] + (moyen - c[k]) * gris) * r.clair, 0, 255) + 0.5)
+	end
+	return v
 end
 
 -- Modèle d'un arbre de Relief (R.arbres) et son agrandissement horizontal et vertical.

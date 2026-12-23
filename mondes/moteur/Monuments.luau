@@ -10,6 +10,7 @@ return function(Chair)
 	local U, A = Chair.outils, Chair.atelier
 	local bruit, meler, nuance, lisse, boule = U.bruit, U.meler, U.nuance, U.lisse, U.boule
 	local chose, ajouter, peau, poutre, boite = A.chose, A.ajouter, A.peau, A.poutre, A.boite
+	local sculpture, mousse = A.sculpture, A.mousse
 	local tourner, tube, anneau, veine = A.tourner, A.tube, A.anneau, A.veine
 	local sin, cos, pi, abs, floor = math.sin, math.cos, math.pi, math.abs, math.floor
 
@@ -79,35 +80,175 @@ return function(Chair)
 		return { m }
 	end)
 
-	-- Bloc taillé puis usé, posé sur sa base : long × haut × prof.
+	-- Bloc taillé puis usé, posé sur sa base : long × haut × prof. Sculpté dans Blender : une poutre
+	-- s'il est allongé, un bloc sinon ; étiré à la taille demandée.
 	ajouter("pierre", function(plan)
-		local m, g = chose("Limestone"), plan.graine or 1
-		local l, h, p = plan.long / 2, plan.haut, plan.prof / 2
-		local use = (plan.usure or 1) * math.min(h, p) * 0.16
-		local pts = {}
-		for k = 0, 7 do
-			local t = k / 7 * 2 - 1
-			local bord = 1 - 0.12 * abs(t) ^ 6
-			table.insert(pts, { t * l, h / 2, 0, p * bord * 1.02, h / 2 * bord * 1.02 })
+		local g = plan.graine or 1
+		local l, h, p = plan.long, plan.haut, plan.prof
+		local c = calcaire(plan.couleur, g)
+		local function couleur(x, y, z)
+			return c(0, 0, x, y, z)
 		end
-		peau(m, pts, {
-			couleur = calcaire(plan.couleur, g),
-			cotes = 24,
-			pas = 2,
-			carre = 5,
-			bout = 0.06,
-			selonX = true,
-			forme = function(x, y, z)
-				local n = bruit(x * 0.8 + g, y * 0.9, z * 0.9) - 0.5
-				local n2 = bruit(x * 0.8, y * 0.9 + g, z * 0.9 + 7) - 0.5
-				-- éclats aux arêtes
-				local arete = (abs(y - h / 2) / (h / 2)) ^ 4 * (abs(z) / p) ^ 4
-				local e = arete * lisse(0.45, 0.8, bruit(x * 0.7 + g * 2, 3, z)) * use * 2.4
-				local s1, s2 = if y > h / 2 then 1 else -1, if z > 0 then 1 else -1
-				return x + n2 * use * 0.6, y + n * use - s1 * e, z + n2 * use - s2 * e
-			end,
-		})
+		local F = Chair.pierres.FORMES
+		if l > 2.6 * p then
+			return { (sculpture(F["poutre" .. (g % 2 + 1)], "Limestone", couleur, { l / 12.5, h / 2, p / 2.6 })) }
+		end
+		local n = (g - 1) % 3 + 1
+		local t = ({ { 2, 1.6, 2 }, { 2, 1.5, 1.8 }, { 2.2, 1.7, 1.9 } })[n]
+		return { (sculpture(F["bloc" .. n], "Limestone", couleur, { l / t[1], h / t[2], p / t[3] })) }
+	end)
+
+	-- Statues sculptées dans Blender, regard vers -Z : « lion » gardien (6,4 de haut), tête de
+	-- « serpent » à plumes (4,6), visage « geant » (13). `mousse` : couleur de ce qui pousse dessus.
+	ajouter("statue", function(plan)
+		local g = plan.graine or 1
+		local c = calcaire(plan.couleur, g)
+		local m = sculpture(Chair.statues[plan.sorte], "Limestone", function(x, y, z)
+			return c(0, 0, x, y, z)
+		end, { if plan.miroir then -1 else 1, 1, 1 })
+		if plan.miroir then -- dans un miroir, les faces tournent à l'envers
+			for k = 2, #m.t, 3 do
+				m.t[k], m.t[k + 1] = m.t[k + 1], m.t[k]
+			end
+		end
+		if plan.mousse then
+			mousse(m, plan.mousse, 0.75)
+		end
 		return { m }
+	end)
+
+	--[[
+		Toit japonais à quatre pans : pans creusés, coins relevés, rangs de tuiles rondes, arêtes et
+		leurs tuiles de bout, chevrons sous le bord. long (X) × prof (Z) au bord, `haut` au faîte ;
+		y = 0 sous le bord. Un toit carré finit en pointe, un toit long garde un faîte droit.
+	]]
+	ajouter("toitjaponais", function(plan)
+		local tuiles, bois = chose("Slate"), chose("Wood")
+		local loin = U.loin()
+		local c, sombre = plan.couleur, nuance(plan.couleur, 0.7)
+		local bord = plan.prof / 2
+		local plat = plan.long / 2 - bord -- demi-longueur du faîte
+		-- point d'un pan : u de -1 à 1 le long du bord, v de 0 (bord) à 1 (faîte), e : épaisseur
+		local function point(cote, u, v, e)
+			local grand = cote % 2 == 0 -- pans avant et arrière, le long de X
+			local r = bord * (1 - v)
+			local le_long = u * (if grand then plat + r else r)
+			local leve = plan.haut * 0.3 * abs(u) ^ 4 * (1 - v) ^ 3
+			local y = plan.haut * (0.62 * v + 0.38 * v * v) + leve + (e or 0)
+			local devant = if grand then r else plat + r
+			local s = if cote < 2 then -1 else 1
+			if grand then
+				return -s * le_long, y, s * devant
+			end
+			return s * devant, y, s * le_long
+		end
+		local N, K = if loin then 6 else 12, if loin then 3 else 7
+		for cote = 0, 3 do
+			for dessous = 0, 2 do -- les tuiles, puis le dessous du débord et le dos de ses planches
+				local m = if dessous == 0 then tuiles else bois
+				local monte = if dessous == 0 then 0.45 elseif dessous == 1 then 0 else 0.3
+				local S = {}
+				for i = 0, N do
+					S[i] = {}
+					for k = 0, K do
+						local v = k / K * (if dessous == 0 then 1 else 0.45)
+						local x, y, z = point(cote, i / N * 2 - 1, v, monte)
+						local teinte = if dessous == 0
+							then nuance(c, 0.66 + 0.3 * bruit(x * 0.8, y * 2, z * 0.8) + 0.14 * v)
+							else nuance(plan.bois, 0.72)
+						S[i][k] = U.sommet(m, x, y, z, teinte)
+					end
+				end
+				for i = 1, N do
+					for k = 1, K do
+						local a, b, d, e = S[i - 1][k - 1], S[i][k - 1], S[i][k], S[i - 1][k]
+						if dessous ~= 1 then
+							b, e = e, b
+						end
+						U.triangle(m, a, b, d)
+						U.triangle(m, a, d, e)
+					end
+				end
+			end
+			-- bord épais
+			local rive = {}
+			for i = 0, N do
+				local x, y, z = point(cote, i / N * 2 - 1, 0, 0.22)
+				table.insert(rive, { x, y, z })
+			end
+			tube(tuiles, rive, 0.27, sombre, 6, 1)
+			if not loin then
+				local demi = if cote % 2 == 0 then plat + bord else bord
+				local rangs = floor(demi / plan.pas)
+				for k = -rangs, rangs do -- rangs de tuiles rondes, du bord jusqu'à l'arête ou au faîte
+					local x0 = k * plan.pas
+					local libre = if cote % 2 == 0 then plat else 0
+					local fin = math.min(0.985, (demi - abs(x0)) / math.max(0.01, demi - libre))
+					if fin > 0.06 then
+						local teinte = nuance(c, 0.86 + 0.2 * bruit(k * 0.7, cote * 3, 1))
+						local avant
+						for q = 0, 3 do -- un dos d'âne : bien moins de facettes qu'un tube, même effet
+							local v = fin * q / 3
+							local demi_ici = libre + bord * (1 - v)
+							local rang = {}
+							for n = 0, 2 do
+								local u = math.clamp((x0 + (n - 1) * 0.2) / demi_ici, -1, 1)
+								local x, y, z = point(cote, u, v, if n == 1 then 0.74 else 0.42)
+								rang[n] = U.sommet(tuiles, x, y, z, if n == 1 then teinte else sombre)
+							end
+							for n = 0, if avant then 1 else -1 do
+								U.triangle(tuiles, avant[n], rang[n + 1], avant[n + 1])
+								U.triangle(tuiles, avant[n], rang[n], rang[n + 1])
+							end
+							avant = rang
+						end
+						-- disque au bout du rang
+						local x, y, z = point(cote, x0 / (libre + bord), 0, 0.42)
+						if U.finesse() >= 1 then
+							boule(tuiles, x, y, z, 0.24, 0.24, 0.24, sombre, 5)
+						end
+					end
+				end
+			end
+			if not loin then -- chevrons : ce qu'on voit en levant la tête sous le débord
+				local nb = floor((if cote % 2 == 0 then plat + bord else bord) / (plan.pas * 1.6))
+				for k = -nb, nb do
+					local u = k / (nb + 0.6)
+					local x1, y1, z1 = point(cote, u, 0.03, -0.1)
+					local x2, y2, z2 = point(cote, u, 0.4, -0.1)
+					poutre(bois, { x1, y1, z1 }, { x2, y2, z2 }, 0.34, 0.34, plan.bois)
+				end
+			end
+			-- arête, qui se redresse au coin ; sa tuile de bout
+			local arete = {}
+			for q = 0, 5 do
+				local x, y, z = point(cote, 1, q / 5, 0.66)
+				table.insert(arete, { x, y, z, if q == 0 then 0.42 else 0.34 })
+			end
+			tube(tuiles, arete, 0.34, sombre, 7, 1)
+			local p, q = arete[1], arete[2]
+			local dx, dz = p[1] - q[1], p[3] - q[3]
+			local l = math.sqrt(dx * dx + dz * dz)
+			dx, dz = dx / l, dz / l
+			tube(tuiles, {
+				{ p[1], p[2], p[3], 0.42 },
+				{ p[1] + dx * 0.9, p[2] + 0.55, p[3] + dz * 0.9, 0.3 },
+				{ p[1] + dx * 1.45, p[2] + 1.35, p[3] + dz * 1.45, 0.1 },
+			}, 0.3, sombre, 7, 1)
+		end
+		boite(bois, 0, 0, 0, plan.long * 0.76, 0.9, plan.prof * 0.76, nuance(plan.bois, 0.85), 0.05) -- plafond
+		local h = plan.haut + 0.75
+		if plat > 0.5 then -- faîte et ses deux tuiles cornues
+			tube(tuiles, { { -plat - 0.4, h, 0 }, { 0, h - 0.1, 0 }, { plat + 0.4, h, 0 } }, 0.55, sombre, 8, 1)
+			for _, x in { -1, 1 } do
+				tube(tuiles, {
+					{ x * (plat + 0.2), h, 0, 0.6 },
+					{ x * (plat + 0.7), h + 0.9, 0, 0.42 },
+					{ x * (plat + 0.3), h + 1.7, 0, 0.12 },
+				}, 0.4, sombre, 7, 1)
+			end
+		end
+		return { tuiles, bois }
 	end)
 
 	-- Stèle funéraire : dalle au sommet arrondi, croix ou disque gravé.

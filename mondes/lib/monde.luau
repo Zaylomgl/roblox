@@ -16,6 +16,8 @@ end
 M.Relief = M.module("mondes/moteur/Relief.luau")
 M.Nature = M.module("mondes/moteur/Nature.luau")
 M.Chair = M.module("mondes/moteur/Chair.luau")
+M.Nature.pierres = M.module("mondes/moteur/Pierres.luau")
+M.Chair.pierres, M.Chair.statues = M.Nature.pierres, M.module("mondes/moteur/Statues.luau")
 M.module("mondes/moteur/Gens.luau")(M.Chair)
 M.module("mondes/moteur/Pelages.luau")(M.Chair)
 M.module("mondes/moteur/Sculptures.luau")(M.Chair)

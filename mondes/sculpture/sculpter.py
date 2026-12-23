@@ -16,7 +16,7 @@ import numpy as np
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import cheval as C  # noqa: E402
-from scipy.ndimage import map_coordinates  # noqa: E402
+from commun import BASE, SIGNES, alleger, chiffres, lire, normales, octaedre, ombre  # noqa: E402
 
 ROBE, CRIN, SABOT, CUIR, ACCENT, METAL = range(6)
 PI = 3.1416
@@ -32,50 +32,6 @@ COUPES = [
     ("jarretP", "patteP", (0.63, 2.36, 1.98), (0, -0.85, 0.52), lambda x, y, z: (z > 0.8) & (x > 0.12) & (y < 2.9), 0.32, 0.15),
     ("canonP", "jarretP", (0.62, 1.78, 2.33), (0, -1, 0), lambda x, y, z: (z > 0.8) & (x > 0.12) & (y < 2.2), 0.3, 0.11),
 ]
-
-
-def alleger(s, f, cible, miroir=False):
-    """Blender retire les facettes les moins utiles."""
-    m = bpy.data.meshes.new("m")
-    m.from_pydata(s.tolist(), [], f.tolist())
-    o = bpy.data.objects.new("o", m)
-    bpy.context.collection.objects.link(o)
-    lissage = o.modifiers.new("l", "SMOOTH")
-    lissage.factor, lissage.iterations = 0.5, 2
-    d = o.modifiers.new("d", "DECIMATE")
-    d.ratio = min(1, cible / len(f))
-    d.use_collapse_triangulate = True
-    d.use_symmetry, d.symmetry_axis = miroir, "X"
-    r = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bpy.data.objects.remove(o)
-    return r
-
-
-def lire(m):
-    m.calc_loop_triangles()
-    p = np.array([v.co[:] for v in m.vertices])
-    n = np.array([v.normal[:] for v in m.vertices])
-    t = np.array([q.vertices[:] for q in m.loop_triangles])
-    return p, n, t
-
-
-def distance(pate, q):
-    c = [(q[:, i] - pate.bas[i]) / pate.pas for i in range(3)]
-    return map_coordinates(pate.d, c, order=1, mode="nearest")
-
-
-def normales(pate, p, n, e):
-    """Celles de la pâte, plus justes que celles des facettes ; `n` là où elle n'en donne pas."""
-    g = np.stack([distance(pate, p + np.eye(3)[i] * e) - distance(pate, p - np.eye(3)[i] * e) for i in range(3)], 1)
-    long = np.linalg.norm(g, axis=1, keepdims=True)
-    g = np.where(long > e * 0.3, g / np.maximum(1e-9, long), n)
-    return np.where(np.linalg.norm(g, axis=1, keepdims=True) > 0.5, g, [[0.0, 1.0, 0.0]])
-
-
-def ombre(pate, p, n, loin):
-    """Creux plus sombres : la matière voisine cache une part du ciel."""
-    libre = np.mean([np.clip(distance(pate, p + n * h) / h, 0, 1) for h in (loin * 0.4, loin)], axis=0)
-    return np.clip((0.35 + 0.65 * libre) * (0.9 + 0.1 * n[:, 1]), 0, 1)
 
 
 def smooth(t):
@@ -225,26 +181,7 @@ def fabriquer(loin=False):
     return m
 
 
-# Écriture : 91 signes par chiffre, deux chiffres par coordonnée. Un sommet = 10 signes.
-SIGNES = " !" + "".join(chr(c) for c in range(35, 127) if chr(c) not in "-:\\")  # « -- » et « :nom( » se liraient comme du code
-BASE = len(SIGNES)
 BAS, ETENDUE = -6.0, 15.0
-
-
-def chiffres(v, combien):
-    v, s = int(v), ""
-    for _ in range(combien):
-        s = SIGNES[v % BASE] + s
-        v //= BASE
-    return s
-
-
-def octaedre(n):
-    n = n / np.abs(n).sum()
-    x, y = n[0], n[1]
-    if n[2] < 0:
-        x, y = (1 - abs(n[1])) * (1 if n[0] >= 0 else -1), (1 - abs(n[0])) * (1 if n[1] >= 0 else -1)
-    return "".join(SIGNES[int(round((v * 0.5 + 0.5) * (BASE - 1)))] for v in (x, y))
 
 
 def ecrire(m):

@@ -36,14 +36,14 @@ local SIMPLES = {
 	epouvantail = function(s)
 		return {
 			{ "b", { 0.4, 6.6, 0.4 }, { 0, 3.3, 0.2 }, s.bois, "Wood" },
-			{ "b", { 5.2, 0.8, 0.8 }, { 0, 5, 0.2 }, s.accent, "Fabric", 1 },
-			{ "s", { 0.75 }, { 0, 6.4, 0 }, PAILLE, "Fabric", 1 },
+			{ "b", { 5.2, 0.8, 0.8 }, { 0, 5, 0.2 }, s.accent, "Carpet", 1 },
+			{ "s", { 0.75 }, { 0, 6.4, 0 }, PAILLE, "Carpet", 1 },
 		}
 	end,
 	ruche = function(s)
 		return {
 			{ "b", { 4.2, 1.2, 1.8 }, { 0, 0.6, 0 }, s.bois, "Wood" },
-			{ "b", { 3.6, 2.1, 1.7 }, { 0, 2.3, 0 }, PAILLE, "Fabric" },
+			{ "b", { 3.6, 2.1, 1.7 }, { 0, 2.3, 0 }, PAILLE, "Carpet" },
 		}
 	end,
 	potager = function(s)
@@ -56,19 +56,19 @@ local SIMPLES = {
 		return {
 			{ "b", { 0.4, 6.4, 0.4 }, { -4.5, 3.2, 0 }, s.bois, "Wood" },
 			{ "b", { 0.4, 6.4, 0.4 }, { 4.5, 3.2, 0 }, s.bois, "Wood" },
-			{ "b", { 7.6, 2.4, 0.2 }, { 0, 4.4, 0.1 }, { 240, 234, 224 }, "Fabric", 1 },
+			{ "b", { 7.6, 2.4, 0.2 }, { 0, 4.4, 0.1 }, { 240, 234, 224 }, "Carpet", 1 },
 		}
 	end,
 	filets = function(s)
 		return {
 			{ "b", { 8.6, 0.4, 0.4 }, { 0, 4.6, 0 }, s.bois, "Wood" },
-			{ "b", { 8, 4.2, 1.6 }, { 0, 2.4, 0 }, { 120, 150, 140 }, "Fabric" },
+			{ "b", { 8, 4.2, 1.6 }, { 0, 2.4, 0 }, { 120, 150, 140 }, "Carpet" },
 		}
 	end,
 	sechoir = function(s)
 		return {
 			{ "b", { 8.2, 0.4, 0.4 }, { 0, 5.9, 0 }, s.bois, "Wood" },
-			{ "b", { 7, 5.4, 2.4 }, { 0, 3, 0 }, { 196, 172, 140 }, "Fabric", 1 },
+			{ "b", { 7, 5.4, 2.4 }, { 0, 3, 0 }, { 196, 172, 140 }, "Carpet", 1 },
 		}
 	end,
 	ancre = function()
@@ -138,7 +138,7 @@ local SIMPLES = {
 		return {
 			{ "b", { 0.5, 5.6, 0.5 }, { -4.4, 2.8, 0.2 }, s.bois, "Wood" },
 			{ "b", { 0.5, 5.6, 0.5 }, { 4.4, 2.8, 0.2 }, s.bois, "Wood" },
-			{ "b", { 5.6, 1, 2.2 }, { 0, 2.4, 0 }, s.accent, "Fabric" },
+			{ "b", { 5.6, 1, 2.2 }, { 0, 2.4, 0 }, s.accent, "Carpet" },
 		}
 	end,
 	abreuvoir = function(s)

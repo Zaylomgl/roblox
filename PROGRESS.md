@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 23 : monuments, pierres et statues sculptés dans Blender
+- **Pierres levées gravées** : signes lumineux (spirale, soleil, vagues, lune) au creux de la roche, linteaux posés sur leurs deux pierres (l'un d'eux flottait), cristaux au centre du cercle.
+- **Rochers, blocs et linteaux** : vraies cassures et arêtes vives, dans tous les mondes.
+- **Statues** : deux lions gardiens à la pagode et au sanctuaire, deux têtes de serpent à plumes au pied du temple, un visage géant couvert de mousse derrière les ruines.
+- **Toits japonais** : pans courbes, rangs de tuiles, coins relevés, chevrons visibles d'en dessous.
+- **Couleurs mesurées dans le vrai Roblox** (nuancier) : le tissu des fanions, tentes et bannières sortait presque noir ; il change de matière partout. Herbe éclaircie, terres et lavande moins criardes.
+- La fabrique y gagne d'un coup : chaque nouveau monde utilise ces pierres, statues et toits.
+- Non vérifié dans Roblox : tout ce qui précède, sauf la mesure du nuancier.
+
 ## 2026-12-23 — Version 22 : sept mondes essayés dans le vrai Roblox, et ce qu'on y a vu
 - **Confirmé dans Studio sur la version 21** : jambes du cavalier visibles sur le cheval, l'oie et le pingouin (la cause était bien `AnimationConstraint`), selles, animaux lisses, herbe courte au départ, aile refusée en barque. Essai automatique : 48 réussites, 1 échec.
 - **Caméra collée à la tête après un voyage** (`volcan`) : on arrivait le dos à 2,5 studs d'un mur. Le même défaut existait au départ de `mine`, `karst-mine`, `jungle`, `automne`, `canyon`, `fjord` et dans trois hameaux. Chaque arrivée cherche maintenant une place dégagée, et un test le contrôle partout.

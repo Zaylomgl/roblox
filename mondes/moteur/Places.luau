@@ -147,7 +147,7 @@ return function(Chair)
 	end)
 
 	ajouter("epouvantail", function(plan)
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		tube(bois, { { 0, 0, 0.2 }, { 0.06, 6.6, 0.2 } }, 0.16, { 130, 96, 64 }, 8, 2)
 		tube(bois, { { -2.6, 5, 0.2 }, { 2.6, 5.1, 0.2 } }, 0.13, { 130, 96, 64 }, 8, 1)
 		local c = plan.couleur
@@ -208,7 +208,7 @@ return function(Chair)
 	end)
 
 	ajouter("ruche", function() -- deux ruches de paille sur leur banc
-		local paille, bois = chose("Fabric"), chose("Wood")
+		local paille, bois = chose("Carpet"), chose("Wood")
 		poutre(bois, { -2.1, 1.1, 0 }, { 2.1, 1.1, 0 }, 1.7, 0.22, veine({ 140, 104, 70 }, 1))
 		for _, x in { -1.6, 1.6 } do
 			for _, z in { -0.6, 0.6 } do
@@ -329,7 +329,7 @@ return function(Chair)
 	end)
 
 	ajouter("linge", function(plan) -- corde à linge, 9 de long
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for _, d in { -1, 1 } do
 			tube(bois, { { d * 4.5, 0, 0 }, { d * 4.4, 6.4, 0 } }, 0.17, { 136, 100, 68 }, 8, 1)
 			tube(bois, { { d * 4.4, 6, -0.9 }, { d * 4.4, 6, 0.9 } }, 0.12, { 136, 100, 68 }, 7, 1)
@@ -357,7 +357,7 @@ return function(Chair)
 	end)
 
 	ajouter("filets", function(plan) -- filets de pêche qui sèchent sur un râtelier
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for _, x in { -3.6, 0, 3.6 } do
 			tube(bois, { { x, 0, -0.9 }, { x, 4.6, 0 } }, 0.16, { 132, 104, 78 }, 7, 1)
 			tube(bois, { { x, 0, 0.9 }, { x, 4.6, 0 } }, 0.16, { 132, 104, 78 }, 7, 1)
@@ -450,7 +450,7 @@ return function(Chair)
 	end)
 
 	ajouter("casiers", function(plan) -- pile de casiers à homards et un tas de cordage
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for n, q in { { -1.2, 0, 0, 0 }, { 1.2, 0, 0.2, 0.12 }, { -0.1, 1.55, 0.1, -0.1 } } do
 			local d1, d2 = bois.nb, toile.nb
 			for k = 0, 2 do -- arceaux
@@ -667,7 +667,7 @@ return function(Chair)
 	end)
 
 	ajouter("piquenique", function(plan) -- table, bancs, nappe et goûter
-		local bois, toile, mets = chose("Wood"), chose("Fabric"), chose(nil, 0.03)
+		local bois, toile, mets = chose("Wood"), chose("Carpet"), chose(nil, 0.03)
 		for k = -2, 2 do
 			poutre(bois, { -3.2, 2.9, k * 0.56 }, { 3.2, 2.9, k * 0.56 }, 0.5, 0.2, veine(plan.bois, k + 3))
 		end
@@ -826,7 +826,7 @@ return function(Chair)
 	end)
 
 	ajouter("hamac", function(plan)
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		for _, d in { -1, 1 } do
 			tube(bois, { { d * 4.2, 0, 0.5 }, { d * 4.5, 5.2, 0 }, { d * 4.4, 5.8, 0 } }, 0.24, { 140, 104, 70 }, 9, 2)
 			for k = -2, 2 do

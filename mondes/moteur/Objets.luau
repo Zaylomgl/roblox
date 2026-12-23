@@ -680,7 +680,7 @@ return function(Chair)
 
 	ajouter("voilier", function(plan)
 		local c = plan.couleur
-		local bois, toile = chose("Wood"), chose("Fabric")
+		local bois, toile = chose("Wood"), chose("Carpet")
 		local forme = coque(bois, 26, 3.4, 3.4, c, { rangs = 7, nb = 20, ep = 1.6 })
 		nappe(bois, 16, 6, 0.2, function(_, v) -- pont : lames claires
 			return nuance({ 206, 172, 128 }, 0.88 + 0.2 * ((v * 13) % 1))
@@ -728,7 +728,7 @@ return function(Chair)
 	end)
 
 	ajouter("ballon", function(plan)
-		local toile, reste = chose("Fabric"), chose("Wood")
+		local toile, reste = chose("Carpet"), chose("Wood")
 		local a, b = plan.couleur, plan.autre
 		local profil = {}
 		for k = 0, 18 do
@@ -773,7 +773,7 @@ return function(Chair)
 	end)
 
 	ajouter("planeur", function(plan)
-		local toile, tubes = chose("Fabric"), chose("Metal")
+		local toile, tubes = chose("Carpet"), chose("Metal")
 		local a = plan.couleur
 		for _, d in { -1, 1 } do -- chaque aile : bord d'attaque raide, toile en creux entre les lattes
 			nappe(toile, 14, 6, 0.07, function(u, v)
@@ -911,7 +911,7 @@ return function(Chair)
 	ajouter("epave", function(plan)
 		local alea = hasard(plan.graine or 3)
 		local c = plan.couleur
-		local m, toile = chose("Wood"), chose("Fabric")
+		local m, toile = chose("Wood"), chose("Carpet")
 		local L = 46
 		local forme = coque(m, L, 7.4, 9.4, c, { rangs = 9, nb = 26, ep = 3, alea = alea })
 		tube(
@@ -1028,13 +1028,50 @@ return function(Chair)
 		end
 	end
 
+	--[[
+		Forme sculptée dans Blender (Pierres.luau, Statues.luau). `couleur` : teinte, ou fonction
+		(x, y, z) → teinte ; `ech` : agrandissement { x, y, z }. Rend le membre de pierre et, s'il
+		y a une gravure, le membre qui brille au fond.
+	]]
+	local function sculpture(forme, matiere: string, couleur, ech)
+		local f = Chair.pierres.lire(forme, if U.loin() then #forme.niveaux else 1)
+		local m, creux = chose(matiere), nil
+		local ex, ey, ez = ech[1], ech[2], ech[3]
+		local numeros = {}
+		for i, sorte in f.m do
+			local x, y, z = f.p[i * 3 - 2] * ex, f.p[i * 3 - 1] * ey, f.p[i * 3] * ez
+			local q = m
+			if sorte == 1 then
+				creux = creux or chose(nil, nil, nil, "gravure")
+				q = creux
+			end
+			local teinte = if sorte == 1
+				then { 255, 255, 255 }
+				else nuance(if type(couleur) == "function" then couleur(x, y, z) else couleur, 0.5 + 0.54 * f.o[i])
+			numeros[i] = sommet(q, x, y, z, teinte)
+			local nx, ny, nz = f.n[i * 3 - 2] / ex, f.n[i * 3 - 1] / ey, f.n[i * 3] / ez
+			local l = sqrt(nx * nx + ny * ny + nz * nz)
+			local k = q.nb * 3
+			q.n[k - 2], q.n[k - 1], q.n[k] = nx / l, ny / l, nz / l
+		end
+		for k = 1, #f.t, 3 do
+			local a, b, c = f.t[k], f.t[k + 1], f.t[k + 2]
+			local q = if f.m[a] == 1 then creux else m
+			table.insert(q.t, numeros[a])
+			table.insert(q.t, numeros[b])
+			table.insert(q.t, numeros[c])
+		end
+		return m, creux
+	end
+
 	ajouter("rocher", function(plan) -- rayon 1 : l'échelle est posée sur le modèle
-		local m = chose("Slate")
 		local g = plan.graine or 1
-		local alea = hasard(g + 40)
-		bloc(m, 0, 0.42, 0, 0.98, plan.couleur, g, 0.74, 2)
-		bloc(m, alea(0.5, 0.75), 0.18, alea(-0.4, 0.4), 0.52, nuance(plan.couleur, 0.94), g + 9, 0.8, 1.5)
-		bloc(m, alea(-0.75, -0.5), 0.12, alea(-0.5, 0.5), 0.4, nuance(plan.couleur, 1.05), g + 17, 0.8, 1)
+		local m = sculpture(Chair.pierres.FORMES["rocher" .. ((g - 1) % 4 + 1)], "Slate", function(x, y, z)
+			return nuance(plan.couleur, 0.86 + 0.28 * bruit(x * 2 + g, y * 3, z * 2))
+		end, { 1.05, 0.95, 1.05 })
+		for k = 2, m.nb * 3, 3 do
+			m.p[k] += 0.34
+		end
 		if plan.mousse then
 			mousse(m, plan.mousse, 0.8)
 		end
@@ -1118,40 +1155,18 @@ return function(Chair)
 		end) }
 	end)
 
+	-- Pierre levée, gravée devant (+Z) d'un signe qui brille : spirale, soleil, vagues ou lune.
 	ajouter("menhir", function(plan)
-		local m, g = chose("Slate"), plan.graine or 1
-		local h, l, e = plan.haut, plan.large or 2.2, plan.epais or 1.3
-		local pts = {}
-		for k = 0, 8 do
-			local t = k / 8
-			local w = 1 - 0.3 * t ^ 2 + 0.14 * (bruit(t * 5, g, 1) - 0.5) * 2
-			table.insert(pts, {
-				(bruit(t * 3, g, 5) - 0.5) * 0.7,
-				-0.6 + t * (h + 0.6),
-				(bruit(t * 3, g, 9) - 0.5) * 0.5,
-				l * w,
-				e * w,
-			})
-		end
-		peau(m, pts, {
-			couleur = function(_, _, x, y, z)
-				local c = nuance(plan.couleur, 0.74 + 0.42 * bruit(x * 0.9 + g, y * 0.6, z * 0.9))
-				local lichen = lisse(0.66, 0.82, bruit(x * 1.6, y * 1.6 + g, z * 1.6))
-				return meler(c, { 176, 170, 104 }, lichen * 0.45)
-			end,
-			cotes = 20,
-			pas = 3,
-			carre = 1.7,
-			bout = 0.5,
-		})
-		for k = 1, m.nb * 3, 3 do -- surface piquée par le temps
-			local b = (bruit(m.p[k] * 1.4 + g, m.p[k + 1] * 1.1, m.p[k + 2] * 1.4) - 0.5) * 0.5
-			local n = max(1e-6, sqrt(m.n[k] ^ 2 + m.n[k + 1] ^ 2 + m.n[k + 2] ^ 2))
-			m.p[k] += m.n[k] / n * b
-			m.p[k + 2] += m.n[k + 2] / n * b
-		end
+		local g = plan.graine or 1
+		local m, creux = sculpture(Chair.pierres.FORMES["menhir" .. ((g - 1) % 4 + 1)], "Slate", function(x, y, z)
+			local c = nuance(plan.couleur, 0.88 + 0.3 * bruit(x * 0.9 + g, y * 0.6, z * 0.9))
+			return meler(c, { 176, 170, 104 }, lisse(0.66, 0.82, bruit(x * 1.6, y * 1.6 + g, z * 1.6)) * 0.4)
+		end, { (plan.large or 2.2) / 2.2, plan.haut / 10.6, (plan.epais or 1.3) / 1.3 })
 		mousse(m, { 92, 116, 62 }, 0.8)
-		return { m }
+		if creux then
+			creux.lueur = plan.lueur or { 255, 206, 120 }
+		end
+		return { m, creux }
 	end)
 
 	ajouter("lanterne", function(plan) -- lanterne de pierre japonaise ; la lumière reste une pièce à part
@@ -1443,7 +1458,7 @@ return function(Chair)
 	end)
 
 	ajouter("tente", function(plan)
-		local toile, bois, tapis = chose("Fabric"), chose("Wood"), chose("Fabric")
+		local toile, bois, tapis = chose("Carpet"), chose("Wood"), chose("Carpet")
 		local c = plan.couleur
 		local h, l, p = 5.6, 4.1, 5
 		for _, d in { -1, 1 } do -- pan de toile : tendu au faîte, creusé entre les piquets
@@ -1634,7 +1649,7 @@ return function(Chair)
 	end)
 
 	ajouter("etal", function(plan)
-		local bois, toile, fruits = chose("Wood"), chose("Fabric"), chose(nil, 0.03)
+		local bois, toile, fruits = chose("Wood"), chose("Carpet"), chose(nil, 0.03)
 		local alea = hasard(plan.graine or 2)
 		local b, a = plan.bois, plan.couleur
 		for k = 0, 3 do
@@ -1780,7 +1795,7 @@ return function(Chair)
 
 	-- Haie de `long` studs selon Z, `haut` studs : un cœur sombre et des touffes serrées.
 	ajouter("haie", function(plan)
-		local m = chose("LeafyGrass")
+		local m = chose("Carpet")
 		local L, H, c = plan.long, plan.haut, plan.couleur
 		local g = plan.graine or 1
 		local alea = hasard(g + L)
@@ -1822,7 +1837,7 @@ return function(Chair)
 
 	-- Lierre plaqué contre un mur (dehors vers -Z) : tiges qui montent, feuilles en écailles.
 	ajouter("lierre", function(plan)
-		local m = chose("LeafyGrass")
+		local m = chose("Carpet")
 		local alea = hasard(plan.graine or 1)
 		local c, large, haut = plan.couleur, plan.large, plan.haut
 		for k = 0, 4 do
@@ -1856,7 +1871,7 @@ return function(Chair)
 
 	-- Rideau de lianes accroché à `haut` studs, qui tombe jusqu'à y = 0.
 	ajouter("lianes", function(plan)
-		local m = chose("LeafyGrass")
+		local m = chose("Carpet")
 		local alea = hasard(plan.graine or 1)
 		local c = plan.couleur
 		for n = 1, 7 do
@@ -1924,7 +1939,7 @@ return function(Chair)
 
 	-- Départ de course : deux mâts tournés, une banderole qui pend et son damier, des fanions.
 	ajouter("banderole", function(plan)
-		local bois, toile, socle = chose("Wood"), chose("Fabric"), chose("Slate")
+		local bois, toile, socle = chose("Wood"), chose("Carpet"), chose("Slate")
 		local L, b, c = plan.large, plan.bois, plan.couleur
 		local function creux(u) -- la toile pend entre les deux mâts
 			return -0.9 * (1 - (2 * u - 1) ^ 2)
@@ -2260,7 +2275,7 @@ return function(Chair)
 	end)
 
 	ajouter("terrasse", function(plan) -- table de café, deux chaises, parasol
-		local fer, bois, toile = chose("Metal", 0.05), chose("Wood"), chose("Fabric")
+		local fer, bois, toile = chose("Metal", 0.05), chose("Wood"), chose("Carpet")
 		tourner(fer, 0, 0, { { 0, 0.75 }, { 0.1, 0.72 }, { 0.2, 0.16 }, { 2.5, 0.1 } }, FER, 14)
 		tourner(bois, 0, 0, { { 2.52, 1.42 }, { 2.56, 1.5 }, { 2.66, 1.5 }, { 2.7, 1.44 } }, { 238, 234, 226 }, 28)
 		for k = 0, 1 do
@@ -2454,7 +2469,7 @@ return function(Chair)
 	end)
 
 	ajouter("charrette", function(plan)
-		local bois, toile, fer = chose("Wood"), chose("Fabric"), chose("Metal", 0.05)
+		local bois, toile, fer = chose("Wood"), chose("Carpet"), chose("Metal", 0.05)
 		local b, a = plan.bois, plan.couleur
 		for k = 0, 5 do
 			poutre(
@@ -2832,14 +2847,14 @@ return function(Chair)
 	end
 
 	ajouter("chapeau", function(plan)
-		local matiere = ({ casque = "Metal", couronne = "Metal" })[plan.sorte] or "Fabric"
+		local matiere = ({ casque = "Metal", couronne = "Metal" })[plan.sorte] or "Carpet"
 		local m, joyaux = chose(matiere, if matiere == "Metal" then 0.18 else 0), chose("Glass", 0.2)
 		CHAPEAUX[plan.sorte](m, joyaux)
 		return { m, joyaux }
 	end)
 
 	ajouter("cape", function(plan)
-		local toile, metal, ciel = chose("Fabric"), chose("Metal", 0.2), chose("Neon")
+		local toile, metal, ciel = chose("Carpet"), chose("Metal", 0.2), chose("Neon")
 		local c = plan.couleur
 		local function forme(u, v)
 			local x = (0.5 - u) * (1.95 + v * 1.05)
@@ -2887,7 +2902,7 @@ return function(Chair)
 	----------------------------------------------------------------------------
 
 	ajouter("trampoline", function()
-		local fer, toile = chose("Metal", 0.15), chose("Fabric")
+		local fer, toile = chose("Metal", 0.15), chose("Carpet")
 		tourner(toile, 0, 0, { { 1.66, 3.5 }, { 1.72, 3.5 } }, { 30, 32, 38 }, 40)
 		anneau(toile, 0, 1.76, 0, 3.92, 0.36, { 54, 118, 196 }, "y", 44, 0.4)
 		anneau(fer, 0, 1.6, 0, 4.2, 0.11, { 196, 200, 206 }, "y", 44)
@@ -3151,7 +3166,7 @@ return function(Chair)
 	end)
 
 	ajouter("casier", function() -- bouée, fanion et casier sous l'eau
-		local bouee, bois, toile = chose(nil, 0.06), chose("Wood"), chose("Fabric")
+		local bouee, bois, toile = chose(nil, 0.06), chose("Wood"), chose("Carpet")
 		local pts = {}
 		for k = 0, 12 do
 			local a = (0.04 + 0.92 * k / 12) * pi
@@ -3222,6 +3237,8 @@ return function(Chair)
 
 	-- outils prêtés à Places.luau
 	Chair.atelier = {
+		sculpture = sculpture,
+		mousse = mousse,
 		chose = chose,
 		ajouter = ajouter,
 		hasard = hasard,

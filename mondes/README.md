@@ -117,6 +117,13 @@ lune run mondes/apercu/creatures && node mondes/apercu/creatures.mjs
 node mondes/apercu/creatures.mjs objets
 ```
 
+Planche des grands monuments, chacun bâti seul (sans nom : les quinze) :
+
+```bash
+lune run mondes/apercu/monuments pagode temple ruines
+node mondes/apercu/creatures.mjs monuments build/monuments.jpg 3 2000x900
+```
+
 Seulement les créatures de la fabrique ([image](apercus/bestiaire.jpg)) :
 
 ```bash
@@ -238,9 +245,10 @@ lune run mondes/cadrer fjord
 | `moteur/Chair.luau` | Peau, couleurs et mouvements des animaux et des personnages, calculés |
 | `moteur/Bestiaire.luau` | La même peau pour les quinze créatures de la fabrique (pingouins, dragons, loup de givre, baleine…) et pour les œufs |
 | `moteur/Sculptures.luau` | Le cheval, sculpté dans Blender. **Fichier fabriqué** : voir « Sculpter une créature » |
+| `moteur/Pierres.luau`, `moteur/Statues.luau` | Rochers, menhirs gravés, blocs, lion, serpent, visage géant, sculptés dans Blender. **Fichiers fabriqués** par `sculpture/tailler.py` |
 | `moteur/Gens.luau`, `moteur/Pelages.luau` | Les personnages ; les animaux à quatre pattes. Utilisés par `Chair.luau` |
 | `moteur/Places.luau`, `lib/places.luau` | Ce qui remplit les places de village : les objets, et le choix des endroits |
-| `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, stèles, longue-vue |
+| `moteur/Monuments.luau` | Pierre taillée et grands ouvrages : colonnes, phare, moulin, toits japonais, statues, stèles, longue-vue |
 | `moteur/Objets.luau` | Voitures, bateaux, mobilier, trésors, chapeaux : même principe, calculés |
 | `moteur/Betes.client.luau` | Pose cette peau sur les modèles étiquetés « Chair » et les anime |
 | `moteur/Bilan.client.luau` | Fiche « Bilan d'essai » et bouton ⏩, dans Roblox Studio seulement |
@@ -276,7 +284,9 @@ Durées estimées par un calcul simple, joueur efficace : dernier nid des dinosa
 dernière mine vers 20 min et pioche au maximum vers 2 h 15, dernières eaux de pêche vers 40 min.
 Un vrai joueur mettra sans doute plus longtemps.
 
-## Sculpter une créature dans Blender
+## Sculpter dans Blender
+
+### Une créature
 
 Le cheval vient de Blender, sans aucun envoi d'image ni de modèle chez Roblox : la forme voyage dans le code.
 
@@ -284,5 +294,19 @@ Le cheval vient de Blender, sans aucun envoi d'image ni de modèle chez Roblox :
 2. Installer Blender une fois : `python3 -m venv blender && blender/bin/pip install bpy scikit-image scipy`.
 3. `blender/bin/python -W ignore mondes/sculpture/sculpter.py` refait `mondes/moteur/Sculptures.luau` en vingt secondes environ. Ne jamais modifier ce fichier à la main.
 4. Contrôler : `lune run pipeline/test mondes "peau lisse"`, puis `"bien en selle"`.
+
+### Une pierre ou une statue
+
+1. `mondes/sculpture/pierres.py` (rochers, menhirs, blocs) et `mondes/sculpture/statues.py` (lion, serpent, géant) décrivent les formes.
+2. `blender/bin/python -W ignore mondes/sculpture/tailler.py --voir lion`, puis `node mondes/apercu/creatures.mjs monuments build/essai.jpg` : voir une forme sans rien changer au jeu.
+3. Sans nom, le même script refait `Pierres.luau` et `Statues.luau` en vingt secondes environ. Au moins 90 triangles au niveau lointain, sinon le jeu reprend la version de près.
+4. Poser une statue : `B.statue("lion", repère, couleur, matière, { ech = 1.5, mousse = … })` dans `lib/batir.luau`.
+5. Contrôler : `MONDES=aucun lune run pipeline/test mondes "fabrique :"`.
+
+### Couleurs dans le vrai Roblox
+
+Mesuré dans Studio avec `studio/nuancier.luau` (23/12/2026) : à couleur égale, une pièce en `Fabric`, `LeafyGrass` ou `Ground` ne garde que 15 à 22 % de sa lumière, contre 47 à 84 % pour les autres matières essayées. `B.piece` les remplace donc (`ECLAIRCIS`). Pour le terrain, `Nature.teinteSol` éclaircit l'herbe et le grès et calme les terres trop vives ; les aperçus montrent la couleur voulue, avant correction.
+
+### Une monture
 
 Une monture porte deux attributs : `Assise` (de combien elle soulève les pieds du cavalier) et `Recul` (de combien il s'assoit en arrière).

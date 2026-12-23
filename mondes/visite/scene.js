@@ -7,7 +7,7 @@ const souffle = () => new Promise((r) => setTimeout(r));
 // Ce que l'on traverse sans buter ; tout le reste reçoit un tronc solide.
 const GENRE_PETIT = /^(touffe|massif|nenuphar|fleurs|fougere|rocher|buisson|souche|champignons|chicot|roseau)/;
 // Roblox : quel motif pour quelle matière (voir le dessin des pièces dans rendu.js)
-const MOTIF = { Pavement: 14, Asphalt: 15, Pebble: 15, Ground: 16, Mud: 16, Grass: 17, LeafyGrass: 18, DiamondPlate: 9, Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Fabric: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
+const MOTIF = { Pavement: 14, Asphalt: 15, Pebble: 15, Ground: 16, Mud: 16, Grass: 17, LeafyGrass: 18, DiamondPlate: 9, Wood: 1, WoodPlanks: 2, ClayRoofTiles: 3, RoofShingles: 4, Brick: 5, Cobblestone: 6, Plaster: 7, Carpet: 13, SmoothPlastic: 8, Metal: 9, CorrodedMetal: 9, Glass: 10, Neon: 12 };
 
 function formes() {
 	const lire = (F) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(F.flat(2), 3)); g.computeVertexNormals(); return g; };

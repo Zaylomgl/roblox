@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Nature = require(dossier:WaitForChild("Nature"))
+Nature.pierres = require(dossier:WaitForChild("Pierres")) -- rochers sculptés dans Blender
 local Maille = require(dossier:WaitForChild("Maille"))
 local Definition = require(dossier:WaitForChild("Definition"))
 local message = ReplicatedStorage:WaitForChild("MondeMessages"):WaitForChild("Foret")

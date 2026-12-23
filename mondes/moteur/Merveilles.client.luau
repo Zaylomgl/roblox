@@ -73,7 +73,7 @@ function DESSINS.sommets(o, d)
 	for n = 0, 4 do -- étoffe en bandes, prête à onduler
 		local b = piece({
 			Name = "Etoffe",
-			Material = Enum.Material.Fabric,
+			Material = Enum.Material.Carpet,
 			Color = couleur,
 			Size = Vector3.new(1.1, 3 - n * 0.12, 0.12),
 			CFrame = CFrame.new(o.p + Vector3.new(0.75 + n * 1.05, 9.6, 0)),

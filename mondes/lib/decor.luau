@@ -441,13 +441,19 @@ function GENRES.source(o, s)
 	B.sourceChaude(o, s)
 end
 
--- Hauteur d'un monument bâti seul, du sol à sa pointe : sert à le cadrer (fabrique/cadrage.luau).
-function D.hauteur(genre: string, style): number
-	local d, haut = Instance.new("Folder"), 0
+-- Un lieu bâti seul, à l'origine : pour le mesurer ou le dessiner (apercu/monuments.luau).
+function D.seul(genre: string, style, r: number?)
+	local d = Instance.new("Folder")
 	B.dans(d)
 	B.graine(1)
-	GENRES[genre](CFrame.new(), style)
-	for _, p in d:GetDescendants() do
+	GENRES[genre](CFrame.new(), style, { r = r or 40 })
+	return d
+end
+
+-- Hauteur d'un monument bâti seul, du sol à sa pointe : sert à le cadrer (fabrique/cadrage.luau).
+function D.hauteur(genre: string, style): number
+	local haut = 0
+	for _, p in D.seul(genre, style):GetDescendants() do
 		if p:IsA("BasePart") then
 			local _, y, _, _, _, _, a, b, c = p.CFrame:GetComponents()
 			local s = p.Size
@@ -487,7 +493,7 @@ function GENRES.plage(o)
 					* CFrame.new(0, -0.6, -2.4)
 					* CFrame.Angles(-0.3, 0, 0),
 				if m % 2 == 0 then toiles[k % 3 + 1] else { 246, 242, 232 },
-				"Fabric",
+				"Carpet",
 				{ solide = false }
 			)
 		end
@@ -538,7 +544,7 @@ function GENRES.port(o, s, l, monde, _, R)
 						{ 0.3, 1.7, 0.14 },
 						q * CFrame.new(x + math.sin(k) * 0.3, 3.2 + k * 1.5, z),
 						{ 76, 150 + k * 12, 88 },
-						"Fabric"
+						"Carpet"
 					)
 				end
 			else
@@ -549,9 +555,9 @@ function GENRES.port(o, s, l, monde, _, R)
 						0.9,
 						q * CFrame.new(x, 2.9, z),
 						({ { 238, 120, 110 }, { 246, 176, 90 } })[n % 4 // 2 + 1],
-						"Fabric"
+						"Carpet"
 					)
-					B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Fabric")
+					B.boule(0.6, q * CFrame.new(x + 0.8, 2.9, z + 0.5), { 226, 120, 180 }, "Carpet")
 				end)
 			end
 		end
@@ -648,7 +654,7 @@ function GENRES.filons(o, s, l, monde, def)
 		B.barre((o * CFrame.new(x, 0, 0)).Position, (o * CFrame.new(x * 0.4, 13, 0)).Position, 0.8, s.bois, "Wood")
 	end
 	B.tuyau((o * CFrame.new(-2, 12.6, 0)).Position, (o * CFrame.new(2, 12.6, 0)).Position, 0.8, s.bois, "Wood")
-	B.piece({ 0.2, 10, 0.2 }, o * CFrame.new(0, 7.4, 0), { 150, 130, 100 }, "Fabric", { solide = false })
+	B.piece({ 0.2, 10, 0.2 }, o * CFrame.new(0, 7.4, 0), { 150, 130, 100 }, "Carpet", { solide = false })
 	for k = 0, 9 do
 		B.piece({ 5, 0.3, 0.8 }, o * CFrame.new(0, 0.1, -8 - k * 2), B.nuance(s.bois, 0.8), "Wood")
 	end
@@ -956,10 +962,10 @@ local function suspendre(R, s, points, i1, i2, w)
 			local haut = 15.4 - 11.2 * 4 * t * (1 - t) -- le câble plonge jusqu'à la main courante
 			local c = (o * CFrame.new(x, 0, 0)).Position + Vector3.new(0, p.y + haut, 0)
 			if avant then
-				B.barre(avant, c, 0.4, { 92, 80, 66 }, "Fabric", { solide = false })
+				B.barre(avant, c, 0.4, { 92, 80, 66 }, "Carpet", { solide = false })
 			end
 			if i > i1 and i < i2 then
-				B.piece({ 0.16, haut, 0.16 }, CFrame.new(c - Vector3.new(0, haut / 2, 0)), { 92, 80, 66 }, "Fabric", {
+				B.piece({ 0.16, haut, 0.16 }, CFrame.new(c - Vector3.new(0, haut / 2, 0)), { 92, 80, 66 }, "Carpet", {
 					solide = false,
 				})
 			end
@@ -1315,7 +1321,7 @@ function vie(R, s, monde, game)
 					{ large * 2, 2.6, 0.3 },
 					q * CFrame.new(0, 11.6, 0),
 					s.accent,
-					"Fabric",
+					"Carpet",
 					{ solide = false }
 				)
 				for k = 0, 11 do -- damier d'arrivée
@@ -1323,7 +1329,7 @@ function vie(R, s, monde, game)
 						{ large / 6, 0.7, 0.34 },
 						q * CFrame.new(-large + (k + 0.5) * large / 6, 9.9 + 0.7 * (k % 2), 0),
 						if k % 2 == 0 then { 240, 240, 240 } else { 30, 30, 34 },
-						"Fabric",
+						"Carpet",
 						{ solide = false }
 					)
 				end
@@ -1839,7 +1845,7 @@ function D.ajoutsMaison(s)
 				for n = 0, 13 do
 					local q = o * CFrame.new(x - 3.8 + n * 0.58, 1.1, -15.4 + ((n * 7) % 5 - 2) * 0.35)
 					B.colonne(0.06, 0.9, q, { 84, 130, 62 }, "Grass")
-					B.boule(0.34, q * CFrame.new(0, 1, 0), FLEURS_JARDIN[n % 5 + 1], "Fabric")
+					B.boule(0.34, q * CFrame.new(0, 1, 0), FLEURS_JARDIN[n % 5 + 1], "Carpet")
 				end
 			end)
 		end
@@ -1879,7 +1885,7 @@ function D.ajoutsMaison(s)
 				{ 3, 0.15, 3.9 },
 				a * CFrame.new(0, -0.5, -1.8) * CFrame.Angles(-0.3, 0, 0),
 				if n % 2 == 0 then s.accent else { 246, 242, 232 },
-				"Fabric"
+				"Carpet"
 			)
 		end
 		for n = 0, 3 do
@@ -1891,8 +1897,8 @@ function D.ajoutsMaison(s)
 		"trampoline",
 		objet(o * CFrame.new(21, 0, -2), { g = "trampoline" }, function()
 			local q = o * CFrame.new(21, 0, -2)
-			B.colonne(4.3, 0.3, q * CFrame.new(0, 1.5, 0), { 60, 120, 190 }, "Fabric")
-			B.colonne(3.6, 0.36, q * CFrame.new(0, 1.5, 0), { 34, 36, 42 }, "Fabric")
+			B.colonne(4.3, 0.3, q * CFrame.new(0, 1.5, 0), { 60, 120, 190 }, "Carpet")
+			B.colonne(3.6, 0.36, q * CFrame.new(0, 1.5, 0), { 34, 36, 42 }, "Carpet")
 			for n = 0, 5 do
 				B.colonne(
 					0.16,
@@ -2015,21 +2021,21 @@ function D.tenues(o)
 		B.souder(B.habiller(m, o, { g = "chapeau", sorte = if cle == "haut_de_forme" then "haut" else cle }), false)
 	end
 	chapeau("paille", function()
-		local p = B.colonne(1.15, 0.1, o * CFrame.new(0, 0.42, 0), { 226, 194, 120 }, "Fabric")
-		B.colonne(0.66, 0.5, o * CFrame.new(0, 0.5, 0), { 232, 202, 132 }, "Fabric")
-		B.colonne(0.69, 0.16, o * CFrame.new(0, 0.52, 0), { 176, 62, 52 }, "Fabric")
+		local p = B.colonne(1.15, 0.1, o * CFrame.new(0, 0.42, 0), { 226, 194, 120 }, "Carpet")
+		B.colonne(0.66, 0.5, o * CFrame.new(0, 0.5, 0), { 232, 202, 132 }, "Carpet")
+		B.colonne(0.69, 0.16, o * CFrame.new(0, 0.52, 0), { 176, 62, 52 }, "Carpet")
 		return p
 	end)
 	chapeau("bonnet", function()
-		local p = B.colonne(0.72, 0.36, o * CFrame.new(0, 0.26, 0), { 238, 238, 240 }, "Fabric")
-		B.boule(0.68, o * CFrame.new(0, 0.52, 0), { 196, 58, 62 }, "Fabric")
-		B.boule(0.26, o * CFrame.new(0, 1.28, 0), { 244, 244, 246 }, "Fabric")
+		local p = B.colonne(0.72, 0.36, o * CFrame.new(0, 0.26, 0), { 238, 238, 240 }, "Carpet")
+		B.boule(0.68, o * CFrame.new(0, 0.52, 0), { 196, 58, 62 }, "Carpet")
+		B.boule(0.26, o * CFrame.new(0, 1.28, 0), { 244, 244, 246 }, "Carpet")
 		return p
 	end)
 	chapeau("haut_de_forme", function()
-		local p = B.colonne(1, 0.1, o * CFrame.new(0, 0.46, 0), { 30, 30, 36 }, "Fabric")
-		B.colonne(0.64, 1.1, o * CFrame.new(0, 0.52, 0), { 34, 34, 40 }, "Fabric")
-		B.colonne(0.67, 0.2, o * CFrame.new(0, 0.56, 0), { 150, 40, 60 }, "Fabric")
+		local p = B.colonne(1, 0.1, o * CFrame.new(0, 0.46, 0), { 30, 30, 36 }, "Carpet")
+		B.colonne(0.64, 1.1, o * CFrame.new(0, 0.52, 0), { 34, 34, 40 }, "Carpet")
+		B.colonne(0.67, 0.2, o * CFrame.new(0, 0.56, 0), { 150, 40, 60 }, "Carpet")
 		return p
 	end)
 	chapeau("casque", function()
@@ -2047,7 +2053,7 @@ function D.tenues(o)
 		for k = 0, 8 do
 			local c = ({ { 246, 150, 180 }, { 255, 224, 120 }, { 250, 250, 252 } })[k % 3 + 1]
 			local q = o * CFrame.Angles(0, k * 0.698, 0) * CFrame.new(0, 0.46, -0.7)
-			B.boule(0.17, q, c, "Fabric")
+			B.boule(0.17, q, c, "Carpet")
 			B.boule(0.07, q * CFrame.new(0, 0.05, -0.13), { 255, 206, 96 }, "SmoothPlastic")
 		end
 		return p
@@ -2077,7 +2083,7 @@ function D.tenues(o)
 					{ 1.9 + k * 0.22, 0.96, 0.1 },
 					o * CFrame.new(0, 0.3 - k * 0.88, 0.62 + k * 0.17) * CFrame.Angles(-0.19, 0, 0),
 					B.nuance(c, 1 - k * 0.05),
-					"Fabric"
+					"Carpet"
 				)
 				for n = 1, if cle == "etoilee" then 3 else 0 do -- étoiles dorées sur la nuit
 					B.piece(
@@ -2226,7 +2232,7 @@ function D.modeles(game, def)
 				{ 0.16, c.oreilles, 0.22 },
 				o * tete,
 				B.nuance(c.couleur, 0.85),
-				"Fabric",
+				"Carpet",
 				{ solide = false, attributs = { Chair = true } }
 			)
 		end
@@ -2241,8 +2247,8 @@ function D.modeles(game, def)
 	do
 		local m = B.modele(nom, function()
 			local t = c.taille
-			local corps = B.boule(t * 0.75, o * CFrame.new(0, 1, 0), c.corps, "Fabric")
-			B.boule(t * 0.55, o * CFrame.new(0, 1 + t * 0.95, -t * 0.25), c.corps, "Fabric")
+			local corps = B.boule(t * 0.75, o * CFrame.new(0, 1, 0), c.corps, "Carpet")
+			B.boule(t * 0.55, o * CFrame.new(0, 1 + t * 0.95, -t * 0.25), c.corps, "Carpet")
 			B.piece({ 0.22, 0.2, 0.36 }, o * CFrame.new(0, 1 + t * 0.85, -t * 0.85), c.bec, "SmoothPlastic")
 			for _, x in { -1, 1 } do
 				B.boule(0.13, o * CFrame.new(x * t * 0.24, 1 + t * 1.08, -t * 0.72), { 24, 22, 26 }, "SmoothPlastic")
@@ -2250,10 +2256,10 @@ function D.modeles(game, def)
 					{ t * 1.5, 0.12, t * 0.9 },
 					o * CFrame.new(x * t * 1.25, 1.2, 0) * CFrame.Angles(0, x * 0.25, x * 0.35),
 					c.aile,
-					"Fabric"
+					"Carpet"
 				)
 			end
-			B.piece({ 0.24, 0.2, t * 1.1 }, o * CFrame.new(0, 0.8, t * 1), c.aile, "Fabric")
+			B.piece({ 0.24, 0.2, t * 1.1 }, o * CFrame.new(0, 0.8, t * 1), c.aile, "Carpet")
 			return corps
 		end)
 		local t = c.taille
@@ -2285,7 +2291,7 @@ function D.modeles(game, def)
 				{ 8, 0.16, 5.6 },
 				o * CFrame.new(x * 3.9, 5.5, 0.6) * CFrame.Angles(0, x * 0.22, x * 0.13),
 				def.style.accent,
-				"Fabric"
+				"Carpet"
 			)
 			B.barre(
 				(o * CFrame.new(0, 5, -3)).Position,
@@ -2380,7 +2386,7 @@ function D.modeles(game, def)
 		B.dans(prets)
 		local torche = B.modele("torche", function()
 			local manche = B.colonne(0.28, 5.4, o * CFrame.new(0, -0.4, 0), { 96, 68, 48 }, "Wood")
-			B.colonne(0.55, 1, o * CFrame.new(0, 4.6, 0), { 60, 50, 46 }, "Fabric")
+			B.colonne(0.55, 1, o * CFrame.new(0, 4.6, 0), { 60, 50, 46 }, "Carpet")
 			for k = 0, 4 do
 				local a = k * math.pi * 2 / 5
 				B.rocherSimple(o * CFrame.new(math.cos(a) * 0.9, 0, math.sin(a) * 0.9), 0.55, def.style.pierre, "Slate")
@@ -2435,7 +2441,7 @@ function D.modeles(game, def)
 			local flotteur = B.boule(1.5, o * CFrame.new(0, 0.5, 0), { 232, 84, 60 }, "SmoothPlastic")
 			B.colonne(1.52, 0.5, o * CFrame.new(0, 0.3, 0), { 246, 244, 236 }, "SmoothPlastic")
 			B.colonne(0.14, 3.4, o * CFrame.new(0, 1.8, 0), { 240, 236, 220 }, "Wood")
-			B.piece({ 0.1, 1, 1.6 }, o * CFrame.new(0, 4.6, 0.8), { 250, 206, 80 }, "Fabric")
+			B.piece({ 0.1, 1, 1.6 }, o * CFrame.new(0, 4.6, 0.8), { 250, 206, 80 }, "Carpet")
 			B.piece({ 4, 2.4, 4 }, o * CFrame.new(0, -3, 0), { 130, 96, 62 }, "WoodPlanks", { transparence = 0.25 })
 			return flotteur
 		end)

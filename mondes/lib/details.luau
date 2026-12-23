@@ -109,6 +109,19 @@ return function(B)
 
 	-- Toit japonais : quatre pans, arêtes marquées, coins qui se relèvent.
 	function M.toitJaponais(o, t, s)
+		B.objet("ToitJaponais", o * CFrame.new(0, 0.35, 0), {
+			g = "toitjaponais",
+			long = t,
+			prof = t,
+			haut = t * 0.32,
+			pas = t / 16,
+			couleur = s.toit,
+			bois = s.bois,
+		}, function()
+			M.toitJaponaisSimple(o, t, s)
+		end)
+	end
+	function M.toitJaponaisSimple(o, t, s)
 		local m, h = s.toitM or "Slate", t * 0.3
 		piece({ t * 0.94, 0.5, t * 0.94 }, o * CFrame.new(0, 0.05, 0), B.nuance(s.bois, 0.85), "Wood")
 		piece({ t, 0.4, t }, o * CFrame.new(0, 0.5, 0), B.nuance(s.toit, 0.85), m)
@@ -332,7 +345,7 @@ return function(B)
 				(q * CFrame.new(4.2, 5.7, 0)).Position,
 				0.07,
 				{ 220, 214, 200 },
-				"Fabric",
+				"Carpet",
 				FIN
 			)
 			for k, c in { { 236, 232, 222 }, s.accent, { 120, 146, 170 }, { 236, 232, 222 } } do
@@ -341,7 +354,7 @@ return function(B)
 					{ alea(1.2, 1.8), h, 0.08 },
 					q * CFrame.new(-5 + k * 2, 5.6 - h / 2, 0) * CFrame.Angles(alea(-0.08, 0.08), 0, 0),
 					c,
-					"Fabric",
+					"Carpet",
 					LIBRE
 				)
 			end

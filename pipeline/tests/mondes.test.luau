@@ -4756,6 +4756,114 @@ local function bilan(nom)
 end
 
 M["fabrique : toute la ménagerie est bien formée"] = menagerie
+
+-- Pierres et statues sculptées dans Blender : lisibles, posées au sol, à chaque niveau de détail.
+M["fabrique : pierres et statues sculptées"] = function(t)
+	local P = require("../../mondes/moteur/Pierres")
+	local sortes = 0
+	for _, formes in { P.FORMES, require("../../mondes/moteur/Statues") } do
+		for nom, forme in formes do
+			sortes += 1
+			local avant = math.huge
+			for detail in forme.niveaux do
+				local f = P.lire(forme, detail)
+				local nb, bas, haut = #f.o, math.huge, -math.huge
+				t.egal(#f.p, nb * 3)
+				t.egal(#f.n, nb * 3)
+				t.egal(#f.t % 3, 0)
+				for i = 1, nb do
+					bas, haut = math.min(bas, f.p[i * 3 - 1]), math.max(haut, f.p[i * 3 - 1])
+					t.vrai(f.o[i] >= 0 and f.o[i] <= 1)
+					local x, y, z = f.n[i * 3 - 2], f.n[i * 3 - 1], f.n[i * 3]
+					t.vrai(math.abs(x * x + y * y + z * z - 1) < 1e-6)
+				end
+				for _, i in f.t do
+					t.vrai(i >= 1 and i <= nb)
+				end
+				if #f.t / 3 >= avant or haut - bas < 0.5 then
+					error(`{nom}, niveau {detail} : {#f.t / 3} triangles, {haut - bas} de haut`)
+				end
+				avant = #f.t / 3
+				-- un menhir garde son signe gravé, qui brille même de loin
+				t.egal(table.find(f.m, 1) ~= nil, string.find(nom, "menhir") ~= nil)
+			end
+		end
+	end
+	t.egal(sortes, 16)
+end
+
+-- Grands monuments bâtis seuls : leurs sculptures sont là, et un linteau repose sur ses deux pierres.
+M["fabrique : monuments sculptés"] = function(t)
+	local function bati(genre, nom)
+		local d = Decor.seul(genre, monde.definition(nom).style)
+		local n = {}
+		for _, m in d:GetDescendants() do
+			local plan = m:IsA("Model") and m:GetAttribute("Chair")
+			if plan then
+				plan = monde.Chair.lire(plan)
+				local cle = plan.sorte or plan.g
+				n[cle] = n[cle] or {}
+				table.insert(n[cle], m)
+				if plan.g == "statue" or plan.g == "toitjaponais" then
+					peauSaine(t, m)
+				end
+			end
+		end
+		return n
+	end
+	local pagode = bati("pagode", "automne")
+	t.egal(#pagode.toitjaponais, 5)
+	t.egal(#pagode.lion, 2)
+	local sanctuaire = bati("sanctuaire", "automne")
+	t.egal(#sanctuaire.toitjaponais, 1)
+	t.egal(#sanctuaire.lion, 2)
+	t.egal(#bati("temple", "jungle").serpent, 2)
+	t.egal(#bati("ruines", "jungle").geant, 1)
+
+	local cercle = bati("pierres", "nuits")
+	t.egal(#cercle.menhir, 9)
+	t.egal(#cercle.cristaux, 1)
+	t.egal(#cercle.pierre, 3)
+	for _, linteau in cercle.pierre do
+		local p, soutiens = linteau.PrimaryPart, 0
+		local dessous = p.CFrame.Position.Y - p.Size.Y / 2
+		for _, m in cercle.menhir do
+			local q = m.PrimaryPart
+			local d = p.CFrame:PointToObjectSpace(q.CFrame.Position)
+			if math.abs(d.X) < p.Size.X / 2 and math.abs(d.Z) < 2.5 then
+				local ecart = dessous - (q.CFrame.Position.Y + q.Size.Y / 2)
+				if ecart > 0 or ecart < -1.5 then
+					error(`linteau à {ecart} de sa pierre`)
+				end
+				soutiens += 1
+			end
+		end
+		t.egal(soutiens, 2)
+	end
+end
+
+-- Le vrai Roblox assombrit certains sols et noircit certaines matières (nuancier du 23/12/2026).
+M["fabrique : couleurs corrigées pour le vrai Roblox"] = function(t)
+	local N = monde.Nature
+	local herbe = N.teinteSol("Grass", { 100, 140, 60 })
+	t.vrai(herbe[2] > 140 and herbe[2] > herbe[1] and herbe[1] > herbe[3])
+	local lavande = N.teinteSol("LeafyGrass", { 142, 112, 198 })
+	t.vrai(lavande[3] - lavande[2] < 198 - 112) -- moins criard, toujours violet
+	t.vrai(lavande[3] > lavande[1] and lavande[1] > lavande[2])
+	t.egal(N.teinteSol("Rock", { 10, 20, 30 })[3], 30) -- les autres ne bougent pas
+	for _, c in N.teinteSol("Grass", { 255, 255, 255 }) do
+		t.egal(c, 255)
+	end
+	-- plus une seule pièce dans une matière qui sort presque noire
+	for _, genre in { "camp", "phare", "belvedere", "pagode" } do
+		for _, p in Decor.seul(genre, monde.definition("automne").style):GetDescendants() do
+			local m = p:IsA("BasePart") and p.Material.Name
+			if m == "Fabric" or m == "LeafyGrass" or m == "Ground" then
+				error(`{genre} : {p.Name} en {m}`)
+			end
+		end
+	end
+end
 for nom, mode in MODES do
 	if retenu(nom) then
 		M[`{nom} : créatures bien formées`] = creatures(nom)

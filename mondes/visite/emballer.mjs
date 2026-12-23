@@ -178,7 +178,7 @@ utiles.forEach((p, i) => {
 });
 
 // ---------------------------------------------------------------- 3. habitants, animaux, objets
-const ECLATS = ["", "Metal", "Glass", "Neon", "Wood", "Slate", "Fabric", "Grass", "Leather", "lisse"];
+const ECLATS = ["", "Metal", "Glass", "Neon", "Wood", "Slate", "Carpet", "Grass", "Leather", "lisse"];
 const sortes = vie.sortes.map((s) => {
 	const mailles = [];
 	for (const verre of [false, true]) {

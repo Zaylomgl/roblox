@@ -10,6 +10,7 @@ local roblox = require("@lune/roblox")
 local CFrame, Vector3, Color3, Enum, Instance =
 	roblox.CFrame, roblox.Vector3, roblox.Color3, roblox.Enum, roblox.Instance
 local Chair = require("../moteur/Chair")
+Chair.pierres, Chair.statues = require("../moteur/Pierres"), require("../moteur/Statues")
 require("../moteur/Gens")(Chair)
 require("../moteur/Pelages")(Chair)
 require("../moteur/Sculptures")(Chair)
@@ -56,6 +57,10 @@ function B.sol(x, y, z, cap)
 	return CFrame.new(x, y, z) * CFrame.Angles(0, cap or 0, 0)
 end
 
+-- Matériaux que le vrai Roblox rend presque noirs sur une pièce : ils ne gardent que 15 à 22 % de la
+-- couleur demandée, contre 60 à 85 % pour les autres (nuancier mesuré dans Studio, 23/12/2026).
+local ECLAIRCIS = { Fabric = "Carpet", LeafyGrass = "Carpet", Ground = "Slate" }
+
 -- Pièce : taille { x, y, z }, position (CFrame), couleur, matériau, options.
 function B.piece(taille, cf, couleur, materiau: string?, options)
 	local o = options or {}
@@ -69,7 +74,7 @@ function B.piece(taille, cf, couleur, materiau: string?, options)
 	p.Size = Vector3.new(math.max(0.05, taille[1]), math.max(0.05, taille[2]), math.max(0.05, taille[3]))
 	p.CFrame = cf
 	p.Color = B.rvb(couleur)
-	p.Material = Enum.Material[materiau or "SmoothPlastic"]
+	p.Material = Enum.Material[ECLAIRCIS[materiau] or materiau or "SmoothPlastic"]
 	p.Transparency = o.transparence or 0
 	p.CanCollide = o.solide ~= false
 	-- une ombre de quelques centimètres ne se voit pas, mais elle se calcule à chaque image
@@ -521,12 +526,12 @@ function B.etal(o, s, couleur) -- étal de marché
 	for k = 0, 5 do -- toile rayée, avec son bord qui tombe
 		local teinte = if k % 2 == 0 then couleur else { 236, 230, 216 }
 		local q = o * CFrame.new(-3.75 + k * 1.5, 7.9, 0.2) * CFrame.Angles(0.2, 0, 0)
-		piece({ 1.5, 0.15, 6.4 }, q, teinte, "Fabric", { solide = false })
+		piece({ 1.5, 0.15, 6.4 }, q, teinte, "Carpet", { solide = false })
 		piece(
 			{ 1.4, 0.9, 0.12 },
 			q * CFrame.new(0, -0.4, -3.2) * CFrame.Angles(-0.2, 0, 0),
 			B.nuance(teinte, 0.92),
-			"Fabric",
+			"Carpet",
 			{ solide = false }
 		)
 	end
@@ -619,7 +624,7 @@ local function mur(o, l, h, ouvertures, couleur, materiau, s)
 					{ v[3] * 0.24, v[4], 0.1 },
 					o * CFrame.new(v[1] + c * v[3] * 0.38, bas + v[4] / 2, 0.34),
 					s.rideau or { 232, 222, 202 },
-					"Fabric",
+					"Carpet",
 					{ solide = false, ombre = false }
 				)
 			end
@@ -636,12 +641,12 @@ local TRANCHES = { { 150, 60, 50 }, { 60, 96, 130 }, { 196, 156, 70 }, { 84, 116
 local function meubler(base, l, p, s, k)
 	local clair, libre = B.nuance(s.bois, 1.35), { solide = false }
 	local gauche, fond = -l / 2 + 1.2, p / 2 - 1.2
-	piece({ l * 0.36, 0.08, p * 0.4 }, base * CFrame.new(-l * 0.04, 0.24, -p * 0.08), s.accent, "Fabric", libre)
+	piece({ l * 0.36, 0.08, p * 0.4 }, base * CFrame.new(-l * 0.04, 0.24, -p * 0.08), s.accent, "Carpet", libre)
 	piece(
 		{ l * 0.3, 0.09, p * 0.33 },
 		base * CFrame.new(-l * 0.04, 0.25, -p * 0.08),
 		B.nuance(s.accent, 1.35),
-		"Fabric",
+		"Carpet",
 		libre
 	)
 	if s.abandon then -- village déserté : les meubles sont partis
@@ -674,7 +679,7 @@ local function meubler(base, l, p, s, k)
 					{ 1.1, 1.1 + ((n + m + k) % 3) * 0.15, 0.8 },
 					b * CFrame.new(-1.4 + m * 1.35, 1.3 + n * 1.8, 0),
 					TRANCHES[(n * 2 + m + k) % 5 + 1],
-					"Fabric",
+					"Carpet",
 					libre
 				)
 			end
@@ -704,7 +709,7 @@ local function meubler(base, l, p, s, k)
 	end
 	-- tableau, lampe de chevet et table de nuit
 	piece({ 0.15, 2, 2.8 }, base * CFrame.new(gauche - 0.5, 6, -p * 0.28), clair, "Wood", libre)
-	piece({ 0.18, 1.6, 2.4 }, base * CFrame.new(gauche - 0.46, 6, -p * 0.28), TRANCHES[k % 5 + 1], "Fabric", libre)
+	piece({ 0.18, 1.6, 2.4 }, base * CFrame.new(gauche - 0.46, 6, -p * 0.28), TRANCHES[k % 5 + 1], "Carpet", libre)
 	piece({ 1.2, 1.7, 1.2 }, base * CFrame.new(l * 0.3 - 2.9, 1, p * 0.2 + 2.2), clair, "WoodPlanks", libre)
 	local lampe = B.boule(
 		0.34,
@@ -982,8 +987,8 @@ function B.maison(o, l, p, s, options)
 		piece({ 0.35, 2.8, 2.4 }, base * CFrame.new(-l * 0.2 + x, 1.4, p * 0.1), s.bois, "Wood")
 	end
 	piece({ 4.2, 1.4, 6.4 }, base * CFrame.new(l * 0.3, 0.8, p * 0.2), s.bois, "Wood")
-	piece({ 4, 0.7, 6 }, base * CFrame.new(l * 0.3, 1.8, p * 0.2), s.accent, "Fabric")
-	piece({ 3.4, 0.6, 1.4 }, base * CFrame.new(l * 0.3, 2.3, p * 0.2 + 2.2), { 236, 232, 222 }, "Fabric")
+	piece({ 4, 0.7, 6 }, base * CFrame.new(l * 0.3, 1.8, p * 0.2), s.accent, "Carpet")
+	piece({ 3.4, 0.6, 1.4 }, base * CFrame.new(l * 0.3, 2.3, p * 0.2 + 2.2), { 236, 232, 222 }, "Carpet")
 	return o * CFrame.new(0, 0, -p / 2 - 5)
 end
 
@@ -1124,7 +1129,7 @@ function B.tourGuet(o, s)
 			sombre,
 			"Wood"
 		)
-		piece({ 1.6, 1.8, 0.2 }, q * CFrame.new(0, h + 8.6, -7.2), s.accent, "Fabric", { solide = false })
+		piece({ 1.6, 1.8, 0.2 }, q * CFrame.new(0, h + 8.6, -7.2), s.accent, "Carpet", { solide = false })
 	end
 	for k = 0, 3 do
 		B.piece(
@@ -1154,7 +1159,7 @@ function B.tente(o, couleur, s)
 			{ long, 0.2, p },
 			o * CFrame.new(x * l / 4, h / 2, 0) * CFrame.Angles(0, 0, -x * rampe),
 			couleur,
-			"Fabric"
+			"Carpet"
 		)
 	end
 	for _, z in { -p / 2, p / 2 } do
@@ -1165,11 +1170,11 @@ function B.tente(o, couleur, s)
 			{ 0.15, h * 0.98, l / 2 },
 			o * CFrame.new(x * l / 4, h / 2, p / 2 - 0.2) * CFrame.Angles(0, x * math.pi / 2, 0),
 			B.nuance(couleur, 0.85),
-			"Fabric",
+			"Carpet",
 			{ classe = "WedgePart" }
 		)
 	end
-	piece({ 3, 0.5, 7 }, o * CFrame.new(-1.6, 0.3, 0), s.accent, "Fabric", { solide = false })
+	piece({ 3, 0.5, 7 }, o * CFrame.new(-1.6, 0.3, 0), s.accent, "Carpet", { solide = false })
 end
 
 function B.camp(o, s)
@@ -1200,6 +1205,26 @@ function B.bloc(t, o, couleur, matiere, forme: number?)
 	return B.objet("Pierre", o * CFrame.new(0, -t[2] / 2, 0), plan, function()
 		return piece(t, o, couleur, matiere)
 	end)
+end
+
+-- Statue (moteur/Monuments, « statue »). La pièce simple qui la remplace de loin suit sa carrure.
+local CARRURES = { lion = { 2.6, 5.6, 3.2 }, serpent = { 3.6, 3.8, 5.4 }, geant = { 7.4, 11.6, 7 } }
+function B.statue(sorte: string, o, couleur, matiere, options: any?)
+	local t = CARRURES[sorte]
+	local plan = { g = "statue", sorte = sorte, couleur = couleur }
+	for k, v in options or {} do
+		plan[k] = v
+	end
+	local e = plan.ech or 1
+	plan.ech = nil
+	B.objet("Statue", o, plan, function()
+		piece(
+			{ t[1] * e, t[2] * e, t[3] * e },
+			o * CFrame.new(0, t[2] * e / 2, if sorte == "serpent" then -0.6 * e else 0),
+			couleur,
+			matiere
+		)
+	end, e)
 end
 
 function B.ruines(o, s)
@@ -1257,6 +1282,10 @@ function B.ruines(o, s)
 			m
 		)
 	end
+	-- visage géant d'un dieu oublié, à demi enfoncé derrière l'autel
+	local mousse = { 92, 116, 62 }
+	local pose = o * CFrame.new(-1, -0.6, 26) * CFrame.Angles(-0.08, 0.1, 0.06)
+	B.statue("geant", pose, B.nuance(c, 1.03), m, { mousse = mousse, ech = 1.7 })
 	-- autel et trône
 	B.bloc({ 7, 3, 4 }, o * CFrame.new(0, 3.6, 8), B.nuance(c, 1.1), m, 2)
 	local g = B.boule(1, o * CFrame.new(0, 6.6, 8), s.lumiere, "Neon", { solide = false })
@@ -1268,12 +1297,18 @@ function B.pierresLevees(o, s, haut: number?)
 	for n = 0, 8 do
 		local q = o * CFrame.Angles(0, n * math.pi * 2 / 9, 0) * CFrame.new(0, 0, -17)
 		local t = h * hasard(0.8, 1.2)
-		local debout = q * CFrame.Angles(hasard(-0.07, 0.07), hasard(-0.2, 0.2), hasard(-0.06, 0.06))
+		local px, py, pz = hasard(-0.07, 0.07), hasard(-0.2, 0.2), hasard(-0.06, 0.06)
+		if n % 3 < 2 then -- deux pierres sur trois portent un linteau : droites, et juste à sa hauteur
+			t = h * 1.02 + 0.6
+			px, py, pz = 0, py * 0.4, 0
+		end
+		local debout = q * CFrame.Angles(px, py, pz)
 		B.objet("Menhir", debout, {
 			g = "menhir",
 			haut = t - 1,
 			couleur = B.nuance(s.pierre, hasard(0.95, 1.12)),
 			graine = n + 1,
+			lueur = s.lumiere,
 		}, function()
 			piece(
 				{ 4.2, t, 2.4 },
@@ -1281,14 +1316,14 @@ function B.pierresLevees(o, s, haut: number?)
 				B.nuance(s.pierre, hasard(0.85, 1.05)),
 				s.pierreM
 			)
+			piece( -- de loin, le signe gravé n'est qu'une lueur
+				{ 1.4, 2.6, 0.12 },
+				debout * CFrame.new(0, t * 0.5, 1.32),
+				s.lumiere,
+				"Neon",
+				{ solide = false, transparence = 0.25 }
+			)
 		end)
-		piece(
-			{ 1.4, 2.6, 0.12 },
-			q * CFrame.new(0, t * 0.5, 1.32),
-			s.lumiere,
-			"Neon",
-			{ solide = false, transparence = 0.25 }
-		)
 		if n % 3 == 0 then
 			B.bloc(
 				{ 12.5, 2, 2.6 },
@@ -1299,14 +1334,18 @@ function B.pierresLevees(o, s, haut: number?)
 		end
 	end
 	B.colonne(6, 1.2, o * CFrame.new(0, -0.5, 0), s.pierre, s.pierreM)
-	local g = piece(
-		{ 2.2, 4.4, 2.2 },
-		o * CFrame.new(0, 3, 0) * CFrame.Angles(0, 0.7, 0),
-		s.lumiere,
-		"Neon",
-		{ transparence = 0.15 }
-	)
-	B.lumiere(g, s.lumiere, 34, 1.8)
+	local coeur = o * CFrame.new(0, 0.7, 0)
+	local plan = { g = "cristaux", couleur = s.lumiere, roche = s.pierre, graine = 2, nb = 6 }
+	B.objet("Cristaux", coeur, plan, function()
+		B.lumiere(
+			piece({ 2.2, 4.4, 2.2 }, coeur * CFrame.new(0, 2.3, 0) * CFrame.Angles(0, 0.7, 0), s.lumiere, "Neon", {
+				transparence = 0.15,
+			}),
+			s.lumiere,
+			34,
+			1.8
+		)
+	end, 2.2)
 end
 
 local function epaveSimple(s, q)
@@ -1357,7 +1396,7 @@ local function epaveSimple(s, q)
 		{ 11, 9, 0.15 },
 		q * CFrame.new(1.4, 14, -2.2) * CFrame.Angles(0.12, 0.05, 0.08),
 		{ 206, 196, 176 },
-		"Fabric",
+		"Carpet",
 		{ solide = false }
 	)
 	-- figure de proue
@@ -1451,7 +1490,7 @@ function B.temple(o, s) -- pyramide à degrés que l'on peut gravir
 			B.nuance(c, 0.95),
 			m
 		)
-		B.boule(2.2, o * CFrame.new(x, 2, -38.6), B.nuance(c, 1.05), m)
+		B.statue("serpent", o * CFrame.new(x * 1.06, 0, -40), B.nuance(c, 1.05), m, { ech = 1.5 })
 	end
 	local h = o * CFrame.new(0, 35.4, 0)
 	for _, x in { -6, 6 } do
@@ -1557,7 +1596,7 @@ function B.pagode(o, s)
 						solide = false,
 					})
 				end
-				for _, haut in { 0.55, 1.15 } do
+				for _, haut in { 1.35, 1.95 } do
 					piece(
 						{ t + 1.2, 0.18, 0.18 },
 						face * CFrame.new(0, -h / 2 + haut, -0.75),
@@ -1603,6 +1642,9 @@ function B.pagode(o, s)
 	end
 	for _, x in { -9, 9 } do
 		B.lanterne(o * CFrame.new(x, -0.3, -19), s)
+		B.statue("lion", o * CFrame.new(x * 0.62, 1.4, -11.2), s.pierre, s.pierreM, {
+			miroir = if x < 0 then 1 else nil,
+		})
 	end
 end
 
@@ -1635,7 +1677,21 @@ function B.sanctuaire(o, s)
 		end
 	end
 	piece({ 14, 8.6, 0.5 }, o * CFrame.new(0, 6, 19), s.mur, s.murM)
-	B.toit(o * CFrame.new(0, 10.6, 14), 18, 14, 5, s, 2.4)
+	local faite = o * CFrame.new(0, 10.6, 14)
+	B.objet("ToitJaponais", faite, {
+		g = "toitjaponais",
+		long = 23.5,
+		prof = 19.5,
+		haut = 6.4,
+		pas = 1.2,
+		couleur = s.toit,
+		bois = s.bois,
+	}, function()
+		B.toit(faite, 18, 14, 5, s, 2.4)
+	end)
+	for _, x in { -6, 6 } do
+		B.statue("lion", o * CFrame.new(x, 0, 3.4), s.pierre, s.pierreM, { miroir = if x < 0 then 1 else nil })
+	end
 	local g = B.boule(0.9, o * CFrame.new(0, 7, 14), s.lumiere, "Neon", { solide = false })
 	B.lumiere(g, s.lumiere, 26, 1.5)
 	piece({ 5, 2.6, 3 }, o * CFrame.new(0, 3.2, 16.5), s.bois, "Wood")
@@ -1992,29 +2048,29 @@ function B.quadrupede(o, t, parentModele)
 	local c, v = t.couleur, t.ventre or B.nuance(t.couleur, 1.2)
 	local L, H, W = t.long, t.haut, t.large
 	local opt = { solide = false }
-	local corps = piece({ W, W * 1.05, L }, o * CFrame.new(0, H, 0), c, t.materiau or "Fabric", opt)
-	B.boule(W * 0.56, o * CFrame.new(0, H + W * 0.02, -L / 2), c, t.materiau or "Fabric", opt)
-	B.boule(W * 0.58, o * CFrame.new(0, H, L / 2), c, t.materiau or "Fabric", opt)
-	piece({ W * 0.8, W * 0.3, L * 0.9 }, o * CFrame.new(0, H - W * 0.45, 0), v, t.materiau or "Fabric", opt)
+	local corps = piece({ W, W * 1.05, L }, o * CFrame.new(0, H, 0), c, t.materiau or "Carpet", opt)
+	B.boule(W * 0.56, o * CFrame.new(0, H + W * 0.02, -L / 2), c, t.materiau or "Carpet", opt)
+	B.boule(W * 0.58, o * CFrame.new(0, H, L / 2), c, t.materiau or "Carpet", opt)
+	piece({ W * 0.8, W * 0.3, L * 0.9 }, o * CFrame.new(0, H - W * 0.45, 0), v, t.materiau or "Carpet", opt)
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
 			local a = (o * CFrame.new(x * W * 0.36, H - W * 0.3, z * L * 0.42)).Position
 			local g = (o * CFrame.new(x * W * 0.38, H * 0.42, z * L * 0.42 + W * 0.14)).Position
 			local p = (o * CFrame.new(x * W * 0.38, 0, z * L * 0.42 - W * 0.04)).Position
-			B.tuyau(a, g, W * 0.19, c, t.materiau or "Fabric", opt)
-			B.tuyau(g, p, W * 0.12, B.nuance(c, 0.8), t.materiau or "Fabric", opt)
+			B.tuyau(a, g, W * 0.19, c, t.materiau or "Carpet", opt)
+			B.tuyau(g, p, W * 0.12, B.nuance(c, 0.8), t.materiau or "Carpet", opt)
 		end
 	end
 	local base = (o * CFrame.new(0, H + W * 0.3, -L / 2 - W * 0.1)).Position
 	local tete = (o * CFrame.new(0, H + W * 0.3 + t.cou, -L / 2 - W * 0.3 - t.cou * 0.45)).Position
-	B.tuyau(base, tete, W * 0.27, c, t.materiau or "Fabric", opt)
+	B.tuyau(base, tete, W * 0.27, c, t.materiau or "Carpet", opt)
 	local q = CFrame.lookAt(tete, tete + o.LookVector)
-	piece({ t.tete * 0.72, t.tete * 0.8, t.tete }, q, c, t.materiau or "Fabric", opt)
+	piece({ t.tete * 0.72, t.tete * 0.8, t.tete }, q, c, t.materiau or "Carpet", opt)
 	piece(
 		{ t.tete * 0.5, t.tete * 0.5, t.tete * 0.9 },
 		q * CFrame.new(0, -t.tete * 0.12, -t.tete * 0.8),
 		B.nuance(c, 1.1),
-		t.materiau or "Fabric",
+		t.materiau or "Carpet",
 		opt
 	)
 	for _, x in { -1, 1 } do
@@ -2029,7 +2085,7 @@ function B.quadrupede(o, t, parentModele)
 			{ t.tete * 0.18, t.tete * 0.5, t.tete * 0.12 },
 			q * CFrame.new(x * t.tete * 0.38, t.tete * 0.6, t.tete * 0.3) * CFrame.Angles(0, 0, -x * 0.5),
 			c,
-			t.materiau or "Fabric",
+			t.materiau or "Carpet",
 			opt
 		)
 		if t.bois then
@@ -2063,7 +2119,7 @@ function B.quadrupede(o, t, parentModele)
 			(o * CFrame.new(0, H - t.queue * 0.4, L / 2 + W * 0.4 + t.queue * 0.7)).Position,
 			W * 0.12,
 			B.nuance(c, 0.75),
-			t.materiau or "Fabric",
+			t.materiau or "Carpet",
 			opt
 		)
 	end
@@ -2305,7 +2361,7 @@ function B.guirlande(a, b, couleurs, s)
 	for k = 1, n do
 		local t = k / n
 		local p = a:Lerp(b, t) - Vector3.new(0, 4 * (b - a).Magnitude * 0.07 * t * (1 - t), 0)
-		B.tuyau(avant, p, 0.07, B.nuance(s.bois, 0.6), "Fabric", { solide = false })
+		B.tuyau(avant, p, 0.07, B.nuance(s.bois, 0.6), "Carpet", { solide = false })
 		if k < n then
 			local cf = CFrame.lookAt(p, p + (b - a):Cross(Vector3.new(0, 1, 0)))
 			if k % 3 == 0 then
@@ -2315,7 +2371,7 @@ function B.guirlande(a, b, couleurs, s)
 					{ 1.5, 1.5, 0.12 },
 					cf * CFrame.new(0, -0.9, 0) * CFrame.Angles(0, 0, math.pi / 4),
 					couleurs[k % #couleurs + 1],
-					"Fabric",
+					"Carpet",
 					{ solide = false }
 				)
 			end
@@ -2335,7 +2391,7 @@ function B.bac(o, couleurs, feuille, s)
 			0.5,
 			q * CFrame.new(hasard(-0.2, 0.2), hasard(0.7, 1.1), hasard(-0.3, 0.3)),
 			couleurs[k % #couleurs + 1],
-			"Fabric",
+			"Carpet",
 			{ solide = false }
 		)
 	end
@@ -2465,9 +2521,9 @@ end
 -- "cheval" (assis, mains sur les rênes). Les deux dernières laissent voir le visage et le sourire.
 function B.personnage(nom, o, c)
 	local m = B.modele(nom, function()
-		local torse = piece({ 2, 2, 1 }, o * CFrame.new(0, 3, 0), c.haut, "Fabric")
+		local torse = piece({ 2, 2, 1 }, o * CFrame.new(0, 3, 0), c.haut, "Carpet")
 		piece({ 1.2, 1.2, 1.2 }, o * CFrame.new(0, 4.6, 0), c.peau, "SmoothPlastic")
-		piece({ 1.35, 0.5, 1.35 }, o * CFrame.new(0, 5.2, 0.05), c.cheveux, "Fabric")
+		piece({ 1.35, 0.5, 1.35 }, o * CFrame.new(0, 5.2, 0.05), c.cheveux, "Carpet")
 		for _, x in { -1, 1 } do
 			local bras = CFrame.new(x * 1.45, 3.4, -0.4) * CFrame.Angles(-0.9, 0, 0)
 			local jambe = CFrame.new(x * 0.5, 1, 0)
@@ -2479,8 +2535,8 @@ function B.personnage(nom, o, c)
 					then CFrame.new(1.75, 4.55, 0) * CFrame.Angles(0, 0, math.pi - 0.4)
 					else CFrame.new(-1.5, 3, 0) * CFrame.Angles(0, 0, -0.14)
 			end
-			piece({ 0.9, 2, 0.95 }, o * jambe, c.bas, "Fabric")
-			piece({ 0.8, 2, 0.9 }, o * bras, c.haut, "Fabric")
+			piece({ 0.9, 2, 0.95 }, o * jambe, c.bas, "Carpet")
+			piece({ 0.8, 2, 0.9 }, o * bras, c.haut, "Carpet")
 			local main = if c.pose
 				then bras * CFrame.new(0, -1.2, 0)
 				else CFrame.new(x * 1.45, 4.1, -1.2) * bras.Rotation
@@ -2505,13 +2561,13 @@ function B.echassier(o, t, parentModele)
 	parent = m
 	local opt = { solide = false }
 	local r = t.corps
-	local dos = piece({ r * 1.1, r * 1.1, r * 2 }, o * CFrame.new(0, t.haut, 0), t.couleur, "Fabric", opt)
-	B.boule(r * 0.62, o * CFrame.new(0, t.haut, -r * 0.9), t.ventre or t.couleur, "Fabric", opt)
+	local dos = piece({ r * 1.1, r * 1.1, r * 2 }, o * CFrame.new(0, t.haut, 0), t.couleur, "Carpet", opt)
+	B.boule(r * 0.62, o * CFrame.new(0, t.haut, -r * 0.9), t.ventre or t.couleur, "Carpet", opt)
 	piece(
 		{ r * 0.8, r * 0.3, r * 1.2 },
 		o * CFrame.new(0, t.haut + r * 0.2, r * 1.3) * CFrame.Angles(0.25, 0, 0),
 		t.queue or t.couleur,
-		"Fabric",
+		"Carpet",
 		opt
 	)
 	for _, x in { -1, 1 } do
@@ -2519,7 +2575,7 @@ function B.echassier(o, t, parentModele)
 			{ r * 0.2, r * 0.8, r * 1.7 },
 			o * CFrame.new(x * r * 0.62, t.haut + r * 0.1, r * 0.15),
 			t.aile or t.couleur,
-			"Fabric",
+			"Carpet",
 			opt
 		)
 		B.tuyau(
@@ -2533,8 +2589,8 @@ function B.echassier(o, t, parentModele)
 	end
 	local base = (o * CFrame.new(0, t.haut + r * 0.3, -r * 1.1)).Position
 	local tete = o * CFrame.new(0, t.haut + r * 0.5 + t.cou, -r * 1.3 - t.cou * 0.3)
-	B.tuyau(base, tete.Position, r * 0.24, t.ventre or t.couleur, "Fabric", opt)
-	B.boule(r * 0.42, tete, t.tete or t.couleur, "Fabric", opt)
+	B.tuyau(base, tete.Position, r * 0.24, t.ventre or t.couleur, "Carpet", opt)
+	B.boule(r * 0.42, tete, t.tete or t.couleur, "Carpet", opt)
 	piece(
 		{ r * 0.22, r * 0.24, t.longBec },
 		tete * CFrame.new(0, -r * 0.05, -r * 0.3 - t.longBec / 2),
@@ -2566,7 +2622,7 @@ function B.cascade(points, large: number)
 				{ large * hasard(0.85, 1.1), 1.4, (p - q).Magnitude + 2.5 },
 				CFrame.lookAt((p + q) / 2, q),
 				if raide then { 226, 240, 246 } else { 150, 196, 212 },
-				if raide then "Fabric" else "Glass",
+				if raide then "Carpet" else "Glass",
 				{
 					solide = false,
 					transparence = if raide then 0.32 else 0.25,
@@ -2586,7 +2642,7 @@ function B.cascade(points, large: number)
 						(o * CFrame.new(c + suite(-0.7, 0.7), 0.5, -(p - q).Magnitude - suite(0.5, 2))).Position,
 						r,
 						{ 240, 247, 250 },
-						"Fabric",
+						"Carpet",
 						{ solide = false, transparence = suite(0.25, 0.5), ombre = false, nom = "Eau" }
 					)
 				end

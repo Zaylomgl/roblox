@@ -17,6 +17,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local dossier = ReplicatedStorage:WaitForChild("MondeNature")
 local Chair = require(dossier:WaitForChild("Chair"))
+Chair.pierres = require(dossier:WaitForChild("Pierres")) -- pierres et statues, sculptées dans Blender
+Chair.statues = require(dossier:WaitForChild("Statues"))
 require(dossier:WaitForChild("Gens"))(Chair) -- personnages
 require(dossier:WaitForChild("Pelages"))(Chair) -- animaux à quatre pattes
 require(dossier:WaitForChild("Sculptures"))(Chair) -- le cheval, modelé dans Blender
@@ -41,6 +43,9 @@ local LOIN = { -- visibles de loin
 	avion = 700,
 	epave = 700,
 	torii = 500,
+	toitjaponais = 1500,
+	statue = 900,
+	menhir = 700,
 	voiture = 420,
 	baleine = 900,
 	loch = 900,
@@ -57,6 +62,9 @@ local GRANDS = { -- détaillés de plus loin ; les gens de plus près
 	avion = 2,
 	epave = 2,
 	torii = 1.5,
+	toitjaponais = 1.5,
+	statue = 1.6,
+	menhir = 1.3,
 	baleine = 2,
 	loch = 2,
 	pilier = 2,
