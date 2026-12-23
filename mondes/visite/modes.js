@@ -43,7 +43,8 @@ class Oeufs extends Mode {
 		this.dessiner();
 	}
 	get vite() { return (this.p.J.vitesse + this.p.niveau("vitesse") * this.p.J.pasVitesse) * this.J.charge; }
-	fuit(r) { const v = this.vite, ecart = this.J.rangs[r - 1].vitesse - v; return ecart <= 0 || 15 + v * this.J.reveil - (9 + r) > ecart * (this.J.territoire / v); }
+	reveil(r) { return this.J.reveil[r === 1 ? 0 : 1]; }
+	fuit(r) { const v = this.vite, ecart = this.J.rangs[r - 1].vitesse - v; return ecart <= 0 || 15 + v * this.reveil(r) - (9 + r) > ecart * (this.J.territoire / v); }
 	nom(d) { const m = d.e && this.J.mutations.find((x) => x.cle === d.m); return `${m ? `${m.icone} ` : ""}${this.J.rangs[d.r - 1].nom}${m ? ` ${m.nom.toLowerCase()}` : ""}`; }
 	valeur(d) { const m = d.e && this.J.mutations.find((x) => x.cle === d.m); return this.J.rangs[d.r - 1].revenu * (m ? m.fois : 1); }
 	revenu() { return this.e.dinos.reduce((s, d) => s + (d.e ? this.valeur(d) : 0), 0) * (1 + 0.2 * this.p.niveau("nourriture")) * (1 + 0.02 * this.e.index.length); }
@@ -57,7 +58,7 @@ class Oeufs extends Mode {
 	}
 	prendre(n, k) {
 		this.p.descendre(); n.pris[k] = 14; this.jeu.monde.cacher(n.oeufs[k], true); this.jeu.sale = true;
-		const r = this.p.reserve(`oeuf${n.rang}`), o = this.jeu.vie.creer({ ...r, e: r.e * 0.62 }); o.groupe.visible = true; this.porte = { n, o, reveil: this.J.reveil, chasse: true }; this.jeu.moi.tenir = [1.25, 1.25];
+		const r = this.p.reserve(`oeuf${n.rang}`), o = this.jeu.vie.creer({ ...r, e: r.e * 0.62 }); o.groupe.visible = true; this.porte = { n, o, reveil: this.reveil(n.rang), chasse: true }; this.jeu.moi.tenir = [1.25, 1.25];
 		this.p.sons.jouer("ramasse"); this.p.sons.jouer("cri"); this.p.noter("La gardienne se réveille : cours !", "rare");
 	}
 	rompre() { if (!this.porte) return; this.p.retirer(this.porte.o); this.porte = null; this.jeu.moi.tenir = null; }
@@ -75,12 +76,13 @@ class Oeufs extends Mode {
 		const { p, jeu } = this;
 		for (const n of this.nids) {
 			n.pris.forEach((t, k) => { if (t > 0) { n.pris[k] = t - dt; if (n.pris[k] <= 0) { n.pris[k] = 0; jeu.monde.cacher(n.oeufs[k], false); jeu.sale = true; } } });
-			const v = this.J.rangs[n.rang - 1].vitesse, chasse = this.porte?.n === n && this.porte.chasse;
+			const chasse = this.porte?.n === n && this.porte.chasse, novice = chasse && !this.e.dinos.length && !this.e.index.length;
+			const v = Math.min(this.J.rangs[n.rang - 1].vitesse, novice ? this.p.J.vitesse * this.J.charge * this.J.debutant : Infinity);
 			if (chasse) {
 				this.porte.reveil -= dt;
 				if (Math.hypot(jeu.x - n.repos[0], jeu.z - n.repos[2]) > this.J.territoire) { this.porte.chasse = false; p.noter("Elle abandonne ! Rentre vite 😅"); }
 				else if (this.porte.reveil <= 0) {
-					if (this.suivre(n.g, [jeu.x, jeu.y, jeu.z], v * dt) < 9 + n.rang) { this.rompre(); p.sons.jouer("mal"); p.noter("Attrapé ! L'œuf est perdu. Améliore ta vitesse 👟", "mal"); const [x, y, z] = this.J.enclos.porte; jeu.aller(x, z, y + 3, jeu.lacet); }
+					if (this.suivre(n.g, [jeu.x, jeu.y, jeu.z], v * dt) < 9 + n.rang) { this.rompre(); p.sons.jouer("mal"); p.noter(n.rang === 1 ? "Attrapé ! L'œuf est perdu. Cours dès que tu l'as pris 🏃" : "Attrapé ! L'œuf est perdu. Améliore ta vitesse 👟", "mal"); const [x, y, z] = this.J.enclos.porte; jeu.aller(x, z, y + 3, jeu.lacet); }
 				}
 			} else if (Math.hypot(n.g.x - n.repos[0], n.g.z - n.repos[2]) > 1) this.suivre(n.g, n.repos, v * 0.7 * dt);
 			else n.g.cap = n.cap;

@@ -174,7 +174,7 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 		terrain.WaterWaveSize, terrain.WaterWaveSpeed = e.vague, e.vitesse
 	end
 	terrain.Decoration = true
-	terrain.GrassLength = 0.55
+	terrain.GrassLength = 0.2 -- de 0,1 à 1 ; à 0,55, l'herbe montait à la taille du joueur dans Studio
 	lumiere(game, def.lumiere)
 	rbxenv.preparerPourEnregistrement(game)
 

@@ -585,7 +585,8 @@ function M.sortir(_, s)
 end
 
 function M.apparition(_, s)
-	return CFrame.new(s.potager:GetAttribute("Porte") + Vector3.new(0, 4, 0)) * s.potager:GetPivot().Rotation
+	return s.potager:GetAttribute("Arrivee")
+		or CFrame.new(s.potager:GetAttribute("Porte") + Vector3.new(0, 4, 0)) * s.potager:GetPivot().Rotation
 end
 
 function M.ameliore(ctx, s, cle)

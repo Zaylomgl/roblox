@@ -54,8 +54,11 @@ function D.poser(R, monde)
 	local function sol(x, z)
 		return if enVille then 14 else R.hauteur(x, z)
 	end
-	-- `large` : vide voulu autour du joueur ; `recul` : et derrière lui (vers +Z), où se tient la caméra
-	local function libre(x, z, large, recul)
+	-- `large` : vide voulu autour du joueur ; `recul` : et derrière lui, où se tient la caméra. `regard` :
+	-- direction où il regarde (vers -Z s'il n'y en a pas)
+	local NORD = Vector3.new(0, 0, -1)
+	local function libre(x, z, large, recul, regard)
+		local f = regard or NORD
 		local y, eau = sol(x, z), R.niveauEau(x, z)
 		if not enVille and (math.abs(y - d.y) > 2.5 or R.pente(x, z) > 0.2 or eau and y < eau + 1) then
 			return false
@@ -63,7 +66,8 @@ function D.poser(R, monde)
 			return false
 		end
 		for k = 4, if recul then 12 else 0, 4 do
-			if sol(x, z + k) > y + 1 + k * 0.2 or D.vide(pieces, x, y + 1.5, z + k, 2) < 2 then
+			local px, pz = x - f.X * k, z - f.Z * k
+			if sol(px, pz) > y + 1 + k * 0.2 or D.vide(pieces, px, y + 1.5, pz, 2) < 2 then
 				return false
 			end
 		end
@@ -81,12 +85,29 @@ function D.poser(R, monde)
 		end
 		return true
 	end
-	local function chercher(x, z, large, recul, rayon, degage)
+	-- pareil, mais vu de la caméra, 12 studs derrière lui : rien de haut (enseigne, poteau) dans l'image
+	local function image(x, z, regard, jusqua)
+		local y = sol(x, z)
+		local cx, cz = x - regard.X * 12, z - regard.Z * 12
+		for loin = 14, jusqua, 3 do
+			for a = -0.85, 0.86, 0.17 do
+				local dx = regard.X * math.cos(a) - regard.Z * math.sin(a)
+				local dz = regard.Z * math.cos(a) + regard.X * math.sin(a)
+				if D.vide(pieces, cx + dx * loin, y + 4, cz + dz * loin, 2) < 2 then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function chercher(x, z, large, recul, rayon, degage, regard)
 		for k = 0, 240 do -- spirale : la place libre la plus proche
 			local e, a = math.sqrt(k / 240) * rayon, k * 2.39996
 			local px, pz = x + math.cos(a) * e, z + math.sin(a) * e
-			if libre(px, pz, large, recul) and (not degage or vue(px, pz, degage)) then
-				return px, pz
+			if libre(px, pz, large, recul, regard) then
+				if not degage or regard and image(px, pz, regard, degage) or not regard and vue(px, pz, degage) then
+					return px, pz
+				end
 			end
 		end
 		return nil
@@ -119,6 +140,25 @@ function D.poser(R, monde)
 		depart:SetAttribute("Places", table.concat(places, ";"))
 	end
 	depart.Parent = monde
+	-- Enclos et potagers : chacun apparaît dans l'allée, devant chez lui. Sous son enseigne, elle boucherait
+	-- la première image. Il regarde l'arche des nids, ou son potager : l'endroit où le jeu commence.
+	local jeu = monde:FindFirstChild("Jeu")
+	local bases = jeu and (jeu:FindFirstChild("Enclos") or jeu:FindFirstChild("Potagers"))
+	for _, base in if bases then bases:GetChildren() else {} do
+		local c = base.PrimaryPart.CFrame
+		local devant = Vector3.new(c.LookVector.X, 0, c.LookVector.Z).Unit
+		local regard = if bases.Name == "Enclos" then NORD else -devant
+		local voulue = c.Position + devant * 50
+		for _, vide in { 41, 32, 23, 14, 0 } do
+			local ax, az = chercher(voulue.X, voulue.Z, 4, true, 16, if vide > 0 then vide else nil, regard)
+			if ax then
+				local ici = Vector3.new(ax, sol(ax, az) + 4, az)
+				base:SetAttribute("Arrivee", CFrame.lookAt(ici, ici + regard))
+				base:SetAttribute("PremiereVue", vide)
+				break
+			end
+		end
+	end
 	return depart
 end
 

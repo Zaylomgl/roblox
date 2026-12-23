@@ -111,10 +111,11 @@ local GAINS = {
 		local mieux, nid = 0, nil
 		for _, l in def.lieux do
 			local r = l.rang and def.jeu.rangs[l.rang]
-			-- même règle que le jeu : la gardienne part après `REVEIL`, puis rattrape son retard
+			-- même règle que le jeu : la gardienne part après `reveil`, puis rattrape son retard
 			local v = vitesse * Mode.CHARGE
 			local ecart = if r then r.vitesse - v else 0
-			local fuit = r and (ecart <= 0 or 15 + v * Mode.REVEIL - (9 + l.rang) > ecart * (Mode.TERRITOIRE / v))
+			local fuit = r
+				and (ecart <= 0 or 15 + v * Mode.reveil(l.rang) - (9 + l.rang) > ecart * (Mode.TERRITOIRE / v))
 			if fuit and l.rang > mieux then
 				mieux, nid = l.rang, l
 			end

@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 19 : ce que le deuxième essai dans Roblox a montré
+- **Correction confirmée dans Studio** : plus d'erreur `Faune:262` en quatre lancements, 17 onglets dans le carnet, enseigne lisible.
+- **Sol trop haut** : sur les captures, la dalle et les socles de l'enclos n'apparaissent pas, l'herbe les recouvre. D'après la taille des poteaux à l'image, le sol dépasse d'un stud environ (estimation, pas une mesure). `mondes/moteur/Systemes/Sol.luau` mesure au lancement comment Roblox dessine un cube de sol à moitié plein, et corrige le relief. La fiche 📋 affiche l'écart restant.
+- **Premier œuf** : un débutant qui hésitait un peu plus d'une seconde le perdait à coup sûr. Le premier nid laisse maintenant 4 secondes, et la gardienne court moins vite que lui tant qu'il n'a rien rapporté. Un test joue la scène avec hésitation et arrêt, pour les trois œufs. Que ce soit la cause des œufs perdus dans Studio est probable, pas prouvé : la console de Studio dit maintenant quand et où chaque œuf est perdu.
+- **Première image** : dans les mondes à enclos et à potagers, le joueur apparaissait sous son enseigne. Il apparaît maintenant dans l'allée, face à l'arche ou à son potager, à une place vérifiée pour chacun des huit terrains.
+- **Lisibilité** : onglets du carnet sur deux rangées, croix de fermeture visible, trois messages à la fois au plus, titre au-dessus de la tête montré aux autres joueurs seulement, herbe du terrain plus courte.
+- Un vieux défaut trouvé en route : un changement de corps sans mort signalée livrait l'œuf tout seul à l'enclos.
+- Non vérifié dans Roblox : toutes ces corrections.
+
 ## 2026-12-23 — Version 18 : la PR 9 réunie avec la fabrique, et premier essai dans Roblox
 - **Visite dans le navigateur ouverte aux mondes de la fabrique** (`./mondes/visite/visite.sh <nom>`) : créatures animées, jeux courts, météo et prénoms compris. Un monde neuf se juge sur un téléphone, sans Roblox.
 - Défaut trouvé en visitant : le joueur apparaissait dans un étal (mine), une tente (nuits), un banc (ville) ou un lampadaire (cerisiers). `mondes/lib/depart.luau` choisit la place libre la plus proche ; un contrôle le vérifie dans chaque monde.

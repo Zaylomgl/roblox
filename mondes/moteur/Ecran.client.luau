@@ -460,7 +460,7 @@ function noter(m)
 			table.insert(notes, e)
 		end
 	end
-	if #notes > (if O.petit then 3 else 5) then
+	if #notes > 3 then -- plus bas, ils cacheraient le personnage
 		table.sort(notes, function(a, b)
 			return a.LayoutOrder < b.LayoutOrder
 		end)

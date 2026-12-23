@@ -102,6 +102,14 @@ local function dessiner()
 	else
 		ligne(BON, `Sol : complet en {duree or "?"}`, `Ground: complete in {duree or "?"}`)
 	end
+	if recu.ecart then
+		local e = string.format("%.1f", recu.ecart)
+		ligne(
+			if math.abs(recu.ecart) < 0.6 then BON else MAL,
+			`Hauteur du sol : {e} stud d'écart`,
+			`Ground height: {e} stud off`
+		)
+	end
 	for _, o in
 		{
 			{ "NaturePrete", "Arbres", "Trees", "NatureEchec" },
@@ -171,7 +179,7 @@ O.bouton({
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -8, 0, 8),
 	Size = UDim2.fromOffset(44, 44),
-	Text = "✕",
+	Text = "X",
 	ZIndex = 62,
 	Parent = fenetre,
 }, basculer)

@@ -88,24 +88,20 @@ O.format(function(petit)
 	panneau.Size = UDim2.fromScale(0.9, if petit then 0.96 else 0.78)
 	panneau.Position = UDim2.fromScale(0.5, if petit then 0.5 else 0.52)
 end)
+-- Onglets : deux rangées, pour les voir tous. Sur un petit écran, une seule, qu'on fait glisser (sa barre se
+-- voit) et qui se place d'elle-même sur l'onglet ouvert.
+local PAS_ONGLET = 52
 local barreOnglets = creer("ScrollingFrame", {
 	Name = "Onglets",
 	Position = UDim2.fromOffset(12, 10),
-	Size = UDim2.new(1, -72, 0, 42),
+	Size = UDim2.new(1, -72, 0, 88),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	ScrollBarThickness = 0,
+	ScrollBarThickness = 4,
 	ScrollingDirection = Enum.ScrollingDirection.X,
 	CanvasSize = UDim2.new(),
-	AutomaticCanvasSize = Enum.AutomaticSize.X,
 	ZIndex = 11,
 	Parent = panneau,
-}, {
-	creer("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}),
 })
 local titre = texte({
 	Name = "Titre",
@@ -118,8 +114,8 @@ local titre = texte({
 }, 20)
 local contenu = creer("ScrollingFrame", {
 	Name = "Contenu",
-	Position = UDim2.fromOffset(12, 86),
-	Size = UDim2.new(1, -24, 1, -98),
+	Position = UDim2.fromOffset(12, 130),
+	Size = UDim2.new(1, -24, 1, -142),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
 	ScrollBarThickness = 6,
@@ -128,6 +124,14 @@ local contenu = creer("ScrollingFrame", {
 	ZIndex = 11,
 	Parent = panneau,
 }, { creer("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+O.format(function(petit)
+	local bas = if petit then 48 else 92
+	barreOnglets.Size = UDim2.new(1, -72, 0, bas - 4)
+	titre.Position = UDim2.fromOffset(18, bas + 8)
+	contenu.Position = UDim2.fromOffset(12, bas + 38)
+	contenu.Size = UDim2.new(1, -24, 1, -bas - 50)
+end)
 
 -- Ligne d'un onglet : titre, détail, barre de progression et bouton, tous facultatifs.
 local function ligne(ordre, o)
@@ -211,10 +215,17 @@ local function dessiner()
 	table.sort(onglets, function(a, b)
 		return a.ordre < b.ordre
 	end)
+	local parRang = if O.petit then #onglets else math.ceil(#onglets / 2)
+	barreOnglets.CanvasSize = UDim2.fromOffset(parRang * PAS_ONGLET - 6, 0)
 	for k, o in onglets do
+		local colonne = (k - 1) % parRang
+		if o.cle == onglet then
+			barreOnglets.CanvasPosition = Vector2.new(math.max(0, (colonne - 3) * PAS_ONGLET), 0)
+		end
 		creer("TextButton", {
 			Name = o.cle,
-			Size = UDim2.fromOffset(if o.cle == onglet then 60 else 46, 40),
+			Position = UDim2.fromOffset(colonne * PAS_ONGLET, (k - 1) // parRang * 44),
+			Size = UDim2.fromOffset(46, 40),
 			BackgroundColor3 = if o.cle == onglet then O.BLEU else O.FOND_CLAIR,
 			Text = o.icone,
 			TextSize = 20,
@@ -277,7 +288,7 @@ O.onglet(1, "missions", "📜", "Missions du jour", "Daily missions", function(l
 			haut = dire(m.fr, m.en),
 			bas = `{m.fait}/{m.n}`,
 			part = m.fait / m.n,
-			action = if m.pris then "✓" elseif fini then dire("Réclamer", "Claim") else "🎁",
+			action = if m.pris then "✅" elseif fini then dire("Réclamer", "Claim") else "🎁",
 			f = if fini and not m.pris
 				then function()
 					versServeur:FireServer("mission", k)
@@ -293,7 +304,7 @@ O.onglet(1, "missions", "📜", "Missions du jour", "Daily missions", function(l
 		bas = dire(`Mission de la semaine · {g.fait}/{g.n}`, `Weekly mission · {g.fait}/{g.n}`),
 		part = g.fait / g.n,
 		couleur = O.OR,
-		action = if g.pris then "✓" elseif finie then dire("Réclamer", "Claim") else "🎁",
+		action = if g.pris then "✅" elseif finie then dire("Réclamer", "Claim") else "🎁",
 		f = if finie and not g.pris
 			then function()
 				versServeur:FireServer("semaine")

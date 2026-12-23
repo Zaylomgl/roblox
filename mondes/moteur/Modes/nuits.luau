@@ -628,8 +628,8 @@ function M.fiche(_, s)
 			en = `{r.icone} {r.en}{if mien then "  ·  your role" else ""}`,
 			basFr = r.effetFr,
 			basEn = r.effetEn,
-			boutonFr = if mien then "✓" else "Choisir",
-			boutonEn = if mien then "✓" else "Choose",
+			boutonFr = if mien then "✅" else "Choisir",
+			boutonEn = if mien then "✅" else "Choose",
 			action = if mien then nil else "role",
 			argument = r.cle,
 		})

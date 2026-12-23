@@ -35,6 +35,28 @@ local BETE = { icone = "🦖", fr = "dinosaure", frs = "dinosaures", en = "dinos
 
 M.BETE, M.TERRITOIRE, M.REVEIL, M.CHARGE = BETE, TERRITOIRE, REVEIL, CHARGE
 
+-- Secondes avant que la gardienne parte. Le premier nid pardonne : à 1,3 s, un débutant qui hésitait une
+-- seconde perdait son œuf à coup sûr (elle court plus vite que lui, et dort entre un des œufs et l'enclos).
+M.REVEIL_PREMIER = 4
+function M.reveil(rang: number): number
+	return if rang == 1 then M.REVEIL_PREMIER else REVEIL
+end
+-- Tant qu'on n'a rapporté aucun œuf, elle court moins vite que nous : seul un arrêt fait perdre.
+M.ALLURE_DEBUTANT = 0.85
+local function debutant(s): boolean
+	return #s.donnees.dinos == 0 and next(s.donnees.index) == nil
+end
+
+-- Dans Studio seulement : ce qui arrive à chaque œuf, pour savoir où il a été perdu.
+local function tracer(ctx, s, quoi: string)
+	if ctx.monde:GetAttribute("Essai") and s.porte then
+		local loin = math.floor(ctx.distance(s, s.enclos:GetPivot().Position))
+		print(
+			`[Œuf] {quoi} : {math.floor((os.clock() - (s.porte.debut or 0)) * 10) / 10} s après le vol, à {loin} studs de l'enclos`
+		)
+	end
+end
+
 M.ameliorations = {
 	{
 		cle = "vitesse",
@@ -351,7 +373,7 @@ end
 
 function M.apparition(_, s)
 	local porte = s.enclos:GetAttribute("Porte")
-	return CFrame.new(porte + Vector3.new(0, 4, 0)) * s.enclos:GetPivot().Rotation
+	return s.enclos:GetAttribute("Arrivee") or CFrame.new(porte + Vector3.new(0, 4, 0)) * s.enclos:GetPivot().Rotation
 end
 
 local function lacher(ctx, s)
@@ -376,6 +398,11 @@ local function lacher(ctx, s)
 end
 
 function M.mort(ctx, s)
+	lacher(ctx, s)
+end
+
+-- Nouveau corps sans que la mort ait été signalée : l'œuf ne suit pas, et n'arrive pas tout seul à l'enclos.
+function M.nouveauCorps(ctx, s)
 	lacher(ctx, s)
 end
 
@@ -463,7 +490,8 @@ function M.prendre(ctx, s, nid, oeuf)
 		rang = nid.rang,
 		dore = dore,
 		nid = nid,
-		reveil = REVEIL,
+		reveil = M.reveil(nid.rang),
+		debut = os.clock(),
 		modele = ctx.accrocher(s, "oeuf" .. nid.rang, CFrame.new(0, 2.6, 0)),
 	}
 	if dore and s.porte.modele then
@@ -538,6 +566,7 @@ local function gagnerLarcin(ctx, s)
 end
 
 local function deposer(ctx, s)
+	tracer(ctx, s, "déposé")
 	if s.porte.victime then
 		return gagnerLarcin(ctx, s)
 	end
@@ -750,6 +779,7 @@ local function garder(ctx, nid, dt)
 			local d = ctx.distance(s, nid.repos.Position)
 			if d > TERRITOIRE then
 				s.porte.nid = nil
+				tracer(ctx, s, "la gardienne abandonne")
 				ctx.noter(s, "Elle abandonne ! Rentre vite 😅", "She gave up! Hurry home 😅", "bien")
 			elseif s.porte.reveil <= 0 and d < mieux then
 				cible, mieux = s, d
@@ -767,20 +797,35 @@ local function garder(ctx, nid, dt)
 		return
 	end
 	nid.dehors = true
-	local pas = math.min(vers.Magnitude, rangs(ctx)[nid.rang].vitesse * (if cible then 1 else 0.7) * dt)
+	local allure = rangs(ctx)[nid.rang].vitesse * (if cible then 1 else 0.7)
+	if cible and debutant(cible) then
+		allure = math.min(allure, 18 * CHARGE * M.ALLURE_DEBUTANT)
+	end
+	local pas = math.min(vers.Magnitude, allure * dt)
 	local p = ici + vers.Unit * pas
 	local y = ctx.R.hauteur(p.X, p.Z) + nid.haut
 	nid.gardienne.CFrame = CFrame.lookAt(Vector3.new(p.X, y, p.Z), Vector3.new(but.X, y, but.Z))
 	if cible and vers.Magnitude - pas < PRISE + nid.rang then
+		tracer(ctx, cible, "attrapé, œuf perdu")
 		lacher(ctx, cible)
 		cible.serie = 0
-		ctx.placer(cible, cible.enclos:GetAttribute("Porte") + Vector3.new(0, 4, 0))
-		ctx.noter(
-			cible,
-			"Attrapé ! L'œuf est perdu. Améliore ta vitesse 👟",
-			"Caught! You lost the egg. Upgrade your speed 👟",
-			"mal"
-		)
+		local retour = M.apparition(ctx, cible)
+		ctx.placer(cible, retour.Position, retour.Position + retour.LookVector)
+		if nid.rang == 1 then -- à ce nid, la vitesse suffit : c'est le départ qui compte
+			ctx.noter(
+				cible,
+				"Attrapé ! L'œuf est perdu. Cours dès que tu l'as pris 🏃",
+				"Caught! You lost the egg. Run as soon as you grab it 🏃",
+				"mal"
+			)
+		else
+			ctx.noter(
+				cible,
+				"Attrapé ! L'œuf est perdu. Améliore ta vitesse 👟",
+				"Caught! You lost the egg. Upgrade your speed 👟",
+				"mal"
+			)
+		end
 	end
 end
 

@@ -470,6 +470,38 @@ function JEUX.oeufs(t, nom)
 	end
 	local serveur = p.game:GetService("ServerScriptService").Monde
 	local mode = p.m:requerir(serveur.Mode)
+	-- premier œuf, comme un débutant : il hésite deux secondes et demie, puis court vers son enclos, avec un arbre
+	-- à contourner (une seconde de plus). Les trois œufs du nid doivent pouvoir être rapportés.
+	local function courir(rang, k, hesite, arret)
+		p.m:actionner(p.jeu["Nid" .. rang]["Oeuf" .. k].Coquille, a)
+		p.libre(a)
+		p.m:avancer(hesite)
+		local but = p.jeu.Enclos.Enclos1.Dalle.CFrame.Position
+		local ici = a.Character.HumanoidRootPart.CFrame.Position
+		local loin = Vector3.new(but.X - ici.X, 0, but.Z - ici.Z)
+		local fait, temps, arrete = 0, 0, false
+		while a.Character:FindFirstChild("Accroche_oeuf" .. rang) and temps < 60 do
+			if temps >= 2 and not arrete then
+				arrete = true
+				p.m:avancer(arret)
+			end
+			fait += vitesse(a) * 0.25
+			temps += 0.25
+			local q = ici + loin.Unit * math.min(fait, loin.Magnitude)
+			p.poser(a, CFrame.new(q.X, p.R.hauteur(q.X, q.Z) + 3, q.Z))
+			p.m:avancer(0.25)
+		end
+		p.m:avancer(0.5)
+		return #p.profil(a).dinos == 1
+	end
+	local oublier = p.profil(a)
+	for k = 1, 3 do
+		assert(courir(1, k, 2.5, 1), `œuf {k} du premier nid perdu en route`)
+		table.clear(oublier.dinos)
+		table.clear(oublier.index)
+	end
+	p.sansErreur()
+	p.m:avancer(20)
 	-- attrapé : l'œuf est perdu, retour à l'enclos
 	voler(1)
 	t.vrai(a.Character:FindFirstChild("Accroche_oeuf1") ~= nil)
@@ -521,15 +553,15 @@ function JEUX.oeufs(t, nom)
 	-- la vitesse ouvre les nids un par un : fuite possible seulement après amélioration
 	local function fuite(rang, niveau)
 		local v = (18 + 2.4 * niveau) * mode.CHARGE
-		local avance = 15 + v * mode.REVEIL
+		local avance = 15 + v * mode.reveil(rang)
 		local ecart = def.jeu.rangs[rang].vitesse - v
 		return ecart <= 0 or avance - (9 + rang) > ecart * (mode.TERRITOIRE / v)
 	end
 	t.vrai(fuite(1, 0))
 	-- premier œuf : contourner un arbre (12 studs perdus) ne doit pas suffire à le perdre
 	local v = 18 * mode.CHARGE
-	local reste = 15 + v * mode.REVEIL - 10 - (def.jeu.rangs[1].vitesse - v) * mode.TERRITOIRE / v
-	assert(reste > 12, `première fuite : {reste} studs de marge`)
+	local reste = 15 + v * mode.reveil(1) - 10 - (def.jeu.rangs[1].vitesse - v) * mode.TERRITOIRE / v
+	assert(reste > 40, `première fuite : {reste} studs de marge`)
 	t.faux(fuite(2, 0))
 	t.faux(fuite(5, 6))
 	for rang = 1, 5 do
@@ -2865,6 +2897,50 @@ local function equipe(nom)
 end
 
 -- Mourir au pire moment : rien ne reste accroché, et tout remarche ensuite.
+-- Le sol écrit dans Roblox est à la hauteur prévue, quelle que soit sa façon de dessiner un cube à moitié
+-- plein ; et une mesure impossible ou absurde laisse le monde comme avant.
+local function solJuste(nom)
+	return function(t)
+		local function essayer(solReel)
+			local game, R = assembler.place(nom)
+			local ws = game:GetService("Workspace")
+			ws.Monde:SetAttribute("RayonRelief", 170)
+			local m = Moteur.nouveau(game, {})
+			m.sol, m.solReel = R.hauteur, solReel
+			m:demarrerServeur()
+			m:avancer(4)
+			t.egal(#m.erreurs, 0)
+			local Sol = m:requerir(game:GetService("ServerScriptService").Monde.Systemes.Sol)
+			return math.abs(Sol.ecart({ R = R })), ws.Monde:GetAttribute("SolMesure")
+		end
+		local function bombe(v) -- comme sur les captures de Studio : à moitié plein, un stud trop haut
+			return v + 1.2 * v * (1 - v)
+		end
+		for _, courbe in
+			{
+				bombe,
+				function(v)
+					return v
+				end,
+				function(v)
+					return v * v
+				end,
+				function(v)
+					return v + 0.3
+				end,
+			}
+		do
+			local ecart, mesure = essayer(courbe)
+			t.vrai(mesure)
+			assert(ecart < 0.35, `sol à {ecart} stud(s) de la hauteur prévue`)
+		end
+		local _, mesure = essayer(function()
+			return 5
+		end)
+		t.faux(mesure)
+	end
+end
+
 local function mourir(nom)
 	return function(t)
 		local p = partie(nom)
@@ -3746,6 +3822,14 @@ local function apparition(nom)
 		degage("départ", d.X, sol, d.Z, 3.5)
 		-- première image du monde : rien de grand devant ; et des textes lisibles sur chaque panneau
 		t.vrai(m:GetAttribute("PremiereVue") >= 9)
+		local bases = m.Jeu:FindFirstChild("Enclos") or m.Jeu:FindFirstChild("Potagers")
+		for _, base in if bases then bases:GetChildren() else {} do -- là où les joueurs apparaissent vraiment
+			local ici = base:GetAttribute("Arrivee")
+			assert(ici, `{base.Name} : aucune place dégagée devant`)
+			local q = ici.Position
+			degage(base.Name, q.X, q.Y - 4, q.Z, 2.5)
+			assert(base:GetAttribute("PremiereVue") >= 14, `{base.Name} : première image bouchée`)
+		end
 		for _, x in m:GetDescendants() do
 			if x:IsA("TextLabel") and x.TextScaled and x:FindFirstAncestorWhichIsA("SurfaceGui") then
 				local toile = x:FindFirstAncestorWhichIsA("SurfaceGui")
@@ -4205,7 +4289,7 @@ local function bilan(nom)
 		local m, a, _, jeu = lancer(nom, function(q)
 			function q.refuseSol()
 				k += 1
-				return k == 2
+				return k == 4 -- 1 et 2 : la mesure de la hauteur du sol
 			end
 		end, { studio = true })
 		m:avancer(6)
@@ -4263,6 +4347,7 @@ for nom, mode in MODES do
 		M[`{nom} : départ dégagé`] = apparition(nom)
 		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
 		M[`{nom} : sol des villages`] = village(nom)
+		M[`{nom} : sol réel à la hauteur prévue`] = solJuste(nom)
 		M[`{nom} : vu à pied, bornes, départs et rochers`] = aPied(nom)
 		M[`{nom} : premier lancement, quoi que Roblox refuse`] = lancement(nom)
 		M[`{nom} : scripts d'écran démarrés dans n'importe quel ordre`] = ordres(nom)

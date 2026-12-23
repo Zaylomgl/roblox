@@ -572,6 +572,24 @@ local function implementer()
 		end
 		assert(typeof(materiaux[1][1][1]) == "EnumItem", "WriteVoxels : matériau invalide")
 		courant.voxels = (courant.voxels or 0) + t.X * t.Y * t.Z
+		-- `moteur.solReel = function(remplissage)` : hauteur (en cubes) que Roblox donnerait à un cube rempli
+		-- ainsi, posé sur un cube plein. Les rayons trouvent alors le sol écrit, pas celui de `moteur.sol`.
+		if courant.solReel then
+			courant._colonnes = courant._colonnes or {}
+			for a = 1, t.X do
+				for b = 1, t.Z do
+					local haut
+					for k = t.Y, 1, -1 do
+						local v = occupations[a][k][b]
+						if v > 0 and materiaux[a][k][b].Name ~= "Water" then
+							haut = c.Y + (k - 1 + (if v == 1 then 1 + courant.solReel(0) else courant.solReel(v))) * 4
+							break
+						end
+					end
+					courant._colonnes[`{c.X / 4 + a - 1},{c.Z / 4 + b - 1}`] = haut
+				end
+			end
+		end
 	end)
 	M("Terrain", "SetMaterialColor", function(_, materiau, couleur)
 		assert(typeof(materiau) == "EnumItem" and typeof(couleur) == "Color3", "SetMaterialColor : arguments invalides")
@@ -579,6 +597,9 @@ local function implementer()
 	-- Rayon vers le bas : le test peut fournir la hauteur du sol (moteur.sol = function(x, z)).
 	M("Workspace", "Raycast", function(_, origine, direction)
 		local h = courant.sol and courant.sol(origine.X, origine.Z)
+		if courant._colonnes then
+			h = courant._colonnes[`{math.floor(origine.X / 4)},{math.floor(origine.Z / 4)}`]
+		end
 		if not h or h > origine.Y or h < origine.Y + direction.Y then
 			return nil
 		end

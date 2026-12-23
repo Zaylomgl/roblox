@@ -347,8 +347,8 @@ function M.fiche(ctx, s)
 			en = `{d.icone} {d.en}`,
 			basFr = if eu then "Installé" else "Gardé même si tu déménages",
 			basEn = if eu then "Installed" else "Kept even if you move",
-			boutonFr = if eu then "✓" else tostring(d.prix),
-			boutonEn = if eu then "✓" else tostring(d.prix),
+			boutonFr = if eu then "✅" else tostring(d.prix),
+			boutonEn = if eu then "✅" else tostring(d.prix),
 			action = if eu then nil else "decorer",
 			argument = d.cle,
 		})

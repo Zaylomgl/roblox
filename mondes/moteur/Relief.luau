@@ -941,8 +941,26 @@ function Relief.nouveau(def)
 		return if lieu.sol == "Cobblestone" then "Ground" else lieu.sol
 	end
 
+	-- Sous les dalles des enclos et des potagers : de la terre, car l'herbe de Roblox traverse les pièces.
+	local terrains = nil
+	for _, l in R.lieux do
+		if l.genre == "enclos" or l.genre == "potager" then
+			terrains = l
+		end
+	end
+	local function sousUneDalle(x, z)
+		local rang = floor((terrains.z + 82 + 28 - z) / 56)
+		return rang >= 0
+			and rang < 4
+			and abs(abs(x - terrains.x) - 62) < 23
+			and abs(z - (terrains.z + 82 - rang * 56)) < 25
+	end
+
 	-- Matériau visible au sol : sentier, place d'un lieu, sinon celui de la définition.
 	local function matiereDuSol(x, z, h, pente, distance, troncon, case, px, pz)
+		if terrains and sousUneDalle(x, z) then
+			return "Ground"
+		end
 		local surface
 		if troncon and distance < troncon.largeur * (0.85 + 0.3 * N.bruit(x, z, 14, 23)) then
 			surface = troncon.sol
@@ -999,8 +1017,9 @@ function Relief.nouveau(def)
 		tableaux [x][y][z] au format de Terrain:WriteVoxels. `palette` traduit un nom de
 		matériau en ce que veut l'appelant (Enum.Material dans le jeu, un numéro pour l'aperçu).
 		`sansHouppier[espece]` : espèce remplacée par un modèle 3D, donc pas dessinée en Terrain.
+		`corriger(plein)` : remplissage à écrire pour que Roblox dessine le sol à cette hauteur (Sol.luau).
 	]]
-	function R.bloc(i, j, palette, sansHouppier)
+	function R.bloc(i, j, palette, sansHouppier, corriger)
 		if not R.blocs then
 			R.semerBlocs()
 		end
@@ -1068,6 +1087,9 @@ function Relief.nouveau(def)
 				local dessus = palette[surface]
 				local eau = if #lacs > 0 then R.niveauEau(x, z) else mer
 				local plein = (h / VOXEL) - y0 -- hauteur du sol en voxels depuis le bas du bloc
+				if corriger then
+					plein = corriger(plein)
+				end
 				-- Remplissage selon la distance à la surface, pas seulement selon la hauteur : dans
 				-- une pente raide il s'étale sur plusieurs voxels, sinon la paroi se couvre de marches.
 				local raideur = 1 / sqrt(1 + min(pente, 3) ^ 2)

@@ -99,6 +99,7 @@ function M.apparu(_, s, perso)
 	local g = Instance.new("BillboardGui")
 	g.Name = "Titre"
 	g.Size, g.StudsOffset, g.MaxDistance = UDim2.fromScale(6, 0.8), Vector3.new(0, 3.7, 0), 70
+	g.PlayerToHideFrom = s.joueur -- les autres le voient ; chez lui, il se mêlait aux messages
 	g.Adornee = perso:FindFirstChild("Head") or perso:FindFirstChild("HumanoidRootPart")
 	local t = Instance.new("TextLabel")
 	t.Size, t.BackgroundTransparency, t.TextScaled = UDim2.fromScale(1, 1), 1, true

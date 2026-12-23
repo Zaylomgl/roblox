@@ -1,5 +1,13 @@
 # Journal des décisions
 
+## 2026-12-23 — Mesurer la hauteur du sol au lancement
+**Ce qu'on pensait** : un cube de terrain à moitié plein donne un sol à mi-hauteur.
+**Pourquoi on a tourné** : sur les captures de Studio, les dalles des enclos sont sous l'herbe. Aucune page trouvée ne donne la formule de Roblox.
+**Ce qui a changé** : le serveur la mesure sur quelques carrés de sol, loin du monde, puis les efface. Si la mesure échoue, le relief reste comme avant.
+
+## 2026-12-23 — Le premier nid pardonne
+Quatre secondes d'avance au lieu de 1,3, et une gardienne plus lente que le joueur jusqu'à son premier œuf rapporté. La première minute doit réussir ; les autres nids n'ont pas changé. Choix de Claude, à valider par le propriétaire.
+
 ## 2026-12-23 — Un mode « jardin » dans la fabrique de mondes
 Semer, arroser, récolter, revenir le lendemain. Choix de Claude, d'après nos relevés du 31/10 au 13/11/2026 : « Grow a Garden » (45 000 joueurs) et « Durian Garden » (33 000) sont parmi les plus joués, et six jeux de ce genre étaient « en pleine ascension ». Ajouté comme mode de la fabrique, pas comme une map seule : quatre paysages peuvent déjà en recevoir un. Les noms, plantes, textes et règles sont à nous.
 

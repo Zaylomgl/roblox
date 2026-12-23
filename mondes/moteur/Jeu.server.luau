@@ -947,6 +947,11 @@ local function creerRelief()
 			end
 		end
 	end)
+	local corriger = nil
+	etape("Hauteur du sol", function()
+		corriger = ctx.systemes.Sol.calibrer(ctx)
+		monde:SetAttribute("SolMesure", corriger ~= nil)
+	end)
 	local limite = monde:GetAttribute("RayonRelief") or math.huge -- réglage d'essai : monde réduit
 	local d = R.lieux.depart
 	local ordre = R.ordre(d.x, d.z)
@@ -956,7 +961,7 @@ local function creerRelief()
 			break
 		end
 		local ecrit, faute = pcall(function()
-			local b = R.bloc(o.i, o.j, palette, remplaces)
+			local b = R.bloc(o.i, o.j, palette, remplaces, corriger)
 			local region =
 				Region3.new(Vector3.new(b.x, b.y, b.z), Vector3.new(b.x + b.nx * 4, b.y + b.ny * 4, b.z + b.nz * 4))
 			terrain:WriteVoxels(region, 4, b.matieres, b.occupations)

@@ -99,7 +99,8 @@ function PROPRES.oeufs(def, jeu, Mode, poses)
 		enclos = { porte = point(e:GetAttribute("Porte")), centre = point(milieu), socles = socles },
 		mutations = Mode.MUTATIONS,
 		territoire = Mode.TERRITOIRE,
-		reveil = Mode.REVEIL,
+		reveil = { Mode.reveil(1), Mode.reveil(2) }, -- premier nid, puis les autres
+		debutant = Mode.ALLURE_DEBUTANT,
 		charge = Mode.CHARGE,
 	}
 end

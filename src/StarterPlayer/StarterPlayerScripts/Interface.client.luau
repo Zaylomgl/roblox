@@ -192,7 +192,7 @@ local function panneau(titre: string)
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 10),
 		Size = UDim2.new(0, 44, 0, 44),
-		Text = "✕",
+		Text = "X",
 		BackgroundColor3 = COULEURS.fondClair,
 		TextColor3 = COULEURS.texte,
 		Parent = cadre,

@@ -64,6 +64,7 @@ function M.pas(ctx, dt)
 	local fait = ctx.monde:GetAttribute("Avancement") or 0
 	if fait >= 1 and not M.duree then
 		M.duree = os.clock() - M.debut
+		M.ecart = ctx.systemes.Sol.ecart(ctx)
 	end
 	depuis += dt
 	if depuis < 3 then
@@ -79,6 +80,7 @@ function M.pas(ctx, dt)
 				reste = reste,
 				relief = fait,
 				duree = M.duree,
+				ecart = M.ecart,
 				rates = ctx.monde:GetAttribute("BlocsRates") or 0,
 				erreurs = erreurs,
 				nombre = nombre,
