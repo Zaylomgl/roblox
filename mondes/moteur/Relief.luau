@@ -528,6 +528,12 @@ function Relief.nouveau(def)
 		return sqrt(a * a + b * b) / VOXEL
 	end
 
+	-- Sommes-nous sur la bande de roulement d'un sentier ?
+	function R.surSentier(x, z): boolean
+		local d, _, troncon = versSentier(x, z, cases[cle(floor(x / CASE), floor(z / CASE))])
+		return troncon ~= nil and d < troncon.largeur * 0.85
+	end
+
 	-- Distance au sentier ou au bord du lieu le plus proche (négative dans un lieu).
 	function R.degagement(x, z)
 		local case = cases[cle(floor(x / CASE), floor(z / CASE))]

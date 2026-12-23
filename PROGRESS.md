@@ -1,5 +1,11 @@
 # Travail accompli
 
+## 2026-12-23 — Version 40 : sentiers dégagés au bord de la mer et dans la neige
+- Remarque de l'agent dans Roblox, confirmée par la mesure : 129 plantes de mer poussaient sur les sentiers de
+  `volcan` et 8 sur ceux de `peche` ; dans `boreal-oeufs`, 13 plantes de neige. Il n'y en a plus aucune.
+- Le monde donne maintenant ces sentiers au semis des plantes, comme il lui donne déjà les maisons.
+- Vérifié : le nouveau test échoue sans la correction ; tous les tests de cinq mondes. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 39 : l'église en bois debout belle de tous les côtés
 - **Église** (fjord, landes-nuits) : son arrière était un mur nu. Il porte maintenant une abside ronde à trois
   fenêtres et toit d'écailles pointu, dans l'esprit des églises norvégiennes en bois debout.

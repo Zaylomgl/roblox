@@ -84,7 +84,7 @@ local function apparence(nom, t)
 end
 
 local catalogue = Nature.catalogue(Definition)
-Definition.emprises = Nature.emprises(monde:GetAttribute("Emprises"))
+Definition.emprises = Nature.emprises(monde:GetAttribute("Emprises"), monde:GetAttribute("Sentiers"))
 local modeles = {} -- [nom] = { [détail] = { { piece, centre, taille, feuillage } } }
 
 local function fabriquer(nom, detail)
