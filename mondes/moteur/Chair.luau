@@ -296,7 +296,8 @@ local function boule(m, x, y, z, rx, ry, rz, c, cotes: number?)
 		return
 	end
 	local pts = {}
-	local rangs = if loin then 2 else 4
+	-- un petit fruit ou un bouton n'a pas besoin d'autant de rangs qu'une tête
+	local rangs = if loin then 2 elseif (cotes or 10) <= 7 and max(rx, ry, rz) < 0.35 then 3 else 4
 	for k = 0, rangs do
 		local a = -pi / 2 + (0.12 + k / rangs * 0.76) * pi
 		table.insert(pts, { x, y, z + sin(a) * rz, cos(a) * rx, cos(a) * ry })
@@ -1732,6 +1733,7 @@ Chair.GRANDS = { -- détaillés de plus loin (× 90 studs)
 	serpent = 2,
 	-- petits objets et gens : la version légère suffit plus tôt
 	tonneau = 0.65,
+	rocher = 0.6,
 	caisse = 0.65,
 	panier = 0.6,
 	jarres = 0.6,
@@ -1740,7 +1742,7 @@ Chair.GRANDS = { -- détaillés de plus loin (× 90 studs)
 	ruche = 0.6,
 	filets = 0.6,
 	casiers = 0.7,
-	banc = 0.7,
+	banc = 0.6,
 	jardiniere = 0.7,
 	bac = 0.4,
 	facade = 0.35,
@@ -1748,10 +1750,10 @@ Chair.GRANDS = { -- détaillés de plus loin (× 90 studs)
 	corail = 0.5,
 	potager = 0.7,
 	velo = 0.7,
-	etal = 0.8,
-	puits = 0.8,
-	foin = 0.8,
-	lampadaire = 0.7,
+	etal = 0.7,
+	puits = 0.7,
+	foin = 0.7,
+	lampadaire = 0.6,
 	piquenique = 0.8,
 	sechoir = 0.8,
 	brouette = 0.7,

@@ -2873,7 +2873,7 @@ do
 			return simple.feu(o, grand)
 		end, grand, true)
 	end
-	function B.rocher(o, r, couleur, materiau)
+	function B.rocher(o, r, couleur, materiau, herbe) -- herbe : teinte des brins qui poussent au pied
 		local c = B.rvb(couleur)
 		-- couleurs arrondies : les rochers voisins partagent la même forme fabriquée
 		local function arrondi(v)
@@ -2883,6 +2883,9 @@ do
 			g = "rocher",
 			couleur = { arrondi(c.R), arrondi(c.G), arrondi(c.B) },
 			graine = graine(4),
+			lichen = B.lichen,
+			mousse = B.mousse,
+			herbe = herbe,
 		}, function()
 			simple.rocher(o, r, couleur, materiau)
 		end, r)

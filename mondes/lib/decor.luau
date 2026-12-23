@@ -1479,6 +1479,14 @@ function D.batir(game, R)
 	local def = R.def
 	local s = def.style
 	B.graine(def.graine * 7 + 5)
+	-- ce qui pousse sur les pierres du monde, d'après sa nature
+	local nature = def.nature or {}
+	B.lichen, B.mousse = nature.roche and nature.roche.lichen, nil
+	for _, f in nature.flore or {} do
+		if f[1] == "mousse" then
+			B.mousse = f[3] and f[3].couleur or { 96, 110, 58 }
+		end
+	end
 	B.nombre = 0
 	table.clear(prises)
 	local monde = dossier("Monde", game:GetService("Workspace"))
@@ -1544,7 +1552,15 @@ function D.batir(game, R)
 					and (not def.mer or h > def.mer + 1)
 					and D.horsFuite(R, o.X, o.Z) > 12
 				then
-					B.rocher(CFrame.new(o.X, h, o.Z), B.hasard(1.6, 4.4), (def.couleurs.Rock or s.pierre), "Slate")
+					local _, _, _, _, sol = R.surface(o.X, o.Z)
+					local vert = nature.herbe and (sol == "Grass" or sol == "LeafyGrass")
+					B.rocher(
+						CFrame.new(o.X, h, o.Z),
+						B.hasard(1.6, 4.4),
+						(def.couleurs.Rock or s.pierre),
+						"Slate",
+						if vert then nature.herbe.couleurs[1] else nil
+					)
 				end
 			end
 		end

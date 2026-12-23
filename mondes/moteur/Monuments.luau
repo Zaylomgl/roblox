@@ -2079,21 +2079,28 @@ return function(Chair)
 			{ 3.1, 0.34 },
 			{ 3.2, 0.2 },
 			{ 3.6, 0.18 },
-		}, n, 10)
+		}, n, 20, 2)
 		for _, x in { -0.62, 0.62 } do -- fourche
-			tube(fonte, { { 0, 3.5, 0 }, { x, 3.7, 0 }, { x, 4.5, 0 } }, 0.12, n, 7, 2)
-			boule(fonte, x, 4.5, 0, 0.2, 0.2, 0.2, n, 8)
+			tube(fonte, { { 0, 3.5, 0 }, { x, 3.7, 0 }, { x, 4.5, 0 } }, 0.12, n, 10, 4)
+			boule(fonte, x, 4.5, 0, 0.2, 0.2, 0.2, n, 12)
 		end
 		local function au(t, r) -- point de l'axe, incliné vers le bas à l'avant
 			return { 0, 4.55 - t * 0.12, -t, r }
 		end
-		tube(laiton, { au(-1.5, 0.3), au(0.4, 0.34), au(1.3, 0.38) }, 0.36, l, 12, 1)
-		tube(laiton, { au(1.1, 0.46), au(1.9, 0.5) }, 0.48, nuance(l, 0.9), 12, 1)
-		tube(laiton, { au(-1.9, 0.2), au(-1.4, 0.22) }, 0.2, { 44, 42, 44 }, 8, 1)
-		for _, t in { -1.4, 0.2, 1.05 } do
-			tube(laiton, { au(t, 0.42), au(t + 0.14, 0.42) }, 0.42, nuance(l, 1.2), 12, 1)
+		local nb = 22
+		tube(laiton, { au(-1.5, 0.3), au(1.3, 0.38) }, 0.36, l, nb, 1)
+		tube(laiton, { au(1.2, 0.46), au(1.86, 0.5) }, 0.48, { 74, 52, 40 }, nb, 1) -- gaine de cuir
+		tube(laiton, { au(-1.95, 0.24), au(-1.8, 0.2), au(-1.45, 0.22) }, 0.2, { 44, 42, 44 }, nb, 1)
+		for _, q in { { -1.42, 0.37 }, { 0.2, 0.42 }, { 1.12, 0.5 } } do
+			tube(laiton, { au(q[1], q[2]), au(q[1] + 0.13, q[2]) }, q[2], nuance(l, 1.18), nb, 1)
 		end
-		boule(verre, 0, 4.55 - 0.23, -1.92, 0.4, 0.4, 0.1, { 90, 130, 160 }, 8)
+		-- la bague avant, plate, et la lentille bombée posée devant (un tube fermerait la bague par un dôme)
+		local devant = au(1.97)
+		peau(laiton, {
+			{ 0, devant[2] + 0.016, devant[3] + 0.13, 0.56, 0.56 },
+			{ 0, devant[2], devant[3], 0.56, 0.56 },
+		}, { couleur = nuance(l, 1.18), cotes = nb, pas = 1, bout = 0.02 })
+		boule(verre, 0, devant[2], devant[3] - 0.02, 0.45, 0.45, 0.1, { 96, 142, 178 }, nb)
 		return { fonte, laiton, verre }
 	end)
 

@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-23 — Version 33 : rochers moussus et objets refaits
+- **Rochers** : mousse et lichen aux couleurs de chaque monde, couches de roche visibles, touffes d'herbe au pied
+  quand le sol est vert. La mousse était prévue dans la forme, mais aucun monde ne la demandait.
+- **Objets** : vraies chaînes (balançoire, ancre), filet de pêche à mailles, bois coupé avec écorce et cernes,
+  borne à incendie, longue-vue, foin avec des brins qui dépassent.
+- **Plus léger** : `cerisiers-peche` dépassait le plafond de 175 000 triangles par vue (181 593 mesurés avant ces
+  changements). Étal, tonneau, corail, puits et petits anneaux sont allégés ; le plafond n'a pas bougé.
+- Vérifié : formes et charge dans les 18 mondes, puis de nouveau dans 8 après les dernières retouches ; tous les
+  tests d'automne. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 32 : des compagnons qui donnent envie
 - **Dragonnet** : le compagnon le plus cher était un oiseau à plumes. C'est maintenant un bébé dragon : ailes à
   membrane, cornes, crête, oreilles en éventail, queue en fer de lance, quatre pattes.

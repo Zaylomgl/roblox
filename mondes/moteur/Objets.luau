@@ -195,7 +195,7 @@ return function(Chair)
 
 	-- Anneau autour d'un axe horizontal X (roue) ou vertical Y : grand rayon R, petit rayon r.
 	local function anneau(m, x, y, z, R, r, c, axe, n: number?, plat: number?)
-		local N, K = n or 20, 8
+		local N, K = n or 20, if r < 0.08 then 5 else 8 -- un fil de quelques centimètres : cinq côtés suffisent
 		if U.loin() then
 			if r < 0.05 then
 				return
@@ -225,6 +225,65 @@ return function(Chair)
 				local C, D = debut + i2 * K + j2, debut + i * K + j2
 				triangle(m, A, B, C)
 				triangle(m, A, C, D)
+			end
+		end
+	end
+
+	-- Chaîne le long de ou(t), t de 0 à 1 : maillons allongés, un sur deux tourné d'un quart de tour. De loin, un fil.
+	local function chaine(m, ou, long, r, c)
+		if U.loin() then
+			local fil = {}
+			for k = 0, 8 do
+				local x, y, z = ou(k / 8)
+				table.insert(fil, { x, y, z })
+			end
+			tube(m, fil, max(0.075, r), c, 4, 1)
+			return
+		end
+		local pas = r * 5.4
+		local nb = max(2, floor(long / pas + 0.5))
+		for k = 0, nb - 1 do
+			local x1, y1, z1 = ou(k / nb)
+			local x2, y2, z2 = ou((k + 1) / nb)
+			local tx, ty, tz = x2 - x1, y2 - y1, z2 - z1
+			local l = max(1e-6, sqrt(tx * tx + ty * ty + tz * tz))
+			tx, ty, tz = tx / l, ty / l, tz / l
+			local ax, ay, az = 0, tz, -ty
+			if abs(tx) > 0.8 then
+				ax, ay, az = -tz, 0, tx
+			end
+			local n = sqrt(ax * ax + ay * ay + az * az)
+			ax, ay, az = ax / n, ay / n, az / n
+			local bx, by, bz = ty * az - tz * ay, tz * ax - tx * az, tx * ay - ty * ax
+			if k % 2 == 1 then
+				ax, ay, az, bx, by, bz = bx, by, bz, -ax, -ay, -az
+			end
+			local demi, cote = l / 2 + r * 1.1, r * 2.2
+			local debut, N, K = m.nb + 1, 10, 5
+			for i = 0, N - 1 do
+				local a = i / N * 2 * pi
+				local ca, sa = cos(a), sin(a)
+				for j = 0, K - 1 do
+					local b = j / K * 2 * pi
+					local d, w = cos(b) * r, sin(b) * r
+					local p, q = ca * (demi + d), sa * (cote + d)
+					sommet(
+						m,
+						(x1 + x2) / 2 + tx * p + ax * q + bx * w,
+						(y1 + y2) / 2 + ty * p + ay * q + by * w,
+						(z1 + z2) / 2 + tz * p + az * q + bz * w,
+						nuance(c, 0.92 + 0.14 * (k % 2))
+					)
+				end
+			end
+			for i = 0, N - 1 do
+				for j = 0, K - 1 do
+					local i2, j2 = (i + 1) % N, (j + 1) % K
+					local p, q = debut + i * K + j, debut + i2 * K + j
+					local p2, q2 = debut + i * K + j2, debut + i2 * K + j2
+					triangle(m, p, q, q2)
+					triangle(m, p, q2, p2)
+				end
 			end
 		end
 	end
@@ -1143,16 +1202,126 @@ return function(Chair)
 		return m, creux
 	end
 
+	-- Coupe en deux les arêtes plus longues que `long` : assez de points pour une teinte nette, sans trou.
+	local function affiner(m, long)
+		local milieux, t = {}, {}
+		local function milieu(a, b)
+			local cle = if a < b then a * 65536 + b else b * 65536 + a
+			if milieux[cle] == nil then
+				local i, j = a * 3 - 2, b * 3 - 2
+				local d = (m.p[i] - m.p[j]) ^ 2 + (m.p[i + 1] - m.p[j + 1]) ^ 2 + (m.p[i + 2] - m.p[j + 2]) ^ 2
+				milieux[cle] = false
+				if d > long * long then
+					local k = sommet(m, 0, 0, 0, { 0, 0, 0 }) * 3 - 2
+					for q = 0, 2 do
+						m.p[k + q] = (m.p[i + q] + m.p[j + q]) / 2
+						m.n[k + q] = (m.n[i + q] + m.n[j + q]) / 2
+						m.c[k + q] = (m.c[i + q] + m.c[j + q]) / 2
+					end
+					milieux[cle] = (k + 2) / 3
+				end
+			end
+			return milieux[cle]
+		end
+		local function garder(...)
+			for _, v in { ... } do
+				table.insert(t, v)
+			end
+		end
+		for k = 1, #m.t, 3 do
+			local a, b, c = m.t[k], m.t[k + 1], m.t[k + 2]
+			local ab, bc, ca = milieu(a, b), milieu(b, c), milieu(c, a)
+			for _ = 1, 2 do -- on tourne le triangle jusqu'à ce que la première arête soit coupée
+				if not ab or (ca and not bc) then
+					a, b, c, ab, bc, ca = b, c, a, bc, ca, ab
+				end
+			end
+			if ab and bc and ca then
+				garder(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca)
+			elseif ab and bc then
+				garder(a, ab, c, ab, b, bc, ab, bc, c)
+			elseif ab then
+				garder(a, ab, c, ab, b, c)
+			else
+				garder(a, b, c)
+			end
+		end
+		m.t = t
+	end
+
 	ajouter("rocher", function(plan) -- rayon 1 : l'échelle est posée sur le modèle
 		local g = plan.graine or 1
-		local m = sculpture(Chair.pierres.FORMES["rocher" .. ((g - 1) % 4 + 1)], "Slate", function(x, y, z)
-			return nuance(plan.couleur, 0.86 + 0.28 * bruit(x * 2 + g, y * 3, z * 2))
-		end, { 1.05, 0.95, 1.05 })
-		for k = 2, m.nb * 3, 3 do
-			m.p[k] += 0.34
+		local penche = 0.35 * sin(g * 2.3)
+		-- sculptée en blanc : m.c ne porte que l'ombre des creux, la teinte vient après
+		local m = sculpture(
+			Chair.pierres.FORMES["rocher" .. ((g - 1) % 4 + 1)],
+			"Slate",
+			{ 255, 255, 255 },
+			{ 1.05, 0.95, 1.05 }
+		)
+		if not U.loin() then
+			affiner(m, 0.2)
 		end
-		if plan.mousse then
-			mousse(m, plan.mousse, 0.8)
+		for k = 1, m.nb * 3, 3 do
+			local x, y, z = m.p[k], m.p[k + 1], m.p[k + 2]
+			-- couches de roche penchées, veine claire, lichen, pied assombri par la terre
+			local lit = (y + penche * x + 0.22 * z) * 5 + 1.4 * bruit(x * 1.5 + g, y, z * 1.5)
+			local c = nuance(plan.couleur, 0.84 + 0.2 * bruit(x * 3 + g, y * 4, z * 3) + 0.14 * sin(lit * 1.9))
+			c = meler(c, nuance(plan.couleur, 1.34), 0.65 * lisse(0.88, 0.99, sin(lit * 0.8 + g)))
+			if plan.lichen then
+				c = meler(c, plan.lichen, 0.8 * lisse(0.66, 0.76, bruit(x * 5 + g, y * 5, z * 5)))
+			end
+			c = meler(c, { 86, 72, 56 }, 0.45 * (1 - lisse(-0.4, 0.05, y)))
+			if plan.mousse then
+				local nx, ny, nz = m.n[k], m.n[k + 1], m.n[k + 2]
+				local haut = ny / max(1e-6, sqrt(nx * nx + ny * ny + nz * nz))
+				local t = lisse(0.52, 0.66, haut + 0.5 * (bruit(x * 4, y * 4 + g, z * 4) - 0.5) + 0.12 * y)
+				c = meler(c, nuance(plan.mousse, 0.72 + 0.6 * bruit(x * 9, y * 9, z * 9 + g)), 0.95 * t)
+			end
+			for q = 0, 2 do
+				m.c[k + q] *= c[q + 1] / 255
+			end
+			m.p[k + 1] = y + 0.34
+		end
+		if U.loin() then
+			return { m }
+		end
+		local alea = hasard(g * 13 + 1)
+		local pierre = m.nb
+		if plan.herbe then -- touffes au pied : la pierre sort de l'herbe au lieu d'être posée dessus
+			for k = 0, 8 do
+				local a = k * 0.7 + alea(-0.25, 0.25)
+				local bord = 0 -- le point de la pierre le plus loin dans cette direction, près du sol
+				for i = 1, pierre * 3, 3 do
+					if m.p[i + 1] < 0.3 and m.p[i + 1] > -0.2 then
+						local d = m.p[i] * cos(a) + m.p[i + 2] * sin(a)
+						if d > bord and abs(m.p[i + 2] * cos(a) - m.p[i] * sin(a)) < 0.22 then
+							bord = d
+						end
+					end
+				end
+				for q = 0, if bord > 0.3 then 6 else -1 do
+					local b, h = q * 0.9 + a, alea(0.16, 0.38)
+					local dx, dz = cos(b), sin(b)
+					local px, pz = cos(a) * (bord + 0.03) + dx * 0.04, sin(a) * (bord + 0.03) + dz * 0.04
+					local c = nuance(plan.herbe, alea(0.75, 1.2))
+					local function point(large, d, y, teinte)
+						return sommet(m, px + dx * d - dz * large, y, pz + dz * d + dx * large, nuance(c, teinte))
+					end
+					for _, dos in { false, true } do -- un brin plié, vu des deux côtés
+						local bas1, bas2 = point(0.022, 0, -0.05, 0.6), point(-0.022, 0, -0.05, 0.6)
+						local mi1, mi2 = point(0.016, h * 0.2, h * 0.6, 1), point(-0.016, h * 0.2, h * 0.6, 1)
+						local haut = point(0, h * 0.55, h, 1.25)
+						for _, t in { { bas1, bas2, mi2 }, { bas1, mi2, mi1 }, { mi1, mi2, haut } } do
+							if dos then
+								triangle(m, t[1], t[3], t[2])
+							else
+								triangle(m, t[1], t[2], t[3])
+							end
+						end
+					end
+				end
+			end
 		end
 		return { m }
 	end)
@@ -1381,8 +1550,10 @@ return function(Chair)
 			return 1.02 + 0.24 * sin(y / 2.9 * pi)
 		end
 		local profil = {}
-		for k = 0, 8 do
-			local y = k / 8 * 2.9
+		local loin = U.loin()
+		local rangs = if loin then 4 else 8
+		for k = 0, rangs do
+			local y = k / rangs * 2.9
 			table.insert(profil, { y, r(y) })
 		end
 		tourner(bois, 0, 0, profil, function(_, _, x, y, z) -- douves
@@ -1394,9 +1565,9 @@ return function(Chair)
 					* (1 - 0.3 * lisse(0.38, 0.5, abs(q % 1 - 0.5)))
 					* (0.94 + 0.12 * bruit(x * 3, y, z * 3))
 			)
-		end, 54, 1)
+		end, if loin then 22 else 54, 1)
 		tourner(bois, 0, 0, { { 2.72, 0.92 }, { 2.8, 0.92 } }, nuance(c, 0.8), 24)
-		for _, y in { 0.28, 0.85, 2.05, 2.62 } do
+		for _, y in if loin then { 0.6, 2.3 } else { 0.28, 0.85, 2.05, 2.62 } do
 			tourner(
 				fer,
 				0,
@@ -1622,7 +1793,7 @@ return function(Chair)
 				peau(
 					pierre,
 					pts,
-					{ couleur = nuance(plan.pierre, alea(0.72, 1.12)), cotes = 8, pas = 1, carre = 1.9, bout = 0.15 }
+					{ couleur = nuance(plan.pierre, alea(0.72, 1.12)), cotes = 6, pas = 1, carre = 1.9, bout = 0.15 }
 				)
 			end
 		end
@@ -1835,7 +2006,7 @@ return function(Chair)
 	ajouter("etal", function(plan)
 		local bois, toile, fruits = chose("Wood"), chose("Carpet"), chose(nil, 0.03)
 		local alea = hasard(plan.graine or 2)
-		local b, a = plan.bois, plan.couleur
+		local b, a, loin = plan.bois, plan.couleur, U.loin()
 		for k = 0, 3 do
 			poutre(
 				bois,
@@ -1894,15 +2065,17 @@ return function(Chair)
 			for _, q in { -0.88, 0.88 } do
 				poutre(bois, { x + q, 3.3, -1.15 }, { x + q, 3.3, 1.05 }, 0.09, 0.42, nuance(b, 1.2), nil, 0.02)
 			end
-			for i = 0, 3 do
-				for j = 0, 3 do
-					local r = alea(0.23, 0.28)
-					local y = 3.36 + alea(0, 0.14) + 0.12 * sin((i + 0.5) / 4 * pi)
+			-- de loin, quatre gros fruits par cageot valent seize petits
+			local cote, gros = if loin then 1 else 3, if loin then 1.75 else 1
+			for i = 0, cote do
+				for j = 0, cote do
+					local r = alea(0.23, 0.28) * gros
+					local y = 3.36 + alea(0, 0.14) + 0.12 * sin((i + 0.5) / (cote + 1) * pi)
 					boule(
 						fruits,
-						x - 0.62 + i * 0.41 + alea(-0.05, 0.05),
+						x - 0.62 + (i + 0.5) * 1.64 / (cote + 1) - 0.205 + alea(-0.05, 0.05),
 						y,
-						-0.84 + j * 0.53,
+						-0.84 + (j + 0.5) * 2.12 / (cote + 1) - 0.265,
 						r,
 						r * 0.93,
 						r,
@@ -2517,21 +2690,30 @@ return function(Chair)
 			{ 2.4, 0.3 },
 			{ 2.6, 0.12 },
 		}, r, 18, 2)
-		boule(m, 0, 2.68, 0, 0.12, 0.13, 0.12, { 220, 212, 196 }, 6)
-		for _, d in { -1, 1 } do
-			peau(m, {
-				{ 0, 1.35, 0, 0.22, 0.22 },
-				{ d * 0.5, 1.35, 0, 0.22, 0.22 },
-				{ d * 0.52, 1.35, 0, 0.3, 0.3 },
-				{ d * 0.68, 1.35, 0, 0.3, 0.3 },
-			}, { couleur = { 216, 208, 192 }, cotes = 12, pas = 1, bout = 0.1 })
+		local laiton, rougeVif = { 196, 170, 104 }, nuance(r, 1.12)
+		tourner(m, 0, 0, { { 2.56, 0.13 }, { 2.62, 0.15 }, { 2.78, 0.13 }, { 2.82, 0.06 } }, laiton, 5, 1) -- écrou
+		for k = 0, 7 do -- boulons de la bride
+			local a = k * pi / 4
+			boule(m, sin(a) * 0.49, 0.2, cos(a) * 0.49, 0.05, 0.05, 0.05, laiton, 6)
+			boule(m, sin(a) * 0.41, 1.99, cos(a) * 0.41, 0.045, 0.045, 0.045, laiton, 6)
 		end
-		peau(m, {
-			{ 0, 1.2, 0, 0.26, 0.26 },
-			{ 0, 1.2, -0.5, 0.26, 0.26 },
-			{ 0, 1.2, -0.52, 0.36, 0.36 },
-			{ 0, 1.2, -0.66, 0.36, 0.36 },
-		}, { couleur = { 216, 208, 192 }, cotes = 14, pas = 1, bout = 0.1 })
+		-- prises d'eau : collier rouge, bouchon de laiton à écrou, petite chaîne
+		local function prise(dx, dz, y, e, long)
+			local function p(d, f)
+				return { dx * d, y, dz * d, e * f, e * f }
+			end
+			local o = { cotes = 14, pas = 1, bout = 0, selonX = dx ~= 0 }
+			local function anneaux(c, ...)
+				peau(m, { ... }, { couleur = c, cotes = o.cotes, pas = 1, bout = 0.02, selonX = o.selonX })
+			end
+			anneaux(r, p(0.2, 0.86), p(long * 0.72, 0.86))
+			anneaux(rougeVif, p(long * 0.72, 1.08), p(long * 0.86, 1.08))
+			anneaux(laiton, p(long * 0.86, 0.94), p(long * 1.02, 0.94))
+			anneaux(nuance(laiton, 0.85), p(long * 1.02, 0.34), p(long * 1.16, 0.34))
+		end
+		prise(-1, 0, 1.38, 0.19, 0.56)
+		prise(1, 0, 1.38, 0.19, 0.56)
+		prise(0, -1, 1.2, 0.26, 0.6)
 		return { m }
 	end)
 
@@ -3241,19 +3423,10 @@ return function(Chair)
 				{ couleur = veine({ 152, 108, 68 }, z), cotes = 12, pas = 4, carre = 2 }
 			)
 			for _, d in { -0.95, 0.95 } do
-				for k = 0, 15 do -- chaîne
-					anneau(
-						fer,
-						0,
-						2.2 + k * 0.26,
-						z + d,
-						0.09,
-						0.028,
-						{ 168, 172, 180 },
-						if k % 2 == 0 then "x" else "y",
-						7
-					)
-				end
+				chaine(fer, function(t)
+					return 0, 1.98 + 5.9 * t, z + d
+				end, 5.9, 0.036, { 168, 172, 180 })
+				boule(fer, 0, 7.88, z + d, 0.12, 0.16, 0.12, nuance(c, 0.7), 8)
 			end
 		end
 		return { fer, bois }
@@ -3501,7 +3674,7 @@ return function(Chair)
 					r * 0.84,
 				},
 				{ x2, y2, z2, r * 0.8 },
-			}, r, teinte, if loin then 4 elseif reste > 1 then 7 else 5, if loin or reste == 0 then 1 else 2)
+			}, r, teinte, if loin then 4 elseif reste > 1 then 7 else 5, if loin or reste < 3 then 1 else 2)
 			if reste == 0 then
 				boule(m, x2, y2, z2, r * 0.84, r * 0.9, r * 0.84, meler(c, { 255, 244, 232 }, 0.6), 6)
 				return
@@ -3534,6 +3707,7 @@ return function(Chair)
 		tourner = tourner,
 		tube = tube,
 		anneau = anneau,
+		chaine = chaine,
 		nappe = nappe,
 		deplacer = deplacer,
 		bloc = bloc,
