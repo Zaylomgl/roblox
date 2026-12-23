@@ -818,6 +818,110 @@ return function(Chair)
 		return { bois, toile }
 	end)
 
+	-- Barque de pêche à cabine, au mouillage : coque peinte, filets, bouées, mât de charge et lanterne.
+	ajouter("pointu", function(plan)
+		local c, bande, alea = plan.couleur, plan.accent, hasard(plan.graine or 1)
+		local bois, peinture = chose("Wood"), chose("WoodPlanks")
+		local verre, mailles, lampe = chose("Glass", 0.2), chose("Fabric"), chose("Neon")
+		local blanc, mat = { 244, 240, 228 }, { 168, 126, 84 }
+		local L, loin = 17, U.loin()
+		local forme =
+			coque(peinture, L, 2.9, 3, c, { rangs = if loin then 2 else 5, nb = if loin then 8 else 14, ep = 1.4 })
+		nappe(bois, 14, 7, 0.16, function(_, v) -- pont : lames claires, en retrait du bord
+			return nuance({ 198, 160, 114 }, 0.86 + 0.2 * ((v * 11) % 1))
+		end, function(u, v)
+			local x, y, z = forme(0.05 + u * 0.95, 0.72)
+			return (0.5 - v) * 2 * x, min(y, 2.2), z
+		end)
+		nappe(peinture, 6, 4, 0.16, nuance(c, 1.06), function(u, v) -- tableau arrière
+			local x, y = forme(1, max(0.02, 1 - v))
+			return (u - 0.5) * 2 * x, y, L / 2
+		end)
+		local n = if loin then 4 else 8
+		for _, d in { -1, 1 } do -- plat-bord, puis liston de couleur au-dessous
+			local bord, liston = {}, {}
+			for k = 0, n do
+				local x, y, z = forme(k / n, 1)
+				table.insert(bord, { d * max(0.05, x), y + 0.08, z })
+				x, y, z = forme(k / n, 0.84)
+				table.insert(liston, { d * (max(0.05, x) + 0.1), y, z })
+			end
+			tube(bois, bord, 0.17, blanc, 6, 2)
+			tube(bois, liston, 0.15, bande, 6, 2)
+		end
+		tube(
+			bois,
+			{ { 0, 0.3, 4 }, { 0, 0.3, -5 }, { 0, 1.3, -8.2 }, { 0, 3.4, -8.7 }, { 0, 5.1, -8.9 } },
+			0.22,
+			mat,
+			8,
+			3
+		)
+		-- cabine : murs blancs, hublots sur trois côtés, toit débordant
+		boite(peinture, 0, 3.7, 0.6, 3, 3.2, 3.8, blanc, 0.08)
+		boite(peinture, 0, 5.42, 0.4, 3.8, 0.28, 5, bande, 0.1)
+		for _, d in { -1, 1 } do
+			boite(verre, d * 1.5, 4.2, -0.3, 0.1, 1.05, 1.1, { 92, 140, 164 })
+			boite(verre, d * 1.5, 4.2, 1.3, 0.1, 1.05, 1.1, { 92, 140, 164 })
+			boite(verre, d * 0.7, 4.2, -1.32, 1.05, 1.05, 0.1, { 92, 140, 164 })
+		end
+		boite(bois, 0, 3.4, 2.54, 1.3, 2.5, 0.1, bande, 0.04) -- porte
+		-- mât de charge, sa corne et ses haubans
+		tube(bois, { { 0, 2, 3.4 }, { 0, 8, 3.4 }, { 0, 12.4, 3.5, 0.1 } }, 0.2, mat, 8, 3)
+		tube(bois, { { 0, 5.9, 3.5 }, { 0.3, 8.6, 8.2, 0.08 } }, 0.13, mat, 7, 2)
+		for _, q in { { -2.3, 3, 4.6 }, { 2.3, 3, 4.6 }, { 0, 4.6, -8.8 }, { 0.3, 8.6, 8.2 } } do
+			tube(bois, { { 0, 11.8, 3.5 }, q }, 0.04, { 70, 66, 62 }, 5, 1)
+		end
+		nappe(mailles, 8, 4, 0.04, bande, function(u, v) -- flamme en tête de mât
+			return 0.16 * sin(u * 6) * u, 12.2 - v * 0.9 * (1 - u * 0.7), 3.6 + u * 2.1
+		end)
+		if loin then -- à cette distance, le reste ne se voit plus
+			return { bois, peinture, verre, mailles }
+		end
+		-- filet en tas sur le pont arrière, avec ses flotteurs de liège
+		local filet = if plan.filet then plan.filet else { 62, 132, 126 }
+		for k = 0, 4 do
+			local a = k * 1.35
+			boule(
+				mailles,
+				cos(a) * 0.75,
+				2.45 + (k % 2) * 0.22,
+				6.2 + sin(a) * 0.8,
+				1.05,
+				0.55,
+				0.95,
+				nuance(filet, alea(0.8, 1.15)),
+				12
+			)
+		end
+		for k = 0, 6 do
+			local a = k * 0.95
+			boule(
+				bois,
+				cos(a) * 1.35,
+				2.72 + sin(k * 2) * 0.12,
+				6.2 + sin(a) * 1.25,
+				0.24,
+				0.2,
+				0.24,
+				{ 226, 142, 66 },
+				9
+			)
+		end
+		-- pare-battages, bouée de sauvetage et lanterne
+		for _, q in { { -1, 0.36 }, { -1, 0.7 }, { 1, 0.36 }, { 1, 0.7 } } do
+			local x, y, z = forme(q[2], 0.8)
+			boule(peinture, q[1] * (x + 0.34), y - 0.35, z, 0.34, 0.62, 0.34, { 236, 132, 58 }, 10)
+		end
+		anneau(peinture, 0, 6.05, -1.7, 0.52, 0.16, { 232, 84, 62 }, "z", 18)
+		boule(lampe, 0, 7.2, 3.05, 0.26, 0.32, 0.26, { 255, 214, 130 }, 10)
+		-- caisses de poisson à l'avant
+		for k, q in { { -0.7, -4 }, { 0.75, -4.3 } } do
+			boite(bois, q[1], 2.6, q[2], 1.25, 0.8, 1.05, if k == 1 then bande else { 92, 150, 196 }, 0.05)
+		end
+		return { bois, peinture, verre, mailles, lampe }
+	end)
+
 	ajouter("ballon", function(plan)
 		local toile, reste = chose("Carpet"), chose("Wood")
 		local a, b = plan.couleur, plan.autre

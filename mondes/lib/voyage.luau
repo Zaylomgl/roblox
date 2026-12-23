@@ -312,6 +312,108 @@ function V.amarres(R, s, monde)
 end
 
 --------------------------------------------------------------------------------
+-- Bateaux de pêche au mouillage, dans l'eau franche près des lieux du bord de mer
+--------------------------------------------------------------------------------
+
+V.BATEAUX = 6 -- dans un monde de pêche ; ailleurs, `bateaux` dans la définition (0 par défaut)
+local COQUES = {
+	{ { 58, 116, 164 }, { 240, 196, 84 } },
+	{ { 196, 74, 60 }, { 246, 240, 226 } },
+	{ { 70, 142, 118 }, { 236, 128, 70 } },
+	{ { 238, 232, 214 }, { 52, 104, 156 } },
+	{ { 232, 172, 72 }, { 60, 92, 120 } },
+}
+
+-- Où mouillent-ils ? Assez d'eau sous la coque, loin des ponts, des pontons et des trajets des voiliers.
+function V.mouillages(R, large, jetees)
+	local def, N, liste = R.def, R.N, {}
+	local nombre = def.bateaux or (if def.mode == "peche" then V.BATEAUX else 0)
+	if not def.mer or nombre == 0 then
+		return liste
+	end
+	local function libre(x, z)
+		for k = 0, 7 do -- le bateau tourne sur son ancre : tout le cercle doit être en eau
+			local a = k * math.pi / 4
+			local px, pz = x + math.cos(a) * 13, z + math.sin(a) * 13
+			if R.hauteur(px, pz) > def.mer - 4 or R.niveauEau(px, pz) ~= def.mer then
+				return false
+			end
+		end
+		for _, points in R.chemins do -- ponts et sentiers
+			for k = 1, #points do
+				if (points[k].x - x) ^ 2 + (points[k].z - z) ^ 2 < 32 ^ 2 then
+					return false
+				end
+			end
+		end
+		for _, a in R.merveilles.amarres do
+			if (a.x + a.dx * 20 - x) ^ 2 + (a.z + a.dz * 20 - z) ^ 2 < 45 ^ 2 then
+				return false
+			end
+		end
+		for _, p in R.merveilles.perles do
+			if (p.x - x) ^ 2 + (p.z - z) ^ 2 < 24 ^ 2 then
+				return false
+			end
+		end
+		for _, j in jetees do
+			for d = 0, j.long, 10 do
+				local q = j.cf * CFrame.new(0, 0, -d)
+				if (q.X - x) ^ 2 + (q.Z - z) ^ 2 < 24 ^ 2 then
+					return false
+				end
+			end
+		end
+		for k = 1, 3 do
+			local v = large:GetAttribute("L" .. k)
+			if v and math.abs(math.sqrt((v.X - x) ^ 2 + (v.Z - z) ^ 2) - v.Y) < 34 then
+				return false
+			end
+		end
+		for _, b in liste do
+			if (b.x - x) ^ 2 + (b.z - z) ^ 2 < 46 ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+	for tour = 1, 3 do -- d'abord un par lieu, puis un deuxième, puis un troisième
+		for rang, l in def.lieux do
+			for essai = 1, 60 do
+				if #liste >= nombre then
+					return liste
+				end
+				local a = N.hasard(essai, rang * 7 + tour, 141) * 2 * math.pi
+				local d = l.r + 24 + N.hasard(essai, rang * 7 + tour, 142) * 90
+				local x, z = l.x + math.cos(a) * d, l.z + math.sin(a) * d
+				if libre(x, z) then
+					local cap = N.hasard(essai, rang * 7 + tour, 143) * 0.9 -- tous à peu près face au même vent
+					table.insert(liste, { x = x, z = z, cap = cap })
+					break
+				end
+			end
+		end
+	end
+	return liste
+end
+
+function V.bateaux(R, s, monde, jetees)
+	local d = dossier("Bateaux", monde)
+	for k, b in V.mouillages(R, monde.Large, jetees) do
+		B.dans(d)
+		local t = COQUES[(k - 1) % #COQUES + 1]
+		local o = CFrame.new(b.x, R.def.mer - 0.9, b.z) * CFrame.Angles(0, b.cap, 0)
+		B.objet("Pointu", o, { g = "pointu", couleur = t[1], accent = t[2], graine = k }, function()
+			B.piece({ 5, 2.6, 13 }, o * CFrame.new(0, 1.5, 1.5), t[1], "WoodPlanks")
+			B.piece({ 2.6, 2.4, 4 }, o * CFrame.new(0, 1.8, -6.6), t[1], "WoodPlanks")
+			B.piece({ 3, 3.2, 3.8 }, o * CFrame.new(0, 4.2, 0.6), { 244, 240, 228 }, "WoodPlanks")
+			B.piece({ 3.8, 0.3, 5 }, o * CFrame.new(0, 5.9, 0.4), t[2], "WoodPlanks")
+			B.colonne(0.2, 10.4, o * CFrame.new(0, 2, 3.4), s.bois, "Wood")
+		end)
+	end
+end
+
+--------------------------------------------------------------------------------
 -- Points notés pour les écrans : courants d'air chaud, trajets des voiliers
 --------------------------------------------------------------------------------
 

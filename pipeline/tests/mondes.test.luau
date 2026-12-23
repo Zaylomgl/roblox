@@ -4534,6 +4534,29 @@ local function aPied(nom)
 			local q = if m:IsA("Model") then m.PrimaryPart.CFrame.Position else m.CFrame.Position
 			assert(Decor.horsFuite(R, q.X, q.Z) > 9, `rocher sur une ligne de fuite ({q})`)
 		end
+		-- barques au mouillage : à flot tout autour, jamais sous un pont ni contre une autre
+		local barques = place.Bateaux:GetChildren()
+		if R.def.mode == "peche" or (R.def.bateaux or 0) > 0 then
+			t.vrai(#barques >= 3)
+		else
+			t.egal(#barques, 0)
+		end
+		for rang, m in barques do
+			local p = m.PrimaryPart.CFrame.Position
+			for k = 0, 11 do
+				local x, z = p.X + math.cos(k * math.pi / 6) * 10, p.Z + math.sin(k * math.pi / 6) * 10
+				assert(R.hauteur(x, z) < R.def.mer - 3, `{m.Name} {rang} échouée ({p.X // 1}, {p.Z // 1})`)
+			end
+			for _, points in R.chemins do
+				for k = 1, #points do
+					local loin = math.sqrt((points[k].x - p.X) ^ 2 + (points[k].z - p.Z) ^ 2)
+					assert(loin > 25, `{m.Name} {rang} sous un pont ({p.X // 1}, {p.Z // 1})`)
+				end
+			end
+			for autre = rang + 1, #barques do
+				t.vrai((barques[autre].PrimaryPart.CFrame.Position - p).Magnitude > 30)
+			end
+		end
 		-- rien ne pousse à travers une maison
 		local emprises = monde.Nature.emprises(place:GetAttribute("Emprises"))
 		t.vrai(#emprises > 0 or batir.maisons == 0) -- certains camps n'ont aucune maison
@@ -4977,7 +5000,7 @@ local function plantes(nom)
 							total += poids[p.modele]
 							vus += if string.find(p.modele, "^flore") then 1 else 0
 							if
-								cat.neige
+								(def.couleurs or {}).Snow
 								and not string.find(p.modele, "^rocher")
 								and p.modele ~= "nenuphar"
 								and not cat.modeles[p.modele].essence.hiver

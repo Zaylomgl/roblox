@@ -1,5 +1,15 @@
 # Travail accompli
 
+## 2026-12-23 — Version 41 : des barques de pêche au mouillage
+- **Barques à cabine** : coque peinte, filets, caisses, mât et lanterne. Six dans chaque monde de pêche, cinq dans
+  `fjord`, trois ou quatre au plus dans `ville` et `jungle`. Elles se placent seules, à flot, loin des ponts et des pontons.
+  Réglage d'un nouveau monde avec la mer : `bateaux = 4`.
+- **`peche`** : la première photo montre une barque sous les palmiers, au lieu d'une plage vue de haut.
+- **Relecture de Codex** : une remarque, juste. Dans `boreal-oeufs`, 281 plantes ordinaires touchaient la neige ; il n'y en
+  a plus. Le test ne pouvait pas le voir : il lisait le même réglage que l'erreur. Il lit maintenant la couleur de la neige.
+- Vérifié : tous les tests de `peche`, `cerisiers-peche`, `jungle` et `boreal-oeufs` ; charge d'affichage de `ville` et `fjord`.
+  **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 40 : sentiers dégagés au bord de la mer et dans la neige
 - Remarque de l'agent dans Roblox, confirmée par la mesure : 129 plantes de mer poussaient sur les sentiers de
   `volcan` et 8 sur ceux de `peche` ; dans `boreal-oeufs`, 13 plantes de neige. Il n'y en a plus aucune.

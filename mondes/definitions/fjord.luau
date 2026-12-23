@@ -13,6 +13,7 @@ return {
 	taille = 4096,
 	mer = 0,
 	tyroliennes = 3,
+	bateaux = 5, -- barques de pêche au mouillage
 	thermiques = 8,
 	moulin = true,
 	grottes = 4,

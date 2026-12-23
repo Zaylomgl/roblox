@@ -220,6 +220,7 @@ return {
 		{ lieu = "depart", recul = 84, haut = 34, cap = 150 },
 	},
 	cascades = 6,
+	bateaux = 3, -- barques de pêche au mouillage
 	lieux = {
 		{
 			cle = "depart",

@@ -23,6 +23,7 @@ local ORDRE = {
 	"mer",
 	"tyroliennes",
 	"thermiques",
+	"bateaux",
 	"moulin",
 	"cascades",
 	"grottes",

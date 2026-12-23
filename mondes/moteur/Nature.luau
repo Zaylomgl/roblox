@@ -2600,13 +2600,14 @@ function Nature.catalogue(def)
 				cote = 128,
 			}
 		modeles[nom] = { essence = ess, graine = 40 + rang, textures = lien }
+		ess.hiver = ess.hiver or f[2].Snow ~= nil -- la seule qui ait le droit de toucher la neige
 		for sol, densite in f[2] do
 			flore[sol] = flore[sol] or {}
 			table.insert(flore[sol], { nom, densite, ess.iles or 0 })
 		end
 	end
-	-- monde à neiges : rien de vert contre la neige (sauf là où elle a ses propres plantes)
-	local neige = (def.couleurs or {}).Snow ~= nil and not flore.Snow
+	-- monde à neiges : rien de vert contre la neige, sauf les plantes faites pour elle (essence.hiver)
+	local neige = (def.couleurs or {}).Snow ~= nil
 	return { textures = textures, modeles = modeles, flore = flore, neige = neige }
 end
 

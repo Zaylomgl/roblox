@@ -1709,6 +1709,7 @@ end
 Chair.LOIN = { -- visibles de loin, en studs
 	ballon = 1500,
 	voilier = 1500,
+	pointu = 700,
 	phare = 1500,
 	moulin = 1500,
 	gradin = 1500,
@@ -1738,6 +1739,7 @@ Chair.GRANDS = { -- détaillés de plus loin (× 90 studs)
 	humain = 0.55,
 	ballon = 3,
 	voilier = 3,
+	pointu = 0.9,
 	avion = 2,
 	epave = 2,
 	torii = 1.5,

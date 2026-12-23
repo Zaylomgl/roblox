@@ -138,6 +138,7 @@ return {
 		{ de = { 230, 26, 246 }, vers = { 330, 18, 160 } },
 		{ de = { -260, 34, 560 }, vers = { 60, 14, 380 } },
 	},
+	bateaux = 4, -- barques de pêche au mouillage
 	lieux = {
 		{
 			cle = "depart",

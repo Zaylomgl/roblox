@@ -1509,6 +1509,14 @@ function D.batir(game, R)
 	V.pierres(R, s, monde)
 	V.amarres(R, s, monde)
 	V.reperes(R, monde)
+	local jetees = {}
+	for _, l in def.lieux do
+		if l.genre == "port" or l.genre == "ponton" then
+			local cf, long = D.jetee(R, l)
+			table.insert(jetees, { cf = cf, long = long })
+		end
+	end
+	V.bateaux(R, s, monde, jetees)
 	local evites = vie(R, s, monde, game)
 	B.dans(dossier("Panneaux", monde))
 	for _, p in D.panneaux(R) do
