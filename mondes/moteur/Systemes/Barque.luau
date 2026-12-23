@@ -37,8 +37,9 @@ local function embarquer(ctx, s, m)
 	ctx.descendre(s)
 	ctx.replier(s)
 	local p, vers = m:GetAttribute("Depart"), m:GetAttribute("Vers")
-	ctx.placer(s, p + Vector3.new(0, 3.4, 0), p + Vector3.new(0, 3.4, 0) + vers)
-	local modele = ctx.accrocher(s, "barque", CFrame.new(0, -3.4, 0))
+	-- assis sur le banc du milieu (1,37 de haut, 0,9 en arrière) : la coque descend et avance d'autant
+	ctx.placer(s, p + Vector3.new(0, 2.67, 0), p + Vector3.new(0, 2.67, 0) + vers)
+	local modele = ctx.accrocher(s, "barque", CFrame.new(0, -2.67, -0.9))
 	if modele then
 		s.barque = { modele = modele }
 		s.joueur.Character:SetAttribute("Monture", "barque")

@@ -16,6 +16,7 @@ local Moteur = require("../lib/moteur")
 local Creatures = require("../../mondes/lib/creatures")
 local Decor = require("../../mondes/lib/decor")
 local Monstres = require("../../mondes/lib/monstres")
+local Depart = require("../../mondes/lib/depart")
 local assembler = require("../../mondes/lib/assembler")
 local batir = require("../../mondes/lib/batir")
 local boutique = require("../../mondes/lib/boutique")
@@ -1149,6 +1150,26 @@ for nom in MODES do
 			end
 			t.vrai(modeles > 100)
 			t.vrai(troncs > 0)
+			-- la caméra dans les branches : elles s'effacent, puis reviennent (vu dans Studio, nuits, 23/12/2026)
+			local function voile(o)
+				local lu, v = pcall(function()
+					return o.LocalTransparencyModifier -- Lune n'a pas de valeur par défaut pour cette propriété
+				end)
+				return if lu then v else 0
+			end
+			local camera, efface = p.game:GetService("Workspace").CurrentCamera, nil
+			for _, o in scene:GetChildren() do
+				local c = o.CFrame.Position
+				if not efface and o.ClassName == "MeshPart" and (c.X - arbre.x) ^ 2 + (c.Z - arbre.z) ^ 2 < 64 then
+					camera.CFrame = CFrame.new(c)
+					p.m:avancer(0.5)
+					efface = if voile(o) == 1 then o else nil
+				end
+			end
+			assert(efface, "la caméra reste derrière le feuillage")
+			camera.CFrame = CFrame.new(efface.CFrame.Position + Vector3.new(0, 300, 0))
+			p.m:avancer(0.5)
+			t.egal(voile(efface), 0)
 		end
 
 		M[`{nom} : appareil sans modèles 3D, arbres simples`] = function(t)
@@ -1979,7 +2000,13 @@ local function merveilles(nom)
 			p.m:avancer(2)
 			local ici = a.Character.HumanoidRootPart.CFrame.Position
 			t.vrai((ici - depart).Magnitude > 12)
-			t.vrai(math.abs(ici.Y - o.eau - 2.9) < 0.5)
+			t.vrai(math.abs(ici.Y - o.eau - 2.17) < 0.5)
+			-- assis sur le banc du milieu (1,37 de haut, 0,9 en arrière), pas debout au-dessus
+			local coque = a.Character:FindFirstChild("Accroche_barque").PrimaryPart
+			local w = coque:FindFirstChildOfClass("Weld")
+			local origine = w.C0 * p.game:GetService("ServerStorage").Montures.barque.PrimaryPart.CFrame:Inverse()
+			local banc = origine * Vector3.new(0, 1.37, 0.9)
+			t.vrai(math.abs(banc.Y + 1.3) < 0.15 and math.abs(banc.Z) < 0.15)
 			a.Character.Humanoid.MoveDirection = Vector3.new()
 			p.demander(a, "debarquer")
 			t.egal(a.Character:GetAttribute("Monture"), nil)
@@ -4140,6 +4167,29 @@ local function eloignement(nom)
 end
 
 -- On apparaît debout au sol, sans tente, étal ni lampadaire sur soi ; la nuit, autour du feu aussi
+-- Voyager par la carte : à l'arrivée, aucun mur dans le dos du joueur, sinon la caméra se colle à sa tête.
+local function arrivees(nom)
+	return function(t)
+		local game, R = assembler.place(nom)
+		local m = game:GetService("Workspace").Monde
+		local vues = 0
+		for _, b in m.Balises:GetChildren() do
+			local a = b:GetAttribute("Arrivee")
+			local n = Depart.cameraBloquee(
+				R,
+				Depart.pieces(m, a.X, a.Z, 10),
+				a.X,
+				a.Y - 3.4,
+				a.Z,
+				R.lieux[string.sub(b.Name, #"Balise_" + 1)].genre == "ville"
+			)
+			assert(n <= 3, `{b.Name} : caméra bloquée dans {n} directions sur 24`)
+			vues += 1
+		end
+		t.vrai(vues > 0)
+	end
+end
+
 local function apparition(nom)
 	return function(t)
 		local game, R = assembler.place(nom)
@@ -4354,6 +4404,7 @@ local function aPied(nom)
 			elseif o:IsA("Model") and string.find(o.Name, "^Course%d") then
 				departs += 1
 				assert(o:FindFirstChild("Depart"), `{o.Name} : départ en planches`)
+				assert(o:FindFirstChild("Cloche"), `{o.Name} : cloche de départ absente`)
 				assert(o.PrimaryPart and o.PrimaryPart.Parent == o, `{o.Name} : borne à toucher perdue`)
 			end
 		end
@@ -4708,6 +4759,7 @@ for nom, mode in MODES do
 		M[`{nom} : objets en belle version, posés ou mobiles`] = objets(nom)
 		M[`{nom} : versions proche et lointaine`] = eloignement(nom)
 		M[`{nom} : départ dégagé`] = apparition(nom)
+		M[`{nom} : arrivées dégagées`] = arrivees(nom)
 		M[`{nom} : coins de vie et charge d'affichage`] = coins(nom)
 		M[`{nom} : sol des villages`] = village(nom)
 		M[`{nom} : sol réel à la hauteur prévue`] = solJuste(nom)

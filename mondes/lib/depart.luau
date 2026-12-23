@@ -46,6 +46,68 @@ function D.vide(pieces, x: number, y: number, z: number, loin: number): number
 	return loin
 end
 
+-- Dans combien de directions sur 24 la caméra, derrière un joueur debout en (x, y, z), serait-elle arrêtée
+-- à moins de 8 studs ? Elle viendrait alors se coller à sa tête (vu dans Studio, volcan, 23/12/2026).
+function D.cameraBloquee(R, pieces, x: number, y: number, z: number, enVille: boolean): number
+	local bloquees = 0
+	for k = 0, 23 do
+		local a = k * math.pi / 12
+		for t = 1, 8, 0.5 do
+			local px, py, pz = x + math.cos(a) * t, y + 5 + 0.32 * t, z + math.sin(a) * t
+			local touche = not enVille and R.hauteur(px, pz) > py
+			for _, q in if touche then {} else pieces do
+				if q[5] > py and (q[2] - px) ^ 2 + (q[3] - pz) ^ 2 < q[4] ^ 2 then
+					local p = q[1]
+					local l, s = p.CFrame:PointToObjectSpace(Vector3.new(px, py, pz)), p.Size / 2
+					if math.abs(l.X) < s.X and math.abs(l.Y) < s.Y and math.abs(l.Z) < s.Z then
+						touche = p.CanCollide and p.Transparency < 0.25
+						if touche then
+							break
+						end
+					end
+				end
+			end
+			if touche then
+				bloquees += 1
+				break
+			end
+		end
+	end
+	return bloquees
+end
+
+-- Où l'on arrive en voyageant par la carte : près de la balise, mais jamais le dos contre un mur.
+function D.arrivees(R, monde)
+	for _, balise in monde.Balises:GetChildren() do
+		local l = R.lieux[string.sub(balise.Name, #"Balise_" + 1)]
+		local a, b = balise:GetAttribute("Arrivee"), balise.PrimaryPart.CFrame.Position
+		local enVille = l.genre == "ville"
+		local pieces = D.pieces(monde, b.X, b.Z, 40)
+		local bas = a.Y - 3.4 -- le pied de la balise
+		local mieux = D.cameraBloquee(R, pieces, a.X, a.Y - 3, a.Z, enVille)
+		local face = math.atan2(a.Z - b.Z, a.X - b.X)
+		for k = 0, if mieux > 0 then 119 else -1 do -- en s'éloignant peu à peu, d'abord devant la balise
+			local loin, tour = 6 + k // 12 * 2, k % 12
+			local angle = face + (if tour % 2 == 0 then 1 else -1) * (tour + 1) // 2 * math.pi / 6
+			local x, z = b.X + math.cos(angle) * loin, b.Z + math.sin(angle) * loin
+			local y, eau = if enVille then bas else R.hauteur(x, z), R.niveauEau(x, z)
+			if
+				(enVille or math.abs(y - bas) < 4 and R.pente(x, z) < 0.35 and not (eau and y < eau + 1))
+				and D.vide(pieces, x, y, z, 2) >= 2
+			then
+				local n = D.cameraBloquee(R, pieces, x, y, z, enVille)
+				if n < mieux then
+					mieux = n
+					balise:SetAttribute("Arrivee", Vector3.new(x, y + 3.4, z))
+				end
+			end
+			if mieux == 0 then
+				break
+			end
+		end
+	end
+end
+
 function D.poser(R, monde)
 	local def, d = R.def, R.lieux.depart
 	local enVille = d.genre == "ville" -- une dalle recouvre le relief

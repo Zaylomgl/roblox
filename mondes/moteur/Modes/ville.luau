@@ -217,7 +217,11 @@ end
 local function afficherMetier(s)
 	if s.metier and s.joueur.Character then
 		local c = s.metier.couleur
-		etiquette(s.joueur.Character, `{s.metier.icone} {s.metier.nomEn}`, Color3.fromRGB(c[1], c[2], c[3]))
+		etiquette(
+			s.joueur.Character,
+			`{s.metier.icone} {s.metier.nom} · {s.metier.nomEn}`,
+			Color3.fromRGB(c[1], c[2], c[3])
+		)
 	end
 end
 

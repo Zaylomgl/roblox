@@ -1330,7 +1330,19 @@ function vie(R, s, monde, game)
 				return toile
 			end)
 			-- borne basse : c'est elle que le joueur touche
-			local borne = B.piece({ 1.6, 3.4, 1.6 }, q * CFrame.new(large - 2.4, 1.7, 2), s.accent, "SmoothPlastic")
+			local pied = q * CFrame.new(large - 2.4, 0, 2)
+			local cloche = { g = "cloche", bois = s.bois, couleur = s.accent, pierre = s.pierre }
+			B.objet("Cloche", pied, cloche, function()
+				return B.piece({ 1.6, 3.4, 1.6 }, pied * CFrame.new(0, 1.7, 0), s.bois, "Wood", { solide = false })
+			end)
+			-- ce que le joueur touche : une pièce invisible autour de la cloche, toujours présente
+			local borne = B.piece(
+				{ 1.7, 3.6, 1.7 },
+				pied * CFrame.new(0, 1.8, 0),
+				s.accent,
+				"SmoothPlastic",
+				{ transparence = 1 }
+			)
 			banderole.Name = "Toile"
 			return borne
 		end)

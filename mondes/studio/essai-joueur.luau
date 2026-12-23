@@ -116,6 +116,19 @@ local function marcher(sens: Vector3, duree: number): (number, number)
 	local face = r.CFrame.LookVector * Vector3.new(1, 0, 1)
 	arreter()
 	local angle = if trajet.Magnitude > 2 then math.deg(trajet:Angle(face)) else 0
+	-- le long d'un mur ou d'un poteau, on glisse de côté : ce n'est pas marcher de travers
+	local filtre = RaycastParams.new()
+	filtre.FilterDescendantsInstances = { r.Parent :: Instance }
+	filtre.FilterType = Enum.RaycastFilterType.Exclude
+	filtre.RespectCanCollide = true
+	for _, cote in { -1.2, 0, 1.2 } do
+		local a = r.CFrame.Position + Vector3.new(-sens.Z, 0, sens.X) * cote
+		local touche = workspace:Raycast(a, sens * 5, filtre)
+		if touche and angle > 35 then
+			print(`[Essai] · glisse de {math.floor(angle)}° contre {touche.Instance:GetFullName()}`)
+			angle = 0
+		end
+	end
 	return trajet.Magnitude, angle
 end
 

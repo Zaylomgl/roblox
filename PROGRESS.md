@@ -1,5 +1,16 @@
 # Travail accompli
 
+## 2026-12-23 — Version 22 : sept mondes essayés dans le vrai Roblox, et ce qu'on y a vu
+- **Confirmé dans Studio sur la version 21** : jambes du cavalier visibles sur le cheval, l'oie et le pingouin (la cause était bien `AnimationConstraint`), selles, animaux lisses, herbe courte au départ, aile refusée en barque. Essai automatique : 48 réussites, 1 échec.
+- **Caméra collée à la tête après un voyage** (`volcan`) : on arrivait le dos à 2,5 studs d'un mur. Le même défaut existait au départ de `mine`, `karst-mine`, `jungle`, `automne`, `canyon`, `fjord` et dans trois hameaux. Chaque arrivée cherche maintenant une place dégagée, et un test le contrôle partout.
+- **Sapin devant l'écran** (`nuits`) : le feuillage où passe la caméra s'efface, le tronc reste.
+- **Barque** : on est assis sur le banc du milieu, et non plus debout au-dessus.
+- **Départ des courses** : une cloche sous un petit toit remplace le bloc uni. **Enclos à œufs** : des nids de paille cerclés de couleur remplacent les disques rouge vif.
+- **Ville** : le métier s'affiche en français et en anglais au-dessus du joueur.
+- **Échec « de travers de 40° »** : sur la capture, le personnage touche le mât de l'arche ; il glissait sans doute le long. L'essai le reconnaît et nomme l'obstacle.
+- **Nuancier** (`mondes/studio/nuancier.luau`) : pour mesurer ce que chaque matière fait d'une couleur dans Roblox (fanions presque noirs, herbe trop foncée).
+- Non vérifié dans Roblox : les corrections ci-dessus ; panneaux au téléphone ; jeu à deux.
+
 ## 2026-12-23 — Version 21 : ce que l'essai du cheval dans Roblox a montré
 - **Confirmé dans Studio** : le cheval est net et regarde où il va ; les onze émojis essayés s'affichent ; un œuf volé, ramené et éclos dans les deux mondes essayés.
 - **Jambes du cavalier cachées dans la monture** : Roblox remplace les articulations des personnages (`Motor6D` devient [`AnimationConstraint`](https://devforum.roblox.com/t/avatar-joint-upgrade-aju-phase-2-rollout-updated-migration-recommendations/4656414)), et le jeu ne pliait que les anciennes. Il plie les deux. Cause très probable, pas encore confirmée dans Studio.

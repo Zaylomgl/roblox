@@ -163,6 +163,7 @@ function A.place(nom: string, options: { boutique: { [string]: number }? }?)
 	local M = decor.batir(game, R)
 	decor.modeles(game, def)
 	local apparition = depart.poser(R, M)
+	depart.arrivees(R, M)
 	M:SetAttribute("Empreinte", R.empreinte())
 	M:SetAttribute("Titre", def.titre)
 

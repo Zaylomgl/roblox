@@ -1885,6 +1885,43 @@ return function(Chair)
 		return { m }
 	end)
 
+	-- Cloche de départ d'une course : deux poteaux, un petit toit de couleur, la cloche de bronze dessous.
+	ajouter("cloche", function(plan)
+		local bois, metal, socle = chose("Wood"), chose("Metal", 0.15), chose("Slate")
+		local b, bronze = plan.bois, { 196, 146, 66 }
+		tourner(socle, 0, 0, { { -0.4, 1.25 }, { 0.16, 1.22 }, { 0.26, 1.1 }, { 0.28, 0.2 } }, function(_, _, x, y, z)
+			return nuance(plan.pierre, 0.82 + 0.3 * bruit(x * 3, y * 3, z * 3))
+		end, 10, 1)
+		for _, d in { -1, 1 } do
+			boite(bois, d * 0.72, 1.85, 0, 0.24, 3.3, 0.24, nuance(b, 0.92))
+			poutre(bois, { d * 0.72, 2.75, 0 }, { d * 0.3, 3.3, 0 }, 0.14, 0.14, nuance(b, 0.8), { 0, 0, 1 }, 0.02)
+			-- un pan du toit
+			poutre(
+				bois,
+				{ 0, 3.98, 0 },
+				{ d * 1.15, 3.42, 0 },
+				1.5,
+				0.12,
+				nuance(plan.couleur, 1 - 0.06 * d),
+				{ 0, 1, 0 },
+				0.03
+			)
+		end
+		boite(bois, 0, 3.36, 0, 1.9, 0.24, 0.26, nuance(b, 0.84))
+		tourner(metal, 0, 0, {
+			{ 2.02, 0.5 },
+			{ 2.08, 0.56 },
+			{ 2.2, 0.48 },
+			{ 2.55, 0.34 },
+			{ 2.88, 0.28 },
+			{ 3.04, 0.16 },
+			{ 3.2, 0.05 },
+		}, bronze, 14, 1)
+		boule(metal, 0, 1.98, 0, 0.13, 0.13, 0.13, nuance(bronze, 0.7), 6)
+		tube(bois, { { 0, 1.9, 0 }, { 0.03, 1.6, 0.04 }, { 0, 1.25, 0 } }, 0.045, { 226, 206, 160 }, 5, 1) -- la corde
+		return { bois, metal, socle }
+	end)
+
 	-- Départ de course : deux mâts tournés, une banderole qui pend et son damier, des fanions.
 	ajouter("banderole", function(plan)
 		local bois, toile, socle = chose("Wood"), chose("Fabric"), chose("Slate")

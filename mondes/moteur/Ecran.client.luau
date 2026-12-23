@@ -717,11 +717,17 @@ end)
 -- Boucle d'images
 --------------------------------------------------------------------------------
 
-local ASSIS = { -- au volant ou dans une barque
+local ASSIS = { -- au volant
 	LeftHip = CFrame.Angles(1.35, 0, -0.25),
 	RightHip = CFrame.Angles(1.35, 0, 0.25),
 	LeftKnee = CFrame.Angles(-1.2, 0, 0),
 	RightKnee = CFrame.Angles(-1.2, 0, 0),
+}
+local AU_BANC = { -- dans une barque : genoux moins pliés, sinon les pieds traversent le fond
+	LeftHip = CFrame.Angles(1.35, 0, -0.18),
+	RightHip = CFrame.Angles(1.35, 0, 0.18),
+	LeftKnee = CFrame.Angles(-0.6, 0, 0),
+	RightKnee = CFrame.Angles(-0.6, 0, 0),
 }
 local EN_SELLE = { -- une jambe de chaque côté, comme la tenue « cheval » de Chair.luau
 	LeftHip = CFrame.Angles(0.79, 0, -0.96),
@@ -741,8 +747,9 @@ RunService.Stepped:Connect(function() -- jambes pliées à cheval et en voiture,
 		local perso = j.Character
 		local sur = perso and perso:GetAttribute("Monture")
 		if sur then
-			local pose = if sur == "voiture" or sur == "barque"
+			local pose = if sur == "voiture"
 				then ASSIS
+				elseif sur == "barque" then AU_BANC
 				elseif sur == "dino" then SUR_LE_DOS
 				else EN_SELLE
 			for _, m in perso:GetDescendants() do
