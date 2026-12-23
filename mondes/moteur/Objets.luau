@@ -1447,7 +1447,7 @@ return function(Chair)
 	----------------------------------------------------------------------------
 
 	ajouter("nid", function(plan)
-		local m, fond = chose("Wood"), chose("Grass")
+		local m, fond = chose("Wood"), chose("Carpet")
 		local alea = hasard(plan.graine or 5)
 		local p = plan.couleur
 		for k = 0, 129 do -- branches entrelacées, couchées autour du creux
@@ -1489,6 +1489,21 @@ return function(Chair)
 			cotes = 24,
 			pas = 3,
 		})
+		if not U.loin() then -- brins de paille en désordre
+			for _ = 1, 48 do
+				local a, d, cap = alea(0, 6.28), 8.6 * alea(0, 1) ^ 0.6, alea(0, 6.28)
+				local x, z, l = cos(a) * d, sin(a) * d, alea(0.5, 1.1)
+				local y = 0.62 - 0.0022 * d * d
+				poutre(
+					fond,
+					{ x - cos(cap) * l, y, z - sin(cap) * l },
+					{ x + cos(cap) * l, y + alea(0, 0.3), z + sin(cap) * l },
+					0.09,
+					0.06,
+					nuance({ 206, 178, 112 }, alea(0.75, 1.15))
+				)
+			end
+		end
 		return { m, fond }
 	end)
 
@@ -2795,9 +2810,10 @@ return function(Chair)
 					0.03
 				)
 			end
+			local epais = if U.loin() then 0.075 else 0.05 -- plus fins, les pieds disparaîtraient de loin
 			for _, x in { -0.62, 0.62 } do
-				tube(fer, { { x, 0, -0.75 }, { x, 1.68, -0.5 } }, 0.05, FER, 6, 1)
-				tube(fer, { { x, 0, 0.85 }, { x, 1.68, 0.62 }, { x, 3.45, 0.88 } }, 0.05, FER, 6, 2)
+				tube(fer, { { x, 0, -0.75 }, { x, 1.68, -0.5 } }, epais, FER, 6, 1)
+				tube(fer, { { x, 0, 0.85 }, { x, 1.68, 0.62 }, { x, 3.45, 0.88 } }, epais, FER, 6, 2)
 				tube(fer, { { x, 1.68, -0.6 }, { x, 1.68, 0.66 } }, 0.05, FER, 6, 1)
 			end
 			local cap = k * pi + 0.3
@@ -2825,6 +2841,46 @@ return function(Chair)
 				net = 8,
 			})
 			boule(bois, 0, 9.15, 0, 0.16, 0.2, 0.16, LAITON, 8)
+		end
+		if not U.loin() then
+			if plan.parasol then -- baleines sous la toile, bague qui les porte
+				tourner(bois, 0, 0, { { 6, 0.1 }, { 6.02, 0.2 }, { 6.3, 0.2 }, { 6.32, 0.1 } }, LAITON, 10)
+				for k = 0, 7 do
+					local a = (k + 0.5) / 8 * 2 * pi
+					tube(
+						bois,
+						{ { sin(a) * 0.15, 6.2, cos(a) * 0.15 }, { sin(a) * 2.6, 7.75, cos(a) * 2.6 } },
+						0.035,
+						{ 214, 206, 190 },
+						5,
+						1
+					)
+				end
+			end
+			for k = 0, 1 do -- deux tasses sur leur soucoupe, une carafe
+				local a = k * pi + 0.65
+				local x, z = sin(a) * 0.95, cos(a) * 0.95
+				tourner(bois, x, z, { { 2.7, 0.2 }, { 2.75, 0.3 }, { 2.72, 0.12 } }, { 250, 248, 242 }, 12)
+				tourner(bois, x, z, {
+					{ 2.74, 0.08 },
+					{ 2.82, 0.14 },
+					{ 2.98, 0.18 },
+					{ 2.98, 0.15 },
+					{ 2.93, 0.14 },
+					{ 2.93, 0 },
+				}, function(_, _, qx, y, qz)
+					local d = (qx - x) ^ 2 + (qz - z) ^ 2
+					return if y > 2.92 and y < 2.96 and d < 0.0225 then { 92, 58, 38 } else plan.couleur
+				end, 12)
+			end
+			tourner(bois, 0.75, -0.55, {
+				{ 2.7, 0.16 },
+				{ 2.74, 0.2 },
+				{ 2.98, 0.2 },
+				{ 3.16, 0.09 },
+				{ 3.28, 0.13 },
+				{ 3.26, 0.06 },
+			}, { 150, 190, 200 }, 12)
 		end
 		return { fer, bois, toile }
 	end)
@@ -3716,7 +3772,28 @@ return function(Chair)
 	end)
 
 	-- outils prêtés à Places.luau
+	-- Facette à plat : les points dans n'importe quel sens, tournée vers (nx, ny, nz).
+	local function facette(m, c, nx, ny, nz, ...)
+		local p = { ... }
+		local a, b, d = p[1], p[2], p[3]
+		local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+		local vx, vy, vz = d[1] - a[1], d[2] - a[2], d[3] - a[3]
+		local sens = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz
+		local s = {}
+		for k, q in p do
+			s[k] = U.sommet(m, q[1], q[2], q[3], c)
+		end
+		for k = 2, #p - 1 do
+			if sens > 0 then
+				U.triangle(m, s[1], s[k], s[k + 1])
+			else
+				U.triangle(m, s[1], s[k + 1], s[k])
+			end
+		end
+	end
+
 	Chair.atelier = {
+		facette = facette,
 		sculpture = sculpture,
 		mousse = mousse,
 		chose = chose,

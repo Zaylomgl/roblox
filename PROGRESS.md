@@ -1,5 +1,12 @@
 # Travail accompli
 
+## 2026-12-23 — Version 36 : bois fendu, terrasse servie, nid de paille
+- **Billot** : de vrais quartiers de bûche (faces claires, cernes, écorce) et des éclats, au lieu de briques de bois.
+- **Terrasse** : tasses, carafe, baleines du parasol ; les chaises ne perdent plus leurs pieds vues de loin.
+- **Nid géant** : coussin de paille avec des brins, au lieu d'une matière qui sort tachée de noir dans Roblox.
+- **Plus léger** : la pire vue d'`automne` passe à 167 794 triangles (plafond : 175 000).
+- Vérifié : formes et charge dans les 18 mondes. **Pas encore vu dans le vrai Roblox.**
+
 ## 2026-12-23 — Version 35 : un kiosque au belvédère
 - **Belvédère** (onze mondes) : il n'y avait qu'un plancher et un banc. Il a maintenant un kiosque de charpente
   (dés de pierre, aisseliers courbes, frise ajourée, pignons en éventail, lanterne pendue) et deux marches. Son toit

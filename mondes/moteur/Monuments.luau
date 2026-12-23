@@ -10,7 +10,7 @@ return function(Chair)
 	local U, A = Chair.outils, Chair.atelier
 	local bruit, meler, nuance, lisse, boule = U.bruit, U.meler, U.nuance, U.lisse, U.boule
 	local chose, ajouter, peau, poutre, boite = A.chose, A.ajouter, A.peau, A.poutre, A.boite
-	local sculpture, mousse = A.sculpture, A.mousse
+	local sculpture, mousse, facette = A.sculpture, A.mousse, A.facette
 	local tourner, tube, anneau, veine = A.tourner, A.tube, A.anneau, A.veine
 	local sin, cos, pi, abs, floor, sqrt, max = math.sin, math.cos, math.pi, math.abs, math.floor, math.sqrt, math.max
 
@@ -426,26 +426,6 @@ return function(Chair)
 		end, 8, 1)
 		return { bois, dur }
 	end)
-
-	-- Facette à plat : les points dans n'importe quel sens, tournée vers (nx, ny, nz).
-	local function facette(m, c, nx, ny, nz, ...)
-		local p = { ... }
-		local a, b, d = p[1], p[2], p[3]
-		local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
-		local vx, vy, vz = d[1] - a[1], d[2] - a[2], d[3] - a[3]
-		local sens = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz
-		local s = {}
-		for k, q in p do
-			s[k] = U.sommet(m, q[1], q[2], q[3], c)
-		end
-		for k = 2, #p - 1 do
-			if sens > 0 then
-				U.triangle(m, s[1], s[k], s[k + 1])
-			else
-				U.triangle(m, s[1], s[k + 1], s[k])
-			end
-		end
-	end
 
 	-- Écaille de bois ou d'ardoise : haut (deux points), bas arrondi, tranche épaisse. ici(x, t, e) place
 	-- un point : x le long du rang, t vers le bas, e au-dessus du toit.

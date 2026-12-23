@@ -12,7 +12,7 @@ return function(Chair)
 	local chose, ajouter, hasard, peau, poutre, boite = A.chose, A.ajouter, A.hasard, A.peau, A.poutre, A.boite
 	local tourner, tube, anneau, nappe, deplacer, bloc, veine =
 		A.tourner, A.tube, A.anneau, A.nappe, A.deplacer, A.bloc, A.veine
-	local FER, chaine = A.FER, A.chaine
+	local FER, chaine, facette = A.FER, A.chaine, A.facette
 	local sin, cos, pi, abs, sqrt, floor, max = math.sin, math.cos, math.pi, math.abs, math.sqrt, math.floor, math.max
 
 	-- Rondin de a à b : écorce fendue, tranches claires à cernes. fin : autour de 10 côtés pour un tas, 18 pour
@@ -743,6 +743,90 @@ return function(Chair)
 		return { m }
 	end)
 
+	-- Quart de bûche fendue, couché au sol : deux faces de bois clair, un dos d'écorce. cap : direction du fil.
+	local function quartier(m, x, z, cap, long, r, graine)
+		local dx, dz = cos(cap), sin(cap)
+		local debout = graine % 3 ~= 0 -- arête en l'air, ou posé sur une face
+		local base = if debout then 1.25 * pi else 0
+		local fond = if debout then r else 0
+		local function ici(a, d, bout) -- angle et rayon dans la tranche ; bout : -1 ou 1
+			local u, y = cos(a) * d, sin(a) * d + fond
+			return { x + dx * bout * long / 2 - dz * u, y, z + dz * bout * long / 2 + dx * u }
+		end
+		local pas = if U.loin() then 1 else 5
+		local coeur = { 216, 176, 120 }
+		for _, cote in { 0, 1 } do -- faces fendues, en trois lames de teintes voisines
+			local a = base + cote * pi / 2
+			local n = a + (if cote == 0 then -pi / 2 else pi / 2)
+			local lames = if U.loin() then 1 else 3
+			for k = 0, lames - 1 do
+				local d0, d1 = r * k / lames, r * (k + 1) / lames
+				local c = nuance(coeur, 0.86 + 0.2 * bruit(graine + k * 1.7, cote * 3, 1))
+				facette(
+					m,
+					c,
+					-dz * cos(n),
+					sin(n),
+					dx * cos(n),
+					ici(a, d0, -1),
+					ici(a, d1, -1),
+					ici(a, d1, 1),
+					ici(a, d0, 1)
+				)
+			end
+		end
+		for k = 0, pas - 1 do
+			local a0, a1 = base + k / pas * pi / 2, base + (k + 1) / pas * pi / 2
+			local n = (a0 + a1) / 2
+			local c = nuance({ 112, 82, 58 }, 0.65 + 0.6 * bruit(graine * 2 + k, 1, 2))
+			facette(
+				m,
+				c,
+				-dz * cos(n),
+				sin(n),
+				dx * cos(n),
+				ici(a0, r, -1),
+				ici(a1, r, -1),
+				ici(a1, r, 1),
+				ici(a0, r, 1)
+			)
+			for _, bout in { -1, 1 } do -- tranches : cœur clair, cernes, liseré d'écorce
+				local avant = 0
+				for q, d in if U.loin() then { 1 } else { 0.42, 0.5, 0.74, 0.8, 0.93, 1 } do
+					local t = if q == 6
+						then { 120, 86, 58 }
+						elseif q % 2 == 0 then { 178, 134, 84 }
+						else { 222, 184, 130 }
+					if avant == 0 then
+						facette(
+							m,
+							t,
+							dx * bout,
+							0,
+							dz * bout,
+							ici(0, 0, bout),
+							ici(a0, r * d, bout),
+							ici(a1, r * d, bout)
+						)
+					else
+						facette(
+							m,
+							t,
+							dx * bout,
+							0,
+							dz * bout,
+							ici(a0, r * avant, bout),
+							ici(a0, r * d, bout),
+							ici(a1, r * d, bout),
+							ici(a1, r * avant, bout)
+						)
+					end
+					avant = d
+				end
+			end
+		end
+	end
+
 	ajouter("billot", function() -- hache plantée, bûches fendues autour
 		local m, fer = chose("Wood"), chose("Metal", 0.2)
 		rondin(m, { 0, 0, 0 }, { 0, 1.7, 0 }, 1.15, 4, 18)
@@ -754,18 +838,25 @@ return function(Chair)
 		)
 		for k = 0, 6 do
 			local a = 0.6 + k * 0.85
-			local r = 1.9 + 0.3 * (k % 3)
-			local x, z = cos(a) * r, sin(a) * r
-			poutre(
-				m,
-				{ x - cos(a * 2) * 0.8, 0.26, z - sin(a * 2) * 0.8 },
-				{ x + cos(a * 2) * 0.8, 0.26, z + sin(a * 2) * 0.8 },
-				0.5,
-				0.46,
-				veine({ 208, 166, 112 }, k),
-				nil,
-				0.1
-			)
+			local r = 2.1 + 0.35 * (k % 3)
+			quartier(m, cos(a) * r, sin(a) * r, a * 2 + 0.4, 1.75, 0.62 - 0.05 * (k % 2), k)
+		end
+		if not U.loin() then -- éclats de bois
+			local alea = hasard(3)
+			for _ = 1, 16 do
+				local a, r = alea(0, 6.28), alea(1.3, 3.1)
+				boite(
+					m,
+					cos(a) * r,
+					0.04,
+					sin(a) * r,
+					alea(0.12, 0.3),
+					0.05,
+					alea(0.06, 0.12),
+					nuance({ 220, 180, 124 }, alea(0.85, 1.1)),
+					0.01
+				)
+			end
 		end
 		return { m, fer }
 	end)
