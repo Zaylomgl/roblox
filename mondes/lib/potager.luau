@@ -69,7 +69,8 @@ P.FORMES = FORMES
 -- Une plante mûre, repère au sol. `echelle` : seulement pour le décor (serres, affiches).
 function P.plante(nom: string, o, c, echelle: number?)
 	local m = B.modele(nom, function()
-		local pied = B.colonne(0.7, 0.3, o * CFrame.new(0, -0.1, 0), TERRE, "Ground")
+		-- pièce principale droite (une colonne est un cylindre couché) : la plante se pose sans calcul
+		local pied = piece({ 1.2, 0.3, 1.2 }, o * CFrame.new(0, 0.05, 0), TERRE, "Ground")
 		FORMES[c.forme](o, c, function(r, x, y, z)
 			B.boule(r, o * CFrame.new(x, y, z), c.couleur, "SmoothPlastic", { nom = "Fruit" })
 		end)

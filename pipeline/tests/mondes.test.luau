@@ -650,7 +650,7 @@ function JEUX.jardin(t, nom)
 	t.egal(d.semis["1"].c, 3)
 	t.vrai(bourse.Value <= 100 - cultures[3].prix)
 	-- la pluie arrose tout, l'orage fait muter ; une mutation plus précieuse remplace, jamais l'inverse
-	for k, m in mode.MUTATIONS do
+	for _, m in mode.MUTATIONS do
 		m.chance = if m.temps == "orage" or m.temps == "pluie" then 100 else 0
 	end
 	p.monde:SetAttribute("Meteo", "orage")

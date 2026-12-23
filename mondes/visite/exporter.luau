@@ -147,6 +147,8 @@ for _, g in game:GetService("Workspace"):GetDescendants() do
 		continue
 	end
 	local lignes = {}
+	-- la place du visiteur porte son nom, celles des autres joueurs sont libres
+	local libre = ({ Potager1 = "Mon potager", Enclos1 = "Mon enclos" })[p.Parent.Name] or "À louer"
 	for _, t in g:GetChildren() do
 		if t:IsA("TextLabel") then
 			local mot = t:GetAttribute("Fr") or t.Text
@@ -155,7 +157,7 @@ for _, g in game:GetService("Workspace"):GetDescendants() do
 				mot = `{rang}.  —` -- rempli par le jeu quand il y a des joueurs
 			end
 			table.insert(lignes, {
-				t = if mot == "…" then "À louer" else mot,
+				t = if mot == "…" then libre else mot,
 				x = t.Position.X.Scale,
 				y = t.Position.Y.Scale,
 				l = t.Size.X.Scale,
