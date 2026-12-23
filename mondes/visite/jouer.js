@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { echelle } from "./regles.js";
 import { MODES } from "./modes.js";
+import { Aventure } from "./aventure.js";
 import { TEMPS, Gerbes, Meteo, borne, colonne, flamme, lucioles, simple } from "./effets.js";
 
 const $ = (i) => document.getElementById(i);
@@ -26,7 +27,7 @@ export class Partie {
 		this.eclats = (Array.isArray(this.J.eclats) ? this.J.eclats : []).map((p, k) => { const o = new THREE.Mesh(forme, mat); o.position.set(...p); o.visible = false; monde.scene.add(o); return { p, o, k }; });
 		this.habitants = this.J.habitants.map((h) => ({ ...h, dit: 0 }));
 		this.actions = this.habitants.map((h) => ({ p: h.p, d: 13, nom: `💬 Parler à ${h.nom}`, faire: () => this.parler(h) }));
-		this.mode = new MODES[this.J.mode](this);
+		this.mode = new MODES[this.J.mode](this); this.aventure = new Aventure(this);
 		this.afficher(); this.montrerBut();
 	}
 	get libre() { return !this.jeu.vol && !this.jeu.guide; }
@@ -38,7 +39,7 @@ export class Partie {
 	reserve(cle) { return this.E.reserve.find((r) => r.cle === cle); }
 
 	// ------------------------------------------------------------ gains et messages
-	gagner(n, muet) { n = Math.max(1, Math.floor(n)); this.e.bourse += n; this.e.gagne += n; if (!muet) { this.sons.jouer("piece"); this.sauver(); } this.afficher(); return n; }
+	gagner(n, muet) { n = Math.max(1, Math.floor(n * (this.aventure?.bonus ?? 1))); this.e.bourse += n; this.e.gagne += n; if (!muet) { this.sons.jouer("piece"); this.sauver(); } this.afficher(); return n; }
 	noter(texte, genre = "bien") {
 		const p = document.createElement("span"); p.textContent = texte; p.className = genre;
 		const n = $("notes"); n.append(p); while (n.children.length > 3) n.firstChild.remove();
@@ -47,6 +48,7 @@ export class Partie {
 	}
 	// Compte ce que le joueur fait, et coche les défis du carnet.
 	signaler(cle, n = 1) {
+		this.aventure.fait(cle, n);
 		this.e.n[cle] = (this.e.n[cle] ?? 0) + n;
 		for (const [k, [texte, quoi, combien]] of this.mode.defis.entries()) if (quoi === cle && !this.e.faits.includes(k) && this.e.n[cle] >= combien) {
 			this.e.faits.push(k); const g = this.gagner(echelle(this.J, this.e.niveaux), true);
@@ -78,20 +80,22 @@ export class Partie {
 			this.offre = { h, a, prix: 0.4 + Math.min(1, d / 2500), fin: this.temps + 9 };
 		}
 	}
-	dire(h, texte) { const p = $("parole"); p.firstElementChild.textContent = `${h.nom}, ${h.role.toLowerCase()}`; p.lastElementChild.textContent = texte; p.hidden = false; this.finParole = this.temps + 3 + texte.length * 0.05; }
+	dire(h, texte) { this.raconter(`${h.nom}, ${h.role.toLowerCase()}`, texte); }
+	raconter(titre, texte) { const p = $("parole"); p.firstElementChild.textContent = titre; p.lastElementChild.textContent = texte; p.hidden = false; this.finParole = this.temps + 3 + texte.length * 0.06; }
 
 	// ------------------------------------------------------------ bouger
 	vitesse(n) { // `n` : à quel point le manche est poussé
-		if (this.mode.fige) return 0;
-		const pied = this.J.vitesse + this.niveau("vitesse") * this.J.pasVitesse;
+		if (this.fige) return 0;
+		const pied = (this.J.vitesse + this.niveau("vitesse") * this.J.pasVitesse) * (this.aventure?.allure ?? 1);
 		if (this.monture) return Math.max(pied * 1.2, (this.J.voiture ? 62 : 40) + this.niveau("monture") * 7) * Math.max(0.3, n) * (this.mode.facteur ?? 1);
 		return (n > 0.92 ? pied * (this.J.sansCourse ? 1 : COURIR) : pied * Math.max(0.35, n)) * (this.mode.facteur ?? 1);
 	}
+	get fige() { return !!(this.mode.fige || this.aventure?.fige); }
 	get large() { return this.monture ? (this.J.voiture ? 2.6 : 1.7) : 1.1; }
 	selle() { return this.mode.selle ? this.mode.selle() : this.J.voiture ? `voiture${Math.min(4, this.niveau("monture") + 1)}` : "cheval"; }
 	monter() {
 		if (this.monture) return this.descendre();
-		const r = this.reserve(this.selle()); if (!r || this.mode.aPied || this.mode.fige || this.aile) return;
+		const r = this.reserve(this.selle()); if (!r || this.mode.aPied || this.fige || this.aile) return;
 		const etre = this.jeu.vie.creer(r); this.monture = { etre, haut: this.J.voiture ? 0.9 : r.assise ?? 3.1, cote: this.J.voiture ? -1.4 : 0, recul: r.recul ?? 0 };
 		etre.groupe.visible = true; etre.monte = true; etre.cap = this.jeu.moi.cap; etre.poser(this.jeu.x, this.jeu.y, this.jeu.z); etre.avant.set(this.jeu.x, this.jeu.y, this.jeu.z);
 		this.jeu.moi.assis = this.J.voiture ? "volant" : this.J.mode === "oeufs" ? "dos" : "selle"; if (this.J.voiture) this.jeu.distance = Math.max(this.jeu.distance, 20);
@@ -110,7 +114,7 @@ export class Partie {
 		this.sons.pas(nage ? "eau" : r.piece ? "bois" : PAR_SOL[r.genre] ?? "herbe");
 	}
 	// Le voyage par la carte, le vol et la visite guidée font lâcher ce qu'on portait.
-	rompre() { this.descendre(); this.fermerAile(); this.mode.rompre?.(); }
+	rompre() { this.descendre(); this.fermerAile(); this.mode.rompre?.(); this.aventure.rompre(); }
 
 	// ------------------------------------------------------------ à chaque image
 	avancer(dt) {
@@ -120,7 +124,7 @@ export class Partie {
 		if (this.meteo.avancer(dt, oeil, J.q, h, abri) === "tonnerre") this.sons.jouer("tonnerre");
 		this.gerbes.avancer(dt, h);
 		if (this.lucioles) { this.lucioles.visible = U.nuit.value > 0.5 && this.meteo.pluie < 0.3; this.lucioles.ici.set(J.x, J.y, J.z); this.lucioles.ecran.value = h / 800; }
-		if (this.libre) this.mode.avancer(dt);
+		if (this.libre) { this.mode.avancer(dt); this.aventure.avancer(dt); }
 		if (this.monture) { const e = this.monture.etre, c = Math.cos(J.moi.cap), s = Math.sin(J.moi.cap); e.cap = J.moi.cap; e.poser(J.x - this.monture.cote * c - this.monture.recul * s, J.y, J.z + this.monture.cote * s - this.monture.recul * c); e.situer(); e.animer(dt, oeil); }
 		if (this.aile) { this.aile.cap = J.moi.cap; this.aile.poser(J.x, J.y, J.z); this.aile.situer(); }
 		for (const f of this.figurants) { const d = Math.hypot(f.x - oeil.x, f.z - oeil.z); f.groupe.visible = d < J.q.vie; if (f.groupe.visible) { f.situer(); f.animer(dt, oeil); } }
@@ -146,20 +150,20 @@ export class Partie {
 		// bouton d'action : la chose la plus proche
 		let mieux = null;
 		if (this.libre) {
-			for (const a of [...this.actions, ...this.mode.proches()]) { const d = a.p ? this.loin(a.p) : a.d; if (d <= a.d && (!mieux || d - (a.avant ?? 0) < mieux.n) && (!a.si || a.si())) mieux = { n: d - (a.avant ?? 0), a }; }
+			for (const a of [...this.actions, ...this.mode.proches(), ...this.aventure.proches()]) { const d = a.p ? this.loin(a.p) : a.d; if (d <= a.d && (!mieux || d - (a.avant ?? 0) < mieux.n) && (!a.si || a.si())) mieux = { n: d - (a.avant ?? 0), a }; }
 			if (this.offre && this.loin(this.offre.h.p) < 15) { const { a, prix, h: mieuxH } = this.offre; mieux = { a: { nom: `📦 Porter un paquet à ${a.nom}`, faire: () => { this.e.service = { vers: a.lieu, prix }; this.offre = null; this.dire(mieuxH, `Merci ! ${a.nom} l'attend.`); this.noter(`📦 Paquet pour ${a.nom} (${this.E.lieux.find((l) => l.cle === a.lieu).nom})`); this.sauver(); } } }; }
 			if (this.mode.presse) mieux = { a: this.mode.presse }; // le poisson mord : rien d'autre ne compte
 		}
 		this.action = mieux?.a ?? null;
 		const b = $("agir"), t = this.action ? (typeof this.action.nom === "function" ? this.action.nom() : this.action.nom) : "";
 		if (b.textContent !== t) b.textContent = t; b.hidden = !t;
-		const m = $("monture"), peut = this.libre && (this.monture || (!this.mode.aPied && !this.mode.fige && this.reserve(this.selle())));
+		const m = $("monture"), peut = this.libre && (this.monture || (!this.mode.aPied && !this.fige && this.reserve(this.selle())));
 		m.hidden = !peut; if (peut) { const n = this.monture ? "Descendre" : this.J.voiture ? "Voiture" : this.J.mode === "oeufs" ? this.P.bete.fr[0].toLocaleUpperCase("fr") + this.P.bete.fr.slice(1) : "Cheval"; if (m.textContent !== n) m.textContent = n; }
-		this.montrerBut();
+		this.aventure.regarder(dt); this.montrerBut();
 	}
 	agir() { if (this.action && this.libre) { this.action.faire(); this.lent = 0; } }
 	montrerBut() {
-		const s = this.e.service && this.habitants.find((h) => h.lieu === this.e.service.vers); let b = this.mode.objectif();
+		const s = this.e.service && this.habitants.find((h) => h.lieu === this.e.service.vers); let b = this.mode.objectif(); const v = this.aventure.objectif(); if (v && (!b.urgent || v.urgent)) b = v;
 		if (s && !b.urgent) b = { texte: `📦 Porte le paquet à ${s.nom}`, p: s.p };
 		const J = this.jeu, d = b.p && Math.hypot(b.p[0] - J.x, b.p[2] - J.z), t = b.texte + (d > 12 ? ` ·\u00a0${Math.round(d)}\u00a0m` : "");
 		if (t !== this.vuBut) { this.vuBut = t; $("but").lastElementChild.textContent = t; }

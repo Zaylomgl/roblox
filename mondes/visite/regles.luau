@@ -5,6 +5,7 @@
 
 local roblox = require("@lune/roblox")
 
+local aventure = require("./aventure")
 local monde = require("../lib/monde")
 
 local M = {}
@@ -102,6 +103,10 @@ function PROPRES.oeufs(def, jeu, Mode, poses)
 		reveil = { Mode.reveil(1), Mode.reveil(2) }, -- premier nid, puis les autres
 		debutant = Mode.ALLURE_DEBUTANT,
 		charge = Mode.CHARGE,
+		dore = {
+			attente = Mode.DORE,
+			fois = Mode.valeur({ def = def }, { r = 1, d = true }) / Mode.valeur({ def = def }, { r = 1 }),
+		},
 	}
 end
 
@@ -274,6 +279,7 @@ function M.lire(game, R, poses)
 		habitants = habitants,
 		eclats = M.eclats(R),
 		temps = temps,
+		aventure = aventure.lire(game, R, Mode),
 		propre = PROPRES[def.mode](def, racine:FindFirstChild("Jeu"), Mode, poses, R, game),
 	}
 end

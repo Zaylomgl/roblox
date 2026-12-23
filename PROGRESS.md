@@ -1,5 +1,11 @@
 # Travail accompli
 
+## 2026-12-23 — L'aventure de la visite réunie avec les versions 17 à 38
+- Le travail de l'autre session, arrêté en cours, est repris ici : aucune des deux versions n'est perdue.
+- Adapté aux huit mondes de la fabrique (leur récit et leurs plantes viennent de leur définition).
+- Vérifié : règles comparées dans les 18 mondes, robots joueurs sans erreur dans huit mondes. Ce qui restait à essayer
+  à la main (voir plus bas, « En cours ») l'est toujours. La page privée n'est pas mise à jour.
+
 ## 2026-12-23 — Version 38 : avant/après automatique, et une neige habillée
 - **Avant/après** : chaque aperçu refait est comparé à l'ancien (`comparer.mjs`) ; une planche montre ce qui a bougé, et
   une vue devenue plus vide, plus terne ou plus plate est signalée.
@@ -214,6 +220,13 @@
 - Les montagnes, maisons, prix, créatures et objets des versions 8 à 16 servent aussi aux mondes fabriqués. Le robot de rythme et le contrôle des écrans, boutique pleine, les couvrent.
 - Faits de vente vérifiés sur extraits de la documentation Roblox (`recherche/rapport-revenus-et-decors.md`).
 - Non vérifié : tout cela dans le vrai moteur Roblox, un achat réel, et l'agent du jeudi sur la branche par défaut.
+
+## 2026-12-23 — En cours, arrêté à la demande du propriétaire : l'aventure dans la visite
+- Boucle automatique arrêtée. La douzième liste (551 à 600) n'est ni écrite ni cochée.
+- Code écrit (`mondes/visite/aventure.luau`, `aventure.js`) : histoire, courses, trésors, compagnons, cuisine, missions du jour, merveilles. Lu dans le vrai jeu.
+- Vérifié : lint ; les deux anciens essais de la visite (`essai.mjs`, `essai-jeux.mjs`) passent encore ; au fjord seulement, un essai à la main de l'histoire, d'une grotte, d'un sommet, d'un trésor, d'une tyrolienne, des pierres, d'une course et d'un compagnon.
+- Reste à faire : essayer les perles, les esprits, la cuisine, les photos, les commandes de la mine, les chantiers et l'œuf doré ; écrire un essai automatique de l'aventure ; regarder les écrans ; mesurer le rythme des jeux.
+- La page privée n'a pas été mise à jour avec ce travail. Les mondes Roblox n'ont pas changé pour les joueurs.
 
 ## 2026-12-22 — Version 16 : la visite devient jouable
 - `AMELIORATIONS.md`, 501 à 550 : faits et cochés.

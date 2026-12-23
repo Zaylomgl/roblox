@@ -33,7 +33,7 @@ end
 local FORMES = { "normal", "dore", "geant", "arc", "cosmique" }
 local BETE = { icone = "🦖", fr = "dinosaure", frs = "dinosaures", en = "dinosaur", ens = "dinosaurs" }
 
-M.BETE, M.TERRITOIRE, M.REVEIL, M.CHARGE = BETE, TERRITOIRE, REVEIL, CHARGE
+M.BETE, M.TERRITOIRE, M.REVEIL, M.CHARGE, M.DORE = BETE, TERRITOIRE, REVEIL, CHARGE, DORE
 
 -- Secondes avant que la gardienne parte. Le premier nid pardonne : à 1,3 s, un débutant qui hésitait une
 -- seconde perdait son œuf à coup sûr (elle court plus vite que lui, et dort entre un des œufs et l'enclos).
