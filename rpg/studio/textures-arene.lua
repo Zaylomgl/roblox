@@ -13,9 +13,21 @@ local ENVOYER = false
 local T = 512
 
 local IMAGES: { [string]: { [string]: number } } = {
-	GivrePierre = { ColorMapContent = 118627500113830, NormalMapContent = 96866615511535, RoughnessMapContent = 116194437695096 },
-	GivreDallage = { ColorMapContent = 136715164744600, NormalMapContent = 121910768098294, RoughnessMapContent = 134352212018557 },
-	GivreBois = { ColorMapContent = 88825094812194, NormalMapContent = 116227856417497, RoughnessMapContent = 135349266637826 },
+	GivrePierre = {
+		ColorMapContent = 118627500113830,
+		NormalMapContent = 96866615511535,
+		RoughnessMapContent = 116194437695096,
+	},
+	GivreDallage = {
+		ColorMapContent = 136715164744600,
+		NormalMapContent = 121910768098294,
+		RoughnessMapContent = 134352212018557,
+	},
+	GivreBois = {
+		ColorMapContent = 88825094812194,
+		NormalMapContent = 116227856417497,
+		RoughnessMapContent = 135349266637826,
+	},
 }
 
 local function hachage(i: number, j: number, s: number): number
