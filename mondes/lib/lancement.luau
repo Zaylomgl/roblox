@@ -98,6 +98,10 @@ local TIRAGES = {
 		"la mutation d'un animal, quand son œuf éclot",
 		"La monnaie du jeu, qui s'achète aussi en Robux, fait éclore plus vite mais ne change pas ces chances",
 	},
+	jardin = {
+		"la mutation d'une plante, pendant qu'elle pousse et quand elle mûrit",
+		"La monnaie du jeu paie les graines, donc ces tirages : dans ce monde, elle ne s'achète pas en Robux",
+	},
 	mine = {
 		"la qualité d'une pièce forgée",
 		"La monnaie du jeu améliore ces chances (niveau du marteau) : dans ce monde, elle ne s'achète donc pas en Robux",
@@ -135,9 +139,11 @@ local function nombres(def)
 			r.especes += #e.poissons
 		end
 	end
-	r.nids = 0
+	r.cultures = jeu.cultures and #jeu.cultures
+	r.nids, r.serres = 0, 0
 	for _, l in def.lieux do
 		r.nids += if l.genre == "nid" then 1 else 0
+		r.serres += if l.genre == "serre" then 1 else 0
 	end
 	return r
 end

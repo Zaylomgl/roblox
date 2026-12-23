@@ -541,6 +541,177 @@ function JEUX.oeufs(t, nom)
 	p.sansErreur()
 end
 
+function JEUX.jardin(t, nom)
+	local p = partie(nom)
+	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2, "en-us")
+	p.sansErreur()
+	local serveur = p.game:GetService("ServerScriptService").Monde
+	local mode = p.m:requerir(serveur.Mode)
+	local cultures = p.R.def.jeu.cultures
+	local function potager(prenom)
+		for _, e in p.jeu.Potagers:GetChildren() do
+			for _, d in e.Enseigne:GetDescendants() do
+				if d.Name == "Nom" and d.Text == prenom then
+					return e
+				end
+			end
+		end
+		error(`{prenom} n'a pas de potager`)
+	end
+	local mien, sien = potager("Lina"), potager("Tom")
+	t.vrai(mien ~= sien)
+	local d = p.profil(a)
+	local function invite(e, k)
+		return e["Carre" .. k]:FindFirstChildOfClass("ProximityPrompt")
+	end
+	t.vrai(invite(mien, 4).Enabled)
+	t.faux(invite(mien, 5).Enabled) -- à acheter avec « Terrain »
+	-- mutations coupées : elles ont leur propre partie du test
+	local chances = {}
+	for k, m in mode.MUTATIONS do
+		chances[k], m.chance = m.chance, 0
+	end
+	-- à la main : semer, arroser une seule fois, récolter
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 1)
+	t.egal(invite(mien, 1):GetAttribute("Fr"), "Arroser")
+	local avant = d.semis["1"].f
+	p.m:actionner(mien.Carre1, a)
+	local apres = d.semis["1"].f
+	t.vrai(apres < avant)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].f, apres)
+	t.vrai(mien:FindFirstChild("culture1") ~= nil)
+	t.vrai(string.find(mien.culture1:GetAttribute("Chair"), "jeune=1", 1, true) ~= nil)
+	p.m:avancer(cultures[1].duree + 2)
+	t.egal(invite(mien, 1):GetAttribute("Fr"), "Récolter")
+	t.egal(string.find(mien.culture1:GetAttribute("Chair"), "jeune=1", 1, true), nil)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(#d.recoltes, 1)
+	t.egal(d.semis["1"], nil)
+	t.vrai(d.index["1-simple"])
+	-- le bouton : tout semer, tout arroser, puis dire que ça pousse ; seulement dans son potager
+	p.vers(a, "serre1")
+	p.demander(a, "jardiner")
+	t.vrai(p.note("Rentre d'abord"))
+	local porte = mien:GetAttribute("Porte")
+	p.aller(a, porte.X, porte.Y + 3, porte.Z)
+	p.demander(a, "jardiner")
+	for k = 1, 4 do
+		t.egal(d.semis[tostring(k)].c, 1)
+	end
+	t.egal(d.semis["5"], nil)
+	p.demander(a, "jardiner")
+	t.vrai(d.semis["4"].a)
+	p.demander(a, "jardiner")
+	t.vrai(p.note("Tout pousse"))
+	-- un voisin arrose, il est remercié ; il ne peut ni récolter ni semer chez les autres
+	p.m:actionner(sien.Carre1, b)
+	local solde = b.leaderstats:GetChildren()[1].Value
+	t.egal(p.profil(b).semis["1"].a, nil)
+	p.m:actionner(sien.Carre1, a)
+	t.vrai(p.profil(b).semis["1"].a)
+	t.vrai(p.note("Merci de la part de Tom"))
+	p.m:avancer(cultures[1].duree + 2)
+	p.m:actionner(sien.Carre1, a)
+	t.vrai(p.profil(b).semis["1"] ~= nil)
+	p.m:actionner(sien.Carre2, a)
+	t.egal(p.profil(b).semis["2"], nil)
+	t.egal(b.leaderstats:GetChildren()[1].Value, solde)
+	-- panier plein, puis vente au marché
+	d.recoltes = {}
+	for k = 1, 10 do
+		d.recoltes[k] = { c = 1 }
+	end
+	p.m:actionner(mien.Carre1, a)
+	t.vrai(p.note("Panier plein"))
+	t.egal(#d.recoltes, 10)
+	local bourse = a.leaderstats:GetChildren()[1]
+	local avantVente = bourse.Value
+	p.m:actionner(p.jeu.Marchand, a)
+	t.vrai(bourse.Value >= avantVente + 10 * cultures[1].valeur)
+	t.egal(#d.recoltes, 0)
+	-- une graine inconnue ne se choisit pas ; trouvée dans sa serre, si
+	p.demander(a, "choisir", 3)
+	t.egal(d.choix, 1)
+	p.m:actionner(p.jeu.Graine2.PrimaryPart, a)
+	t.egal(d.choix, 3)
+	t.vrai(p.note("Nouvelles graines"))
+	p.demander(a, "choisir", 99)
+	p.demander(a, "choisir", "3")
+	t.egal(d.choix, 3)
+	-- sans argent, rien n'est semé ; avec, la graine est payée
+	p.m:requerir(p.game:GetService("ServerScriptService").Noyau.API).depenserMonnaie(a, bourse.Value, "test")
+	d.semis["1"] = nil
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"], nil)
+	p.donner(a, 100)
+	p.m:actionner(mien.Carre1, a)
+	t.egal(d.semis["1"].c, 3)
+	t.vrai(bourse.Value <= 100 - cultures[3].prix)
+	-- la pluie arrose tout, l'orage fait muter ; une mutation plus précieuse remplace, jamais l'inverse
+	for k, m in mode.MUTATIONS do
+		m.chance = if m.temps == "orage" or m.temps == "pluie" then 100 else 0
+	end
+	p.monde:SetAttribute("Meteo", "orage")
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.vrai(d.semis["1"].a)
+	t.egal(d.semis["1"].m, "foudre")
+	p.monde:SetAttribute("Meteo", "pluie")
+	mode.saison = 100
+	p.m:avancer(1.5)
+	t.egal(d.semis["1"].m, "foudre")
+	t.egal(mien.culture3:GetAttribute("Robe"), "foudre")
+	p.monde:SetAttribute("Meteo", "clair")
+	local ctx = {
+		def = p.R.def,
+		compter = function()
+			return 0
+		end,
+		niveau = function()
+			return 0
+		end,
+	}
+	t.egal(mode.valeur(ctx, { donnees = d }, { c = 3, m = "foudre" }), cultures[3].valeur * 10)
+	for k, m in mode.MUTATIONS do
+		m.chance = chances[k]
+	end
+	-- le marché réclame une culture connue, et la paie deux fois plus
+	mode.marche.reste = 0
+	p.m:avancer(1)
+	local voulue = mode.marche.culture
+	t.vrai(voulue ~= nil and cultures[voulue].rang <= 2)
+	t.egal(mode.valeur(ctx, { donnees = d }, { c = voulue }), cultures[voulue].valeur * 2)
+	-- plus de terrain
+	p.donner(a, 1000)
+	p.demander(a, "ameliorer", "terrain")
+	t.vrai(invite(mien, 5).Enabled)
+	-- chacun sa place, même pour le neuvième
+	for k = 3, 9 do
+		p.m:ajouterJoueur("J" .. k, k)
+	end
+	p.m:avancer(2)
+	t.vrai(p.m.expulses[9] ~= nil)
+	-- parti, le potager se vide ; et le joueur retrouve ses plantes mûres à son retour
+	p.m:retirerJoueur(a)
+	p.m:avancer(1)
+	t.egal(mien:FindFirstChild("culture3"), nil)
+	p.sansErreur()
+
+	local plantes = { ["1"] = { c = 1, d = 1, f = 2 }, ["2"] = { c = 77, d = 1, f = 2 } }
+	local jeu = { semis = plantes, recoltes = { { c = 88 }, { c = 2, m = "doree" }, 5 }, choix = 9 }
+	local retour = partie(nom, { donnees = { version = 1, monnaie = 0, jeu = jeu } })
+	local c = retour.arrive("Lina", 1)
+	retour.m:avancer(4)
+	t.vrai(retour.note("Pendant ton absence, 1 plante a mûri"))
+	t.egal(retour.profil(c).semis["2"], nil) -- culture disparue du jeu
+	t.egal(#retour.profil(c).recoltes, 1) -- le panier revient, sans la culture disparue
+	t.egal(retour.profil(c).recoltes[1].m, "doree")
+	t.egal(retour.profil(c).choix, 1) -- graine jamais trouvée
+	retour.sansErreur()
+end
+
 function JEUX.mine(t, nom)
 	local p = partie(nom)
 	local a, b = p.arrive("Lina", 1), p.arrive("Tom", 2, "en-us")
@@ -1650,6 +1821,9 @@ local function solidite(nom)
 					lieux = "oups",
 					eclats = 12,
 					dinos = "rex",
+					semis = { ["1"] = "x", ["2"] = { c = 1 }, y = { c = 1, d = 1, f = 2 } },
+					recoltes = { { m = 3 }, "x" },
+					graines = 7,
 					sac = 3,
 					panier = false,
 					objets = { 1, "a" },
@@ -3538,7 +3712,7 @@ local function aPied(nom)
 		local ATTENDUS = {
 			ruines = { Colonne = 13, Pierre = 11 },
 			pierres = { Menhir = 9, Pierre = 3 },
-			phare = { Phare = 1 },
+			phare = if R.def.style.tour then {} else { Phare = 1 }, -- certains paysages ont une tour de guet
 			station = { Solaire = 4 },
 			eglise = { Tombe = 9, Dragon = 2 },
 			belvedere = { LongueVue = 1 },
@@ -3599,7 +3773,7 @@ local function aPied(nom)
 		end
 		-- rien ne pousse à travers une maison
 		local emprises = monde.Nature.emprises(place:GetAttribute("Emprises"))
-		t.vrai(#emprises > 0)
+		t.vrai(#emprises > 0 or batir.maisons == 0) -- certains camps n'ont aucune maison
 		R.def.emprises = emprises
 		local fautes = {}
 		for _, e in emprises do

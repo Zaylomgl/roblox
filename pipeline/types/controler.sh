@@ -31,8 +31,10 @@ fi
 
 if [ "$#" -eq 0 ]; then
 	mapfile -t scripts < <(find src mondes/moteur pipeline/reel -name '*.luau' | sort)
-	# Scripts des petits jeux et des mondes, tels que le validateur les a sortis des places construites.
-	mapfile -t -O "${#scripts[@]}" scripts < <(find build -path 'build/*/scripts/*.luau' | sort)
+	for map in maps/*.lua; do # scripts des petits jeux, sortis des places construites par le validateur
+		dossier="build/$(basename "$map" .lua)/scripts"
+		if [ -d "$dossier" ]; then scripts+=("$dossier"/*.luau); fi
+	done
 	set -- "${scripts[@]}"
 fi
 if ! printf '%s\0' "$@" | xargs -0 -P 4 -n 12 "$outil" "$api"; then

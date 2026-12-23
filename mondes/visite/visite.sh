@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ -d fabrique/apercu/node_modules/meshoptimizer ] || (cd fabrique/apercu && npm ci --silent)
 mondes=("$@")
-[ ${#mondes[@]} -gt 0 ] || mondes=(automne dinos mine peche nuits ville fjord canyon jungle volcan)
+[ ${#mondes[@]} -gt 0 ] || mondes=(lavande-jardin pastel-jardin automne dinos mine peche nuits ville fjord canyon jungle volcan)
 un() {
 	mkdir -p build/visite
 	lune run mondes/construire "$1" --pieces >/dev/null

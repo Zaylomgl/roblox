@@ -1,0 +1,96 @@
+{
+  "accessibilite": {
+    "collectiblesAccessibles": 0,
+    "collectiblesTotal": 0,
+    "surfacesAtteintes": 0,
+    "surfacesMarchables": 1373
+  },
+  "ambiance": {
+    "Atmosphere": true,
+    "BloomEffect": true,
+    "ColorCorrectionEffect": true,
+    "Sky": true,
+    "SunRaysEffect": true
+  },
+  "fichier": "build/lavande-jardin.rbxl",
+  "map": "lavande-jardin",
+  "monde": {
+    "fallenPartsDestroyHeight": -400,
+    "gravite": 196.1999969482422,
+    "hauteurSautTheorique": 6.37,
+    "porteeSautAPlat": 9.17,
+    "vitesseMarche": 18
+  },
+  "problemes": [
+    {
+      "categorie": "Rétention",
+      "code": "PEU_DE_COLLECTIBLES",
+      "gravite": "avertissement",
+      "message": "Seulement 0 collectible(s) : la boucle d'exploration risque d'être trop courte (seuil interne : 10)."
+    },
+    {
+      "categorie": "Accessibilité",
+      "code": "GRANDES_SURFACES_NON_ATTEINTES",
+      "gravite": "info",
+      "message": "68 grande(s) surface(s) (≥100 studs²) jamais atteintes depuis le spawn. Décor normal, ou zone coupée du reste : à vérifier. Les 10 plus grandes :",
+      "objets": [
+        "Workspace.Monde.Jeu.Potagers.Potager1.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager6.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager4.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager5.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager3.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager7.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager2.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager8.Part (≈2066 studs², Y=26.2)",
+        "Workspace.Monde.Jeu.Potagers.Potager8.Dalle (≈1932 studs², Y=26.6)",
+        "Workspace.Monde.Jeu.Potagers.Potager7.Dalle (≈1932 studs², Y=26.6)"
+      ]
+    },
+    {
+      "categorie": "Rétention",
+      "code": "PAS_DE_BADGES",
+      "gravite": "info",
+      "message": "Aucun badge : les badges donnent des objectifs à long terme aux joueurs."
+    },
+    {
+      "categorie": "Organisation",
+      "code": "PIECES_A_LA_RACINE",
+      "gravite": "info",
+      "message": "1 pièce(s) directement dans Workspace (pas rangées dans un dossier).",
+      "objets": [
+        "Workspace.A_lire"
+      ]
+    }
+  ],
+  "resume": {
+    "avertissement": 1,
+    "erreur": 0,
+    "info": 3
+  },
+  "statistiques": {
+    "collectibles": 0,
+    "emetteursParticules": 4,
+    "lumieres": 32,
+    "lumieresAvecOmbres": 2,
+    "meshParts": 0,
+    "objets": 4032,
+    "padsDeSaut": 0,
+    "particulesParSeconde": 78,
+    "pieces": 2982,
+    "piecesNonAncrees": 581,
+    "scripts": 71,
+    "sons": 0,
+    "spawns": 1
+  },
+  "statut": "OK",
+  "systemes": {
+    "AdService": false,
+    "BadgeService": false,
+    "DataStoreService": true,
+    "MarketplaceService": true
+  },
+  "terrain": {
+    "operations": 0,
+    "surfacesMarchables": 0
+  }
+}

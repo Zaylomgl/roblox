@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(new URL("../../fabrique/apercu/", import.meta.url))("playwright");
 
 const GENRES = {
+  jardin: ["Sème, récolte et vends", "Voit-on bien quand une plante est mûre ? Avez-vous envie de revenir demain ?"],
   oeufs: ["Vole l'œuf et cours", "Une gardienne vous poursuit-elle vraiment ? Avez-vous eu envie de recommencer ?"],
   mine: ["Creuse, forge, vends", "Le rythme des coups est-il agréable ? Avez-vous compris où vendre ?"],
   peche: ["Pêche et collectionne", "Le ferrage est-il trop facile, trop dur ? Avez-vous voulu le poisson suivant ?"],

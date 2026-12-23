@@ -79,10 +79,11 @@ M["rien de payant n'est tiré au sort ni n'augmente une chance"] = function(t)
 		for _, a in boutique.configuration(monde.definition(nom), {}).PRODUITS do
 			packs += if a.monnaie then 1 else 0
 		end
-		modes[if ameliore then "avec" else "sans"] += 1
+		ameliore = ameliore or mode == "jardin" -- une graine se paie en monnaie, et sa plante mute au hasard
 		assert(packs == (if ameliore or mode == "nuits" then 0 else 3), `{mode} : {packs} packs de monnaie`)
+		modes[if ameliore then "avec" else "sans"] += 1
 	end
-	t.egal(modes.avec, 2) -- la canne et le marteau
+	t.egal(modes.avec, 3) -- la canne, le marteau et les graines
 	t.vrai(modes.sans >= 3)
 end
 
@@ -315,19 +316,22 @@ function EFFETS.mine(t, p, a, acheter)
 	t.vrai(avec < sans and texteAvec ~= texteSans) -- moins de pièces ordinaires, et cela se voit
 	t.vrai(string.find(texteAvec, Contenu.pourcent(avec), 1, true) ~= nil)
 end
-function EFFETS.peche(t, p, a, acheter)
-	local function place()
-		local jauge
-		for _, e in p.m.evenementsClient do
-			local x = e.args[1]
-			jauge = if type(x) == "table" and x.jauges and e.joueur == a then x.jauges[1] else jauge
+local function panierGeant(places)
+	return function(t, p, a, acheter)
+		local function place()
+			local jauge
+			for _, e in p.m.evenementsClient do
+				local x = e.args[1]
+				jauge = if type(x) == "table" and x.jauges and e.joueur == a then x.jauges[1] else jauge
+			end
+			return jauge.max
 		end
-		return jauge.max
+		t.egal(place(), places)
+		acheter("PanierGeant")
+		t.egal(place(), places * 2)
 	end
-	t.egal(place(), 8)
-	acheter("PanierGeant")
-	t.egal(place(), 16)
 end
+EFFETS.peche, EFFETS.jardin = panierGeant(8), panierGeant(10)
 function EFFETS.ville(t, p, a, acheter)
 	p.m:requerir(p.game:GetService("ServerScriptService").Monde.Systemes.Evenements).attente = 1e9
 	local function salaire() -- montant du prochain salaire versé

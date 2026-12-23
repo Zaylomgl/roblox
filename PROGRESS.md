@@ -1,5 +1,14 @@
 # Travail accompli
 
+## 2026-12-23 — Version 17 : les jardins, un contrôle de types, et tout réuni
+- **Mode Jardin** (`mondes/moteur/Modes/jardin.luau`) : huit potagers autour d'un marché, dix plantes qui poussent même en l'absence du joueur, quatre serres oubliées où trouver les graines rares, entraide entre voisins, marché qui réclame une plante, sept mutations selon le temps qu'il fait.
+- **Plantes en peau lisse** (`mondes/moteur/Cultures.luau`) : sept silhouettes ; pièces simples gardées en secours (`mondes/lib/potager.luau`).
+- **Fabrique** : sixième mode, 33 mélanges. Deux mondes gardés : `lavande-jardin` et `pastel-jardin`, avec images et page Roblox. Première renaissance vers 34 minutes de jeu parfait, d'après le robot de rythme.
+- **Visite dans le navigateur** : les deux jardins y sont jouables, et les plantes y poussent aussi page fermée.
+- **Contrôle de types** (`pipeline/types/controler.sh`, étape 6 du pipeline) : tous les scripts confrontés à l'API officielle. Aucune faute trouvée dans le jeu ; une page de fautes volontaires vérifie l'outil à chaque lancement.
+- **PR 7 et 8 réunies** : chacune passait seule, ensemble elles cassaient quatre mondes. Un nom de forme servait deux fois (« dragon ») : la tête sculptée d'une église effaçait le dragon de la fabrique. Corrigé, avec un test qui interdit ce doublon.
+- Non vérifié : tout cela dans le vrai moteur Roblox.
+
 ## 2026-12-22 — Version 15 : des mondes en continu, avec leur boutique
 - **Fabrique de mondes** (`mondes/fabrique/`, `mondes/nouveau-monde.sh`) : 8 paysages, 5 modes de jeu, 29 mélanges. Elle choisit d'après les classements, compose, garde la plus belle graine, teste, dessine et écrit la page Roblox en français et en anglais.
 - **Six premiers mondes fabriqués** : `boreal-oeufs`, `cerisiers-peche`, `karst-mine`, `landes-nuits`, `lavande-oeufs`, `savane-nuits`. Chacun passe les mêmes contrôles qu'un monde écrit à la main.

@@ -23,6 +23,7 @@ require(dossier:WaitForChild("Objets"))(Chair) -- voitures, bateaux, mobilier…
 require(dossier:WaitForChild("Places"))(Chair) -- ce qui remplit les places
 require(dossier:WaitForChild("Monuments"))(Chair) -- pierre taillée et grands ouvrages
 require(dossier:WaitForChild("Bestiaire"))(Chair) -- créatures de la fabrique, œufs
+require(dossier:WaitForChild("Cultures"))(Chair) -- plantes du mode Jardin
 local Maille = require(dossier:WaitForChild("Maille"))
 local monde = workspace:WaitForChild("Monde")
 local O = require(ReplicatedStorage:WaitForChild("MondeEcran"):WaitForChild("Outils")).pour(

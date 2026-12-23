@@ -5,7 +5,7 @@ import { base, erreurs, finir, nav, ouvrir, pannes, surveiller, vrai } from "./s
 const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"] });
 const p = await ctx.newPage(); surveiller(p);
 await p.goto(base); await p.waitForSelector("#mondes a");
-vrai("accueil : dix mondes", await p.locator("#mondes a").count() === 10);
+vrai("accueil : douze mondes", await p.locator("#mondes a").count() === 12);
 pannes.coupe = true; await p.locator("#mondes a").nth(1).tap(); await p.waitForFunction(() => /n'a pas pu/.test(document.getElementById("attente-etat").textContent));
 vrai("panne de réseau : message clair et retour", await p.locator("#attente-retour").isVisible());
 await p.locator("#attente-retour").tap(); vrai("retour à l'accueil", await p.locator("#accueil").waitFor({ timeout: 3000 }).then(() => true, () => false)); pannes.coupe = false;
@@ -54,7 +54,7 @@ for (const [nom, l, h] of [["téléphone debout", 390, 844], ["petit téléphone
 const PLEINS = { jungle: ["Temple du jaguar"], automne: ["Vieux moulin"], fjord: ["Église en bois debout"], peche: ["Fosse noire"] };
 await p.setViewportSize({ width: 200, height: 120 });
 const voulus = process.argv.slice(2);
-for (const nom of voulus.length ? voulus : ["dinos", "mine", "peche", "nuits", "ville", "automne", "fjord", "canyon", "jungle", "volcan"]) {
+for (const nom of voulus.length ? voulus : ["lavande-jardin", "pastel-jardin", "dinos", "mine", "peche", "nuits", "ville", "automne", "fjord", "canyon", "jungle", "volcan"]) {
 	await ouvrir(p, nom);
 	const loin = await p.evaluate(() => {
 		const V = globalThis.visite, L = []; V.fini = true; V.commande = () => [0, 1, 1];

@@ -1,5 +1,16 @@
 # Journal des décisions
 
+## 2026-12-23 — Un mode « jardin » dans la fabrique de mondes
+Semer, arroser, récolter, revenir le lendemain. Choix de Claude, d'après nos relevés du 31/10 au 13/11/2026 : « Grow a Garden » (45 000 joueurs) et « Durian Garden » (33 000) sont parmi les plus joués, et six jeux de ce genre étaient « en pleine ascension ». Ajouté comme mode de la fabrique, pas comme une map seule : quatre paysages peuvent déjà en recevoir un. Les noms, plantes, textes et règles sont à nous.
+
+## 2026-12-23 — Pas de monnaie vendue dans les jardins
+La monnaie du jeu achète des graines, et une plante peut muter au hasard : vendre cette monnaie reviendrait à vendre un tirage au sort. Même règle qu'à la pêche et à la mine. Choix de Claude, à valider par le propriétaire.
+
+## 2026-12-23 — Un contrôle de types avec l'API officielle, faute d'essai réel
+**Ce qu'on faisait** : vérifier qu'un nom (propriété, méthode) existe quelque part chez Roblox.
+**Pourquoi on a tourné** : cela ne disait pas s'il existe sur l'objet utilisé, ni si la valeur a le bon type.
+**Ce qui a changé** : `pipeline/types/` donne tous les scripts au vérificateur du langage de Roblox, avec la description complète du moteur. Deux dépendances d'outillage, gratuites et à version fixée : `luau-analyze` (MIT) et `@rbxts/types` (MIT). Il ne remplace pas l'essai dans Studio : ni la physique, ni l'image, ni les droits du compte ne se vérifient ainsi.
+
 ## 2026-12-22 — Pas de monnaie vendue à la pêche ni à la mine
 **Ce qu'on pensait** : vendre des packs de monnaie partout, sauf en survie.
 **Pourquoi on a tourné** : dans ces deux modes, la monnaie améliore la canne ou le marteau, donc les chances. Roblox range une « canne magique » payée de cette façon parmi les [objets aléatoires payants](https://create.roblox.com/docs/production/monetization/paid-random-items) ([annonce](https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622), lues en extraits) : à déclarer au questionnaire, et à cacher à une partie des joueurs selon leur pays et leur âge.

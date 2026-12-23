@@ -138,6 +138,34 @@ function PROPRES.peche(def, jeu)
 	}
 end
 
+function PROPRES.jardin(def, jeu, Mode)
+	local p, carres, serres = jeu.Potagers.Potager1, {}, {}
+	for k = 1, 12 do
+		local c = p["Carre" .. k]
+		carres[k] = point(c.CFrame.Position + roblox.Vector3.new(0, c.Size.Y / 2, 0))
+	end
+	for _, l in def.lieux do
+		if l.genre == "serre" then
+			local ou = jeu["Graine" .. l.rang].PrimaryPart.CFrame.Position
+			table.insert(serres, { rang = l.rang, lieu = l.cle, p = point(ou) })
+		end
+	end
+	table.sort(serres, function(a, b)
+		return a.rang < b.rang
+	end)
+	return {
+		cultures = def.jeu.cultures,
+		mutations = Mode.MUTATIONS,
+		etapes = Mode.ETAPES,
+		saison = Mode.SAISON,
+		ouverts = Mode.DEPART,
+		carres = carres,
+		serres = serres,
+		porte = point(p:GetAttribute("Porte")),
+		marchand = point(jeu.Marchand.CFrame.Position),
+	}
+end
+
 function PROPRES.nuits(def, jeu, Mode, _, R)
 	local campeurs, coffres = {}, {}
 	for _, l in def.lieux do
@@ -203,7 +231,7 @@ function M.lire(game, R, poses)
 		table.insert(achats, { cle = a.cle, icone = a.icone, nom = a.nom, prix = prix, effets = effets })
 	end
 
-	local habitants, prenoms = {}, Paroles.PRENOMS[def.nom]
+	local habitants, prenoms = {}, def.prenoms or Paroles.PRENOMS[def.nom]
 	local dossier = racine:FindFirstChild("Habitants")
 	for k, l in def.lieux do
 		local modele = dossier and dossier:FindFirstChild("Habitant_" .. l.cle)
@@ -224,7 +252,7 @@ function M.lire(game, R, poses)
 	end
 
 	local temps = {}
-	for cle, poids in Ciel.CLIMATS[def.nom] do
+	for cle, poids in def.climat or Ciel.CLIMATS[def.nom] do
 		table.insert(temps, { cle = cle, poids = poids, nom = Ciel.NOMS[cle][1] })
 	end
 	table.sort(temps, function(a, b)
@@ -263,6 +291,25 @@ function M.temoins(R)
 			table.insert(liste, { quoi = "rarete", n = n, v = v, r = Mode.rarete(ctx, n, v) })
 		elseif def.mode == "oeufs" then
 			table.insert(liste, { quoi = "mutation", n = n, v = v * v, r = Mode.mutation(v * v) or "" })
+		elseif def.mode == "jardin" then
+			local c, m = k % 10 + 1, Mode.MUTATIONS[k % 8] -- une fois sur huit, sans mutation
+			local s = { donnees = { index = table.create(n, true) } }
+			ctx.niveau = function()
+				return k % 16
+			end
+			ctx.compter = function(t)
+				return #t
+			end
+			table.insert(liste, {
+				quoi = "recolte",
+				n = c,
+				v = k % 16,
+				index = n,
+				m = if m then m.cle else "",
+				r = Mode.valeur(ctx, s, { c = c, m = m and m.cle }),
+			})
+			local e = Mode.etape({ d = 0, f = 100 }, math.floor(v * 110))
+			table.insert(liste, { quoi = "etape", n = 100, v = math.floor(v * 110), r = e })
 		elseif def.mode == "ville" then
 			local m = Mode.MISSIONS[def.jeu.metiers[k % #def.jeu.metiers + 1].cle]
 			table.insert(liste, {

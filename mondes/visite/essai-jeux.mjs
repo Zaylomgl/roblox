@@ -36,6 +36,14 @@ if (veut("dinos")) {
 	await jouer("dinos", "la gardienne rapide rattrape le voleur", () => { const { P, m, v } = R, n = m.nids[4]; R.poser(P.E.poses[n.oeufs[0] - 1].c); R.agir("œuf"); R.vers(m.J.enclos.centre, 20, 40, () => !m.porte); const [x, , z] = m.J.enclos.porte; return !m.porte && m.e.dinos.length === 1 && Math.hypot(v.x - x, v.z - z) < 40; });
 	await jouer("dinos", "l'œuf perdu repousse et la gardienne rentre", () => { const { m } = R, n = m.nids[4]; R.tour(16, 0.1); return n.pris.every((t) => !t) && Math.hypot(n.g.x - n.repos[0], n.g.z - n.repos[2]) < 2; });
 }
+for (const nom of ["lavande-jardin", "pastel-jardin"]) if (veut(nom)) {
+	await entrer(nom);
+	await jouer(nom, "semer quatre graines et les arroser", () => { const { P, m } = R; for (let k = 0; k < 4; k++) { R.poser(m.J.carres[k], 1); R.agir("Semer"); R.agir("Arroser"); } return Object.keys(m.e.semis).length === 4 && m.e.semis[3].a && !m.e.semis[4] && P.e.n.semis === 4 || m.e.semis; });
+	await jouer(nom, "une plante mûre se récolte, le panier se vend", () => { const { P, m } = R; for (const s of Object.values(m.e.semis)) { s.d -= 60000; s.f -= 60000; } R.tour(1.2); for (let k = 0; k < 4; k++) { R.poser(m.J.carres[k], 1); R.agir("Récolter"); } if (m.e.recoltes.length !== 4) return m.e.recoltes; const a = P.e.bourse; R.poser(m.J.marchand); R.agir("Tout vendre"); return P.e.bourse >= a + 16 && !m.e.recoltes.length || [a, P.e.bourse]; });
+	await jouer(nom, "les graines d'une serre changent ce que l'on sème", () => { const { P, m } = R; P.e.bourse = 500; R.poser(m.J.serres[0].p, 9); R.agir("graines"); R.poser(m.J.carres[0], 1); R.agir("Semer"); return m.e.graines.includes(2) && m.culture(m.e.semis[0].c).rang === 2 && P.e.bourse < 500 || [m.e.graines, m.e.semis]; });
+	await jouer(nom, "l'orage arrose et foudroie", () => { const { P, m } = R; m.J.mutations.find((x) => x.cle === "foudre").chance = 100; P.meteo.changer("orage"); m.saison = 999; R.tour(1.2); return m.e.semis[0].a && m.e.semis[0].m === "foudre" || m.e.semis[0]; });
+	await jouer(nom, "partir, puis retrouver ses plantes mûres", () => { const { P, m } = R; m.e.semis[0].f = Date.now() - 1; P.sauver(); const e = P.garder(P.cle); return e.semis[0].f <= Date.now() && e.graines.includes(2); });
+}
 if (veut("mine")) {
 	await entrer("mine");
 	await jouer("mine", "piocher trois cuivres, avec un coup critique tous les cinq coups", () => { const { P, m } = R; for (const f of m.filons.filter((x) => x.rang === 1).slice(0, 6)) { if ((m.e.sac[1] ?? 0) >= 3) break; R.poser(f.p); for (let k = 0; k < 6 && !f.vide; k++) { R.agir("Piocher"); R.tour(0.45); } if (!f.vide) return "filon intact"; } return m.e.sac[1] >= 3 && P.e.n.critique >= 1 || [m.e.sac, P.e.n]; });

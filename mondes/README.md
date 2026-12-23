@@ -39,6 +39,8 @@ pour planer, le jour et la nuit, des animaux.
 | Blossom Lake Fishing (`cerisiers-peche`) | Pêcher, puis remonter un dragon à plusieurs | Lac bordé de cerisiers | [aperçu](apercus/cerisiers-peche.jpg) · [page](lancement/cerisiers-peche.md) |
 | Jade Dragon Forge (`karst-mine`) | Descendre dans la mine et forger | Pitons de jade | [aperçu](apercus/karst-mine.jpg) · [page](lancement/karst-mine.md) |
 | Survive The Misty Moor (`landes-nuits`) | Survivre à un géant de pierre | Landes de bruyère | [aperçu](apercus/landes-nuits.jpg) · [page](lancement/landes-nuits.md) |
+| My Lavender Garden (`lavande-jardin`) | Semer, arroser, récolter ; les plantes poussent même en l'absence du joueur | Champs de lavande | [aperçu](apercus/lavande-jardin.jpg) · [page](lancement/lavande-jardin.md) |
+| Pastel Garden Dreams (`pastel-jardin`) | Un jardin de bonbons, avec les mêmes règles | Rêve pastel | [aperçu](apercus/pastel-jardin.jpg) · [page](lancement/pastel-jardin.md) |
 | Steal A Goose Egg (`lavande-oeufs`) | Voler un œuf d'oie en colère | Champs de lavande | [aperçu](apercus/lavande-oeufs.jpg) · [page](lancement/lavande-oeufs.md) |
 | Survive The Ember Lion (`savane-nuits`) | Survivre à un lion de braise | Savane au couchant | [aperçu](apercus/savane-nuits.jpg) · [page](lancement/savane-nuits.md) |
 
@@ -61,7 +63,7 @@ Les aperçus sont dessinés **hors de Roblox** : l'image réelle aura d'autres t
 Commandes : boutons à droite de l'écran (⬆️ améliorer, 🗺️ voyager, 🐎 ou 🚗). Au clavier : E pour
 agir, G pour monter, F pour pêcher, Espace en l'air pour planer.
 
-`dinos` a huit enclos : régler le nombre de joueurs par serveur sur **8** à la publication.
+`dinos` a huit enclos, et chaque jardin huit potagers : régler le nombre de joueurs par serveur sur **8** à la publication.
 
 ## La boutique
 
@@ -72,7 +74,7 @@ mode de jeu ; le détail et les prix proposés sont dans la page de chaque monde
 - Elle reste **cachée**, bouton compris, tant que ses articles n'existent pas sur Roblox : le jeu marche
   sans elle.
 - Rien de payant n'est tiré au sort ni n'augmente une chance. À la pêche et à la mine, la monnaie améliore
-  la canne ou le marteau : elle ne s'y vend donc pas ([règle de Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items)).
+  la canne ou le marteau : elle ne s'y vend donc pas ; dans un jardin non plus, car une graine donne parfois une plante mutée ([règle de Roblox](https://create.roblox.com/docs/production/monetization/paid-random-items)).
 - Dans un jeu de survie, l'argent n'achète que du style.
 - Les prix du dépôt ne servent qu'à créer les articles. Le jeu affiche le prix réel, lu sur Roblox.
 

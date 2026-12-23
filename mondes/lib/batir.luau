@@ -1685,7 +1685,7 @@ function B.eglise(o, s) -- église en bois debout
 	piece({ 0.3, 0.3, 2 }, bas * CFrame.new(0, 48.6, 0), { 200, 168, 90 }, "Metal")
 	for _, x in { -11, 11 } do -- têtes de dragon
 		local q = bas * CFrame.new(x * 0.93, 24.4, 0) * CFrame.Angles(0, if x > 0 then 0 else math.pi, 0)
-		B.objet("Dragon", q, { g = "dragon", couleur = s.bois }, function()
+		B.objet("Dragon", q, { g = "figure", couleur = s.bois }, function()
 			B.barre(
 				(bas * CFrame.new(x, 25, 0)).Position,
 				(bas * CFrame.new(x * 1.3, 28.5, 0)).Position,
@@ -2360,6 +2360,22 @@ function B.fontaineOeuf(o, couleur, tache, s)
 	})
 end
 
+-- Planche au nom du propriétaire, lisible des deux côtés ; le mode écrit dans « Nom ».
+function B.enseigne(o, s)
+	local planche = piece({ 20, 4, 0.6 }, o, B.nuance(s.bois, 1.2), "WoodPlanks", { nom = "Enseigne" })
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.CanvasSize = face, roblox.Vector2.new(600, 120)
+		local t = Instance.new("TextLabel")
+		t.Name = "Nom"
+		t.Size, t.BackgroundTransparency, t.TextScaled = roblox.UDim2.fromScale(1, 1), 1, true
+		t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.encre(B.nuance(s.bois, 1.2)), "…"
+		t.Parent = g
+		g.Parent = planche
+	end
+	return planche
+end
+
 -- Enclos d'un joueur : dalle, clôture, huit socles à œufs, enseigne au nom du propriétaire.
 function B.enclos(o, s, couleur)
 	return B.modele("Enclos", function(m)
@@ -2377,23 +2393,7 @@ function B.enclos(o, s, couleur)
 		for _, x in { -9, 9 } do
 			B.colonne(0.7, 12, o * CFrame.new(x, 0.5, -20), s.bois, "Wood")
 		end
-		local planche = piece(
-			{ 20, 4, 0.6 },
-			o * CFrame.new(0, 11, -20),
-			B.nuance(s.bois, 1.2),
-			"WoodPlanks",
-			{ nom = "Enseigne" }
-		)
-		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
-			local g = Instance.new("SurfaceGui")
-			g.Face, g.CanvasSize = face, roblox.Vector2.new(600, 120)
-			local t = Instance.new("TextLabel")
-			t.Name = "Nom"
-			t.Size, t.BackgroundTransparency, t.TextScaled = roblox.UDim2.fromScale(1, 1), 1, true
-			t.Font, t.TextColor3, t.Text = Enum.Font.FredokaOne, B.encre(B.nuance(s.bois, 1.2)), "…"
-			t.Parent = g
-			g.Parent = planche
-		end
+		B.enseigne(o * CFrame.new(0, 11, -20), s)
 		m:SetAttribute("Porte", (o * CFrame.new(0, 0.6, -14)).Position)
 		return dalle
 	end)

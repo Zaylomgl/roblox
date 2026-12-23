@@ -79,6 +79,27 @@ local GAINS = {
 		end
 		return mieux
 	end,
+	jardin = function(def, Mode, n, e, dt)
+		-- une serre de plus à chaque première fois que sa graine devient abordable ; puis des tournées :
+		-- semer, arroser, attendre, récolter, vendre. On ne reste pas plus de dix minutes sur une pousse.
+		local carres, part = 4 + n.terrain, 0.2 + 0.05 * n.arrosoir
+		local place = 10 + 5 * n.sac
+		local mieux = 0
+		e.rang = e.rang or 1
+		e.temps = (e.temps or 0) + dt
+		for _, c in def.jeu.cultures do
+			local attente = c.duree * (1 - part)
+			if c.rang <= e.rang and attente <= 600 then
+				local plants = math.min(carres, place)
+				local tour = math.max(attente, plants * 1.5) + 14 + plants
+				mieux = math.max(mieux, plants * (c.valeur * (1 + 0.15 * n.engrais) * 1.25 - c.prix) / tour)
+			end
+		end
+		if Mode and e.rang < 5 and e.temps > 240 * e.rang then -- le voyage occupe un temps d'attente
+			e.rang += 1
+		end
+		return mieux
+	end,
 	ville = function(_, _, n)
 		local temps = 420 / ((62 + 7 * n.monture) * 0.55) + 40 / (18 + 1.5 * n.vitesse) + 5 + 3
 		return (28 / temps + 23 / 60) * (1 + 0.25 * n.metier)

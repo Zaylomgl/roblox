@@ -17,17 +17,17 @@ local libres = setmetatable({}, { __mode = "k" }) -- [Player] : prochain saut au
 local TYPES = {}
 for _, cle in
 	string.split(
-		"niveaux lieux eclats dinos index sac objets equipe commande panier casiers decors compagnons trainees chapeaux capes compte aventure reglages records especes service codes histoire grottes sommets perles esprits plantes plats photos aquarium couleurs roles apprentis retour",
+		"niveaux lieux eclats dinos index sac objets equipe commande panier casiers decors compagnons trainees chapeaux capes compte aventure reglages records especes service codes histoire grottes sommets perles esprits plantes plats photos aquarium couleurs roles apprentis retour semis recoltes graines",
 		" "
 	)
 do
 	TYPES[cle] = "table"
 end
-TYPES.tresors, TYPES.renaissances = "number", "number"
+TYPES.tresors, TYPES.renaissances, TYPES.choix = "number", "number", "number"
 TYPES.elan, TYPES.fetes = "number", "number" -- achats à consommer, voir Achats
 
 -- Listes d'objets : tout ce qui n'en est pas un est retiré.
-local LISTES = { dinos = "table", objets = "table", casiers = "table", panier = "number" }
+local LISTES = { dinos = "table", objets = "table", casiers = "table", panier = "number", recoltes = "table" }
 
 -- Copie sans valeur impossible : infini, texte immense, tables imbriquées sans fin.
 local function propre(v, profondeur)

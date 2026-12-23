@@ -16,8 +16,12 @@ qui rapportent : agréables à regarder, détaillées, où tout fonctionne.
 Aucun chiffre du projet ne garantit des joueurs ni des revenus ; les tendances
 servent à choisir, pas à promettre.
 
+## Périmètre V7 (livré, à essayer dans Roblox Studio)
+- **Jardins** : semer, arroser, récolter, revenir ; deux mondes (`lavande-jardin`, `pastel-jardin`), jouables aussi dans la visite du navigateur
+- **Contrôle de types** : chaque script confronté à la description officielle du moteur Roblox
+
 ## Périmètre V6 (livré, à essayer dans Roblox Studio)
-- **En continu** : la fabrique de mondes (`mondes/fabrique/`) compose un monde ouvert complet à partir de 8 paysages et 5 modes de jeu (29 mélanges) ; un travail GitHub en propose un chaque jeudi, dans une pull request à approuver
+- **En continu** : la fabrique de mondes (`mondes/fabrique/`) compose un monde ouvert complet à partir de 8 paysages et 6 modes de jeu (33 mélanges) ; un travail GitHub en propose un chaque jeudi, dans une pull request à approuver
 - **Qui plaisent** : le mode suivant est choisi d'après les jeux qui montent dans les classements, sans refaire un mélange tant qu'il en reste un neuf
 - **Belles** : chaque monde est noté avant et après le dessin ; sans belle image, il est refusé
 - **Qui peuvent rapporter** : chaque monde a sa boutique et sa page Roblox prête à recopier ; rien de payant n'est tiré au sort ni n'augmente une chance

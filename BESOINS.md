@@ -14,12 +14,15 @@ le vrai Roblox. Votre œil dira lesquels valent la peine d'être poursuivis. **T
 premier essai n'est pas fait, fabriquer d'autres mondes multiplie peut-être le même défaut.**
 
 **Comment.** Suivre « Essayer un monde » dans [`mondes/README.md`](mondes/README.md), cinq
-minutes par monde : d'abord `lavande-oeufs`, un monde de la fabrique (les jeux d'œufs sont les plus
-demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
+minutes par monde : d'abord `lavande-jardin`, le jeu le plus récent, puis `lavande-oeufs` (les jeux d'œufs sont
+les plus demandés dans nos relevés), puis `dinos` et `automne`, écrits à la main. Me dire lesquels vous plaisent,
 avec une capture d'écran si possible.
 
 **Avant de publier un monde** : autoriser les modèles 3D fabriqués par le jeu (« Allow Mesh /
 Image APIs »), sinon les arbres restent simples. Marche à suivre dans `mondes/README.md`.
+
+**Sans ordinateur** : la page privée « Visite des mondes » contient une version courte de chaque jeu, à ouvrir
+sur un téléphone. Elle dit si l'idée plaît, pas si le jeu marche dans Roblox.
 
 ## 0 bis. Essayer dix minutes le premier jeu « évolution »
 
@@ -110,6 +113,14 @@ quelles, elles n'arriveraient jamais sur la branche par défaut, `claude/roblox-
 4. Onglet **Actions** : « Mondes — nouveau monde » apparaît dans la liste, avec un bouton « Run workflow ».
 
 Ou demander à Claude de le faire : un « oui, fusionne » suffit.
+
+## 4 bis. Laisser Claude lire la documentation de Roblox
+
+**Pourquoi.** L'environnement de travail en ligne bloque `create.roblox.com` et `devforum.roblox.com` : les règles
+citées dans ce dépôt viennent d'extraits de recherche, jamais des pages entières.
+
+**Comment.** Dans les réglages de l'environnement Claude Code en ligne, partie réseau : autoriser ces deux
+adresses ([documentation](https://code.claude.com/docs/en/claude-code-on-the-web)). Gratuit.
 
 ## 5. Des décisions
 

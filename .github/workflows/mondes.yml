@@ -18,7 +18,7 @@ on:
       mode:
         description: "Mode de jeu (vide = choisi d'après les classements)"
         type: choice
-        options: ["", "exploration", "oeufs", "peche", "mine", "nuits"]
+        options: ["", "exploration", "oeufs", "peche", "mine", "nuits", "jardin"]
         default: ""
       paysage:
         description: "Paysage (vide = choisi par la fabrique)"

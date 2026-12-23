@@ -4,18 +4,18 @@ Elle écrit un monde ouvert complet : relief, forêts, lieux, sentiers, histoire
 photos, page Roblox. Rien n'est tiré au hasard sans contrôle : elle compose une douzaine de mondes,
 note leur beauté, garde le meilleur, puis le teste comme un monde écrit à la main.
 
-Aujourd'hui : **8 paysages, 5 modes de jeu, 29 mélanges possibles**, et une infinité de graines.
+Aujourd'hui : **8 paysages, 6 modes de jeu, 33 mélanges possibles**, et une infinité de graines.
 
-| | exploration | œufs à voler | pêche | mine et forge | nuits à survivre |
-|---|---|---|---|---|---|
-| Grand Nord (`boreal`) | ✔ | 🐧 pingouins | ✔ | ✔ | 🐺 loup de glace |
-| Cerisiers (`cerisiers`) | ✔ | | ✔ | | 🦊 renarde |
-| Karst (`karst`) | ✔ | 🐉 dragons | ✔ | ✔ | |
-| Landes (`landes`) | ✔ | 🦅 griffons | ✔ | | 🗿 géant de pierre |
-| Lavande (`lavande`) | ✔ | 🪿 oies | | | |
-| Oasis (`oasis`) | ✔ | 🔥 phénix | | ✔ | |
-| Pastel (`pastel`) | ✔ | 🦄 licornes | ✔ | ✔ | |
-| Savane (`savane`) | ✔ | 🐦 autruches | | ✔ | 🦁 lion |
+| | exploration | œufs à voler | pêche | mine et forge | nuits à survivre | jardin |
+|---|---|---|---|---|---|---|
+| Grand Nord (`boreal`) | ✔ | 🐧 pingouins | ✔ | ✔ | 🐺 loup de glace | |
+| Cerisiers (`cerisiers`) | ✔ | | ✔ | | 🦊 renarde | 🌸 pétales |
+| Karst (`karst`) | ✔ | 🐉 dragons | ✔ | ✔ | | |
+| Landes (`landes`) | ✔ | 🦅 griffons | ✔ | | 🗿 géant de pierre | |
+| Lavande (`lavande`) | ✔ | 🪿 oies | | | | 🌻 tournesols |
+| Oasis (`oasis`) | ✔ | 🔥 phénix | | ✔ | | |
+| Pastel (`pastel`) | ✔ | 🦄 licornes | ✔ | ✔ | | 🍭 bonbons |
+| Savane (`savane`) | ✔ | 🐦 autruches | | ✔ | 🦁 lion | 🥭 fruits du soleil |
 
 ![Les créatures de la fabrique, dessinées hors de Roblox](../apercus/bestiaire.jpg)
 
@@ -102,7 +102,7 @@ relancer quand son relief change : un arbre a pu pousser devant l'objectif. Son 
 | `reliefs.luau`, `sol.luau` | Formes du terrain et matériaux, écrits en toutes lettres dans la définition |
 | `carte.luau` | Cherche où poser les lieux et par où passent les sentiers |
 | `cadrage.luau` | Choisit et note les photos |
-| `modes/` | Un fichier par mode de jeu : taille, lieux, relief, affiche. Prix et durées sont lus dans le monde écrit à la main du même mode (`dinos`, `mine`, `peche`) : l'équilibrer une fois suffit |
+| `modes/` | Un fichier par mode de jeu : taille, lieux, relief, affiche. Prix et durées sont lus dans le monde écrit à la main du même mode (`dinos`, `mine`, `peche`), ou écrits là (`jardin`) : l'équilibrer une fois suffit |
 | `biomes/` | Un fichier par paysage : couleurs, arbres, lumière, titres, histoire |
 | `contenus/` | Ce qu'un mode raconte dans chaque paysage : créatures, poissons, minerais, textes |
 | `choisir.luau`, `demande.luau` | Le prochain monde |
@@ -135,6 +135,10 @@ dans `lib/creatures.luau` (ce que le serveur connaît, et le secours si l'appare
 3D), puis en peau lisse dans `moteur/Bestiaire.luau`. Le nom d'un membre dit comment il bouge : `patteG`,
 `tete`, `queue`, `aileD`, `bras`. Ce qui brille (yeux, flammes) est un membre à part, avec sa couleur dans
 `lueur`. Le test `lune run pipeline/test mondes ménagerie` contrôle les deux dessins.
+
+**Un jardin de plus** : dix plantes dans `contenus/jardin.luau`, chacune avec une des sept silhouettes de
+`moteur/Cultures.luau` (fleur, racine, buisson, courge, épi, arbuste, cristal). Prix, durées et valeurs sont
+les mêmes partout, dans `modes/jardin.luau`.
 
 **Un mode de plus** demande d'abord ses règles dans `moteur/Modes/`, puis un `modes/<mode>.luau`.
 

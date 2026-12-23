@@ -320,7 +320,7 @@ return function(Chair)
 	end)
 
 	-- Tête de dragon des faîtages nordiques : long cou courbé vers +X.
-	ajouter("dragon", function(plan)
+	ajouter("figure", function(plan)
 		local m = chose("Wood")
 		local c = veine(plan.couleur, 4)
 		peau(m, {
