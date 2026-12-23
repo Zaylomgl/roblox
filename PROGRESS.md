@@ -1,5 +1,13 @@
 # Travail accompli
 
+## 2026-12-23 — Version 25 : églises, drakkar et avion
+- **Église** : toits couverts d'écailles une par une, flèche évasée à croix dorée, rosaces de verre coloré, poteaux d'angle et croix de Saint-André. Les murs perçaient le bas du toit : corrigé.
+- **Drakkar échoué** : la proue finit en crosse sculptée au lieu d'une boule rouge.
+- **Avion tombé** : rouille en petites taches autour des tôles, mousse sous le ventre, vitres du poste de pilotage (elles étaient cachées dans la carlingue).
+- **Tombes** : le cercle gravé était couché à plat dans la pierre, il est maintenant face au visiteur.
+- Les paysages de la fabrique qui ont une église en profitent aussi.
+- Non vérifié dans Roblox : tout ce qui précède.
+
 ## 2026-12-23 — Version 24 : à chaque paysage ses plantes
 - Les 18 mondes partageaient les mêmes herbes et buissons. Chacun a maintenant sa flore, en volume : bananiers, agaves, aloès, tulipes et iris, coquelicots, tournesols et marguerites, blé, mousses, termitières.
 - **Deux nouveaux arbres** : le bambou, en massifs (`jungle`, cerisiers, karst), et l'arbre mort (landes, savane, mine, volcan, canyon, forêt des nuits, forêt boréale).

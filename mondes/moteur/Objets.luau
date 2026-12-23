@@ -207,6 +207,8 @@ return function(Chair)
 				local p1, p2 = cos(a) * d, sin(a) * d
 				if axe == "x" then
 					sommet(m, x + w, y + p1, z + p2, c)
+				elseif axe == "z" then
+					sommet(m, x + p1, y + p2, z + w, c)
 				else
 					sommet(m, x + p2, y + w, z + p1, c)
 				end
@@ -808,10 +810,14 @@ return function(Chair)
 		local accent = plan.accent
 		local function rouille(c, g)
 			return function(_, u, x, y, z)
-				local r = bruit(x * 0.5 + g, y * 0.7, z * 0.4) + 0.4 * bruit(x * 2.2, y * 2.2 + g, z * 2.2)
-				local t = meler(c, { 128, 74, 46 }, lisse(0.78, 1, r) * 0.9)
-				local joint = lisse(0.44, 0.5, abs(z / 2.6 % 1 - 0.5))
-				return nuance(t, (0.92 + 0.1 * u) * (1 - 0.18 * joint))
+				local joint = lisse(0.42, 0.5, abs(z / 2.6 % 1 - 0.5)) -- tôles rivetées
+				local grain = bruit(x * 1.7, y * 1.7 + g, z * 1.7)
+				-- la rouille part des joints et du ventre, en taches fines ; la mousse gagne le bas
+				local r = 0.6 * bruit(x * 0.8 + g, y * 0.8, z * 0.8) + 0.5 * grain + 0.14 * joint
+				local bas = 1 - lisse(-4, 0.5, y)
+				local t = meler(c, { 134, 82, 52 }, lisse(0.72, 0.86, r + 0.12 * bas) * 0.75)
+				t = meler(t, { 92, 98, 72 }, bas * (0.25 + 0.5 * grain))
+				return nuance(t, (0.9 + 0.1 * u + 0.06 * grain) * (1 - 0.24 * joint))
 			end
 		end
 		local c = { 204, 207, 210 }
@@ -830,25 +836,16 @@ return function(Chair)
 				local f = rouille(c, 3)(s, u, x, y, z)
 				return if abs(y - 0.1) < 0.55 and z > -17 then meler(f, accent, 0.75) else f
 			end,
-			cotes = 32,
-			pas = 6,
+			cotes = 36,
+			pas = if U.finesse() >= 1 then 11 else 6,
 		})
 		for _, d in { -1, 1 } do
 			for k = 0, 10 do -- hublots
 				boule(sombre, d * 3.86, 1.35, -12.4 + k * 2.1, 0.22, 0.52, 0.44, { 34, 44, 54 }, 12)
 			end
 			for k = 0, 1 do -- vitres du poste
-				boule(
-					sombre,
-					d * (0.75 + k * 1.15),
-					2.05 - k * 0.12,
-					-17.5 + k * 0.85,
-					0.6,
-					0.62,
-					0.7,
-					{ 30, 42, 52 },
-					14
-				)
+				local a = d * (0.24 + k * 0.52)
+				boule(sombre, sin(a) * 2.95, cos(a) * 2.85, -17.9 + k * 0.25, 0.62, 0.5, 0.8, { 30, 42, 52 }, 14)
 			end
 			-- aile : profil épais au bord d'attaque ; celle de droite est cassée
 			local long = if d < 0 then 28 else 13
@@ -922,7 +919,13 @@ return function(Chair)
 			10,
 			5
 		)
-		boule(m, 0, 16.4, -23.3, 0.95, 1.05, 1.4, plan.accent, 14)
+		local volute = {} -- la proue finit en crosse sculptée, cerclée de couleur
+		for k = 0, 16 do
+			local a, q = k / 16 * 3.6 * pi, 2 * (1 - k / 19)
+			table.insert(volute, { 0, 17.6 - cos(a) * q, -23.4 - sin(a) * q, 0.62 - k * 0.022 })
+		end
+		tube(m, volute, 0.6, nuance(plan.couleur or { 112, 80, 56 }, 0.9), 9, 2)
+		boule(m, 0, 17.6, -23.4, 0.7, 0.5, 0.5, plan.accent, 12)
 		for k = 1, 12 do -- membrures courbes, certaines brisées
 			local t = 0.1 + k * 0.066
 			for _, d in { -1, 1 } do

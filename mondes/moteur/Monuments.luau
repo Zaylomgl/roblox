@@ -335,6 +335,183 @@ return function(Chair)
 		return { bois, toit }
 	end)
 
+	-- Facette à plat : les points dans n'importe quel sens, tournée vers (nx, ny, nz).
+	local function facette(m, c, nx, ny, nz, ...)
+		local p = { ... }
+		local a, b, d = p[1], p[2], p[3]
+		local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+		local vx, vy, vz = d[1] - a[1], d[2] - a[2], d[3] - a[3]
+		local sens = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz
+		local s = {}
+		for k, q in p do
+			s[k] = U.sommet(m, q[1], q[2], q[3], c)
+		end
+		for k = 2, #p - 1 do
+			if sens > 0 then
+				U.triangle(m, s[1], s[k], s[k + 1])
+			else
+				U.triangle(m, s[1], s[k + 1], s[k])
+			end
+		end
+	end
+
+	-- Écaille de bois ou d'ardoise : haut (deux points), bas arrondi, tranche épaisse. ici(x, t, e) place
+	-- un point : x le long du rang, t vers le bas, e au-dessus du toit.
+	local function ecaille(m, c, ici, x, large, t0, t1, n, e)
+		local d, creux = large / 2, (t1 - t0) * 0.28
+		local a, b = ici(x - d, t0, 0.03), ici(x + d, t0, 0.03)
+		local g, h = ici(x - d, t1 - creux, e), ici(x + d, t1 - creux, e)
+		local g2, h2 = ici(x - d * 0.45, t1, e), ici(x + d * 0.45, t1, e)
+		facette(m, c, n[1], n[2], n[3], a, b, h, h2, g2, g)
+		if not U.loin() and U.finesse() >= 1 then -- tranche du bas : c'est elle qui prend l'ombre
+			local bas = ici(x, t1 + 1, 0)
+			local haut = ici(x, t1, 0)
+			local vx, vy, vz = bas[1] - haut[1], bas[2] - haut[2], bas[3] - haut[3]
+			local sombre = nuance(c, 0.62)
+			facette(m, sombre, vx, vy, vz, g2, h2, ici(x + d * 0.45, t1, 0), ici(x - d * 0.45, t1, 0))
+		end
+	end
+
+	--[[
+		Toit à deux pans couvert d'écailles, mêmes mesures que `Details.toit` : faîte le long de X,
+		long × prof au sol, `haut` au faîte, `debord` autour. Rives, faîtière et chevrons de bois.
+	]]
+	ajouter("ecailles", function(plan)
+		local tuiles, bois = chose(plan.matiere or "Slate"), chose("Wood")
+		local h, demi, d = plan.haut, plan.prof / 2, plan.debord
+		local pente = math.sqrt(h * h + demi * demi)
+		local cy, cz = h / pente, demi / pente -- le long d'un pan, vers le bas : (0, -cy, cz)
+		local long, large = pente + d, plan.long + d * 2
+		local loin, fin = U.loin(), U.finesse()
+		local c, alea = plan.couleur, A.hasard(7)
+		for _, s in { -1, 1 } do
+			local n = { 0, cz, s * cy }
+			local function ici(x, t, e)
+				local q = e + 0.34 -- la planche pose sur le haut des murs
+				return { x, h - t * cy + q * cz, s * (t * cz + q * cy) }
+			end
+			poutre(tuiles, ici(0, 0, -0.16), ici(0, long, -0.16), large, 0.32, nuance(c, 0.6), n, 0.02)
+			local rangs = math.max(2, floor(long / (if loin then 2.6 elseif fin >= 1 then 0.95 else 1.5) + 0.5))
+			local nb = math.max(2, floor(large / (if loin then 60 elseif fin >= 1 then 1.05 else 1.9) + 0.5))
+			local pas, haut = large / nb, long / rangs
+			for r = rangs - 1, 0, -1 do
+				local decale = if r % 2 == 1 and nb > 2 then 0.5 else 0
+				for k = 0, nb - (if decale > 0 then 0 else 1) do
+					local g = math.max(-large / 2, -large / 2 + (k - decale) * pas)
+					local f = math.min(large / 2, -large / 2 + (k + 1 - decale) * pas)
+					ecaille(
+						tuiles,
+						nuance(c, alea(0.74, 1.14)),
+						ici,
+						(g + f) / 2,
+						(f - g) * 0.97,
+						r * haut,
+						math.min(long + 0.12, (r + 1) * haut + 0.12),
+						n,
+						0.3
+					)
+				end
+			end
+			for _, x in { -1, 1 } do -- planches de rive
+				poutre(bois, ici(x * large / 2, 0, -0.1), ici(x * large / 2, long, -0.1), 0.34, 0.95, plan.bois, n)
+			end
+			if not loin then
+				local nc = floor(plan.long / 3)
+				for k = 0, nc do -- chevrons, vus d'en dessous
+					local x = (k / nc - 0.5) * (plan.long - 0.6)
+					poutre(bois, ici(x, 0.3, -0.5), ici(x, long - 0.3, -0.5), 0.34, 0.36, nuance(plan.bois, 0.9), n)
+				end
+			end
+		end
+		tube(tuiles, { { -large / 2, h + 0.62, 0 }, { large / 2, h + 0.62, 0 } }, 0.38, nuance(c, 0.72), 8, 2)
+		return { tuiles, bois }
+	end)
+
+	-- Flèche de clocher : jupe carrée qui se resserre en huit pans, rangs d'écailles, boule et croix dorées.
+	ajouter("fleche", function(plan)
+		local tuiles, dore = chose(plan.matiere or "Slate"), chose("Metal", 0.2)
+		local H, R = plan.haut, plan.rayon
+		local loin, fin = U.loin(), U.finesse()
+		local c, alea = plan.couleur, A.hasard(11)
+		local function rayon(t) -- jupe évasée, puis flèche presque droite
+			return if t < 0.26
+				then R * (0.42 + 0.58 * (1 - t / 0.26) ^ 1.8)
+				else R * 0.42 * (1 - (t - 0.26) / 0.74) + 0.05
+		end
+		local function bord(a, t) -- du carré au rond
+			local carre = 1 / math.max(abs(cos(a)), abs(sin(a)))
+			local rond = 1 / cos((a + pi / 8) % (pi / 4) - pi / 8)
+			return rayon(t) * (rond + (carre - rond) * (1 - lisse(0, 0.3, t)))
+		end
+		local coeur = {}
+		for k = 0, 8 do
+			table.insert(coeur, { 0, k / 8 * H, 0, rayon(k / 8) * 0.96, rayon(k / 8) * 0.96 })
+		end
+		peau(tuiles, coeur, { couleur = nuance(c, 0.6), cotes = 8, pas = 1, bout = 0.02, droit = true })
+		local rangs = if loin then 8 elseif fin >= 1 then 24 else 14
+		local cotes = if loin then 8 elseif fin >= 1 then 24 else 16
+		for r = 0, rangs - 1 do
+			local bas, haut = r / rangs, (r + 1.12) / rangs
+			local nb = if bas > 0.6 and not loin then 8 elseif bas > 0.3 and not loin then 16 else cotes
+			nb = math.min(nb, cotes)
+			for k = 0, nb - 1 do
+				local a0, a1 = (k + (r % 2) * 0.5) * 2 * pi / nb, (k + 1 + (r % 2) * 0.5) * 2 * pi / nb
+				local function ici(a, t, e)
+					local q = bord(a, math.min(t, 1)) + e
+					return { cos(a) * q, math.min(t, 1) * H, sin(a) * q }
+				end
+				local am = (a0 + a1) / 2
+				facette(
+					tuiles,
+					nuance(c, alea(0.74, 1.14)),
+					cos(am),
+					0.3,
+					sin(am),
+					ici(a0, haut, 0.02),
+					ici(a1, haut, 0.02),
+					ici(a1, bas + 0.2 / rangs, 0.16),
+					ici(am, bas, 0.18),
+					ici(a0, bas + 0.2 / rangs, 0.16)
+				)
+			end
+		end
+		boite(tuiles, 0, -0.15, 0, R * 2.04, 0.3, R * 2.04, nuance(c, 0.6), 0.03)
+		boule(dore, 0, H + 0.3, 0, 0.5, 0.5, 0.5, plan.dore, 14)
+		tube(dore, { { 0, H, 0 }, { 0, H + 3.9, 0 } }, 0.14, plan.dore, 8, 1)
+		tube(dore, { { 0, H + 2.8, -0.95 }, { 0, H + 2.8, 0.95 } }, 0.14, plan.dore, 8, 1)
+		for _, q in { { 3.95, 0 }, { 2.8, -1 }, { 2.8, 1 } } do
+			boule(dore, 0, H + q[1], q[2], 0.24, 0.24, 0.24, plan.dore, 8)
+		end
+		return { tuiles, dore }
+	end)
+
+	-- Rosace : pétales de verre coloré autour d'un cœur, dans un cercle sculpté. Face vers -Z.
+	ajouter("rosace", function(plan)
+		local cadre, verre = chose(plan.matiere or "Wood"), chose("Neon")
+		local r, c, bois = plan.rayon, nil, plan.couleur
+		anneau(cadre, 0, 0, 0, r, 0.24, bois, "z", 24)
+		anneau(cadre, 0, 0, -0.05, r * 0.36, 0.13, bois, "z", 14)
+		boule(verre, 0, 0, 0, r * 0.32, r * 0.32, 0.1, { 250, 206, 104 }, 14)
+		local teintes = { { 206, 70, 66 }, { 70, 122, 196 }, { 236, 172, 70 }, { 84, 156, 104 } }
+		for k = 0, 7 do
+			local a = k * pi / 4
+			c = nuance(teintes[k % 4 + 1], 0.95)
+			boule(verre, cos(a) * r * 0.67, sin(a) * r * 0.67, 0, r * 0.25, r * 0.25, 0.09, c, 8)
+			anneau(cadre, cos(a) * r * 0.67, sin(a) * r * 0.67, -0.04, r * 0.265, 0.08, bois, "z", 9)
+			local b = a + pi / 8
+			tube(
+				cadre,
+				{ { cos(b) * r * 0.4, sin(b) * r * 0.4, 0 }, { cos(b) * r * 0.98, sin(b) * r * 0.98, 0 } },
+				0.08,
+				bois,
+				6,
+				1
+			)
+		end
+		boite(cadre, 0, 0, 0.14, r * 1.3, r * 1.3, 0.12, nuance(bois, 0.35), 0.02)
+		return { cadre, verre }
+	end)
+
 	-- Stèle funéraire : dalle au sommet arrondi, croix ou disque gravé.
 	ajouter("tombe", function(plan)
 		local m, g = chose("Slate"), plan.graine or 1

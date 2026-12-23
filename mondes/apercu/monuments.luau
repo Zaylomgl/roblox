@@ -30,6 +30,7 @@ local LISTE = {
 	{ "avion", "volcan" },
 	{ "camp", "savane-nuits" },
 	{ "cabane", "fjord" },
+	{ "eglise", "landes-nuits" },
 }
 
 local COINS = {}

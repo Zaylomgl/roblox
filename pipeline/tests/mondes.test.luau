@@ -3613,7 +3613,17 @@ local SANS_PIEDS = {
 	pilier = true,
 }
 -- Ces objets se portent, flottent ou penchent.
-local SUSPENDUS = { planeur = true, chapeau = true, cape = true, casier = true, epave = true, avion = true }
+local SUSPENDUS = {
+	planeur = true,
+	chapeau = true,
+	cape = true,
+	casier = true,
+	epave = true,
+	avion = true,
+	-- posés sur un mur ou sur une charpente
+	ecailles = true,
+	rosace = true,
+}
 
 -- Le plan écrit sur un modèle donne une peau saine : de près, sur téléphone, et de loin.
 local function peauSaine(t, m)
@@ -4804,7 +4814,9 @@ M["fabrique : monuments sculptés"] = function(t)
 				local cle = plan.sorte or plan.g
 				n[cle] = n[cle] or {}
 				table.insert(n[cle], m)
-				if plan.g == "statue" or plan.g == "toitjaponais" then
+				if
+					table.find({ "statue", "toitjaponais", "ecailles", "fleche", "rosace", "epave", "avion" }, plan.g)
+				then
 					peauSaine(t, m)
 				end
 			end
@@ -4819,6 +4831,13 @@ M["fabrique : monuments sculptés"] = function(t)
 	t.egal(#sanctuaire.lion, 2)
 	t.egal(#bati("temple", "jungle").serpent, 2)
 	t.egal(#bati("ruines", "jungle").geant, 1)
+
+	local eglise = bati("eglise", "fjord")
+	t.egal(#eglise.ecailles, 3)
+	t.egal(#eglise.fleche, 1)
+	t.egal(#eglise.rosace, 2)
+	bati("epave", "fjord")
+	bati("avion", "volcan")
 
 	local cercle = bati("pierres", "nuits")
 	t.egal(#cercle.menhir, 9)

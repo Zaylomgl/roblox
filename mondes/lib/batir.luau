@@ -1708,9 +1708,25 @@ function B.eglise(o, s) -- église en bois debout
 	for _, z in { -5.7, 5.7 } do
 		piece({ 0.7, 7, 6.6 }, bas * CFrame.new(13, 3.5, z), s.mur, s.murM)
 	end
-	B.toit(bas * CFrame.new(0, 7, 0), 26, 18, 6, s, 2)
+	local ecailles = if (s.toitM or "Slate") == "Slate" or s.toitM == "RoofShingles" then "Slate" else "Wood"
+	-- toits couverts d'écailles, une par une
+	local function couvrir(q, l, p, h, debord)
+		B.objet("ToitEcailles", q, {
+			g = "ecailles",
+			long = l,
+			prof = p,
+			haut = h,
+			debord = debord,
+			couleur = s.toit,
+			bois = s.bois,
+			matiere = ecailles,
+		}, function()
+			B.toit(q, l, p, h, s, debord)
+		end)
+	end
+	couvrir(bas * CFrame.new(0, 7, 0), 26, 18, 6, 2)
 	piece({ 20, 9, 10 }, bas * CFrame.new(0, 14, 0), s.mur, s.murM)
-	B.toit(bas * CFrame.new(0, 18.4, 0), 20, 10, 6.5, s, 1.6)
+	couvrir(bas * CFrame.new(0, 18.4, 0), 20, 10, 6.5, 1.6)
 	pignons(bas * CFrame.new(0, 18.4, 0), 20, 10, 6.5, s.mur, s.murM)
 	pignons(bas * CFrame.new(0, 7, 0), 26, 18, 6, s.mur, s.murM)
 	piece({ 6, 8, 6 }, bas * CFrame.new(0, 27, 0), s.mur, s.murM)
@@ -1725,8 +1741,27 @@ function B.eglise(o, s) -- église en bois debout
 		end
 	end
 	piece({ 8.4, 0.5, 8.4 }, bas * CFrame.new(0, 31.1, 0), s.bois, "Wood")
-	B.pyramide(bas * CFrame.new(0, 31.3, 0), 4.5, 5, s.toit, s.toitM or "Slate")
-	B.pyramide(bas * CFrame.new(0, 32.6, 0), 2.7, 14.4, B.nuance(s.toit, 0.95), s.toitM or "Slate")
+	local dore = { 206, 168, 84 }
+	B.objet("Fleche", bas * CFrame.new(0, 31.5, 0), {
+		g = "fleche",
+		haut = 17,
+		rayon = 4.5,
+		couleur = s.toit,
+		dore = dore,
+		matiere = ecailles,
+	}, function()
+		B.pyramide(bas * CFrame.new(0, 31.3, 0), 4.5, 5, s.toit, s.toitM or "Slate")
+		B.pyramide(bas * CFrame.new(0, 32.6, 0), 2.7, 14.4, B.nuance(s.toit, 0.95), s.toitM or "Slate")
+		piece({ 0.3, 4, 0.3 }, bas * CFrame.new(0, 48, 0), dore, "Metal")
+		piece({ 0.3, 0.3, 2 }, bas * CFrame.new(0, 48.6, 0), dore, "Metal")
+	end)
+	-- rosace au-dessus de l'entrée, et une plus petite derrière
+	for _, v in { { 10.15, 1 }, { -10.15, -1 } } do
+		local q = bas * CFrame.new(v[1], 16.6, 0) * CFrame.Angles(0, -v[2] * math.pi / 2, 0)
+		B.objet("Rosace", q, { g = "rosace", rayon = 1.9, couleur = B.nuance(s.bois, 0.9) }, function()
+			piece({ 2.6, 2.6, 0.2 }, q * CFrame.Angles(0, 0, math.pi / 4), s.lumiere, "Neon", { solide = false })
+		end)
+	end
 	-- hautes fenêtres et contreforts des murs longs
 	for _, z in { -1, 1 } do
 		for n = -2, 2 do
@@ -1734,18 +1769,30 @@ function B.eglise(o, s) -- église en bois debout
 			if n % 2 == 0 then
 				Details.fenetre(q, 1.5, 3.8, s)
 			else
-				piece({ 1.1, 7, 1.5 }, q * CFrame.new(0, -0.2, -0.5), s.bois, "Wood")
+				piece({ 1.1, 5.4, 1.5 }, q * CFrame.new(0, -1, -0.5), s.bois, "Wood")
 			end
 		end
+	end
+	-- poteaux d'angle et sablières : le squelette d'une église en bois debout
+	for _, z in { -1, 1 } do
+		for _, x in { -1, 1 } do
+			piece({ 0.8, 7, 0.8 }, bas * CFrame.new(x * 13.05, 3.5, z * 9.05), s.bois, "Wood")
+			piece({ 0.7, 9, 0.7 }, bas * CFrame.new(x * 9.85, 14, z * 4.85), s.bois, "Wood", { solide = false })
+		end
+		for n = -3, 3 do -- croix de Saint-André sous le haut toit
+			local q = bas * CFrame.new(n * 2.7, 16.4, z * 5.06)
+			for _, a in { -0.72, 0.72 } do
+				piece({ 0.28, 3.4, 0.2 }, q * CFrame.Angles(0, 0, a), s.bois, "Wood", { solide = false })
+			end
+		end
+		piece({ 20, 0.4, 0.3 }, bas * CFrame.new(0, 15.1, z * 5.06), s.bois, "Wood", { solide = false })
 	end
 	-- porche devant l'entrée
 	local porche = bas * CFrame.new(15, 0, 0) * CFrame.Angles(0, 0, 0)
 	for _, z in { -3, 3 } do
 		piece({ 0.8, 6, 0.8 }, porche * CFrame.new(1.4, 3, z), s.bois, "Wood")
 	end
-	B.toit(porche * CFrame.new(-0.4, 6, 0), 3.4, 7, 2.8, s, 0.7)
-	piece({ 0.3, 4, 0.3 }, bas * CFrame.new(0, 48, 0), { 200, 168, 90 }, "Metal")
-	piece({ 0.3, 0.3, 2 }, bas * CFrame.new(0, 48.6, 0), { 200, 168, 90 }, "Metal")
+	couvrir(porche * CFrame.new(-0.4, 6, 0), 3.4, 7, 2.8, 0.7)
 	for _, x in { -11, 11 } do -- têtes de dragon
 		local q = bas * CFrame.new(x * 0.93, 24.4, 0) * CFrame.Angles(0, if x > 0 then 0 else math.pi, 0)
 		B.objet("Dragon", q, { g = "figure", couleur = s.bois }, function()
