@@ -39,7 +39,8 @@ local function nettoyer(joueur: Player, ramener: boolean)
 	local humanoide = humanoideDe(joueur)
 	if humanoide then
 		humanoide.Sit = false
-		humanoide.JumpHeight = vol.saut or 7.2
+		humanoide.JumpHeight = vol.saut.hauteur
+		humanoide.JumpPower = vol.saut.puissance
 	end
 	if vol.avion then
 		vol.avion:Destroy()
@@ -96,8 +97,10 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 	avion:PivotTo(CFrame.lookAt(depart, depart + Vector3.new(0, 0.25, 1)))
 	racine.Anchored = true
 	avion.Parent = workspace
-	local saut = humanoide.JumpHeight
+	-- Un saut ferait quitter le siège : les deux réglages de saut sont mis à zéro pendant le vol.
+	local saut = { hauteur = humanoide.JumpHeight, puissance = humanoide.JumpPower }
 	humanoide.JumpHeight = 0
+	humanoide.JumpPower = 0
 	siege:Sit(humanoide)
 	racine.Anchored = false
 	pcall(function()

@@ -130,6 +130,7 @@ local function ajouterJoueur(nom: string, userId: number)
 	local humanoide = roblox.Instance.new("Humanoid")
 	humanoide.Health = 100
 	humanoide.JumpHeight = 7.2
+	humanoide.JumpPower = 50
 	humanoide.Sit = false
 	humanoide.Parent = perso
 	perso.Parent = workspace
