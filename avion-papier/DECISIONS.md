@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## 2026-12-27 — Monde chargé en entier, sans chargement progressif
+Le monde fait 4 632 pièces simples : le charger d'un bloc évite que le décor apparaisse par à-coups pendant un vol à 400 studs par seconde. À revoir si la mesure sur téléphone le demande.
+
+## 2026-12-27 — Créatures et avions en pièces simples d'abord, modèles Blender ensuite
+Le jeu doit tourner sans aucun fichier importé (ni attente de modération, ni compte). Les modèles Blender (`modeles/`) et les textures d'Astra (`images/`) remplaceront les pièces une fois importés par Roblox Studio.
+
 ## 2026-12-27 — Critiques notées sur une grille commune de 100 points
 Demande de Théo : des critiques dures mais réalistes, où 100 % est atteignable sans décrire un mauvais jeu. `GRILLE-CRITIQUE.md` : chaque point demande une preuve, les seuils viennent de l'étude ; « montrable » à partir de 85.
 

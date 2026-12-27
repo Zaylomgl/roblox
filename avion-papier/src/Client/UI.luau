@@ -123,10 +123,9 @@ function UI.bouton(proprietes): TextButton
 	local bouton = UI.creer("TextButton", p)
 	UI.coin(bouton, rayon or 14)
 	UI.trait(bouton, 3)
-	UI.creer(
-		"UIStroke",
-		{ Thickness = 2.5, Color = UI.C.sombre, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = bouton }
-	)
+	-- Un seul UIStroke par objet (le contour du bouton) : le texte prend le contour classique.
+	bouton.TextStrokeTransparency = 0
+	bouton.TextStrokeColor3 = UI.C.sombre
 	UI.creer("UITextSizeConstraint", { MaxTextSize = p.TextSize or 24, MinTextSize = 12, Parent = bouton })
 	UI.creer("UIPadding", {
 		PaddingLeft = UDim.new(0, 8),
