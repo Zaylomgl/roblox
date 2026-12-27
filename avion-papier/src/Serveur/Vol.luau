@@ -11,6 +11,7 @@ local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Ambiances = require(Partage.Ambiances)
 local Regles = require(Partage.Regles)
 local Hangar = require(Partage.Hangar)
+local Pose = require(Partage.Pose)
 local Terrains = require(script.Parent.Terrains)
 
 local Vol = {}
@@ -118,11 +119,11 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 		siege.CanCollide = false
 		siege.CanTouch = false
 		siege.Massless = true
-		-- Le pilote est allongé à plat ventre sur l'avion, tête vers l'avant : le siège est
-		-- basculé pour que son « haut » pointe vers le nez de l'avion. Avant (constat du
-		-- 27/12/2026), le siège était à plat et le personnage restait dressé sur l'avion.
+		-- Le pilote est allongé à plat ventre sur l'avion, tête vers l'avant. La formule est
+		-- dans Partage/Pose (une seule source, contrôlée par essais/pilote.luau). Avant le
+		-- 27/12/2026, le siège était à plat et le personnage restait dressé sur l'avion.
 		-- Position et rendu à régler dans Studio : non vérifiés dans le moteur.
-		siege.CFrame = racine.CFrame * CFrame.new(0, 0.9, 2.2) * CFrame.Angles(-math.pi / 2, 0, 0)
+		siege.CFrame = Pose.siegePilote(racine.CFrame, CFrame)
 		local soudure = Instance.new("WeldConstraint")
 		soudure.Part0 = racine
 		soudure.Part1 = siege
