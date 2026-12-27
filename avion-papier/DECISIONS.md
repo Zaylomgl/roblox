@@ -1,5 +1,9 @@
 # Journal des décisions
 
+## 2026-12-27 — Refonte visuelle demandée par Théo, à reprendre le 28/12
+Théo a vu le jeu dans Studio et demande de tout reprendre côté visuel. Ses mots : l'interface est « horrible, à retravailler tout » ; les animaux sont « horribles », c'est la priorité ; « les titres sont dans le sol » ; les décors et les arbres sont « nuls » ; les avions ne sont « pas ouf » ; il faut une animation au lancement ; de nouveaux animaux viendront ensuite. Il a demandé d'arrêter pour ce soir et de reprendre demain.
+Constat de Claude sur deux captures du jeu en vol : tout est fait de pièces de base (arbres en boîtes empilées, avion plat), le personnage est debout sur l'avion, la consigne du guide reste au milieu de l'écran pendant le vol. Un premier essai de trois styles d'animaux (rond, cube, papier plié) est rendu dans `modeles/essais/styles-animaux-2026-12-27.jpg` : Théo ne l'a pas encore vu, et Claude ne l'a pas encore contrôlé.
+
 ## 2026-12-27 — La sauvegarde en mémoire n'existe que dans Studio
 Relecture d'Astra (D86) : sur un vrai serveur, une panne passagère faisait jouer toute une séance sans rien enregistrer. Hors Studio, un joueur dont la fiche ne se charge pas est refusé.
 
