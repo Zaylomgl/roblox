@@ -130,25 +130,39 @@ end
 -- jambes tendues (on arrête l'animation « assis ») et bras vers l'avant. Purement visuel :
 -- tout est protégé, une erreur ici ne gêne pas le vol. Non vérifié dans le moteur.
 local EPAULES = { "RightShoulder", "LeftShoulder" }
+local epaulesDuVol: { Motor6D } = {}
+local poseActive = false
 
 local function poserPilote(actif: boolean)
 	pcall(function()
-		local personnage = joueur.Character
-		local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
-		local animateur = humanoide and humanoide:FindFirstChildOfClass("Animator")
-		if not personnage or not animateur then
-			return
-		end
-		if actif then
-			for _, piste in animateur:GetPlayingAnimationTracks() do
-				piste:Stop(0.1)
+		if actif and not poseActive then
+			-- une seule recherche par vol : animations arrêtées, épaules retenues
+			poseActive = true
+			table.clear(epaulesDuVol)
+			local personnage = joueur.Character
+			local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+			local animateur = humanoide and humanoide:FindFirstChildOfClass("Animator")
+			if personnage and animateur then
+				for _, piste in animateur:GetPlayingAnimationTracks() do
+					piste:Stop(0.1)
+				end
+				for _, nom in EPAULES do
+					local joint = personnage:FindFirstChild(nom, true)
+					if joint and joint:IsA("Motor6D") then
+						table.insert(epaulesDuVol, joint)
+					end
+				end
 			end
+		elseif not actif then
+			poseActive = false
 		end
-		for _, nom in EPAULES do
-			local joint = personnage:FindFirstChild(nom, true)
-			if joint and joint:IsA("Motor6D") then
+		for _, joint in epaulesDuVol do
+			if joint.Parent then
 				joint.Transform = if actif then CFrame.Angles(math.rad(170), 0, 0) else CFrame.identity
 			end
+		end
+		if not actif then
+			table.clear(epaulesDuVol)
 		end
 	end)
 end
