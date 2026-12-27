@@ -76,8 +76,21 @@ local function actualiser()
 			passer(2)
 		else
 			local prix = Catalogue.AVIONS[2].prix
-			consigne = Textes.t("tuto_4") .. "  ($" .. tostring(math.floor(p.argent or 0)) .. " / $" .. prix .. ")"
-			viser(if (p.argent or 0) < prix and not VolClient.surPasDeTir then "PasDeTir" else nil)
+			local modele = terrain()
+			local tirelire = (modele and modele:GetAttribute("Tirelire")) or 0
+			local argent = p.argent or 0
+			if argent >= prix then
+				-- assez d'argent : on montre le bouton des avions
+				consigne = Textes.t("tuto_acheter")
+				viser(nil)
+			elseif tirelire >= 50 and tirelire >= argent * 0.25 then
+				-- l'argent attend dans la tirelire : il faut marcher sur la dalle verte
+				consigne = Textes.t("tuto_encaisser", "$" .. tostring(math.floor(tirelire)))
+				viser("Encaissement")
+			else
+				consigne = Textes.t("tuto_4") .. "  ($" .. tostring(math.floor(argent)) .. " / $" .. prix .. ")"
+				viser(if not VolClient.surPasDeTir then "PasDeTir" else nil)
+			end
 		end
 	elseif etape == 2 then
 		if (p.puissance or 0) > 0 then

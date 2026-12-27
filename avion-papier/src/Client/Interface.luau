@@ -4,6 +4,7 @@
 	Tout est reconstruit à partir de Etat.profil à chaque message du serveur.
 ]]
 
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
@@ -36,6 +37,9 @@ local pastilles = {} -- nom du menu → Frame
 local dernierePuissance: number? = nil
 local selection: number? = nil -- uid de la créature choisie dans le panneau des animaux
 local PANNEAUX = {}
+-- Boutons « dans 4:12 » du panneau des cadeaux : leur texte est mis à jour sur place.
+local rebours: { { bouton: TextButton, secondes: number } } = {}
+local derniereSignature: string? = nil
 
 local function rgbVert(): Color3
 	return Color3.fromRGB(150, 255, 170)
@@ -260,7 +264,7 @@ local function majHUD()
 		return
 	end
 	Effets.compter(texteArgent, p.argent or 0, abreger)
-	if dernierePuissance and (p.puissance or 0) > dernierePuissance and not Etat.enVol then
+	if dernierePuissance and (p.puissance or 0) > dernierePuissance and not Etat.enVol and not UI.panneauOuvert() then
 		Effets.texte(
 			"+" .. abreger(p.puissance - dernierePuissance) .. " " .. t("puissance"),
 			C.bleu,
@@ -275,6 +279,28 @@ local function majHUD()
 	textePuissance.Text = t("puissance") .. " " .. abreger(p.puissance or 0)
 	texteRecord.Text = t("meilleure") .. " " .. t("distance", abreger(p.meilleureDistance or 0))
 	local achat = p.prochainAchat
+	-- Tant que l'enclos a des places libres, une place de plus n'est pas un objectif :
+	-- on montre à la place le prochain avion ou la prochaine soufflerie (constat de
+	-- l'essai Studio du 27/12/2026 : « Next: Pen slot » s'affichait avec 5 places vides).
+	if type(achat) == "table" and achat.type == "emplacement" and #(p.enclos or {}) < (p.emplacements or 0) then
+		local mieux = nil
+		local actuel = Catalogue.AVION_PAR_ID[p.avion]
+		for _, avion in ipairs(Catalogue.AVIONS) do
+			if
+				not (p.avions or {})[avion.id]
+				and (avion.renaissancesRequises or 0) <= (p.renaissances or 0)
+				and (not actuel or avion.portee > actuel.portee)
+				and (not mieux or avion.prix < mieux.prix)
+			then
+				mieux = { type = "avion", prix = avion.prix, id = avion.id }
+			end
+		end
+		local salle = Catalogue.SALLE[(p.niveauSalle or 0) + 1]
+		if salle and (not mieux or salle.prix < mieux.prix) then
+			mieux = { type = "salle", prix = salle.prix }
+		end
+		achat = mieux or achat
+	end
 	if type(achat) == "table" and achat.prix then
 		cadreObjectif.Visible = not Etat.enVol
 		texteObjectif.Text = "Next: " .. nomAchat(achat) .. "  $" .. abreger(achat.prix)
@@ -789,6 +815,7 @@ local function nomLot(lot): string
 end
 
 function PANNEAUX.cadeaux()
+	table.clear(rebours)
 	local p = Etat.profil
 	local _, contenu = UI.panneau("cadeaux", t("menu_cadeaux"), C.jaune, 700, 520)
 	local jour = jourServeur()
@@ -882,7 +909,7 @@ function PANNEAUX.cadeaux()
 			ZIndex = 24,
 			Parent = case,
 		})
-		local reste = lot.secondes - secondes
+		local reste = math.max(0, math.floor(lot.secondes - secondes))
 		local bouton = UI.bouton({
 			Text = if pris
 				then t("reclame")
@@ -899,6 +926,9 @@ function PANNEAUX.cadeaux()
 			end,
 		})
 		UI.activer(bouton, atteint and not pris, C.vert)
+		if not pris and not atteint then
+			table.insert(rebours, { bouton = bouton, secondes = lot.secondes })
+		end
 	end
 end
 
@@ -1047,6 +1077,85 @@ function PANNEAUX.reglages()
 	})
 end
 
+-- Ce que montre un panneau, résumé en une chaîne. Un panneau ouvert n'est redessiné que
+-- si elle change : sinon la liste perdait sa position de défilement et un clic pouvait
+-- se perdre à chaque seconde d'entraînement (constat de l'essai Studio du 27/12/2026).
+local function signature(nom: string): string
+	local p = Etat.profil
+	local argent = p.argent or 0
+	local m = { nom }
+	local function ajout(v: any)
+		table.insert(m, tostring(v))
+	end
+	local function json(v: any)
+		local ok, texte = pcall(HttpService.JSONEncode, HttpService, v or {})
+		table.insert(m, if ok then texte else "?")
+	end
+	local placeSuivante = Catalogue.EMPLACEMENTS.prix((p.emplacements or 0) + 1)
+	if nom == "avions" then
+		ajout(p.avion)
+		ajout(p.niveauSalle)
+		ajout(p.emplacements)
+		ajout(p.renaissances)
+		for _, avion in ipairs(Catalogue.AVIONS) do
+			ajout((if (p.avions or {})[avion.id] then "1" else "0") .. (if argent >= avion.prix then "a" else "n"))
+		end
+		local salle = Catalogue.SALLE[(p.niveauSalle or 0) + 1]
+		ajout(salle ~= nil and argent >= salle.prix)
+		ajout(placeSuivante ~= nil and argent >= placeSuivante)
+	elseif nom == "animaux" then
+		json(p.enclos)
+		json(p.sac)
+		ajout(p.emplacements)
+		ajout(placeSuivante ~= nil and argent >= placeSuivante)
+	elseif nom == "index" then
+		json(p.index)
+	elseif nom == "renaissance" then
+		ajout(p.renaissances)
+		ajout(math.floor(argent))
+		ajout(math.floor(p.distanceCycle or 0))
+	elseif nom == "cadeaux" then
+		json(p.quotidien)
+		json(p.paliers)
+		ajout(jourServeur())
+		for _, lot in Catalogue.PALIERS_TEMPS do
+			ajout(Etat.secondes() >= lot.secondes)
+		end
+	elseif nom == "quetes" then
+		json(p.quetes)
+	elseif nom == "reglages" then
+		json(p.reglages)
+		json(p.codes)
+		ajout(Effets.reduit)
+	end
+	return table.concat(m, "|")
+end
+
+local function rafraichirPanneau()
+	local ouvert = UI.panneauOuvert()
+	if not ouvert then
+		derniereSignature = nil
+		return
+	end
+	if not PANNEAUX[ouvert] or Etat.enVol then
+		return
+	end
+	local s = signature(ouvert)
+	if s ~= derniereSignature then
+		derniereSignature = s
+		PANNEAUX[ouvert]()
+	end
+	if ouvert == "cadeaux" then
+		local secondes = Etat.secondes()
+		for _, entree in rebours do
+			if entree.bouton.Parent then
+				local reste = math.max(0, math.floor(entree.secondes - secondes))
+				entree.bouton.Text = t("palier_dans", string.format("%d:%02d", math.floor(reste / 60), reste % 60))
+			end
+		end
+	end
+end
+
 function Interface.ouvrir(nom: string)
 	if not Etat.profil or Etat.enVol then
 		return
@@ -1057,6 +1166,7 @@ function Interface.ouvrir(nom: string)
 			selection = nil
 		end
 		panneau()
+		derniereSignature = signature(nom)
 	end
 end
 
@@ -1067,12 +1177,10 @@ function Interface.demarrer()
 			Sons.actifs = not Etat.profil.reglages or Etat.profil.reglages.sons ~= false
 			Sons.musique(not Etat.profil.reglages or Etat.profil.reglages.musique ~= false)
 			majHUD()
-			local ouvert = UI.panneauOuvert()
-			if ouvert and PANNEAUX[ouvert] and not Etat.enVol then
-				PANNEAUX[ouvert]()
-			end
+			rafraichirPanneau()
 		elseif genre == "maj" then
 			majHUD()
+			rafraichirPanneau()
 		elseif genre == "annonce" then
 			if nom == "hors_ligne" then
 				UI.message(t("hors_ligne", abreger(a)), C.vert, 6)

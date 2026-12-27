@@ -117,7 +117,34 @@ local function secondesDe(session: Session): number
 	return math.floor(os.clock() - session.debut)
 end
 
-local function envoyerEtat(joueur: Player)
+local envoyerEtat
+
+-- Crochet d'essai : n'existe que dans Roblox Studio (RunService:IsStudio() est faux sur
+-- un vrai serveur). Il sert aux essais automatiques : donner de l'argent ou de la
+-- puissance pour atteindre vite les étapes lointaines (renaissance, zones 4 à 8).
+if game:GetService("RunService"):IsStudio() then
+	local crochet = Instance.new("BindableFunction")
+	crochet.Name = "EssaiStudio"
+	crochet.OnInvoke = function(joueur: Player, champ: string, valeur: any)
+		local session = sessions[joueur]
+		if not session then
+			return false, "pas_de_session"
+		end
+		if champ == "lire" then
+			return true, session.profil
+		end
+		local autorises = { argent = true, puissance = true, distanceCycle = true, meilleureDistance = true }
+		if not autorises[champ] or type(valeur) ~= "number" then
+			return false, "champ_refuse"
+		end
+		session.profil[champ] = valeur
+		envoyerEtat(joueur)
+		return true
+	end
+	crochet.Parent = game:GetService("ServerStorage")
+end
+
+function envoyerEtat(joueur: Player)
 	local session = sessions[joueur]
 	if not session then
 		return

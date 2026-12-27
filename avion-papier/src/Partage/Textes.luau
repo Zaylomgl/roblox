@@ -103,7 +103,9 @@ local EN = {
 	tuto_1 = "Walk onto your LAUNCH PAD",
 	tuto_2 = "Tap THROW, then tap again in the green!",
 	tuto_3 = "Steer through the rings to fly farther",
-	tuto_4 = "Your animal earns money. Buy a better plane!",
+	tuto_4 = "Throw again! More animals = more money",
+	tuto_encaisser = "Walk onto the green CASH pad to collect %s",
+	tuto_acheter = "Open PLANES and buy a better plane!",
 	tuto_5 = "Train your Power in the WIND TUNNEL",
 
 	erreur_argent = "Not enough money",

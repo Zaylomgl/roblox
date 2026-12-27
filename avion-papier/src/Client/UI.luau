@@ -271,11 +271,21 @@ end
 local ouvert: Frame? = nil
 local nomOuvert: string? = nil
 
+-- Le tableau des joueurs de Roblox occupe le coin en haut à droite et prend les clics :
+-- il est masqué tant qu'un panneau est ouvert (constaté dans Studio le 27/12/2026 : il
+-- recouvrait le bouton de fermeture).
+local function tableauDesJoueurs(visible: boolean)
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, visible)
+	end)
+end
+
 function UI.fermer()
 	if ouvert then
 		ouvert:Destroy()
 		ouvert = nil
 		nomOuvert = nil
+		tableauDesJoueurs(true)
 	end
 end
 
@@ -306,6 +316,14 @@ function UI.panneau(nom: string, titre: string, couleur: Color3?, largeur: numbe
 		ZIndex = 21,
 		Parent = voile,
 	})
+	-- Un clic sur le panneau ne traverse pas ; un clic à côté ferme.
+	panneau.Active = true
+	voile.Activated:Connect(function()
+		if ouvert == voile then
+			UI.fermer()
+		end
+	end)
+	tableauDesJoueurs(false)
 	UI.creer("UISizeConstraint", { MaxSize = Vector2.new(l, h), Parent = panneau })
 	local bandeau = UI.cadre({
 		BackgroundColor3 = couleur or UI.C.bleu,
