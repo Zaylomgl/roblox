@@ -215,6 +215,7 @@ function Regles.atterrir(p, lancer, anneaux, rng, maintenant, contexte)
 			record = record,
 			nouvelleEspece = nouvelle,
 			encaisse = encaisse + vente,
+			vente = vente, -- montant de la vente seule, déjà inclus dans encaisse
 		}
 end
 

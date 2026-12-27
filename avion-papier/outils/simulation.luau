@@ -17,7 +17,8 @@ local jalons = {
 	{ "Zone 4", "canyon", 2100, 3600 },
 	{ "Première renaissance possible", "renaissance", 5400, 9000 },
 	{ "Zone 8", "espace" },
-	{ "Premier enclos plein", "plein", 240, 480 },
+	{ "Premier enclos plein", "plein", 120, 240 },
+	{ "Première place supplémentaire achetable", "place" },
 }
 local function generer(graine)
 	return function()
@@ -89,6 +90,13 @@ local function jouer(modele, graine, inverser, trace)
 	end
 	obtenir(Regles.reclamerQuotidien(p, 0, rng))
 	obtenir(Regles.quetesDuJour(p, 0, rng))
+	local prixPlace = Catalogue.EMPLACEMENTS.prix(Catalogue.EMPLACEMENTS.depart + 1)
+	local function verifierPlace()
+		if p.emplacements == Catalogue.EMPLACEMENTS.depart and p.argent >= prixPlace then
+			noter("place")
+		end
+	end
+	verifierPlace()
 	local initial = Regles.prochainAchat(p)
 	while initial and p.argent >= initial.prix do
 		obtenir(acheter(p, initial))
@@ -141,6 +149,7 @@ local function jouer(modele, graine, inverser, trace)
 			noter("plein")
 		end
 		obtenir(Regles.vendreTout(p, "tout"))
+		verifierPlace()
 		local cout = Formules.coutRenaissance(p.renaissances)
 		if p.argent >= cout.argent and p.distanceCycle >= cout.distance then
 			noter("renaissance")
@@ -219,6 +228,9 @@ local function respecte(j, b)
 	if j[2] == "espace" then
 		return b.cycles >= 3
 	end
+	if j[2] == "place" then
+		return b.plein ~= nil and t < b.plein
+	end
 	return t >= j[3] and t <= j[4]
 end
 
@@ -237,6 +249,9 @@ local function description(j)
 	end
 	if j[2] == "creature" then
 		return "< 60 s"
+	end
+	if j[2] == "place" then
+		return "avant le premier remplissage"
 	end
 	return string.format("%d à %d min", j[3] / 60, j[4] / 60)
 end
@@ -316,7 +331,7 @@ local function sensibilite()
 	print("## Sensibilité du joueur moyen")
 	print("")
 	print(
-		`Sur {n} parties, **{total}/{n}** respectent simultanément les huit jalons et les deux mesures sous cinq minutes. Graines i × 104729, i de 1 à {n}. Les parties paires commencent les événements par le vent. Les quantiles prennent le rang supérieur des temps atteints, financement arrondi à la seconde supérieure.`
+		`Sur {n} parties, **{total}/{n}** respectent simultanément les neuf jalons et les deux mesures sous cinq minutes. Graines i × 104729, i de 1 à {n}. Les parties paires commencent les événements par le vent. Les quantiles prennent le rang supérieur des temps atteints, financement arrondi à la seconde supérieure.`
 	)
 	print("")
 	print("| Mesure | Minimum | P10 | Médiane | P90 | Maximum | Dans la cible |")
@@ -363,7 +378,7 @@ Le chronomètre part du profil neuf et s’arrête après trois heures. Le derni
 
 Les trois parties utilisent la graine 82 et un générateur de Park-Miller (48271). La qualité alterne de part et d’autre de la moyenne, à ±0,16 ou ±0,05 pour le rapide. Les fractions d’anneau sont reportées au vol suivant. Chaque cycle comprend cinq secondes de soufflerie puis le vol et le retour. Les événements durent une minute toutes les dix minutes, en alternant chance puis vent. Aucun ami, code, gain hors ligne ou achat payant.
 
-Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et paliers au retour. Il place les meilleurs animaux et vend le reste du sac. Il achète au départ et à chaque retour jusqu’à épuiser les offres abordables, en prenant le moins cher entre place, amélioration de soufflerie, avion plus performant et renaissance disponible. Un nouvel avion est immédiatement équipé. Les achats sont comptés même s’ils ont lieu à la même seconde.
+Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et paliers au retour. On compare le solde au prix de la septième place avant les achats. Le premier remplissage compte dès qu’il y a autant de créatures que de places effectivement ouvertes, avant l’achat suivant. Il place les meilleurs animaux et vend le reste du sac. Il achète au départ et à chaque retour jusqu’à épuiser les offres abordables, en prenant le moins cher entre place, amélioration de soufflerie, avion plus performant et renaissance disponible. Un nouvel avion est immédiatement équipé. Les achats sont comptés même s’ils ont lieu à la même seconde.
 
 | Joueur | Cycle | Qualité visée | Anneaux visés | Qualité observée | Anneaux observés |
 |---|---:|---:|---:|---:|---:|]])
@@ -420,7 +435,7 @@ Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et 
 	print("## Limites à vérifier en jeu")
 	print("")
 	print(
-		"Les quatre premières extensions repoussent le remplissage de six à dix créatures. Sans ces achats, le dixième retour n’est plus le premier enclos plein. Le premier vol exclut le chargement, le tutoriel et les hésitations. La cadence suppose que les trajets, l’éclosion, la vente et la boutique tiennent dans le cycle même à longue distance. Les chronométrer dans Studio avant de conclure sur la première minute ou les temps réels."
+		"Le quotidien de 200 permet de payer la septième place dès la connexion. Les trois premières extensions portent la capacité à neuf avant le premier remplissage du joueur moyen. À 25 s par vol, cela donne 225 s contre 150 s sans extension. La dixième place coûte 8 100 et vient après deux avions et une amélioration de soufflerie. Le premier vol exclut le chargement, le tutoriel et les hésitations. La cadence suppose que les trajets, l’éclosion, la vente et la boutique tiennent dans le cycle même à longue distance. Les chronométrer dans Studio avant de conclure sur la première minute ou les temps réels."
 	)
 	assert(conforme(bilans[2]), "Le parcours moyen de référence sort des cibles du § 5")
 end
