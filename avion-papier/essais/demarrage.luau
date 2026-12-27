@@ -64,8 +64,18 @@ end)
 implementer("HttpService", "JSONDecode", function(_, texte)
 	return serde.decode("json", texte)
 end)
-implementer("Player", "IsFriendsWith", function()
-	return false
+-- Amitiés de la doublure : paires "petit:grand" amies, compteur d'appels, panne simulée.
+-- Seul IsFriendsWithAsync existe ici : IsFriendsWith est déprécié dans Roblox.
+local amitiesEssai: { [string]: boolean } = {}
+local appelsAmitie = 0
+local amitieEnPanne = false
+implementer("Player", "IsFriendsWithAsync", function(self, autreId)
+	appelsAmitie += 1
+	if amitieEnPanne then
+		error("HTTP 500 (panne simulée)")
+	end
+	local a, b = math.min(self.UserId, autreId), math.max(self.UserId, autreId)
+	return amitiesEssai[a .. ":" .. b] == true
 end)
 implementer("Player", "Kick", function(self, message)
 	error("Kick : " .. tostring(message))
@@ -161,14 +171,22 @@ assert(action, "OnServerInvoke absent")
 -- Le dernier résumé envoyé au joueur (copie du profil faite par les règles) et le nombre
 -- d'envois : c'est ce que le joueur voit. Avant le 28/12/2026 cette lecture ne trouvait
 -- jamais rien et l'essai ne jugeait ni l'argent ni la puissance (relecture D86, important 10).
-local dernierEtat, envoisEtat = nil, 0
-moteur:signal(canaux.Etat, "OnClientEvent"):Connect(function(resume)
-	dernierEtat = resume
-	envoisEtat += 1
-end)
+-- Rend le résumé, la session (amis, heure…) et le rang de l'envoi. Les envois sont
+-- reconnus à leur forme : un résumé (table avec « lancers ») suivi d'une table de session.
+local function dernierEnvoi(pour)
+	for rang = #moteur.evenementsClient, 1, -1 do
+		local envoi = moteur.evenementsClient[rang]
+		local resume, seance = envoi.args[1], envoi.args[2]
+		if envoi.joueur == pour and type(resume) == "table" and resume.lancers ~= nil and type(seance) == "table" then
+			return resume, seance, rang
+		end
+	end
+	return nil, nil, 0
+end
 local function etat()
-	assert(type(dernierEtat) == "table", "aucun état reçu par le joueur")
-	return dernierEtat
+	local resume = dernierEnvoi(joueur)
+	assert(type(resume) == "table", "aucun état reçu par le joueur")
+	return resume
 end
 
 local terrain
@@ -305,11 +323,12 @@ assert(
 -- Soufflerie puis encaissement : la puissance puis l'argent doivent réellement monter.
 -- « synchroniser » redemande le résumé complet (et prouve au passage que l'action existe).
 local function resumeFrais()
-	local avant = envoisEtat
+	local avant = #moteur.evenementsClient
 	local okSync = action(joueur, "synchroniser")
 	assert(okSync == true, "l'action synchroniser est refusée")
-	assert(envoisEtat > avant, "synchroniser n'a renvoyé aucun état")
-	return etat()
+	local resume, _, rang = dernierEnvoi(joueur)
+	assert(rang > avant, "synchroniser n'a renvoyé aucun état")
+	return resume
 end
 local puissanceAvant = resumeFrais().puissance
 aller(terrain.Soufflerie)
@@ -371,6 +390,39 @@ if okPlace then
 else
 	assert(emplacementsFinaux == apresEncaissement.emplacements, "un achat refusé a changé les emplacements")
 end
+
+-- Amis présents (relecture D86, important 5)
+local function amisAnnonces(): number
+	local _, seance = dernierEnvoi(joueur)
+	return seance.amis
+end
+assert(amisAnnonces() == 0, "aucun ami ne devrait être compté pour un joueur seul")
+local revenuSeul = resumeFrais().revenu
+amitiesEssai["1001:1002"] = true
+local ami = ajouterJoueur("Ami", 1002)
+moteur:avancer(2)
+assert(amisAnnonces() == 1, "l'ami présent n'est pas compté : " .. tostring(amisAnnonces()))
+assert(appelsAmitie == 1, "une paire de joueurs doit être demandée une seule fois : " .. appelsAmitie)
+assert(etat().revenu > revenuSeul, "le revenu n'augmente pas avec un ami présent")
+-- Panne passagère à l'arrivée d'un troisième joueur : l'amitié connue n'est pas perdue.
+amitieEnPanne = true
+ajouterJoueur("Inconnu", 1003)
+moteur:avancer(2)
+assert(amisAnnonces() == 1, "une panne passagère a fait perdre l'ami présent : " .. tostring(amisAnnonces()))
+-- Tant que la panne dure, les deux paires restées inconnues (1001-1003 et 1002-1003) sont
+-- redemandées, mais trois fois au plus : pas de boucle sans fin.
+local appelsPendantPanne = appelsAmitie
+moteur:avancer(300)
+local rappels = appelsAmitie - appelsPendantPanne
+assert(rappels > 0, "les paires inconnues ne sont jamais redemandées")
+assert(rappels <= 6, "le rappel d'amitié ne s'arrête jamais : " .. rappels .. " appels")
+assert(amisAnnonces() == 1, "les rappels ont changé le décompte à tort")
+amitieEnPanne = false
+-- L'ami s'en va : le décompte retombe.
+moteur:retirerJoueur(ami)
+moteur:avancer(2)
+assert(amisAnnonces() == 0, "l'ami parti est encore compté : " .. tostring(amisAnnonces()))
+verifier("amis présents : paire demandée une fois, panne sans perte, rappel borné, départ")
 
 -- Départ : le profil est sauvegardé
 moteur:retirerJoueur(joueur)
