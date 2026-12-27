@@ -14,3 +14,6 @@ Produites par Astra (mission D85, 27/12/2026) avec son outil de génération d'i
 Les vignettes ont été réduites à 1 536 px pour le dépôt ; les originaux (1 672 × 941) sont sur « ofc » dans le dossier de la session Codex `01a2b8f8`.
 
 Pas encore fait : l'envoi de ces images sur Roblox (il faut Roblox Studio), puis leurs identifiants dans le code.
+
+## Textures d'effets (`effets/`)
+Douze textures dessinées par Astra (mission D89 du 27/12/2026), contrôlées par Claude sur une planche : étincelle, halo, étoile, fumée, onde, rayons, trait de vitesse, confetti, plume, cœur, pièce, éclat. Le fond noir a été changé en transparence et la taille ramenée à 256 px. Elles ne sont pas encore dans le jeu : il faut d'abord les mettre en ligne sur le compte Roblox pour obtenir leurs identifiants (`Effets.luau` utilise en attendant les textures intégrées de Roblox).
