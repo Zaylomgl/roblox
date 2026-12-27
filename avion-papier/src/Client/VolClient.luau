@@ -19,6 +19,7 @@ local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
 local Textes = require(Partage.Textes)
 local Eclosion = require(script.Parent.Eclosion)
+local Effets = require(script.Parent.Effets)
 local Etat = require(script.Parent.Etat)
 local Sons = require(script.Parent.Sons)
 local UI = require(script.Parent.UI)
@@ -198,6 +199,9 @@ local function voler(info, qualite: number)
 	end
 
 	local lateral, vitesseLaterale = 0, 0
+	local zoneSurvolee: string? = nil
+	Effets.eclat(depart, Color3.new(1, 1, 1), 22, 34)
+	Effets.coupDeZoom(12, 0.5)
 	local tau, precedent = 0, 0
 	local debut = os.clock()
 	local position = depart
@@ -257,6 +261,17 @@ local function voler(info, qualite: number)
 						cible = distancePrevue(base, qualite, pris)
 						texteAnneaux.Text = pris .. "/" .. nombreAnneaux
 						Sons.jouer("anneau", 1 + pris * 0.06)
+						Effets.eclat(centre, Color3.fromRGB(255, 214, 80), 18, 30)
+						Effets.texte(
+							Textes.t("anneau", math.floor(pris * 2.5 + 0.5)),
+							UI.C.jaune,
+							Vector2.new(0.5, 0.3),
+							40,
+							0.8
+						)
+						Effets.coupDeZoom(7, 0.25)
+						Effets.secouer(0.5, 0.2)
+						Effets.rebond(texteAnneaux)
 						for _, segment in anneau.modele:GetChildren() do
 							if segment:IsA("BasePart") and segment ~= anneau.modele.PrimaryPart then
 								segment.Color = Color3.fromRGB(120, 255, 150)
@@ -299,8 +314,10 @@ local function voler(info, qualite: number)
 		local voulue =
 			CFrame.lookAt(position - direction.Unit * 26 + Vector3.new(0, 9, 0), position + direction.Unit * 18)
 		cameraCF = cameraCF:Lerp(voulue, math.clamp(dt * 9, 0, 1))
-		camera.CFrame = cameraCF
-		camera.FieldOfView = 70 + math.clamp(vitesse / 14, 0, 22)
+		local secousse, zoom = Effets.camera()
+		camera.CFrame = cameraCF * secousse
+		camera.FieldOfView = 70 + math.clamp(vitesse / 14, 0, 22) + zoom
+		Effets.vitesse(math.clamp((vitesse - 40) / 260, 0, 1))
 
 		-- Compteur
 		local z = math.max(0, position.Z)
@@ -309,14 +326,29 @@ local function voler(info, qualite: number)
 		if zone then
 			texteZone.Text = zone.nom
 			texteZone.TextColor3 = Ambiances.de(zone.id).accent
+			if zoneSurvolee and zoneSurvolee ~= zone.id then
+				-- entrée dans une nouvelle zone : son nom claque et l'écran prend sa couleur
+				Effets.texte(zone.nom, Ambiances.de(zone.id).accent, Vector2.new(0.5, 0.24), 48, 1.3)
+				Effets.eclair(Ambiances.de(zone.id).accent, 0.2, 0.45)
+				Sons.jouer("anneau", 0.7)
+			end
+			zoneSurvolee = zone.id
 		end
 	end
+	Effets.vitesse(0)
 
 	scene:Destroy()
 	if VolClient.phase ~= "vol" then
 		return -- le serveur a déjà posé l'avion ; l'annonce se charge de la suite
 	end
 	VolClient.phase = "envoi"
+	local zoneArrivee = Catalogue.zoneDe(math.max(0, position.Z))
+	Effets.poussiere(
+		Vector3.new(position.X, 0, position.Z),
+		if zoneArrivee then Ambiances.de(zoneArrivee.id).sol else Color3.new(1, 1, 1)
+	)
+	Effets.onde(Vector3.new(position.X, 0, position.Z), Color3.new(1, 1, 1), 14, 0.5)
+	Effets.secouer(1.4, 0.4)
 	local ok, resultat = Etat.action("atterrir", pris)
 	if ok and type(resultat) == "table" then
 		local z = if type(resultat.distance) == "number" then resultat.distance else position.Z
@@ -346,11 +378,17 @@ local function lancer()
 			elseif qualite >= 0.8 then "super"
 			elseif qualite >= 0.5 then "bien"
 			else "rate"
-		UI.message(
+		Effets.texte(
 			Textes.t(verdict),
 			if qualite >= 0.8 then UI.C.vert elseif qualite >= 0.5 then UI.C.jaune else UI.C.rouge,
-			1.4
+			Vector2.new(0.5, 0.4),
+			if qualite >= 0.95 then 86 else 60,
+			1.1
 		)
+		if qualite >= 0.95 then
+			Effets.eclair(UI.C.jaune, 0.35, 0.5)
+			Effets.secouer(1.2, 0.35)
+		end
 		local ok, info = Etat.action("lancer", qualite)
 		if ok and type(info) == "table" then
 			Etat.enVol = true

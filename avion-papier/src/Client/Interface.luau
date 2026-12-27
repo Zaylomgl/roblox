@@ -13,6 +13,7 @@ local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
 local Hangar = require(Partage.Hangar)
 local Textes = require(Partage.Textes)
+local Effets = require(script.Parent.Effets)
 local Etat = require(script.Parent.Etat)
 local Sons = require(script.Parent.Sons)
 local UI = require(script.Parent.UI)
@@ -32,6 +33,7 @@ local texteObjectif: TextLabel
 local barreObjectif: Frame
 local bandeauEvenement: TextLabel
 local pastilles = {} -- nom du menu → Frame
+local dernierePuissance: number? = nil
 local selection: number? = nil -- uid de la créature choisie dans le panneau des animaux
 local PANNEAUX = {}
 
@@ -43,6 +45,12 @@ local function demander(nom: string, ...): (boolean, any)
 	local ok, resultat = Etat.action(nom, ...)
 	if ok then
 		Sons.jouer("achat")
+		if string.sub(nom, 1, 7) == "acheter" or nom == "ameliorerSalle" then
+			Effets.eclair(C.vert, 0.22, 0.35)
+			Effets.rebond(texteArgent)
+		elseif string.sub(nom, 1, 8) == "reclamer" then
+			Effets.eclair(C.jaune, 0.25, 0.4)
+		end
 	else
 		Sons.jouer("erreur")
 		UI.message(if resultat == "argent_insuffisant" then t("erreur_argent") else t("erreur_generique"), C.rouge, 2)
@@ -246,7 +254,18 @@ local function majHUD()
 	if not p then
 		return
 	end
-	texteArgent.Text = abreger(p.argent or 0)
+	Effets.compter(texteArgent, p.argent or 0, abreger)
+	if dernierePuissance and (p.puissance or 0) > dernierePuissance and not Etat.enVol then
+		Effets.texte(
+			"+" .. abreger(p.puissance - dernierePuissance) .. " " .. t("puissance"),
+			C.bleu,
+			Vector2.new(0.5, 0.56),
+			32,
+			0.7
+		)
+		Effets.rebond(textePuissance, 0.1)
+	end
+	dernierePuissance = p.puissance or 0
 	texteRevenu.Text = "+" .. t("par_seconde", "$" .. abreger(p.revenu or 0))
 	textePuissance.Text = t("puissance") .. " " .. abreger(p.puissance or 0)
 	texteRecord.Text = t("meilleure") .. " " .. t("distance", abreger(p.meilleureDistance or 0))
@@ -736,6 +755,18 @@ function PANNEAUX.renaissance()
 		Action = function()
 			if demander("renaitre") then
 				UI.fermer()
+				-- La renaissance est le plus grand moment du jeu : éclair blanc, onde, colonne, confettis.
+				Effets.eclair(Color3.new(1, 1, 1), 0.95, 1.4)
+				Effets.texte(t("renaissance_titre") .. "!", C.rose, Vector2.new(0.5, 0.38), 96, 2.2)
+				Effets.secouer(3, 0.9)
+				local personnage = game:GetService("Players").LocalPlayer.Character
+				if personnage and personnage.PrimaryPart then
+					local ici = personnage.PrimaryPart.Position - Vector3.new(0, 2.5, 0)
+					Effets.onde(ici, C.rose, 60, 1)
+					Effets.colonne(ici, C.rose, 14, 2.4)
+					Effets.confettis(ici, 140)
+					Effets.eclat(ici + Vector3.new(0, 4, 0), C.jaune, 80, 46, 1.8)
+				end
 			end
 		end,
 	})
@@ -929,7 +960,7 @@ end
 
 function PANNEAUX.reglages()
 	local p = Etat.profil
-	local _, contenu = UI.panneau("reglages", t("reglages_titre"), C.carte, 560, 400)
+	local _, contenu = UI.panneau("reglages", t("reglages_titre"), C.carte, 560, 470)
 	local function bascule(y: number, nom: string, cle: string)
 		local actif = not p.reglages or p.reglages[cle] ~= false
 		UI.texte({
@@ -957,6 +988,20 @@ function PANNEAUX.reglages()
 	end
 	bascule(0, t("reglage_musique"), "musique")
 	bascule(82, t("reglage_sons"), "sons")
+	-- Réglage gardé sur l'appareil seulement : moitié moins de particules.
+	UI.bouton({
+		Text = t("reglage_qualite") .. (if Effets.reduit then " : ON" else " : OFF"),
+		BackgroundColor3 = if Effets.reduit then C.vert else C.carte,
+		Position = UDim2.fromOffset(10, 292),
+		Size = UDim2.new(1, -20, 0, 72),
+		TextSize = 22,
+		ZIndex = 23,
+		Parent = contenu,
+		Action = function()
+			Effets.reduit = not Effets.reduit
+			PANNEAUX.reglages()
+		end,
+	})
 	UI.texte({
 		Text = t("code_titre"),
 		TextSize = 22,
@@ -1028,7 +1073,9 @@ function Interface.demarrer()
 				UI.message(t("hors_ligne", abreger(a)), C.vert, 6)
 			elseif nom == "encaisse" then
 				Sons.jouer("encaisse")
-				UI.message("+$" .. abreger(a), C.vert, 1.6)
+				Effets.texte("+$" .. abreger(a), C.vert, Vector2.new(0.5, 0.46), 50, 1)
+				local camera = workspace.CurrentCamera
+				Effets.pieces(Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y * 0.6), texteArgent, 12)
 			elseif nom == "rare" then
 				local espece = Catalogue.ESPECES[b]
 				local mutation = Catalogue.MUTATIONS[c or "aucune"]
@@ -1050,7 +1097,14 @@ function Interface.demarrer()
 				Etat.session.heure = os.time()
 				Etat.session.recu = os.clock()
 				if a then
-					UI.message(t(if a == "tailwind" then "evenement_vent" else "evenement_chance"), C.jaune, 5)
+					Effets.eclair(C.jaune, 0.3, 0.6)
+					Effets.texte(
+						t(if a == "tailwind" then "evenement_vent" else "evenement_chance"),
+						C.jaune,
+						Vector2.new(0.5, 0.3),
+						56,
+						2.4
+					)
 				end
 				majHUD()
 			end

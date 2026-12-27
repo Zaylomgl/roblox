@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-27 — Les effets sont un chantier à part, notés sur 8 points
+Demande de Théo : « les effets, c'est très important ». Module `src/Client/Effets.luau` branché sur chaque action, éclosion à trois niveaux de spectacle, partie G ajoutée à la grille (version 2).
+
 ## 2026-12-27 — Monde chargé en entier, sans chargement progressif
 Le monde fait 4 632 pièces simples : le charger d'un bloc évite que le décor apparaisse par à-coups pendant un vol à 400 studs par seconde. À revoir si la mesure sur téléphone le demande.
 

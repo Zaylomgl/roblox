@@ -10,6 +10,7 @@ local UI = require(script.Parent.UI)
 
 UI.demarrer()
 Etat.demarrer()
+require(script.Parent.Effets).demarrer()
 
 local AmbianceClient = require(script.Parent.AmbianceClient)
 local EnclosClient = require(script.Parent.EnclosClient)

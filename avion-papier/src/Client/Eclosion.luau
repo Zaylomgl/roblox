@@ -16,6 +16,7 @@ local Bestiaire = require(Partage.Bestiaire)
 local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
 local Textes = require(Partage.Textes)
+local Effets = require(script.Parent.Effets)
 local Etat = require(script.Parent.Etat)
 local Sons = require(script.Parent.Sons)
 local UI = require(script.Parent.UI)
@@ -31,23 +32,6 @@ local function rareteDe(id: string?)
 	return Catalogue.RARETES[1]
 end
 
-local function confettis(parent: BasePart, teinte: Color3, nombre: number)
-	local e = Instance.new("ParticleEmitter")
-	e.Color =
-		ColorSequence.new({ ColorSequenceKeypoint.new(0, teinte), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)) })
-	e.LightEmission = 0.7
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
-	e.Lifetime = NumberRange.new(1, 1.8)
-	e.Speed = NumberRange.new(18, 34)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, -40, 0)
-	e.Rate = 0
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	e.Parent = parent
-	e:Emit(nombre)
-	return e
-end
-
 function Eclosion.jouer(resultat, position: Vector3)
 	local creature = resultat.creature or {}
 	local espece = Catalogue.ESPECES[creature.espece]
@@ -57,7 +41,21 @@ function Eclosion.jouer(resultat, position: Vector3)
 	local rarete = rareteDe(resultat.rarete or espece.rarete)
 	local teinte = Ambiances.couleur(rarete.couleur)
 	local rang = rarete.rang or 1
-	local grande = rang >= 4 or creature.mutation ~= "aucune" and creature.mutation ~= nil or creature.taille == "geant"
+	-- Trois niveaux de spectacle : 1 = courant, 2 = rare (rare, épique, grande taille, mutation),
+	-- 3 = exceptionnel (légendaire et au-dessus, géant, arc-en-ciel, origami).
+	local mute = creature.mutation ~= nil and creature.mutation ~= "aucune"
+	local niveau = 1
+	if
+		rang >= 5
+		or creature.taille == "geant"
+		or creature.mutation == "arc_en_ciel"
+		or creature.mutation == "origami"
+	then
+		niveau = 3
+	elseif rang >= 3 or mute or creature.taille == "grand" then
+		niveau = 2
+	end
+	local grande = niveau >= 2
 	local camera = workspace.CurrentCamera
 	local sol = Vector3.new(position.X, 0.3, position.Z)
 
@@ -88,7 +86,10 @@ function Eclosion.jouer(resultat, position: Vector3)
 	local cible = sol + Vector3.new(0, 3, 0)
 	local connexionCamera = RunService.RenderStepped:Connect(function(dt)
 		angle += dt * 0.5
+		local secousse, zoom = Effets.camera()
 		camera.CFrame = CFrame.lookAt(cible + Vector3.new(math.sin(angle) * recul, 7, -math.cos(angle) * recul), cible)
+			* secousse
+		camera.FieldOfView = 70 - zoom
 	end)
 
 	-- L'œuf tombe et tremble
@@ -102,7 +103,10 @@ function Eclosion.jouer(resultat, position: Vector3)
 		oeuf:PivotTo(CFrame.new(sol + Vector3.new(0, 2.1 + rebond * 24, 0)))
 	end
 	Sons.jouer("atterrissage")
-	local secousses = if grande then 1.5 else 0.6
+	Effets.poussiere(sol, Color3.new(1, 1, 1))
+	Effets.secouer(0.8, 0.3)
+	local secousses = if niveau == 3 then 2.2 elseif niveau == 2 then 1.3 else 0.5
+	local prochainEclat = 0
 	local debut = os.clock()
 	while os.clock() - debut < secousses and not passe do
 		local t = os.clock() - debut
@@ -111,40 +115,38 @@ function Eclosion.jouer(resultat, position: Vector3)
 			CFrame.new(sol + Vector3.new(0, 2.1, 0))
 				* CFrame.Angles(math.sin(t * 38) * force, 0, math.cos(t * 31) * force)
 		)
+		if niveau >= 2 and t >= prochainEclat then
+			-- l'œuf laisse échapper des étincelles de plus en plus vite
+			prochainEclat = t + math.max(0.12, 0.45 - t * 0.15)
+			Effets.eclat(sol + Vector3.new(0, 3, 0), teinte, 6, 14, 0.8)
+			Effets.secouer(0.3 + t * 0.4, 0.15)
+		end
 		RunService.RenderStepped:Wait()
 	end
 
-	-- Ouverture
-	local eclat = Instance.new("Part")
-	eclat.Anchored = true
-	eclat.CanCollide = false
-	eclat.CanQuery = false
-	eclat.Transparency = 1
-	eclat.Size = Vector3.one
-	eclat.CFrame = CFrame.new(sol + Vector3.new(0, 3, 0))
-	eclat.Parent = scene
-	confettis(eclat, teinte, if grande then 90 else 30)
-	local lampe = Instance.new("PointLight")
-	lampe.Color = teinte
-	lampe.Range = if grande then 46 else 22
-	lampe.Brightness = if grande then 5 else 2
-	lampe.Parent = eclat
+	-- Ouverture : le spectacle grandit avec le niveau
+	local coeur = sol + Vector3.new(0, 3, 0)
 	oeuf:Destroy()
 	Sons.jouer(if grande then "eclosion_rare" else "eclosion")
-
-	if grande then
-		local colonne = Instance.new("Part")
-		colonne.Shape = Enum.PartType.Cylinder
-		colonne.Anchored = true
-		colonne.CanCollide = false
-		colonne.CanQuery = false
-		colonne.Material = Enum.Material.Neon
-		colonne.Color = teinte
-		colonne.Transparency = 0.45
-		colonne.Size = Vector3.new(400, 7, 7)
-		colonne.CFrame = CFrame.new(sol + Vector3.new(0, 200, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		colonne.Parent = scene
-		TweenService:Create(colonne, TweenInfo.new(1.6), { Size = Vector3.new(400, 1, 1), Transparency = 1 }):Play()
+	Effets.eclat(
+		coeur,
+		teinte,
+		if niveau == 3 then 90 elseif niveau == 2 then 50 else 24,
+		if niveau == 3 then 44 else 28,
+		if niveau == 3 then 1.8 else 1.2
+	)
+	Effets.onde(sol, teinte, if niveau == 3 then 46 elseif niveau == 2 then 28 else 14, 0.7)
+	Effets.secouer(if niveau == 3 then 3 elseif niveau == 2 then 1.6 else 0.6, if niveau == 3 then 0.8 else 0.4)
+	if niveau >= 2 then
+		Effets.colonne(sol, teinte, if niveau == 3 then 12 else 6, if niveau == 3 then 2.4 else 1.4)
+		Effets.eclair(teinte, if niveau == 3 then 0.7 else 0.4, if niveau == 3 then 1 else 0.6)
+		Effets.confettis(sol, if niveau == 3 then 120 else 50)
+		Effets.coupDeZoom(if niveau == 3 then 16 else 8, 0.6)
+	end
+	if niveau == 3 then
+		task.delay(0.5, Effets.confettis, sol + Vector3.new(6, 0, 4), 80)
+		task.delay(0.9, Effets.confettis, sol + Vector3.new(-6, 0, -4), 80)
+		task.delay(0.35, Effets.onde, sol, Color3.new(1, 1, 1), 70, 1)
 	end
 
 	local modele = Bestiaire.creer(creature.espece, creature.taille, creature.mutation, true)
@@ -161,16 +163,8 @@ function Eclosion.jouer(resultat, position: Vector3)
 		"Frame",
 		{ Name = "Eclosion", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = racine }
 	)
-	if grande then
-		local flash = UI.creer("Frame", {
-			BackgroundColor3 = teinte,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 0.25,
-			ZIndex = 30,
-			Parent = voile,
-		})
-		TweenService:Create(flash, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+	if niveau == 3 then
+		Effets.rayons(voile, teinte, 900).Position = UDim2.new(0.5, 0, 0, 150)
 	end
 	local bloc = UI.creer("Frame", {
 		BackgroundTransparency = 1,
@@ -184,7 +178,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 	TweenService:Create(
 		taille,
 		TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Scale = if grande then 1.15 else 1 }
+		{ Scale = if niveau == 3 then 1.3 elseif niveau == 2 then 1.12 else 1 }
 	):Play()
 	UI.texte({
 		Text = string.upper(rarete.nom),
@@ -266,7 +260,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 	-- Apparition : la créature grossit puis tourne
 	passe = false
 	local apparition = 0
-	local fin = os.clock() + (if grande then 5.5 else 3.2)
+	local fin = os.clock() + (if niveau == 3 then 7 elseif niveau == 2 then 4.5 else 2.8)
 	local debutTour = os.clock()
 	while os.clock() < fin and not passe do
 		local dt = RunService.RenderStepped:Wait()
@@ -283,6 +277,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 
 	connexionSaut:Disconnect()
 	connexionCamera:Disconnect()
+	camera.FieldOfView = 70
 	voile:Destroy()
 	scene:Destroy()
 end

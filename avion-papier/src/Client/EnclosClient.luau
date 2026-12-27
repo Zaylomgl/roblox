@@ -15,6 +15,7 @@ local Bestiaire = require(Partage.Bestiaire)
 local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
 local Textes = require(Partage.Textes)
+local Effets = require(script.Parent.Effets)
 local Etat = require(script.Parent.Etat)
 
 local EnclosClient = {}
@@ -100,6 +101,9 @@ local function dessiner(terrain: Model)
 		end
 	end
 	local changementDeProprietaire = etat.mien ~= mien
+	if changementDeProprietaire then
+		etat.dessine = false -- pas d'éclats pour le premier dessin d'un terrain
+	end
 	etat.mien = mien
 	-- retirer ce qui n'existe plus ou a changé
 	for n, entree in etat.creatures do
@@ -127,6 +131,11 @@ local function dessiner(terrain: Model)
 					end
 				end
 				modele.Parent = dossier
+				if mien and etat.dessine then
+					-- arrivée d'une créature sur son terrain : éclat de la couleur de sa rareté
+					Effets.eclat(base.Position + Vector3.new(0, 2.5, 0), couleurRarete(creature.e), 16, 20)
+					Effets.onde(base.Position, couleurRarete(creature.e), 8, 0.4)
+				end
 				etat.creatures[n] = {
 					signature = creature.e .. "|" .. tostring(creature.t) .. "|" .. tostring(creature.m),
 					modele = modele,
@@ -136,6 +145,7 @@ local function dessiner(terrain: Model)
 			end
 		end
 	end
+	etat.dessine = true
 end
 
 local function majTirelire(terrain: Model)
