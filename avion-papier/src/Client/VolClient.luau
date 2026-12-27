@@ -1,0 +1,437 @@
+--[[
+	Le lancer et le vol, côté client : bouton THROW sur le pas de tir, jauge de
+	précision, pilotage de l'avion le long d'une trajectoire en cloche, anneaux
+	qui allongent le vol, caméra de poursuite, puis éclosion.
+
+	Le serveur fixe la distance de base et calcule le résultat ; ici on ne fait
+	que montrer et déplacer l'avion dont ce client est le propriétaire réseau.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Ambiances = require(Partage.Ambiances)
+local Catalogue = require(Partage.Catalogue)
+local Formules = require(Partage.Formules)
+local Textes = require(Partage.Textes)
+local Eclosion = require(script.Parent.Eclosion)
+local Etat = require(script.Parent.Etat)
+local Sons = require(script.Parent.Sons)
+local UI = require(script.Parent.UI)
+
+local VolClient = {}
+
+local joueur = Players.LocalPlayer
+local M = Ambiances.MONDE
+local RAYON_ANNEAU = 8
+local LATERAL_MAX = 42
+local VITESSE_LATERALE = 46
+
+VolClient.phase = "repos" -- repos | jauge | envoi | vol | eclosion
+VolClient.surPasDeTir = false
+
+local boutonLancer: TextButton
+local cadreJauge: Frame
+local marqueur: Frame
+local cadreVol: Frame
+local texteDistance: TextLabel
+local texteZone: TextLabel
+local texteAnneaux: TextLabel
+local flecheG: TextButton
+local flecheD: TextButton
+local toucheG, toucheD = false, false
+local debutJauge = 0
+
+local function indiceTerrain(): number?
+	local terrains = workspace:FindFirstChild("Terrains")
+	if not terrains then
+		return nil
+	end
+	for _, terrain in terrains:GetChildren() do
+		if terrain:GetAttribute("Proprietaire") == joueur.UserId then
+			return terrain:GetAttribute("Indice")
+		end
+	end
+	return nil
+end
+
+local function commandes(actives: boolean)
+	local scripts = joueur:FindFirstChild("PlayerScripts")
+	local module = scripts and scripts:FindFirstChild("PlayerModule")
+	if module then
+		local ok, controles = pcall(function()
+			return (require(module) :: any):GetControls()
+		end)
+		if ok and controles then
+			if actives then
+				controles:Enable()
+			else
+				controles:Disable()
+			end
+		end
+	end
+end
+
+local function positionJauge(): number
+	-- va-et-vient doux entre 0 et 1, un aller-retour en 1,7 seconde
+	return 0.5 + 0.5 * math.sin((os.clock() - debutJauge) * 3.7 - math.pi / 2)
+end
+
+local function distancePrevue(base: number, qualite: number, anneaux: number): number
+	local p = Etat.profil
+	local ok, d = pcall(Formules.distance, p.puissance, p.avion, p.renaissances, qualite, anneaux, Etat.session.evenement)
+	if ok and type(d) == "number" and d == d then
+		return d
+	end
+	return base * (1 + 0.03 * anneaux)
+end
+
+local function creerAnneau(parent: Instance): Model
+	local modele = Instance.new("Model")
+	local centre = Instance.new("Part")
+	centre.Size = Vector3.one
+	centre.Transparency = 1
+	centre.Anchored = true
+	centre.CanCollide = false
+	centre.CanQuery = false
+	centre.CanTouch = false
+	centre.Parent = modele
+	modele.PrimaryPart = centre
+	for i = 1, 14 do
+		local angle = i / 14 * math.pi * 2
+		local segment = Instance.new("Part")
+		segment.Size = Vector3.new(3.8, 1.1, 1.1)
+		segment.Material = Enum.Material.Neon
+		segment.Color = Color3.fromRGB(255, 214, 80)
+		segment.Anchored = true
+		segment.CanCollide = false
+		segment.CanQuery = false
+		segment.CanTouch = false
+		segment.CastShadow = false
+		segment.CFrame = CFrame.new(math.cos(angle) * RAYON_ANNEAU, math.sin(angle) * RAYON_ANNEAU, 0) * CFrame.Angles(0, 0, angle + math.pi / 2)
+		segment.Parent = modele
+	end
+	modele.Parent = parent
+	return modele
+end
+
+local function avancement(tau: number): number
+	return 1 - (1 - tau) ^ 1.45
+end
+
+local function finirVol(resultat, position: Vector3)
+	cadreVol.Visible = false
+	flecheG.Visible = false
+	flecheD.Visible = false
+	VolClient.phase = "eclosion"
+	if resultat then
+		Eclosion.jouer(resultat, position)
+	end
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70
+	local humanoide = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if humanoide then
+		camera.CameraSubject = humanoide
+	end
+	commandes(true)
+	Etat.enVol = false
+	VolClient.phase = "repos"
+end
+
+local function voler(info, qualite: number)
+	local profil = Etat.profil
+	local avion = info.avion
+	if typeof(avion) ~= "Instance" or not avion.Parent then
+		avion = workspace:WaitForChild("Avion_" .. joueur.UserId, 3)
+	end
+	local racine = avion and (avion :: Model).PrimaryPart
+	local camera = workspace.CurrentCamera
+	local indice = indiceTerrain() or 1
+	local cx = Ambiances.xTerrain(indice)
+	local depart: Vector3 = if typeof(info.depart) == "Vector3" then info.depart else Vector3.new(cx, 7, M.zPasDeTir + 5)
+
+	local base = info.distanceBase
+	local nombreAnneaux = math.clamp(info.anneauxMax or 0, 0, 20)
+	local cible = base
+	local affichee = base
+	local duree = 5 + 9 * (1 - math.exp(-base / 1500))
+	local scene = Instance.new("Folder")
+	scene.Name = "AnneauxLocaux"
+	scene.Parent = workspace
+
+	-- Anneaux : position le long du vol et décalage latéral
+	local hasard = Random.new()
+	local premiersVols = (profil.lancers or 0) < 3
+	local anneaux = {}
+	local decalage = 0
+	for i = 1, nombreAnneaux do
+		decalage = if premiersVols then 0 else math.clamp(decalage + hasard:NextNumber(-22, 22), -34, 34)
+		anneaux[i] = { tau = 0.14 + (i - 0.5) / nombreAnneaux * 0.66, decalage = decalage, modele = creerAnneau(scene), etat = "attente" }
+	end
+	local pris = 0
+
+	commandes(false)
+	camera.CameraType = Enum.CameraType.Scriptable
+	cadreVol.Visible = true
+	local tactile = UserInputService.TouchEnabled
+	flecheG.Visible = tactile
+	flecheD.Visible = tactile
+	texteAnneaux.Text = if nombreAnneaux > 0 then "0/" .. nombreAnneaux else ""
+	Sons.jouer("lancer")
+	if qualite >= 0.95 then
+		Sons.jouer("parfait")
+	end
+
+	local lateral, vitesseLaterale = 0, 0
+	local tau, precedent = 0, 0
+	local debut = os.clock()
+	local position = depart
+	local cameraCF = camera.CFrame
+
+	local function point(t: number, d: number, cote: number): Vector3
+		local f = avancement(t)
+		local hauteur = math.clamp(16 + d * 0.05, 22, 230)
+		local y = depart.Y * (1 - f) + 1.6 * f + hauteur * math.sin(math.pi * f ^ 0.8)
+		local z = depart.Z + (d - depart.Z) * f
+		local x = math.clamp(cx + cote, -M.demiLargeur + 14, M.demiLargeur - 14)
+		return Vector3.new(x, y, z)
+	end
+
+	while tau < 1 do
+		local dt = RunService.Heartbeat:Wait()
+		if VolClient.phase ~= "vol" then
+			break -- atterrissage forcé par le serveur
+		end
+		if not racine or not racine.Parent then
+			break
+		end
+		precedent = tau
+		tau = math.min(1, (os.clock() - debut) / duree)
+		affichee += (cible - affichee) * math.clamp(dt * 5, 0, 1)
+
+		-- Pilotage : clavier, manette, boutons tactiles
+		local sens = 0
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Q) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or toucheG then
+			sens += 1
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or toucheD then
+			sens -= 1
+		end
+		for _, etat in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+			if etat.KeyCode == Enum.KeyCode.Thumbstick1 and math.abs(etat.Position.X) > 0.2 then
+				sens = -etat.Position.X
+			end
+		end
+		vitesseLaterale += (sens * VITESSE_LATERALE - vitesseLaterale) * math.clamp(dt * 7, 0, 1)
+		lateral = math.clamp(lateral + vitesseLaterale * dt, -LATERAL_MAX, LATERAL_MAX)
+
+		-- Anneaux
+		for _, anneau in anneaux do
+			if anneau.etat == "attente" then
+				local centre = point(anneau.tau, affichee, anneau.decalage)
+				anneau.modele:PivotTo(CFrame.new(centre) * CFrame.Angles(0, 0, os.clock() * 0.8))
+				if precedent < anneau.tau and tau >= anneau.tau then
+					if math.abs(lateral - anneau.decalage) <= RAYON_ANNEAU + 1.5 then
+						anneau.etat = "pris"
+						pris += 1
+						cible = distancePrevue(base, qualite, pris)
+						texteAnneaux.Text = pris .. "/" .. nombreAnneaux
+						Sons.jouer("anneau", 1 + pris * 0.06)
+						for _, segment in anneau.modele:GetChildren() do
+							if segment:IsA("BasePart") and segment ~= anneau.modele.PrimaryPart then
+								segment.Color = Color3.fromRGB(120, 255, 150)
+								TweenService:Create(segment, TweenInfo.new(0.35), { Transparency = 1, Size = segment.Size * 2.2 }):Play()
+							end
+						end
+					else
+						anneau.etat = "rate"
+						for _, segment in anneau.modele:GetChildren() do
+							if segment:IsA("BasePart") then
+								segment.Transparency = math.max(segment.Transparency, 0.8)
+							end
+						end
+					end
+				end
+			end
+		end
+
+		-- Avion
+		local suivant = point(math.min(1, tau + 0.01), affichee, lateral + vitesseLaterale * 0.05)
+		position = point(tau, affichee, lateral)
+		local direction = suivant - position
+		if direction.Magnitude < 0.01 then
+			direction = Vector3.new(0, -0.2, 1)
+		end
+		local cf = CFrame.lookAt(position, position + direction) * CFrame.Angles(0, 0, math.rad(-vitesseLaterale / VITESSE_LATERALE * 28))
+		racine.CFrame = cf
+		racine.AssemblyLinearVelocity = direction.Unit * (direction.Magnitude / math.max(0.01 * duree, 1e-3))
+		racine.AssemblyAngularVelocity = Vector3.zero
+
+		-- Caméra de poursuite
+		local vitesse = (affichee / duree) * 1.45 * (1 - tau) ^ 0.45
+		local voulue = CFrame.lookAt(position - direction.Unit * 26 + Vector3.new(0, 9, 0), position + direction.Unit * 18)
+		cameraCF = cameraCF:Lerp(voulue, math.clamp(dt * 9, 0, 1))
+		camera.CFrame = cameraCF
+		camera.FieldOfView = 70 + math.clamp(vitesse / 14, 0, 22)
+
+		-- Compteur
+		local z = math.max(0, position.Z)
+		texteDistance.Text = Textes.t("distance", tostring(math.floor(z)))
+		local zone = Catalogue.zoneDe(z)
+		if zone then
+			texteZone.Text = zone.nom
+			texteZone.TextColor3 = Ambiances.de(zone.id).accent
+		end
+	end
+
+	scene:Destroy()
+	if VolClient.phase ~= "vol" then
+		return -- le serveur a déjà posé l'avion ; l'annonce se charge de la suite
+	end
+	VolClient.phase = "envoi"
+	local ok, resultat = Etat.action("atterrir", pris)
+	if ok and type(resultat) == "table" then
+		local z = if type(resultat.distance) == "number" then resultat.distance else position.Z
+		finirVol(resultat, Vector3.new(position.X, 0, z))
+	else
+		finirVol(nil, position)
+	end
+end
+
+local function lancer()
+	if VolClient.phase == "repos" then
+		if not VolClient.surPasDeTir or UI.panneauOuvert() or not Etat.pret then
+			return
+		end
+		VolClient.phase = "jauge"
+		debutJauge = os.clock()
+		cadreJauge.Visible = true
+		boutonLancer.Text = Textes.t("lancer")
+		Sons.jouer("clic")
+	elseif VolClient.phase == "jauge" then
+		local qualite = math.clamp(1 - math.abs(positionJauge() - 0.5) * 2, 0, 1)
+		VolClient.phase = "envoi"
+		cadreJauge.Visible = false
+		boutonLancer.Visible = false
+		local verdict = if qualite >= 0.95 then "parfait" elseif qualite >= 0.8 then "super" elseif qualite >= 0.5 then "bien" else "rate"
+		UI.message(Textes.t(verdict), if qualite >= 0.8 then UI.C.vert elseif qualite >= 0.5 then UI.C.jaune else UI.C.rouge, 1.4)
+		local ok, info = Etat.action("lancer", qualite)
+		if ok and type(info) == "table" then
+			Etat.enVol = true
+			VolClient.phase = "vol"
+			voler(info, qualite)
+		else
+			VolClient.phase = "repos"
+			UI.message(Textes.t("erreur_generique"), UI.C.rouge)
+		end
+	end
+end
+
+function VolClient.demarrer()
+	local racine = UI.racine()
+	boutonLancer = UI.bouton({ Name = "Lancer", Text = Textes.t("lancer"), BackgroundColor3 = UI.C.jaune, TextColor3 = UI.C.blanc, TextSize = 44, Size = UDim2.fromOffset(300, 104), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Visible = false, ZIndex = 10, Parent = racine, Action = lancer })
+
+	cadreJauge = UI.cadre({ Name = "Jauge", BackgroundColor3 = UI.C.sombre, Size = UDim2.fromOffset(460, 54), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -160), Visible = false, ZIndex = 10, Parent = racine })
+	local barre = UI.creer("Frame", { BackgroundColor3 = UI.C.rouge, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 11, Parent = cadreJauge })
+	UI.coin(barre, 8)
+	UI.creer("UIGradient", { Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, UI.C.rouge),
+		ColorSequenceKeypoint.new(0.25, UI.C.jaune),
+		ColorSequenceKeypoint.new(0.4, UI.C.vert),
+		ColorSequenceKeypoint.new(0.6, UI.C.vert),
+		ColorSequenceKeypoint.new(0.75, UI.C.jaune),
+		ColorSequenceKeypoint.new(1, UI.C.rouge),
+	}), Parent = barre })
+	UI.creer("Frame", { BackgroundColor3 = UI.C.blanc, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.05, 0, 1, 0), ZIndex = 12, Parent = barre })
+	marqueur = UI.creer("Frame", { BackgroundColor3 = UI.C.blanc, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 10, 1, 22), ZIndex = 13, Parent = barre })
+	UI.coin(marqueur, 5)
+	UI.trait(marqueur, 3)
+	UI.texte({ Text = Textes.t("lancer_aide"), TextSize = 24, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, -40), ZIndex = 11, Parent = cadreJauge })
+
+	cadreVol = UI.creer("Frame", { Name = "Vol", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(520, 150), Visible = false, ZIndex = 10, Parent = racine })
+	texteDistance = UI.texte({ Text = "0", TextSize = 60, Size = UDim2.new(1, 0, 0, 66), ZIndex = 11, Parent = cadreVol })
+	texteZone = UI.texte({ Text = "", TextSize = 30, Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 66), ZIndex = 11, Parent = cadreVol })
+	texteAnneaux = UI.texte({ Text = "", TextSize = 30, TextColor3 = UI.C.jaune, Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 104), ZIndex = 11, Parent = cadreVol })
+
+	flecheG = UI.bouton({ Name = "Gauche", Text = "<", BackgroundColor3 = UI.C.bleu, TextSize = 60, Size = UDim2.fromOffset(130, 130), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 30, 1, -40), Visible = false, ZIndex = 10, Parent = racine })
+	flecheD = UI.bouton({ Name = "Droite", Text = ">", BackgroundColor3 = UI.C.bleu, TextSize = 60, Size = UDim2.fromOffset(130, 130), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -30, 1, -40), Visible = false, ZIndex = 10, Parent = racine })
+	flecheG.MouseButton1Down:Connect(function()
+		toucheG = true
+	end)
+	flecheD.MouseButton1Down:Connect(function()
+		toucheD = true
+	end)
+	for _, fleche in { flecheG, flecheD } do
+		for _, signal in { fleche.MouseButton1Up, fleche.MouseLeave } do
+			signal:Connect(function()
+				if fleche == flecheG then
+					toucheG = false
+				else
+					toucheD = false
+				end
+			end)
+		end
+	end
+
+	UserInputService.InputBegan:Connect(function(entree, traite)
+		if traite then
+			return
+		end
+		if entree.KeyCode == Enum.KeyCode.E or entree.KeyCode == Enum.KeyCode.ButtonX or entree.KeyCode == Enum.KeyCode.Return then
+			lancer()
+		end
+	end)
+
+	-- Le bouton THROW n'apparaît que sur le pas de tir de son terrain.
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+			local indice = indiceTerrain()
+			local personnage = joueur.Character
+			local corps = personnage and personnage:FindFirstChild("HumanoidRootPart")
+			local dessus = false
+			if indice and corps and corps:IsA("BasePart") then
+				local ecart = corps.Position - Vector3.new(Ambiances.xTerrain(indice), M.hauteurPasDeTir, M.zPasDeTir)
+				dessus = math.abs(ecart.X) < 10 and math.abs(ecart.Z) < 8
+			end
+			VolClient.surPasDeTir = dessus
+			if VolClient.phase == "jauge" and not dessus then
+				VolClient.phase = "repos"
+				cadreJauge.Visible = false
+			end
+			boutonLancer.Visible = dessus and (VolClient.phase == "repos" or VolClient.phase == "jauge") and not UI.panneauOuvert()
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if VolClient.phase == "jauge" then
+			marqueur.Position = UDim2.fromScale(positionJauge(), 0.5)
+		end
+	end)
+
+	-- Le serveur a posé l'avion lui-même (vol trop long) : montrer quand même l'éclosion.
+	Etat.ecouter(function(genre, nom, resultat)
+		if genre == "annonce" and nom == "atterrissage_force" and VolClient.phase == "vol" then
+			VolClient.phase = "envoi"
+			local z = if type(resultat) == "table" and type(resultat.distance) == "number" then resultat.distance else 0
+			task.defer(finirVol, resultat, Vector3.new(Ambiances.xTerrain(indiceTerrain() or 1), 0, z))
+		end
+	end)
+
+	joueur.CharacterAdded:Connect(function()
+		if VolClient.phase == "vol" or VolClient.phase == "envoi" then
+			VolClient.phase = "repos"
+			Etat.enVol = false
+			cadreVol.Visible = false
+			commandes(true)
+			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		end
+	end)
+end
+
+return VolClient
