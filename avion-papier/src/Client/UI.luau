@@ -160,6 +160,22 @@ function UI.activer(bouton: TextButton, actif: boolean, couleur: Color3?)
 	bouton.TextTransparency = if actif then 0 else 0.35
 end
 
+-- Les éléments du haut de l'écran passent sous la barre de Roblox, quelle que soit
+-- l'échelle : leur hauteur est recalculée à chaque changement de taille d'écran.
+local GuiService = game:GetService("GuiService")
+local ancres: { [GuiObject]: number } = {}
+local hautActuel = 66
+
+function UI.haut(): number
+	return hautActuel
+end
+
+function UI.ancrerHaut(objet: GuiObject, decalage: number?)
+	ancres[objet] = decalage or 0
+	local p = objet.Position
+	objet.Position = UDim2.new(p.X.Scale, p.X.Offset, 0, hautActuel + (decalage or 0))
+end
+
 function UI.demarrer(): Frame
 	ecran = UI.creer("ScreenGui", {
 		Name = "Interface",
@@ -179,8 +195,22 @@ function UI.demarrer(): Frame
 		echelle.Scale = e
 		-- La racine garde une taille de conception : largeur = largeur réelle / échelle
 		racine.Size = UDim2.fromOffset(camera.ViewportSize.X / e, camera.ViewportSize.Y / e)
+		local barre = GuiService.TopbarInset.Height
+		if barre <= 0 then
+			barre = 58
+		end
+		hautActuel = math.max(66, (barre + 8) / e)
+		for objet, decalage in ancres do
+			if objet.Parent then
+				local p = objet.Position
+				objet.Position = UDim2.new(p.X.Scale, p.X.Offset, 0, hautActuel + decalage)
+			else
+				ancres[objet] = nil
+			end
+		end
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(ajuster)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(ajuster)
 	ajuster()
 	pile = UI.creer("Frame", {
 		Name = "Messages",
@@ -191,6 +221,7 @@ function UI.demarrer(): Frame
 		ZIndex = 50,
 		Parent = racine,
 	})
+	UI.ancrerHaut(pile, 84)
 	UI.creer("UIListLayout", {
 		Padding = UDim.new(0, 6),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,

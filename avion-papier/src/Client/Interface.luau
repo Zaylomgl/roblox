@@ -110,6 +110,7 @@ local function construireHUD(racine: Frame)
 		Size = UDim2.fromOffset(250, 150),
 		Parent = racine,
 	})
+	UI.ancrerHaut(colonne, 0)
 	local function pilule(y: number, couleur: Color3, symbole: string): TextLabel
 		local cadre = UI.cadre({
 			BackgroundColor3 = C.fond,
@@ -158,6 +159,7 @@ local function construireHUD(racine: Frame)
 		Size = UDim2.fromOffset(170, 340),
 		Parent = racine,
 	})
+	UI.ancrerHaut(menu, 156)
 	UI.creer("UIGridLayout", {
 		CellSize = UDim2.fromOffset(76, 76),
 		CellPadding = UDim2.fromOffset(8, 8),
@@ -212,11 +214,14 @@ local function construireHUD(racine: Frame)
 	cadreObjectif = UI.cadre({
 		Name = "Objectif",
 		BackgroundColor3 = C.fond,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 66),
-		Size = UDim2.fromOffset(280, 62),
+		-- En haut au centre : le coin droit appartient au tableau des joueurs de Roblox
+		-- (constaté dans Studio le 27/12/2026, les deux se recouvraient).
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 66),
+		Size = UDim2.fromOffset(300, 62),
 		Parent = racine,
 	})
+	UI.ancrerHaut(cadreObjectif, 0)
 	texteObjectif = UI.texte({
 		Text = "",
 		TextSize = 20,

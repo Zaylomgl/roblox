@@ -489,6 +489,7 @@ function VolClient.demarrer()
 		ZIndex = 10,
 		Parent = racine,
 	})
+	UI.ancrerHaut(cadreVol, -2)
 	texteDistance =
 		UI.texte({ Text = "0", TextSize = 60, Size = UDim2.new(1, 0, 0, 66), ZIndex = 11, Parent = cadreVol })
 	texteZone = UI.texte({

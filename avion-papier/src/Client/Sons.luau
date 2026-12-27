@@ -32,7 +32,8 @@ local cache = {}
 
 function Sons.jouer(nom: string, hauteur: number?)
 	local id = Sons.IDS[nom]
-	if not Sons.actifs or not id or id == "" then
+	-- « EssaiMuet » : attribut posé sur Workspace pendant les essais dans Studio.
+	if not Sons.actifs or not id or id == "" or workspace:GetAttribute("EssaiMuet") then
 		return
 	end
 	local son = cache[nom]
@@ -50,7 +51,7 @@ end
 
 function Sons.musique(active: boolean)
 	local id = Sons.IDS.musique
-	if id == "" then
+	if id == "" or workspace:GetAttribute("EssaiMuet") then
 		return
 	end
 	local son = cache.musique
