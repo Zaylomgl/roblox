@@ -216,6 +216,12 @@ if not ok1 then
 end
 assert(ok1, "lancer refusé : " .. tostring(info))
 assert(type(info.distanceBase) == "number" and info.distanceBase > 0, "distance de base absente")
+-- Les distances annoncées : une par nombre d'anneaux, croissantes, et une durée de vol.
+assert(type(info.cibles) == "table" and #info.cibles == info.anneauxMax + 1, "distances annoncées absentes")
+for k = 2, #info.cibles do
+	assert(info.cibles[k] >= info.cibles[k - 1], "les distances annoncées doivent croître avec les anneaux")
+end
+assert(type(info.duree) == "number" and info.duree > 0, "durée de vol annoncée absente")
 local ok2, raison2 = action(joueur, "atterrir", 2)
 assert(ok2 == false and raison2 == "trop_tot", "un atterrissage immédiat doit être refusé : " .. tostring(raison2))
 moteur:avancer(6)
@@ -224,6 +230,15 @@ assert(ok3, "atterrissage refusé : " .. tostring(resultat))
 assert(
 	resultat.distance <= info.distanceBase * (1 + 0.025 * info.anneauxMax) + 1,
 	"les anneaux déclarés ne sont pas plafonnés"
+)
+-- Ce que le joueur a vu à l'écran est ce qu'il gagne : 99 anneaux déclarés sont ramenés au
+-- maximum, et la distance créditée est exactement la distance annoncée pour ce maximum.
+assert(
+	math.abs(resultat.distance - info.cibles[info.anneauxMax + 1]) < 1e-6,
+	("distance créditée %s différente de la distance annoncée %s"):format(
+		tostring(resultat.distance),
+		tostring(info.cibles[info.anneauxMax + 1])
+	)
 )
 print(
 	("     vol : %d studs, zone %s, créature %s (%s), destination %s"):format(

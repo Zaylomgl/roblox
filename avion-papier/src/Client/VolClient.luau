@@ -24,6 +24,10 @@ local Etat = require(script.Parent.Etat)
 local Sons = require(script.Parent.Sons)
 local UI = require(script.Parent.UI)
 
+-- Seuil du lancer parfait : strictement plus de 0,95, comme les règles du serveur
+-- (Regles.atterrir). Avant, l'écran félicitait à 0,95 pile alors que le serveur non.
+local PARFAIT = 0.95
+
 local VolClient = {}
 
 local joueur = Players.LocalPlayer
@@ -205,9 +209,16 @@ local function voler(info, qualite: number)
 	-- distanceBase est le lancer parfait sans anneau ; la jauge décide de la distance réelle.
 	local base = info.distanceBase
 	local nombreAnneaux = math.clamp(info.anneauxMax or 0, 0, 20)
-	local cible = distancePrevue(base, qualite, 0)
+	-- Distances et durée annoncées par le serveur (une distance par nombre d'anneaux) ;
+	-- l'ancien calcul local ne sert plus que de secours.
+	local cibles: { number }? = if type(info.cibles) == "table" then info.cibles else nil
+	local function cibleAvec(anneaux: number): number
+		local annoncee = cibles and cibles[anneaux + 1]
+		return if type(annoncee) == "number" then annoncee else distancePrevue(base, qualite, anneaux)
+	end
+	local cible = cibleAvec(0)
 	local affichee = cible
-	local duree = Ambiances.dureeVol(cible)
+	local duree = if type(info.duree) == "number" and info.duree > 0 then info.duree else Ambiances.dureeVol(cible)
 	local scene = Instance.new("Folder")
 	scene.Name = "AnneauxLocaux"
 	scene.Parent = workspace
@@ -236,7 +247,7 @@ local function voler(info, qualite: number)
 	flecheD.Visible = tactile
 	texteAnneaux.Text = if nombreAnneaux > 0 then "0/" .. nombreAnneaux else ""
 	Sons.jouer("lancer")
-	if qualite >= 0.95 then
+	if qualite > PARFAIT then
 		Sons.jouer("parfait")
 	end
 
@@ -301,7 +312,7 @@ local function voler(info, qualite: number)
 					if math.abs(lateral - anneau.decalage) <= RAYON_ANNEAU + 1.5 then
 						anneau.etat = "pris"
 						pris += 1
-						cible = distancePrevue(base, qualite, pris)
+						cible = cibleAvec(pris)
 						texteAnneaux.Text = pris .. "/" .. nombreAnneaux
 						Sons.jouer("anneau", 1 + pris * 0.06)
 						Effets.eclat(centre, Color3.fromRGB(255, 214, 80), 18, 30)
@@ -417,7 +428,7 @@ local function lancer()
 		VolClient.phase = "envoi"
 		cadreJauge.Visible = false
 		boutonLancer.Visible = false
-		local verdict = if qualite >= 0.95
+		local verdict = if qualite > PARFAIT
 			then "parfait"
 			elseif qualite >= 0.8 then "super"
 			elseif qualite >= 0.5 then "bien"
@@ -426,10 +437,10 @@ local function lancer()
 			Textes.t(verdict),
 			if qualite >= 0.8 then UI.C.vert elseif qualite >= 0.5 then UI.C.jaune else UI.C.rouge,
 			Vector2.new(0.5, 0.4),
-			if qualite >= 0.95 then 86 else 60,
+			if qualite > PARFAIT then 86 else 60,
 			1.1
 		)
-		if qualite >= 0.95 then
+		if qualite > PARFAIT then
 			Effets.eclair(UI.C.jaune, 0.35, 0.5)
 			Effets.secouer(1.2, 0.35)
 		end

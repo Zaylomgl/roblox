@@ -12,6 +12,7 @@ local Ambiances = require(Partage.Ambiances)
 local Regles = require(Partage.Regles)
 local Hangar = require(Partage.Hangar)
 local Pose = require(Partage.Pose)
+local Formules = require(Partage.Formules)
 local Terrains = require(script.Parent.Terrains)
 
 local Vol = {}
@@ -166,6 +167,25 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 	end
 
 	vol.debut = os.clock()
+	-- Les distances annoncées au joueur sont calculées ici, une fois, à partir du billet
+	-- figé (puissance, avion, qualité, événement du départ) : une par nombre d'anneaux, de
+	-- 0 au maximum. Le joueur affiche ces valeurs au lieu de les recalculer : avant, si
+	-- l'événement de vent s'arrêtait en plein vol, l'écran et le gain divergeaient
+	-- (relecture D86 d'Astra, important 2).
+	local billet = profil.vol
+	local cibles = {}
+	for anneaux = 0, lancer.anneauxMax do
+		cibles[anneaux + 1] = Formules.distance(
+			billet.puissance,
+			billet.avion,
+			profil.renaissances,
+			billet.qualite,
+			anneaux,
+			billet.evenement
+		) or 0
+	end
+	vol.cibles = cibles
+	vol.duree = Ambiances.dureeVol(cibles[1])
 	-- Filet de sécurité : un vol jamais terminé est posé par le serveur.
 	task.delay(DUREE_MAX, function()
 		if vols[joueur] == vol and Vol.surDelai then
@@ -173,7 +193,14 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 		end
 	end)
 	return true,
-		{ distanceBase = lancer.distanceBase, anneauxMax = lancer.anneauxMax, depart = depart, avion = vol.avion }
+		{
+			distanceBase = lancer.distanceBase,
+			anneauxMax = lancer.anneauxMax,
+			depart = depart,
+			avion = vol.avion,
+			cibles = cibles,
+			duree = vol.duree,
+		}
 end
 
 function Vol.atterrir(joueur: Player, profil, anneaux: any, hasard, maintenant: number, contexte)
@@ -181,7 +208,8 @@ function Vol.atterrir(joueur: Player, profil, anneaux: any, hasard, maintenant: 
 	if not vol then
 		return false, "pas_en_vol"
 	end
-	if os.clock() - vol.debut < PART_MIN * Ambiances.dureeVol(vol.lancer.distanceBase * 0.6) then
+	-- même durée que celle annoncée au joueur (avant : une autre formule, plus courte)
+	if os.clock() - vol.debut < PART_MIN * (vol.duree or Ambiances.dureeVol(vol.lancer.distanceBase * 0.6)) then
 		return false, "trop_tot"
 	end
 	local ok, resultat = Regles.atterrir(profil, vol.lancer, anneaux, hasard, maintenant, contexte)
