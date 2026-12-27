@@ -40,3 +40,9 @@ J'accepte les deux remarques sur la barre : B3 ne peut pas se prouver au plafond
 - Boucle complète sans erreur de console : pas de tir, jauge, vol (63 studs puis 2 009 studs à travers cinq zones avec huit anneaux sur douze au clavier), éclosion, enclos, revenu, encaissement, entraînement (+1 par seconde), cadeau du jour, sept panneaux.
 - Défauts trouvés et corrigés : interface sous la barre de Roblox, tableau des joueurs qui recouvrait la croix des panneaux et prenait le clic, objectif trompeur, guide muet sur l'encaissement.
 - Non vérifié : tout ce qui se voit en 3D (monde, créatures, effets, vignettes), le son à l'oreille, le téléphone, les performances.
+
+## Contrôle dans Studio après ces corrections (version `36ca5f7`, 27/12/2026)
+- Vol normal après la refonte de `Vol.lancer` : 58 studs, créature dans l'enclos, avion retiré, caméra rendue. Le guide affiche « Walk onto the green CASH pad to collect $110 » avec la flèche sur la dalle, l'objectif « Next: Notebook Glider $6.2K ».
+- Mort provoquée 0,8 s après le décollage : avion détruit en moins de 0,3 s, billet annulé, aucun gain (2 lancers, 2 créatures avant et après), personnage réapparu avec son saut, caméra et interface revenues à la normale. Le lancer suivant réussit (3 lancers, 3 créatures).
+- Console : aucune erreur. Monde côté serveur : 4 349 pièces.
+- Attention à la méthode : une valeur lue par `EssaiStudio` est une copie ; il faut la relire après chaque étape.
