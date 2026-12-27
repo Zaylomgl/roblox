@@ -73,8 +73,7 @@ local function rareteDe(especeId: string)
 end
 
 local function jourServeur(): number
-	local heure = (Etat.session.heure or os.time()) + (os.clock() - (Etat.session.recu or os.clock()))
-	return math.floor(heure / 86400)
+	return math.floor(Etat.heureServeur() / 86400)
 end
 
 local function nomAchat(achat): string
@@ -337,12 +336,7 @@ local function majHUD()
 
 	local evenement = Etat.session.evenement
 	if evenement then
-		local reste = math.max(
-			0,
-			(Etat.session.finEvenement or 0)
-				- (Etat.session.heure or 0)
-				- math.floor(os.clock() - (Etat.session.recu or os.clock()))
-		)
+		local reste = math.max(0, (Etat.session.finEvenement or 0) - Etat.heureServeur())
 		bandeauEvenement.Visible = true
 		bandeauEvenement.Text = t(if evenement == "tailwind" then "evenement_vent" else "evenement_chance")
 			.. "  "
@@ -677,6 +671,21 @@ function PANNEAUX.index()
 		ZIndex = 23,
 		Parent = liste,
 	})
+	local function carteIndex(bloc: Frame, espece, i: number)
+		local entree = p.index[espece.id]
+		local case = vignette(bloc, UDim2.fromOffset(76, 92), UDim2.fromOffset(10 + (i - 1) * 82, 38))
+		Bestiaire.vignette(case, espece.id, "normal", "aucune", entree == nil)
+		UI.texte({
+			Text = if entree then espece.nom else t("inconnu"),
+			TextColor3 = if entree then Ambiances.couleur(rareteDe(espece.id).couleur) else C.gris,
+			TextSize = 14,
+			Ajuste = true,
+			Position = UDim2.fromOffset(6 + (i - 1) * 82, 132),
+			Size = UDim2.fromOffset(84, 30),
+			ZIndex = 23,
+			Parent = bloc,
+		})
+	end
 	for ordre, zone in Catalogue.ZONES do
 		local especes = Catalogue.especesDe(zone.id)
 		local vues = 0
@@ -696,20 +705,29 @@ function PANNEAUX.index()
 			ZIndex = 23,
 			Parent = bloc,
 		})
-		for i, espece in especes do
-			local entree = p.index[espece.id]
-			local case = vignette(bloc, UDim2.fromOffset(76, 92), UDim2.fromOffset(10 + (i - 1) * 82, 38))
-			Bestiaire.vignette(case, espece.id, "normal", "aucune", entree == nil)
-			UI.texte({
-				Text = if entree then espece.nom else t("inconnu"),
-				TextColor3 = if entree then Ambiances.couleur(rareteDe(espece.id).couleur) else C.gris,
-				TextSize = 14,
-				Ajuste = true,
-				Position = UDim2.fromOffset(6 + (i - 1) * 82, 132),
-				Size = UDim2.fromOffset(84, 30),
-				ZIndex = 23,
-				Parent = bloc,
-			})
+		-- Les six espèces de la zone seulement : les deux secrètes ont leur propre ligne,
+		-- sinon l'index montrait 59 cartes pour 50 espèces (relecture D86, important 8).
+		for i = 1, math.min(6, #especes) do
+			carteIndex(bloc, especes[i], i)
+		end
+	end
+	local secrets = ligne(liste, 168, #Catalogue.ZONES + 1)
+	UI.texte({
+		Text = t("index_secrets"),
+		TextColor3 = C.jaune,
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Position = UDim2.fromOffset(12, 4),
+		Size = UDim2.new(1, -24, 0, 30),
+		ZIndex = 23,
+		Parent = secrets,
+	})
+	local rang = 0
+	for _, id in { "grue_origami", "dragon_papier" } do
+		local espece = Catalogue.ESPECES[id]
+		if espece then
+			rang += 1
+			carteIndex(secrets, espece, rang)
 		end
 	end
 end
@@ -1207,8 +1225,6 @@ function Interface.demarrer()
 			elseif nom == "evenement" then
 				Etat.session.evenement = a
 				Etat.session.finEvenement = b
-				Etat.session.heure = os.time()
-				Etat.session.recu = os.clock()
 				if a then
 					Sons.jouer("evenement")
 					Effets.eclair(C.jaune, 0.3, 0.6)

@@ -36,20 +36,26 @@ local function nettoyer(joueur: Player, ramener: boolean)
 		return
 	end
 	vols[joueur] = nil
-	local humanoide = humanoideDe(joueur)
-	if humanoide then
-		humanoide.Sit = false
-		humanoide.JumpHeight = vol.saut.hauteur
-		humanoide.JumpPower = vol.saut.puissance
+	for _, connexion in vol.connexions do
+		connexion:Disconnect()
+	end
+	-- Le saut est rendu au pilote du départ, pas au personnage du moment (relecture D86).
+	local pilote = vol.pilote
+	if pilote and pilote.Parent then
+		pcall(function()
+			pilote.Sit = false
+			pilote.JumpHeight = vol.saut.hauteur
+			pilote.JumpPower = vol.saut.puissance
+		end)
 	end
 	if vol.avion then
-		vol.avion:Destroy()
+		pcall(vol.avion.Destroy, vol.avion)
 	end
 	local indice = Terrains.indiceDe(joueur)
 	local personnage = joueur.Character
-	if ramener and indice and personnage and personnage.PrimaryPart then
+	if ramener and indice and personnage and personnage == vol.personnage and personnage.PrimaryPart then
 		task.defer(function()
-			if personnage.Parent then
+			if joueur.Character == personnage and personnage.Parent and personnage.PrimaryPart then
 				local racine = personnage.PrimaryPart
 				racine.AssemblyLinearVelocity = Vector3.zero
 				racine.AssemblyAngularVelocity = Vector3.zero
@@ -57,6 +63,17 @@ local function nettoyer(joueur: Player, ramener: boolean)
 			end
 		end)
 	end
+end
+
+-- Abandon d'une tentative précise : le billet est annulé, rien n'est gagné.
+local function interrompre(joueur: Player, profil, vol)
+	if vols[joueur] ~= vol then
+		return
+	end
+	if profil.vol then
+		pcall(Regles.annulerLancer, profil)
+	end
+	nettoyer(joueur, false)
 end
 
 function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
@@ -76,46 +93,82 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 		return false, lancer
 	end
 
-	local avion = Hangar.creer(profil.avion, 1.6)
-	avion.Name = "Avion_" .. joueur.UserId
-	local racine = avion.PrimaryPart :: BasePart
-	local siege = Instance.new("Seat")
-	siege.Name = "Siege"
-	siege.Size = Vector3.new(2, 0.4, 2)
-	siege.Transparency = 1
-	siege.CanCollide = false
-	siege.CanTouch = false
-	siege.Massless = true
-	siege.CFrame = racine.CFrame * CFrame.new(0, 0.5, 1)
-	local soudure = Instance.new("WeldConstraint")
-	soudure.Part0 = racine
-	soudure.Part1 = siege
-	soudure.Parent = siege
-	siege.Parent = avion
-
-	local depart = Terrains.positionPasDeTir(indice) + Vector3.new(0, 4, 5)
-	avion:PivotTo(CFrame.lookAt(depart, depart + Vector3.new(0, 0.25, 1)))
-	racine.Anchored = true
-	avion.Parent = workspace
-	-- Un saut ferait quitter le siège : les deux réglages de saut sont mis à zéro pendant le vol.
-	local saut = { hauteur = humanoide.JumpHeight, puissance = humanoide.JumpPower }
-	humanoide.JumpHeight = 0
-	humanoide.JumpPower = 0
-	siege:Sit(humanoide)
-	racine.Anchored = false
-	pcall(function()
-		racine:SetNetworkOwner(joueur)
-	end)
-
-	local vol = { debut = os.clock(), lancer = lancer, avion = avion, saut = saut }
+	-- Le vol est inscrit dès la réservation du billet : si la pose de l'avion échoue,
+	-- la tentative est annulée et le joueur peut relancer (relecture D86, bloquant 2).
+	local vol = {
+		debut = os.clock(),
+		lancer = lancer,
+		avion = nil :: Model?,
+		pilote = humanoide,
+		personnage = joueur.Character,
+		saut = { hauteur = humanoide.JumpHeight, puissance = humanoide.JumpPower },
+		connexions = {} :: { RBXScriptConnection },
+	}
 	vols[joueur] = vol
+
+	local okPose, depart = pcall(function()
+		local avion = Hangar.creer(profil.avion, 1.6)
+		vol.avion = avion
+		avion.Name = "Avion_" .. joueur.UserId
+		local racine = avion.PrimaryPart :: BasePart
+		local siege = Instance.new("Seat")
+		siege.Name = "Siege"
+		siege.Size = Vector3.new(2, 0.4, 2)
+		siege.Transparency = 1
+		siege.CanCollide = false
+		siege.CanTouch = false
+		siege.Massless = true
+		siege.CFrame = racine.CFrame * CFrame.new(0, 0.5, 1)
+		local soudure = Instance.new("WeldConstraint")
+		soudure.Part0 = racine
+		soudure.Part1 = siege
+		soudure.Parent = siege
+		siege.Parent = avion
+
+		local position = Terrains.positionPasDeTir(indice) + Vector3.new(0, 4, 5)
+		avion:PivotTo(CFrame.lookAt(position, position + Vector3.new(0, 0.25, 1)))
+		racine.Anchored = true
+		avion.Parent = workspace
+		-- Un saut ferait quitter le siège : les deux réglages de saut sont mis à zéro pendant le vol.
+		humanoide.JumpHeight = 0
+		humanoide.JumpPower = 0
+		siege:Sit(humanoide)
+		racine.Anchored = false
+		pcall(function()
+			racine:SetNetworkOwner(joueur)
+		end)
+		-- Mort ou retrait du personnage pendant le vol : la tentative est annulée proprement.
+		table.insert(
+			vol.connexions,
+			humanoide.Died:Connect(function()
+				interrompre(joueur, profil, vol)
+			end)
+		)
+		table.insert(
+			vol.connexions,
+			joueur.CharacterRemoving:Connect(function(ancien)
+				if ancien == vol.personnage then
+					interrompre(joueur, profil, vol)
+				end
+			end)
+		)
+		return position
+	end)
+	if not okPose or vols[joueur] ~= vol then
+		warn("[Vol] pose de l'avion interrompue : " .. tostring(depart))
+		interrompre(joueur, profil, vol)
+		return false, "installation_interrompue"
+	end
+
+	vol.debut = os.clock()
 	-- Filet de sécurité : un vol jamais terminé est posé par le serveur.
 	task.delay(DUREE_MAX, function()
 		if vols[joueur] == vol and Vol.surDelai then
 			Vol.surDelai(joueur)
 		end
 	end)
-	return true, { distanceBase = lancer.distanceBase, anneauxMax = lancer.anneauxMax, depart = depart, avion = avion }
+	return true,
+		{ distanceBase = lancer.distanceBase, anneauxMax = lancer.anneauxMax, depart = depart, avion = vol.avion }
 end
 
 function Vol.atterrir(joueur: Player, profil, anneaux: any, hasard, maintenant: number, contexte)

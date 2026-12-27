@@ -49,6 +49,9 @@ function Etat.demarrer()
 		Etat.resume = resume
 		Etat.session = session or Etat.session
 		Etat.session.recu = os.clock()
+		-- « heure » (UTC du serveur) n'arrive qu'avec l'état complet : son ancre est à part,
+		-- sinon l'heure estimée restait figée entre deux états (relecture D86, important 4).
+		Etat.session.recuUTC = Etat.session.recu
 		Etat.pret = true
 		prevenir("etat")
 	end)
@@ -70,6 +73,12 @@ function Etat.demarrer()
 end
 
 -- Secondes de jeu de la session, estimées entre deux messages du serveur.
+-- Heure UTC du serveur, estimée entre deux états complets.
+function Etat.heureServeur(): number
+	local s = Etat.session
+	return (s.heure or os.time()) + math.floor(os.clock() - (s.recuUTC or os.clock()))
+end
+
 function Etat.secondes(): number
 	local s = Etat.session
 	return (s.secondes or 0) + math.floor(os.clock() - (s.recu or os.clock()))

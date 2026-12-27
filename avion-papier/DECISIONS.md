@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## 2026-12-27 — La sauvegarde en mémoire n'existe que dans Studio
+Relecture d'Astra (D86) : sur un vrai serveur, une panne passagère faisait jouer toute une séance sans rien enregistrer. Hors Studio, un joueur dont la fiche ne se charge pas est refusé.
+
+## 2026-12-27 — Désaccord sur la jauge clos
+Astra retire la jauge jugée par le serveur (fenêtre parfaite de 27 ms, trop sensible au réseau). La jauge reste locale, les gains restent bornés par le serveur.
+
 ## 2026-12-27 — Les effets sont un chantier à part, notés sur 8 points
 Demande de Théo : « les effets, c'est très important ». Module `src/Client/Effets.luau` branché sur chaque action, éclosion à trois niveaux de spectacle, partie G ajoutée à la grille (version 2).
 

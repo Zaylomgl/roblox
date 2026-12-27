@@ -50,7 +50,13 @@ end)
 for _, classe in { "Part", "WedgePart", "Seat" } do
 	implementer(classe, "SetNetworkOwner", function() end)
 end
-implementer("Seat", "Sit", function() end)
+-- « siegeEnPanne » sert à la régression du bloquant 2 de la relecture D86.
+local siegeEnPanne = false
+implementer("Seat", "Sit", function()
+	if siegeEnPanne then
+		error("panne de siège simulée")
+	end
+end)
 local serde = require("@lune/serde")
 implementer("HttpService", "JSONEncode", function(_, valeur)
 	return serde.encode("json", valeur)
@@ -73,6 +79,12 @@ end)
 local moteur = Moteur.nouveau(game, { studio = true, debut = 20_000 * 86400 + 36000 })
 pcall(roblox.implementProperty, "Player", "CharacterAdded", function(instance)
 	return moteur:signal(instance, "CharacterAdded")
+end)
+pcall(roblox.implementProperty, "Player", "CharacterRemoving", function(instance)
+	return moteur:signal(instance, "CharacterRemoving")
+end)
+pcall(roblox.implementProperty, "Humanoid", "Died", function(instance)
+	return moteur:signal(instance, "Died")
 end)
 moteur:demarrerServeur()
 moteur:avancer(2)
@@ -183,6 +195,19 @@ assert(
 
 -- Vol complet
 aller(terrain.PasDeTir)
+-- Régression D86, bloquant 2 : une panne pendant la pose de l'avion annule la tentative,
+-- ne laisse aucun avion et n'empêche pas de relancer.
+siegeEnPanne = true
+local okPanne, raisonPanne = action(joueur, "lancer", 1)
+siegeEnPanne = false
+assert(
+	okPanne == false and raisonPanne == "installation_interrompue",
+	"une panne de siège doit annuler le lancer : " .. tostring(raisonPanne)
+)
+for _, enfant in workspace:GetChildren() do
+	assert(string.sub(enfant.Name, 1, 6) ~= "Avion_", "un avion est resté après la panne de siège")
+end
+verifier("panne de siège : tentative annulée, aucun avion résiduel")
 local ok1, info = action(joueur, "lancer", 1)
 if not ok1 then
 	for _, ligne in moteur.journal do

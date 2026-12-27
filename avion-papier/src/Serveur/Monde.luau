@@ -449,7 +449,7 @@ local ZONES = {
 		},
 		repere = function(parent, z)
 			-- Moulin à vent
-			local pos = Vector3.new(-150, 0, z)
+			local pos = Vector3.new(-228, 0, z)
 			cylindre(parent, 9, 40, pos + Vector3.new(0, 20, 0), rgb(0xF6EEDC), Enum.Material.Brick, true)
 			piece(parent, {
 				classe = "WedgePart",
@@ -505,7 +505,7 @@ local ZONES = {
 		},
 		repere = function(parent, z)
 			-- Arbre géant
-			local pos = Vector3.new(160, 0, z)
+			local pos = Vector3.new(228, 0, z)
 			cylindre(parent, 12, 70, pos + Vector3.new(0, 35, 0), rgb(0x6B4A33), Enum.Material.Wood, true)
 			for i = 0, 4 do
 				boule(
@@ -553,7 +553,7 @@ local ZONES = {
 		},
 		repere = function(parent, z)
 			-- Phare
-			local pos = Vector3.new(-170, 0, z)
+			local pos = Vector3.new(-228, 0, z)
 			for i = 0, 5 do
 				cylindre(
 					parent,
@@ -657,7 +657,7 @@ local ZONES = {
 		},
 		repere = function(parent, z)
 			-- Montagne de glace
-			local pos = Vector3.new(175, 0, z)
+			local pos = Vector3.new(228, 0, z)
 			for i = 0, 3 do
 				piece(parent, {
 					classe = "WedgePart",
@@ -702,7 +702,7 @@ local ZONES = {
 		},
 		repere = function(parent, z)
 			-- Volcan
-			local pos = Vector3.new(-185, 0, z)
+			local pos = Vector3.new(-228, 0, z)
 			for i = 0, 6 do
 				cylindre(
 					parent,
@@ -761,7 +761,7 @@ local ZONES = {
 		},
 		repere = function(parent, z)
 			-- Château des nuages
-			local pos = Vector3.new(170, 0, z)
+			local pos = Vector3.new(228, 0, z)
 			D.nuage(parent, pos, 7, rgb(0xFFFFFF))
 			for i = -1, 1 do
 				cylindre(
@@ -872,6 +872,7 @@ local function construireZone(dossier: Folder, zone, suivante, hasard: Random)
 				couleur = Color3.fromRGB(30, 30, 40),
 				transparence = 0.25,
 			})
+			panneau(pancarte, Enum.NormalId.Front, zone.nom, ambiance.accent, 10)
 			panneau(pancarte, Enum.NormalId.Back, zone.nom, ambiance.accent, 10)
 			pylone.CastShadow = false
 		end
@@ -905,7 +906,17 @@ local function construireZone(dossier: Folder, zone, suivante, hasard: Random)
 		for _ = 1, nombre do
 			local x = hasard:NextNumber(-M.demiLargeur + 10, M.demiLargeur - 10)
 			local zDecor = hasard:NextNumber(debut + 8, fin - 8)
-			tirer(recette.decors, hasard)(dossier, Vector3.new(x, 0, zDecor), hasard)
+			-- L'axe de chaque terrain reste dégagé : c'est là que passent les avions et
+			-- qu'apparaissent les œufs (relecture D86, important 7).
+			local libre = true
+			for indice = 1, M.terrains do
+				if math.abs(x - Ambiances.xTerrain(indice)) < 8 then
+					libre = false
+				end
+			end
+			if libre then
+				tirer(recette.decors, hasard)(dossier, Vector3.new(x, 0, zDecor), hasard)
+			end
 		end
 		recette.repere(dossier, debut + math.min(longueur * 0.5, 320))
 	end

@@ -131,7 +131,8 @@ local function dessiner(terrain: Model)
 					end
 				end
 				modele.Parent = dossier
-				if mien and etat.dessine then
+				-- seulement pour une créature en plus : un simple tri ne fête rien (D86, important 11)
+				if mien and etat.dessine and n > (etat.nombre or 0) then
 					-- arrivée d'une créature sur son terrain : éclat de la couleur de sa rareté
 					Effets.eclat(base.Position + Vector3.new(0, 2.5, 0), couleurRarete(creature.e), 16, 20)
 					Effets.onde(base.Position, couleurRarete(creature.e), 8, 0.4)
@@ -146,6 +147,7 @@ local function dessiner(terrain: Model)
 		end
 	end
 	etat.dessine = true
+	etat.nombre = #liste
 end
 
 local function majTirelire(terrain: Model)

@@ -330,10 +330,10 @@ local function voler(info, qualite: number)
 				-- entrée dans une nouvelle zone : son nom claque et l'écran prend sa couleur
 				Effets.texte(zone.nom, Ambiances.de(zone.id).accent, Vector2.new(0.5, 0.24), 48, 1.3)
 				Effets.eclair(Ambiances.de(zone.id).accent, 0.2, 0.45)
-				Sons.jouer("anneau", 0.7)
+				-- un seul son, à la transition seulement (il partait à chaque image : D86)
+				Sons.jouer("zone")
 			end
 			zoneSurvolee = zone.id
-			Sons.jouer("zone")
 		end
 	end
 	Effets.vitesse(0)

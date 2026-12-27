@@ -327,7 +327,8 @@ function Terrains.maj(joueur: Player, profil, revenu: number)
 		for _, d in expose:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.Anchored = true
-			elseif d:IsA("Trail") then
+			elseif d:IsA("Trail") or d:IsA("ParticleEmitter") then
+				-- miniature d'exposition : ni traînée ni particules (D86, important 9)
 				d.Enabled = false
 			end
 		end

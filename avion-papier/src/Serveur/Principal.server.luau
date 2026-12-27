@@ -56,18 +56,33 @@ local function magasinMemoire()
 	}
 end
 
+-- Relecture D86 d'Astra, bloquant 1 : sur un vrai serveur, une panne passagère au
+-- démarrage ne doit jamais faire jouer « en mémoire » (toute la séance serait perdue).
+-- La mémoire n'est donc permise que dans Roblox Studio. Ailleurs, les tentatives de
+-- Sauvegarde s'appliquent à la vraie fiche, et un joueur dont la fiche ne se charge
+-- pas est refusé (voir l'arrivée du joueur).
+local DANS_STUDIO = game:GetService("RunService"):IsStudio()
 local magasin
 do
 	local ok, resultat = pcall(function()
 		local store = DataStoreService:GetDataStore("Profils_v1")
-		store:GetAsync("__essai")
+		if DANS_STUDIO then
+			store:GetAsync("__essai") -- échoue dans une place non publiée
+		end
 		return store
 	end)
 	if ok then
 		magasin = resultat
-	else
+	elseif DANS_STUDIO then
 		warn("[Sauvegarde] DataStore indisponible, profils gardés en mémoire :", resultat)
 		magasin = magasinMemoire()
+	else
+		warn("[Sauvegarde] service indisponible, les joueurs seront refusés :", resultat)
+		magasin = {
+			UpdateAsync = function()
+				error("DataStore indisponible")
+			end,
+		}
 	end
 end
 
@@ -101,7 +116,8 @@ type Session = { profil: any, debut: number, amis: number, jetons: number, derni
 local sessions: { [Player]: Session } = {}
 local generateur = Random.new()
 local function hasard(): number
-	return generateur:NextNumber()
+	-- Random:NextNumber peut rendre 1 ; les règles demandent un nombre dans [0, 1[.
+	return generateur:NextInteger(0, 16777215) / 16777216
 end
 
 local evenement: string? = nil
@@ -365,7 +381,7 @@ function ACTIONS.quetesDuJour(_, session)
 end
 
 function ACTIONS.tutoriel(_, session, etape)
-	if type(etape) == "number" and etape == etape and etape >= 0 and etape <= 3 then
+	if type(etape) == "number" and etape == etape and etape % 1 == 0 and etape >= 0 and etape <= 3 then
 		session.profil.tutoriel = math.max(session.profil.tutoriel or 0, math.floor(etape))
 		return true, session.profil.tutoriel
 	end
@@ -381,6 +397,22 @@ function ACTIONS.reglage(_, session, nom, valeur)
 	end
 	return false, "valeur_invalide"
 end
+
+local ARITES = {
+	lancer = 1,
+	atterrir = 1,
+	acheterAvion = 1,
+	equiperAvion = 1,
+	placer = 1,
+	ranger = 1,
+	vendre = 1,
+	vendreTout = 1,
+	reclamerQuete = 1,
+	utiliserCode = 1,
+	reclamerPalier = 1,
+	tutoriel = 1,
+	reglage = 2,
+}
 
 Action.OnServerInvoke = function(joueur: Player, nom: any, ...)
 	local session = sessions[joueur]
@@ -398,6 +430,13 @@ Action.OnServerInvoke = function(joueur: Player, nom: any, ...)
 	local action = type(nom) == "string" and ACTIONS[nom]
 	if not action then
 		return false, "action_inconnue"
+	end
+	-- Nombre exact d'arguments attendu par action (relecture D86, important 3)
+	if select("#", ...) ~= (ARITES[nom] or 0) then
+		return false, "arguments_invalides"
+	end
+	if nom == "vendreTout" and (...) ~= "commun" then
+		return false, "filtre_invalide"
 	end
 	local reussi, ok, resultat = pcall(action, joueur, session, ...)
 	if not reussi then
@@ -442,6 +481,12 @@ local function battement()
 		local contexte = contexteDe(session)
 		Regles.avancer(profil, maintenant, contexte)
 		local change = false
+		-- Passage de minuit UTC sans reconnexion : les quêtes du jour sont renouvelées par
+		-- le serveur (relecture D86, important 4).
+		if profil.quetes and profil.quetes.jour ~= math.floor(maintenant / 86400) then
+			Regles.quetesDuJour(profil, maintenant, hasard)
+			change = true
+		end
 		if not Vol.enCours(joueur) then
 			if Terrains.surSoufflerie(joueur) then
 				Regles.entrainer(profil, 1, contexte)

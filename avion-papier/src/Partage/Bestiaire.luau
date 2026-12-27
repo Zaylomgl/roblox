@@ -1283,7 +1283,8 @@ function Bestiaire.vignette(
 			d.Material = Enum.Material.SmoothPlastic
 		end
 	end
-	modele:PivotTo(CFrame.Angles(0, math.rad(205), 0))
+	-- 25° : la caméra de la vignette est du côté +Z, là où regardent les yeux (D86, important 8)
+	modele:PivotTo(CFrame.Angles(0, math.rad(25), 0))
 	modele.Parent = viewport
 	local camera = Instance.new("Camera")
 	local _, etendue = modele:GetBoundingBox()

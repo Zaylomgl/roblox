@@ -100,6 +100,7 @@ local EN = {
 	hors_ligne = "While you were away your animals earned $%s!",
 	annonce_rare = "%s just hatched a %s %s!",
 
+	index_secrets = "Secret animals (any zone)",
 	tuto_1 = "Walk onto your LAUNCH PAD",
 	tuto_2 = "Tap THROW, then tap again in the green!",
 	tuto_3 = "Steer through the rings to fly farther",

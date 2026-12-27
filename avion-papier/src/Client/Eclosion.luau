@@ -229,7 +229,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 	if resultat.destination == "sac" then
 		table.insert(ligne, Textes.t("enclos_plein"))
 	elseif resultat.destination == "vendue" then
-		table.insert(ligne, Textes.t("sac_plein", Formules.abreger(resultat.encaisse or 0)))
+		table.insert(ligne, Textes.t("sac_plein", Formules.abreger(resultat.vente or 0)))
 	end
 	if #ligne > 0 then
 		UI.texte({
@@ -257,10 +257,14 @@ function Eclosion.jouer(resultat, position: Vector3)
 	})
 	continuer.Visible = false
 
-	-- Apparition : la créature grossit puis tourne
-	passe = false
+	-- Apparition : la créature grossit puis tourne. Un seul appui passe toute la scène :
+	-- « passe » n'est plus remis à faux ici (relecture D86, important 6).
 	local apparition = 0
 	local fin = os.clock() + (if niveau == 3 then 7 elseif niveau == 2 then 4.5 else 2.8)
+	if passe then
+		-- scène passée avant la révélation : un reçu bref dit quand même ce qui est sorti
+		UI.message(espece.nom, teinte, 1.5)
+	end
 	local debutTour = os.clock()
 	while os.clock() < fin and not passe do
 		local dt = RunService.RenderStepped:Wait()
