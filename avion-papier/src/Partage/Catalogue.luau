@@ -181,7 +181,8 @@ for n = 1, 43 do
 		{ prix = math.round(8000 * 1.135 ^ math.min(n - 1, 17) * 1.10 ^ math.max(0, n - 18)), gainParSeconde = 1 + n }
 end
 -- n désigne le nombre de places APRÈS achat.
-local premiers = { 100, 200, 350, 500 }
+-- La dixième place passe après les deux premiers avions et le premier niveau payant de la salle.
+local premiers = { 100, 400, 1600, 8100 }
 Catalogue.EMPLACEMENTS = {
 	depart = 6,
 	max = 30,

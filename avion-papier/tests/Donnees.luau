@@ -34,6 +34,22 @@ test("Catalogue complet, prix croissants, mutations et tailles normalisées", fu
 	egal(C.ESPECES.dragon_foudre.rarete, "mythique")
 	assert(table.isfrozen(C.ESPECES.lapin))
 end)
+test("Prix croissants des places et extensions avant le premier enclos plein", function()
+	local places = C.EMPLACEMENTS
+	egal(places.prix(places.depart), nil)
+	egal(places.prix(places.max + 1), nil)
+	local precedent = 0
+	for n = places.depart + 1, places.max do
+		local prix = places.prix(n)
+		assert(prix > precedent and prix % 1 == 0, "Prix de la place " .. n)
+		precedent = prix
+	end
+	assert(places.prix(places.depart + 1) <= C.QUOTIDIEN[1].montant, "Septième place inaccessible au départ")
+	assert(
+		places.prix(9) < C.AVIONS[2].prix and places.prix(10) > C.AVIONS[3].prix,
+		"Ordre des extensions et des avions"
+	)
+end)
 test("Bornes des huit zones et disponibilité des deux secrètes", function()
 	for i, zone in ipairs(C.ZONES) do
 		egal(C.zoneDe(zone.debut), zone)
