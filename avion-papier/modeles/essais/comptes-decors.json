@@ -1,0 +1,14 @@
+{
+ "rond": {
+  "triangles": 15658,
+  "pieces": 39
+ },
+ "cube": {
+  "triangles": 7800,
+  "pieces": 26
+ },
+ "papier": {
+  "triangles": 302,
+  "pieces": 20
+ }
+}
