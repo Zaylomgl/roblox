@@ -116,10 +116,10 @@ avion-papier/
     Catalogue.luau                        Astra   données de jeu (aucune API Roblox)
     Formules.luau                         Astra   calculs purs
     Textes.luau, Reseau.luau              Claude
+    Regles.luau                           Astra   toutes les règles, fonctions pures sur le profil
+    Profil.luau                           Astra   profil par défaut, migration, validation
     Bestiaire.luau, Hangar.luau           Claude  apparence des créatures et des avions
   src/Serveur/        → ServerScriptService.Serveur
-    Noyau/Regles.luau                     Astra   toutes les règles, fonctions pures sur le profil
-    Noyau/Profil.luau                     Astra   profil par défaut, migration, validation
     Noyau/Sauvegarde.luau                 Astra   DataStore avec verrou de session (repris de src/ServerScriptService/Noyau)
     Principal.server.luau, Monde/, Terrains.luau, Vol.luau, Evenements.luau   Claude
   src/Client/         → StarterPlayer.StarterPlayerScripts.Client             Claude
@@ -128,7 +128,14 @@ avion-papier/
   modeles/                                Claude  scripts Blender et maillages
 ```
 
-Les modules d'Astra n'utilisent **aucune API Roblox** sauf `Sauvegarde.luau` (DataStoreService, reçu en paramètre pour être testable). Pas de `Color3`, pas de `Vector3` : les couleurs sont des tableaux `{r, g, b}` de 0 à 255. Le hasard est toujours un paramètre `rng` (fonction qui rend un nombre dans [0, 1[). L'heure est toujours un paramètre `maintenant` (secondes Unix).
+Les modules d'Astra n'utilisent **aucune API Roblox** sauf `Sauvegarde.luau` (DataStore reçu en paramètre pour être testable). Ils sont tous dans `src/Partage/` pour que le client affiche les mêmes calculs que le serveur ; seul le serveur modifie un profil.
+
+Un module qui en appelle un autre du même dossier écrit, pour marcher à la fois dans Roblox et sous lune :
+
+```lua
+local Catalogue = if script then require(script.Parent.Catalogue) else require("./Catalogue")
+```
+ Pas de `Color3`, pas de `Vector3` : les couleurs sont des tableaux `{r, g, b}` de 0 à 255. Le hasard est toujours un paramètre `rng` (fonction qui rend un nombre dans [0, 1[). L'heure est toujours un paramètre `maintenant` (secondes Unix).
 
 ### 6.1 `Catalogue.luau`
 
@@ -168,7 +175,7 @@ Formules.tirerCreature(zoneId, chance, rng) → { espece, taille, mutation }
 Formules.abreger(nombre) → texte        -- 1.2K, 3.4M, 5.6B…
 ```
 
-### 6.3 `Noyau/Regles.luau`
+### 6.3 `Regles.luau`
 
 Chaque fonction modifie `profil` sur place et rend `true, resultat` ou `false, "code_erreur"`. Elle ne modifie rien quand elle échoue.
 
@@ -192,7 +199,7 @@ Regles.utiliserCode(profil, code)
 Regles.resume(profil, contexte) → table envoyée au client (argent, revenu, puissance, distanceMax, prochain achat conseillé…)
 ```
 
-### 6.4 `Noyau/Profil.luau`
+### 6.4 `Profil.luau`
 
 ```lua
 Profil.nouveau(maintenant) → profil
