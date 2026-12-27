@@ -1,0 +1,41 @@
+# Journal des décisions
+
+## 2026-12-27 — Refonte visuelle demandée par Théo, à reprendre le 28/12
+Théo a vu le jeu dans Studio et demande de tout reprendre côté visuel. Ses mots : l'interface est « horrible, à retravailler tout » ; les animaux sont « horribles », c'est la priorité ; « les titres sont dans le sol » ; les décors et les arbres sont « nuls » ; les avions ne sont « pas ouf » ; il faut une animation au lancement ; de nouveaux animaux viendront ensuite. Il a demandé d'arrêter pour ce soir et de reprendre demain.
+Constat de Claude sur deux captures du jeu en vol : tout est fait de pièces de base (arbres en boîtes empilées, avion plat), le personnage est debout sur l'avion, la consigne du guide reste au milieu de l'écran pendant le vol. Un premier essai de trois styles d'animaux (rond, cube, papier plié) est rendu dans `modeles/essais/styles-animaux-2026-12-27.jpg` : Théo ne l'a pas encore vu, et Claude ne l'a pas encore contrôlé.
+
+## 2026-12-27 — La sauvegarde en mémoire n'existe que dans Studio
+Relecture d'Astra (D86) : sur un vrai serveur, une panne passagère faisait jouer toute une séance sans rien enregistrer. Hors Studio, un joueur dont la fiche ne se charge pas est refusé.
+
+## 2026-12-27 — Désaccord sur la jauge clos
+Astra retire la jauge jugée par le serveur (fenêtre parfaite de 27 ms, trop sensible au réseau). La jauge reste locale, les gains restent bornés par le serveur.
+
+## 2026-12-27 — Les effets sont un chantier à part, notés sur 8 points
+Demande de Théo : « les effets, c'est très important ». Module `src/Client/Effets.luau` branché sur chaque action, éclosion à trois niveaux de spectacle, partie G ajoutée à la grille (version 2).
+
+## 2026-12-27 — Monde chargé en entier, sans chargement progressif
+Le monde fait 4 632 pièces simples : le charger d'un bloc évite que le décor apparaisse par à-coups pendant un vol à 400 studs par seconde. À revoir si la mesure sur téléphone le demande.
+
+## 2026-12-27 — Créatures et avions en pièces simples d'abord, modèles Blender ensuite
+Le jeu doit tourner sans aucun fichier importé (ni attente de modération, ni compte). Les modèles Blender (`modeles/`) et les textures d'Astra (`images/`) remplaceront les pièces une fois importés par Roblox Studio.
+
+## 2026-12-27 — Critiques notées sur une grille commune de 100 points
+Demande de Théo : des critiques dures mais réalistes, où 100 % est atteignable sans décrire un mauvais jeu. `GRILLE-CRITIQUE.md` : chaque point demande une preuve, les seuils viennent de l'étude ; « montrable » à partir de 85.
+
+## 2026-12-27 — Textures et images confiées à Astra
+Demande de Théo : travailler main dans la main. Astra produit les textures des zones, l'icône, les vignettes et les icônes d'interface ; Claude les importe dans Roblox.
+
+## 2026-12-27 — Textes du jeu en anglais, code et documents en français
+Tous les jeux en tête des classements ont un titre et une interface en anglais ; les textes sont regroupés dans un module pour ajouter le français ensuite. Le code et les documents restent en français, règle du dépôt.
+
+## 2026-12-27 — Pas de vol entre joueurs en V1
+Les deux grands jeux à vol sont moins bien notés (85 % et 91 %) que les jeux du même format sans vol (95 à 98 %). Idée gardée pour une V2.
+
+## 2026-12-27 — Le geste : lancer et piloter un avion en papier
+Les chiffres ne départagent pas les gestes (douze gestes différents réussissent). Choix de conception : geste absent de la recherche Roblox du jour, avec une phase active comme les jeux les mieux notés du format. C'est une hypothèse, soumise à la critique d'Astra.
+
+## 2026-12-27 — Format : Tycoon de collection
+Premier sous-genre en « Up-and-Coming » et « Top Trending », like médian 95 %, 30 jeux de moins de 180 jours au-dessus de 5 000 joueurs. L'obby de la Fabrique est écarté pour ce jeu : 3 % des joueurs, 79 % de like.
+
+## 2026-12-27 — Projet lancé
+Carte blanche de Théo : étude de marché, puis un jeu construit à deux par Claude (Fable) et ChatGPT (Astra). Périmètre et direction dans PROJECT.md.

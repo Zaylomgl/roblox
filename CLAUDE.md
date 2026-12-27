@@ -44,3 +44,11 @@ propriétaire : y ajouter tout nouveau besoin, ne pas en créer un autre.
   Îles Célestes, remettre `build/iles-celestes.rbxl` en brouillon.
 - Ne rien affirmer sur le comportement du vrai moteur Roblox sans l'avoir vérifié
   (test Open Cloud ou documentation officielle) ; sinon écrire « non vérifié ».
+
+## Jeu « avion en papier » (dossier `avion-papier/`)
+
+Projet distinct de la Fabrique, construit par Claude et ChatGPT (Astra). Lire
+`avion-papier/PROJECT.md`, puis `DECISIONS.md` et `PROGRESS.md` du même dossier,
+et les tenir à jour avec la même convention que ci-dessus. `avion-papier/CONCEPTION.md`
+est le contrat des modules : un fichier n'a qu'un auteur. Les règles du jeu sont des
+fonctions pures testées hors Roblox (`avion-papier/tests/`).
