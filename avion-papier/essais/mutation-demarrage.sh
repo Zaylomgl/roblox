@@ -56,6 +56,14 @@ muter "les paires inconnues ne sont plus redemandées" "Serveur/Principal.server
 	's#^local RAPPELS_AMIS_MAX = 3#local RAPPELS_AMIS_MAX = 0#' "les paires inconnues ne sont jamais redemandées"
 muter "le rappel d'amitié ne s'arrête plus" "Serveur/Principal.server.luau" \
 	's#if inconnues > 0 and suivant <= RAPPELS_AMIS_MAX then#if true then#' "le rappel d'amitié ne s'arrête jamais"
+muter "le nombre d'arguments n'est plus contrôlé" "Serveur/Principal.server.luau" \
+	's/^\tif select("#", ...) ~= (ARITES\[nom\] or 0) then$/\tif false then/' "au lieu de « arguments_invalides »"
+muter "l'encaissement public ne demande plus la dalle" "Serveur/Principal.server.luau" \
+	's#^\tif Vol.enCours(joueur) or not Terrains.surEncaissement(joueur) then$#\tif false then#' "collecter"
+muter "la réserve de demandes ne freine plus" "Serveur/Principal.server.luau" \
+	's#^\tif session.jetons < 1 then$#\tif session.jetons < -1e9 then#' "rafale de 40 demandes"
+muter "une action nouvelle sans contrôle de frontière" "Serveur/Principal.server.luau" \
+	's#^local ARITES = {$#function ACTIONS.cadeauGratuit()\n\treturn true\nend\nlocal ARITES = {#' "action du serveur sans contrôle de frontière"
 muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
 	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
 
@@ -69,7 +77,7 @@ if [ "$code" -ne 0 ]; then
 	defauts=$((defauts + 1))
 fi
 if [ "$defauts" -eq 0 ]; then
-	echo "MUTATIONS : 10 détectées sur 10, jeu intact réussi"
+	echo "MUTATIONS : 14 détectées sur 14, jeu intact réussi"
 	exit 0
 fi
 echo "MUTATIONS : $defauts défaut(s)"

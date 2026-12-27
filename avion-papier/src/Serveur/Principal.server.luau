@@ -402,7 +402,12 @@ function ACTIONS.atterrir(joueur, session, anneaux)
 	return ok, resultat
 end
 
-function ACTIONS.collecter(_, session)
+-- Même condition que l'encaissement automatique du battement : être sur la dalle, hors vol
+-- (relecture D86, important 3 : l'action publique ne demandait pas la dalle).
+function ACTIONS.collecter(joueur, session)
+	if Vol.enCours(joueur) or not Terrains.surEncaissement(joueur) then
+		return false, "hors_encaissement"
+	end
 	Regles.avancer(session.profil, os.time(), contexteDe(session))
 	return Regles.collecter(session.profil)
 end

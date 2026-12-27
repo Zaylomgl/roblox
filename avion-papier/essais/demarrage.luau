@@ -379,6 +379,143 @@ do
 end
 verifier("demandes fausses refusées sans erreur")
 
+-- Frontière de chaque action (relecture D86, important 3). La liste est écrite ici, à part
+-- du serveur : nom → nombre d'arguments attendu.
+local FRONTIERE = {
+	lancer = 1,
+	atterrir = 1,
+	collecter = 0,
+	synchroniser = 0,
+	acheterAvion = 1,
+	equiperAvion = 1,
+	ameliorerSalle = 0,
+	acheterEmplacement = 0,
+	placer = 1,
+	ranger = 1,
+	vendre = 1,
+	vendreTout = 1,
+	meilleurEnclos = 0,
+	renaitre = 0,
+	reclamerQuete = 1,
+	utiliserCode = 1,
+	reclamerQuotidien = 0,
+	reclamerPalier = 1,
+	quetesDuJour = 0,
+	tutoriel = 1,
+	reglage = 2,
+}
+-- Toute action déclarée par le serveur doit figurer dans la liste (lecture du source).
+do
+	local lu, source = pcall(fs.readFile, "avion-papier/src/Serveur/Principal.server.luau")
+	assert(lu, "source du serveur introuvable : lancer l'essai depuis la racine du dépôt")
+	local declarees = {}
+	for nom in string.gmatch(source, "function ACTIONS%.([%a_]+)") do
+		declarees[nom] = true
+	end
+	local simples = string.match(source, "local SIMPLES = (%b{})")
+	assert(simples, "table SIMPLES introuvable dans le serveur")
+	for nom in string.gmatch(simples, "([%a_]+) = Regles%.") do
+		declarees[nom] = true
+	end
+	local nombre = 0
+	for nom in declarees do
+		nombre += 1
+		assert(FRONTIERE[nom] ~= nil, "action du serveur sans contrôle de frontière : " .. nom)
+	end
+	for nom in FRONTIERE do
+		assert(declarees[nom], "action contrôlée mais absente du serveur : " .. nom)
+	end
+	print("     frontière : " .. nombre .. " actions déclarées, toutes contrôlées")
+end
+-- Hors des dalles : le temps peut avancer (pour la réserve de demandes) sans encaissement.
+placer(roblox.Vector3.new(0, 3, -60))
+moteur:avancer(3)
+local function photo()
+	local e = resumeFrais()
+	local avions = 0
+	for _ in e.avions do
+		avions += 1
+	end
+	return table.concat({
+		e.argent,
+		e.emplacements,
+		e.avion,
+		avions,
+		#e.enclos,
+		#e.sac,
+		e.puissance,
+		e.renaissances,
+		e.niveauSalle,
+		e.lancers,
+	}, "|")
+end
+local avantFrontiere = photo()
+local demandes = 0
+local function refuse(raisonAttendue: string?, ...)
+	demandes += 1
+	if demandes % 6 == 0 then
+		moteur:avancer(1) -- la réserve de demandes se recharge
+	end
+	local reussi, raison = action(joueur, ...)
+	local nom = tostring((...))
+	assert(reussi == false, "demande acceptée à tort : " .. nom)
+	if raisonAttendue then
+		assert(
+			raison == raisonAttendue,
+			("%s : refus « %s » au lieu de « %s »"):format(nom, tostring(raison), raisonAttendue)
+		)
+	end
+end
+for nom, arite in FRONTIERE do
+	-- un argument de trop
+	local trop = { nom }
+	for k = 1, arite + 1 do
+		trop[k + 1] = 1
+	end
+	refuse("arguments_invalides", table.unpack(trop))
+	-- un argument de moins
+	if arite >= 1 then
+		local moins = { nom }
+		for k = 1, arite - 1 do
+			moins[k + 1] = 1
+		end
+		refuse("arguments_invalides", table.unpack(moins))
+	end
+end
+refuse("hors_encaissement", "collecter")
+refuse("filtre_invalide", "vendreTout", "tout")
+refuse(nil, "equiperAvion", "inconnu")
+refuse(nil, "equiperAvion", "cahier") -- avion réel, non possédé
+refuse(nil, "acheterAvion", "inconnu")
+refuse(nil, "acheterAvion", "legende") -- avion réel, hors de prix à ce stade
+refuse(nil, "placer", 999)
+refuse(nil, "ranger", 999)
+refuse(nil, "vendre", 999)
+refuse(nil, "renaitre")
+refuse(nil, "reclamerQuete", "inconnue")
+refuse(nil, "reclamerPalier", 0)
+refuse("valeur_invalide", "tutoriel", 1.5)
+refuse("valeur_invalide", "tutoriel", 4)
+refuse(nil, "reglage", "inconnu", true)
+refuse(nil, "lancer", 0.5)
+refuse(nil, "atterrir", 1)
+assert(photo() == avantFrontiere, "une demande refusée a changé le profil : " .. avantFrontiere .. " → " .. photo())
+verifier("frontière : arguments en trop ou en moins refusés, aucun effet d'une demande refusée")
+
+-- Réserve de demandes : une rafale est freinée, puis le joueur est de nouveau servi.
+moteur:avancer(5)
+local freinees = 0
+for _ = 1, 40 do
+	local _, raison = action(joueur, "synchroniser")
+	if raison == "trop_de_demandes" then
+		freinees += 1
+	end
+end
+assert(freinees >= 15 and freinees <= 20, "rafale de 40 demandes : " .. freinees .. " freinées (20 attendues)")
+moteur:avancer(5)
+assert(action(joueur, "synchroniser") == true, "le joueur n'est plus servi après une rafale")
+verifier("réserve de demandes : rafale freinée (" .. freinees .. " sur 40), service rétabli ensuite")
+
 -- Achat d'un emplacement quand l'argent suffit
 local okPlace, placeOuRaison = action(joueur, "acheterEmplacement")
 print("     achat d'un emplacement : " .. tostring(okPlace) .. " (" .. tostring(placeOuRaison) .. ")")
