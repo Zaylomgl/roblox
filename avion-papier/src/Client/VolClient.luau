@@ -333,6 +333,7 @@ local function voler(info, qualite: number)
 				Sons.jouer("anneau", 0.7)
 			end
 			zoneSurvolee = zone.id
+			Sons.jouer("zone")
 		end
 	end
 	Effets.vitesse(0)

@@ -1097,6 +1097,7 @@ function Interface.demarrer()
 				Etat.session.heure = os.time()
 				Etat.session.recu = os.clock()
 				if a then
+					Sons.jouer("evenement")
 					Effets.eclair(C.jaune, 0.3, 0.6)
 					Effets.texte(
 						t(if a == "tailwind" then "evenement_vent" else "evenement_chance"),
