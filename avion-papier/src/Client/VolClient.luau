@@ -126,7 +126,35 @@ local function avancement(tau: number): number
 	return 1 - (1 - tau) ^ 1.45
 end
 
+-- Pose du pilote pendant le vol : allongé (le siège basculé s'en charge côté serveur),
+-- jambes tendues (on arrête l'animation « assis ») et bras vers l'avant. Purement visuel :
+-- tout est protégé, une erreur ici ne gêne pas le vol. Non vérifié dans le moteur.
+local EPAULES = { "RightShoulder", "LeftShoulder" }
+
+local function poserPilote(actif: boolean)
+	pcall(function()
+		local personnage = joueur.Character
+		local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+		local animateur = humanoide and humanoide:FindFirstChildOfClass("Animator")
+		if not personnage or not animateur then
+			return
+		end
+		if actif then
+			for _, piste in animateur:GetPlayingAnimationTracks() do
+				piste:Stop(0.1)
+			end
+		end
+		for _, nom in EPAULES do
+			local joint = personnage:FindFirstChild(nom, true)
+			if joint and joint:IsA("Motor6D") then
+				joint.Transform = if actif then CFrame.Angles(math.rad(170), 0, 0) else CFrame.identity
+			end
+		end
+	end)
+end
+
 local function finirVol(resultat, position: Vector3)
+	poserPilote(false)
 	cadreVol.Visible = false
 	flecheG.Visible = false
 	flecheD.Visible = false
@@ -226,6 +254,7 @@ local function voler(info, qualite: number)
 		end
 		precedent = tau
 		tau = math.min(1, (os.clock() - debut) / duree)
+		poserPilote(true)
 		affichee += (cible - affichee) * math.clamp(dt * 5, 0, 1)
 
 		-- Pilotage : clavier, manette, boutons tactiles

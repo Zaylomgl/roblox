@@ -118,7 +118,11 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 		siege.CanCollide = false
 		siege.CanTouch = false
 		siege.Massless = true
-		siege.CFrame = racine.CFrame * CFrame.new(0, 0.5, 1)
+		-- Le pilote est allongé à plat ventre sur l'avion, tête vers l'avant : le siège est
+		-- basculé pour que son « haut » pointe vers le nez de l'avion. Avant (constat du
+		-- 27/12/2026), le siège était à plat et le personnage restait dressé sur l'avion.
+		-- Position et rendu à régler dans Studio : non vérifiés dans le moteur.
+		siege.CFrame = racine.CFrame * CFrame.new(0, 0.9, 2.2) * CFrame.Angles(-math.pi / 2, 0, 0)
 		local soudure = Instance.new("WeldConstraint")
 		soudure.Part0 = racine
 		soudure.Part1 = siege
