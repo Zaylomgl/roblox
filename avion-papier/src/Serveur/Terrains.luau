@@ -29,7 +29,15 @@ local function rgb(hex: number): Color3
 	return Color3.fromRGB(bit32.rshift(hex, 16), bit32.band(bit32.rshift(hex, 8), 255), bit32.band(hex, 255))
 end
 
-local function piece(parent: Instance, nom: string, taille: Vector3, cf: CFrame, couleur: Color3, matiere: Enum.Material?, collision: boolean?): Part
+local function piece(
+	parent: Instance,
+	nom: string,
+	taille: Vector3,
+	cf: CFrame,
+	couleur: Color3,
+	matiere: Enum.Material?,
+	collision: boolean?
+): Part
 	local p = Instance.new("Part")
 	p.Name = nom
 	p.Size = taille
@@ -45,8 +53,23 @@ local function piece(parent: Instance, nom: string, taille: Vector3, cf: CFrame,
 	return p
 end
 
-local function disque(parent: Instance, nom: string, rayon: number, hauteur: number, pos: Vector3, couleur: Color3, matiere: Enum.Material?): Part
-	local p = piece(parent, nom, Vector3.new(hauteur, rayon * 2, rayon * 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), couleur, matiere)
+local function disque(
+	parent: Instance,
+	nom: string,
+	rayon: number,
+	hauteur: number,
+	pos: Vector3,
+	couleur: Color3,
+	matiere: Enum.Material?
+): Part
+	local p = piece(
+		parent,
+		nom,
+		Vector3.new(hauteur, rayon * 2, rayon * 2),
+		CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)),
+		couleur,
+		matiere
+	)
 	p.Shape = Enum.PartType.Cylinder
 	return p
 end
@@ -94,13 +117,34 @@ local function construireTerrain(indice: number): Model
 	modele.Name = "Terrain" .. indice
 	local largeur, profondeur = M.largeurTerrain, M.profondeurTerrain
 
-	local dalle = piece(modele, "Dalle", Vector3.new(largeur, 0.5, profondeur), CFrame.new(cx, 0.25, -profondeur / 2), rgb(0xE9DFC8), Enum.Material.Sand)
+	local dalle = piece(
+		modele,
+		"Dalle",
+		Vector3.new(largeur, 0.5, profondeur),
+		CFrame.new(cx, 0.25, -profondeur / 2),
+		rgb(0xE9DFC8),
+		Enum.Material.Sand
+	)
 	modele.PrimaryPart = dalle
 	-- Bordure
 	for _, cote in { -1, 1 } do
-		piece(modele, "Bordure", Vector3.new(1, 1.4, profondeur), CFrame.new(cx + cote * largeur / 2, 0.7, -profondeur / 2), rgb(0xFFFFFF))
+		piece(
+			modele,
+			"Bordure",
+			Vector3.new(1, 1.4, profondeur),
+			CFrame.new(cx + cote * largeur / 2, 0.7, -profondeur / 2),
+			rgb(0xFFFFFF)
+		)
 		for z = -profondeur + 4, -4, 12 do
-			piece(modele, "Balise", Vector3.new(1.4, 0.4, 1.4), CFrame.new(cx + cote * largeur / 2, 1.6, z), rgb(0xFFC83C), Enum.Material.Neon, false)
+			piece(
+				modele,
+				"Balise",
+				Vector3.new(1.4, 0.4, 1.4),
+				CFrame.new(cx + cote * largeur / 2, 1.6, z),
+				rgb(0xFFC83C),
+				Enum.Material.Neon,
+				false
+			)
 		end
 	end
 	piece(modele, "Bordure", Vector3.new(largeur, 1.4, 1), CFrame.new(cx, 0.7, -profondeur), rgb(0xFFFFFF))
@@ -118,7 +162,16 @@ local function construireTerrain(indice: number): Model
 	rampe.Parent = modele
 	for i = 0, 2 do
 		for _, cote in { -1, 1 } do
-			piece(modele, "Chevron", Vector3.new(5, 0.1, 1), CFrame.new(cx + cote * 1.7, h + 0.06, M.zPasDeTir - 3 + i * 3.4) * CFrame.Angles(0, math.rad(cote * 35), 0), rgb(0xFFFFFF), Enum.Material.Neon, false)
+			piece(
+				modele,
+				"Chevron",
+				Vector3.new(5, 0.1, 1),
+				CFrame.new(cx + cote * 1.7, h + 0.06, M.zPasDeTir - 3 + i * 3.4)
+					* CFrame.Angles(0, math.rad(cote * 35), 0),
+				rgb(0xFFFFFF),
+				Enum.Material.Neon,
+				false
+			)
 		end
 	end
 	local titre = etiquette(pas, "Titre", 7.5, UDim2.fromOffset(220, 46), 140)
@@ -126,17 +179,27 @@ local function construireTerrain(indice: number): Model
 	titre.TextColor3 = rgb(0xFFE36B)
 
 	-- Plot d'encaissement
-	local encaissement = disque(modele, "Encaissement", 5.5, 0.5, Vector3.new(cx - 17, 0.7, -21), rgb(0x4FD46B), Enum.Material.Neon)
+	local encaissement =
+		disque(modele, "Encaissement", 5.5, 0.5, Vector3.new(cx - 17, 0.7, -21), rgb(0x4FD46B), Enum.Material.Neon)
 	encaissement.Transparency = 0.15
 	local texteCaisse = etiquette(encaissement, "Montant", 5, UDim2.fromOffset(230, 70), 120)
 	texteCaisse.Text = Textes.t("encaisser")
 	texteCaisse.TextColor3 = rgb(0xB8FFC4)
 
 	-- Soufflerie
-	local soufflerie = disque(modele, "Soufflerie", 5.5, 0.5, Vector3.new(cx + 17, 0.7, -21), rgb(0x8AD4F2), Enum.Material.Neon)
+	local soufflerie =
+		disque(modele, "Soufflerie", 5.5, 0.5, Vector3.new(cx + 17, 0.7, -21), rgb(0x8AD4F2), Enum.Material.Neon)
 	soufflerie.Transparency = 0.15
 	for i = 0, 2 do
-		local anneau = disque(modele, "Arceau", 5.6 - i * 0.5, 0.5, Vector3.new(cx + 17, 4 + i * 3.4, -21), rgb(0xFFFFFF), Enum.Material.SmoothPlastic)
+		local anneau = disque(
+			modele,
+			"Arceau",
+			5.6 - i * 0.5,
+			0.5,
+			Vector3.new(cx + 17, 4 + i * 3.4, -21),
+			rgb(0xFFFFFF),
+			Enum.Material.SmoothPlastic
+		)
 		anneau.Transparency = 0.75
 		anneau.CanCollide = false
 	end
@@ -268,7 +331,10 @@ function Terrains.maj(joueur: Player, profil, revenu: number)
 				d.Enabled = false
 			end
 		end
-		expose:PivotTo(CFrame.new(Terrains.positionPasDeTir(indice) + Vector3.new(0, 2.6, 4.5)) * CFrame.Angles(math.rad(8), math.rad(180), 0))
+		expose:PivotTo(
+			CFrame.new(Terrains.positionPasDeTir(indice) + Vector3.new(0, 2.6, 4.5))
+				* CFrame.Angles(math.rad(8), math.rad(180), 0)
+		)
 		expose.Parent = modele
 	end
 end

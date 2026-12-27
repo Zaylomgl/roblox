@@ -69,8 +69,11 @@ local function etiqueter(modele: Model, creature)
 	revenu.TextScaled = true
 	revenu.TextColor3 = Color3.fromRGB(150, 255, 170)
 	revenu.TextStrokeTransparency = 0
-	local ok, valeur = pcall(Formules.revenuCreature, { espece = creature.e, taille = creature.t, mutation = creature.m }, Etat.profil)
-	revenu.Text = if ok and type(valeur) == "number" then Textes.t("par_seconde", "$" .. Formules.abreger(valeur)) else ""
+	local ok, valeur =
+		pcall(Formules.revenuCreature, { espece = creature.e, taille = creature.t, mutation = creature.m }, Etat.profil)
+	revenu.Text = if ok and type(valeur) == "number"
+		then Textes.t("par_seconde", "$" .. Formules.abreger(valeur))
+		else ""
 	revenu.Parent = gui
 	gui.Parent = modele.PrimaryPart
 end
@@ -124,7 +127,12 @@ local function dessiner(terrain: Model)
 					end
 				end
 				modele.Parent = dossier
-				etat.creatures[n] = { signature = creature.e .. "|" .. tostring(creature.t) .. "|" .. tostring(creature.m), modele = modele, base = base, phase = n * 1.7 }
+				etat.creatures[n] = {
+					signature = creature.e .. "|" .. tostring(creature.t) .. "|" .. tostring(creature.m),
+					modele = modele,
+					base = base,
+					phase = n * 1.7,
+				}
 			end
 		end
 	end
@@ -174,7 +182,9 @@ function EnclosClient.demarrer()
 				for _, entree in etat.creatures do
 					local racineCreature = entree.modele.PrimaryPart
 					if racineCreature then
-						racineCreature.CFrame = entree.base * CFrame.new(0, math.abs(math.sin(t * 2.2 + entree.phase)) * 0.45, 0) * CFrame.Angles(0, math.sin(t * 0.7 + entree.phase) * 0.25, 0)
+						racineCreature.CFrame = entree.base
+							* CFrame.new(0, math.abs(math.sin(t * 2.2 + entree.phase)) * 0.45, 0)
+							* CFrame.Angles(0, math.sin(t * 0.7 + entree.phase) * 0.25, 0)
 					end
 				end
 			end

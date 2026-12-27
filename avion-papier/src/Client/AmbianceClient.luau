@@ -17,7 +17,8 @@ AmbianceClient.zone = Catalogue.ZONES[1]
 
 function AmbianceClient.demarrer()
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", Lighting)
-	local couleurs = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect", Lighting)
+	local couleurs = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+		or Instance.new("ColorCorrectionEffect", Lighting)
 	local camera = workspace.CurrentCamera
 	local heure = Lighting.ClockTime
 	RunService.RenderStepped:Connect(function(dt)

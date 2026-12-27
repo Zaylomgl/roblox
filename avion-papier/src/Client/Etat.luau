@@ -5,7 +5,6 @@
 	f("annonce", ...) pour les annonces du serveur.
 ]]
 
-local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Reseau = require(ReplicatedStorage:WaitForChild("Partage"):WaitForChild("Reseau"))
@@ -41,13 +40,13 @@ end
 
 function Etat.demarrer()
 	canaux = Reseau.attendre()
-	canaux.etat.OnClientEvent:Connect(function(json, resume, session)
-		local ok, profil = pcall(HttpService.JSONDecode, HttpService, json)
-		if not ok then
+	-- Le résumé des règles est une copie du profil, plus revenu, distanceMax et prochainAchat.
+	canaux.etat.OnClientEvent:Connect(function(resume, session)
+		if type(resume) ~= "table" then
 			return
 		end
-		Etat.profil = profil
-		Etat.resume = resume or {}
+		Etat.profil = resume
+		Etat.resume = resume
 		Etat.session = session or Etat.session
 		Etat.session.recu = os.clock()
 		Etat.pret = true

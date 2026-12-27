@@ -83,11 +83,12 @@ end
 
 local function distancePrevue(base: number, qualite: number, anneaux: number): number
 	local p = Etat.profil
-	local ok, d = pcall(Formules.distance, p.puissance, p.avion, p.renaissances, qualite, anneaux, Etat.session.evenement)
+	local ok, d =
+		pcall(Formules.distance, p.puissance, p.avion, p.renaissances, qualite, anneaux, Etat.session.evenement)
 	if ok and type(d) == "number" and d == d then
 		return d
 	end
-	return base * (1 + 0.03 * anneaux)
+	return base * (0.6 + 0.4 * qualite) * (1 + 0.025 * anneaux)
 end
 
 local function creerAnneau(parent: Instance): Model
@@ -112,7 +113,8 @@ local function creerAnneau(parent: Instance): Model
 		segment.CanQuery = false
 		segment.CanTouch = false
 		segment.CastShadow = false
-		segment.CFrame = CFrame.new(math.cos(angle) * RAYON_ANNEAU, math.sin(angle) * RAYON_ANNEAU, 0) * CFrame.Angles(0, 0, angle + math.pi / 2)
+		segment.CFrame = CFrame.new(math.cos(angle) * RAYON_ANNEAU, math.sin(angle) * RAYON_ANNEAU, 0)
+			* CFrame.Angles(0, 0, angle + math.pi / 2)
 		segment.Parent = modele
 	end
 	modele.Parent = parent
@@ -153,13 +155,16 @@ local function voler(info, qualite: number)
 	local camera = workspace.CurrentCamera
 	local indice = indiceTerrain() or 1
 	local cx = Ambiances.xTerrain(indice)
-	local depart: Vector3 = if typeof(info.depart) == "Vector3" then info.depart else Vector3.new(cx, 7, M.zPasDeTir + 5)
+	local depart: Vector3 = if typeof(info.depart) == "Vector3"
+		then info.depart
+		else Vector3.new(cx, 7, M.zPasDeTir + 5)
 
+	-- distanceBase est le lancer parfait sans anneau ; la jauge décide de la distance réelle.
 	local base = info.distanceBase
 	local nombreAnneaux = math.clamp(info.anneauxMax or 0, 0, 20)
-	local cible = base
-	local affichee = base
-	local duree = 5 + 9 * (1 - math.exp(-base / 1500))
+	local cible = distancePrevue(base, qualite, 0)
+	local affichee = cible
+	local duree = Ambiances.dureeVol(cible)
 	local scene = Instance.new("Folder")
 	scene.Name = "AnneauxLocaux"
 	scene.Parent = workspace
@@ -171,7 +176,12 @@ local function voler(info, qualite: number)
 	local decalage = 0
 	for i = 1, nombreAnneaux do
 		decalage = if premiersVols then 0 else math.clamp(decalage + hasard:NextNumber(-22, 22), -34, 34)
-		anneaux[i] = { tau = 0.14 + (i - 0.5) / nombreAnneaux * 0.66, decalage = decalage, modele = creerAnneau(scene), etat = "attente" }
+		anneaux[i] = {
+			tau = 0.14 + (i - 0.5) / nombreAnneaux * 0.66,
+			decalage = decalage,
+			modele = creerAnneau(scene),
+			etat = "attente",
+		}
 	end
 	local pris = 0
 
@@ -216,7 +226,12 @@ local function voler(info, qualite: number)
 
 		-- Pilotage : clavier, manette, boutons tactiles
 		local sens = 0
-		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Q) or UserInputService:IsKeyDown(Enum.KeyCode.Left) or toucheG then
+		if
+			UserInputService:IsKeyDown(Enum.KeyCode.A)
+			or UserInputService:IsKeyDown(Enum.KeyCode.Q)
+			or UserInputService:IsKeyDown(Enum.KeyCode.Left)
+			or toucheG
+		then
 			sens += 1
 		end
 		if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) or toucheD then
@@ -245,7 +260,13 @@ local function voler(info, qualite: number)
 						for _, segment in anneau.modele:GetChildren() do
 							if segment:IsA("BasePart") and segment ~= anneau.modele.PrimaryPart then
 								segment.Color = Color3.fromRGB(120, 255, 150)
-								TweenService:Create(segment, TweenInfo.new(0.35), { Transparency = 1, Size = segment.Size * 2.2 }):Play()
+								TweenService
+									:Create(
+										segment,
+										TweenInfo.new(0.35),
+										{ Transparency = 1, Size = segment.Size * 2.2 }
+									)
+									:Play()
 							end
 						end
 					else
@@ -267,14 +288,16 @@ local function voler(info, qualite: number)
 		if direction.Magnitude < 0.01 then
 			direction = Vector3.new(0, -0.2, 1)
 		end
-		local cf = CFrame.lookAt(position, position + direction) * CFrame.Angles(0, 0, math.rad(-vitesseLaterale / VITESSE_LATERALE * 28))
+		local cf = CFrame.lookAt(position, position + direction)
+			* CFrame.Angles(0, 0, math.rad(-vitesseLaterale / VITESSE_LATERALE * 28))
 		racine.CFrame = cf
 		racine.AssemblyLinearVelocity = direction.Unit * (direction.Magnitude / math.max(0.01 * duree, 1e-3))
 		racine.AssemblyAngularVelocity = Vector3.zero
 
 		-- Caméra de poursuite
 		local vitesse = (affichee / duree) * 1.45 * (1 - tau) ^ 0.45
-		local voulue = CFrame.lookAt(position - direction.Unit * 26 + Vector3.new(0, 9, 0), position + direction.Unit * 18)
+		local voulue =
+			CFrame.lookAt(position - direction.Unit * 26 + Vector3.new(0, 9, 0), position + direction.Unit * 18)
 		cameraCF = cameraCF:Lerp(voulue, math.clamp(dt * 9, 0, 1))
 		camera.CFrame = cameraCF
 		camera.FieldOfView = 70 + math.clamp(vitesse / 14, 0, 22)
@@ -318,8 +341,16 @@ local function lancer()
 		VolClient.phase = "envoi"
 		cadreJauge.Visible = false
 		boutonLancer.Visible = false
-		local verdict = if qualite >= 0.95 then "parfait" elseif qualite >= 0.8 then "super" elseif qualite >= 0.5 then "bien" else "rate"
-		UI.message(Textes.t(verdict), if qualite >= 0.8 then UI.C.vert elseif qualite >= 0.5 then UI.C.jaune else UI.C.rouge, 1.4)
+		local verdict = if qualite >= 0.95
+			then "parfait"
+			elseif qualite >= 0.8 then "super"
+			elseif qualite >= 0.5 then "bien"
+			else "rate"
+		UI.message(
+			Textes.t(verdict),
+			if qualite >= 0.8 then UI.C.vert elseif qualite >= 0.5 then UI.C.jaune else UI.C.rouge,
+			1.4
+		)
 		local ok, info = Etat.action("lancer", qualite)
 		if ok and type(info) == "table" then
 			Etat.enVol = true
@@ -334,32 +365,135 @@ end
 
 function VolClient.demarrer()
 	local racine = UI.racine()
-	boutonLancer = UI.bouton({ Name = "Lancer", Text = Textes.t("lancer"), BackgroundColor3 = UI.C.jaune, TextColor3 = UI.C.blanc, TextSize = 44, Size = UDim2.fromOffset(300, 104), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Visible = false, ZIndex = 10, Parent = racine, Action = lancer })
+	boutonLancer = UI.bouton({
+		Name = "Lancer",
+		Text = Textes.t("lancer"),
+		BackgroundColor3 = UI.C.jaune,
+		TextColor3 = UI.C.blanc,
+		TextSize = 44,
+		Size = UDim2.fromOffset(300, 104),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -34),
+		Visible = false,
+		ZIndex = 10,
+		Parent = racine,
+		Action = lancer,
+	})
 
-	cadreJauge = UI.cadre({ Name = "Jauge", BackgroundColor3 = UI.C.sombre, Size = UDim2.fromOffset(460, 54), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -160), Visible = false, ZIndex = 10, Parent = racine })
-	local barre = UI.creer("Frame", { BackgroundColor3 = UI.C.rouge, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), ZIndex = 11, Parent = cadreJauge })
+	cadreJauge = UI.cadre({
+		Name = "Jauge",
+		BackgroundColor3 = UI.C.sombre,
+		Size = UDim2.fromOffset(460, 54),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -160),
+		Visible = false,
+		ZIndex = 10,
+		Parent = racine,
+	})
+	local barre = UI.creer("Frame", {
+		BackgroundColor3 = UI.C.rouge,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.new(1, -12, 1, -12),
+		ZIndex = 11,
+		Parent = cadreJauge,
+	})
 	UI.coin(barre, 8)
-	UI.creer("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, UI.C.rouge),
-		ColorSequenceKeypoint.new(0.25, UI.C.jaune),
-		ColorSequenceKeypoint.new(0.4, UI.C.vert),
-		ColorSequenceKeypoint.new(0.6, UI.C.vert),
-		ColorSequenceKeypoint.new(0.75, UI.C.jaune),
-		ColorSequenceKeypoint.new(1, UI.C.rouge),
-	}), Parent = barre })
-	UI.creer("Frame", { BackgroundColor3 = UI.C.blanc, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.05, 0, 1, 0), ZIndex = 12, Parent = barre })
-	marqueur = UI.creer("Frame", { BackgroundColor3 = UI.C.blanc, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 10, 1, 22), ZIndex = 13, Parent = barre })
+	UI.creer("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, UI.C.rouge),
+			ColorSequenceKeypoint.new(0.25, UI.C.jaune),
+			ColorSequenceKeypoint.new(0.4, UI.C.vert),
+			ColorSequenceKeypoint.new(0.6, UI.C.vert),
+			ColorSequenceKeypoint.new(0.75, UI.C.jaune),
+			ColorSequenceKeypoint.new(1, UI.C.rouge),
+		}),
+		Parent = barre,
+	})
+	UI.creer("Frame", {
+		BackgroundColor3 = UI.C.blanc,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(0.05, 0, 1, 0),
+		ZIndex = 12,
+		Parent = barre,
+	})
+	marqueur = UI.creer("Frame", {
+		BackgroundColor3 = UI.C.blanc,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.new(0, 10, 1, 22),
+		ZIndex = 13,
+		Parent = barre,
+	})
 	UI.coin(marqueur, 5)
 	UI.trait(marqueur, 3)
-	UI.texte({ Text = Textes.t("lancer_aide"), TextSize = 24, Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, -40), ZIndex = 11, Parent = cadreJauge })
+	UI.texte({
+		Text = Textes.t("lancer_aide"),
+		TextSize = 24,
+		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromOffset(0, -40),
+		ZIndex = 11,
+		Parent = cadreJauge,
+	})
 
-	cadreVol = UI.creer("Frame", { Name = "Vol", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(520, 150), Visible = false, ZIndex = 10, Parent = racine })
-	texteDistance = UI.texte({ Text = "0", TextSize = 60, Size = UDim2.new(1, 0, 0, 66), ZIndex = 11, Parent = cadreVol })
-	texteZone = UI.texte({ Text = "", TextSize = 30, Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 66), ZIndex = 11, Parent = cadreVol })
-	texteAnneaux = UI.texte({ Text = "", TextSize = 30, TextColor3 = UI.C.jaune, Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 104), ZIndex = 11, Parent = cadreVol })
+	cadreVol = UI.creer("Frame", {
+		Name = "Vol",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 64),
+		Size = UDim2.fromOffset(520, 150),
+		Visible = false,
+		ZIndex = 10,
+		Parent = racine,
+	})
+	texteDistance =
+		UI.texte({ Text = "0", TextSize = 60, Size = UDim2.new(1, 0, 0, 66), ZIndex = 11, Parent = cadreVol })
+	texteZone = UI.texte({
+		Text = "",
+		TextSize = 30,
+		Size = UDim2.new(1, 0, 0, 36),
+		Position = UDim2.fromOffset(0, 66),
+		ZIndex = 11,
+		Parent = cadreVol,
+	})
+	texteAnneaux = UI.texte({
+		Text = "",
+		TextSize = 30,
+		TextColor3 = UI.C.jaune,
+		Size = UDim2.new(1, 0, 0, 36),
+		Position = UDim2.fromOffset(0, 104),
+		ZIndex = 11,
+		Parent = cadreVol,
+	})
 
-	flecheG = UI.bouton({ Name = "Gauche", Text = "<", BackgroundColor3 = UI.C.bleu, TextSize = 60, Size = UDim2.fromOffset(130, 130), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 30, 1, -40), Visible = false, ZIndex = 10, Parent = racine })
-	flecheD = UI.bouton({ Name = "Droite", Text = ">", BackgroundColor3 = UI.C.bleu, TextSize = 60, Size = UDim2.fromOffset(130, 130), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -30, 1, -40), Visible = false, ZIndex = 10, Parent = racine })
+	flecheG = UI.bouton({
+		Name = "Gauche",
+		Text = "<",
+		BackgroundColor3 = UI.C.bleu,
+		TextSize = 60,
+		Size = UDim2.fromOffset(130, 130),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 30, 1, -40),
+		Visible = false,
+		ZIndex = 10,
+		Parent = racine,
+	})
+	flecheD = UI.bouton({
+		Name = "Droite",
+		Text = ">",
+		BackgroundColor3 = UI.C.bleu,
+		TextSize = 60,
+		Size = UDim2.fromOffset(130, 130),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -30, 1, -40),
+		Visible = false,
+		ZIndex = 10,
+		Parent = racine,
+	})
 	flecheG.MouseButton1Down:Connect(function()
 		toucheG = true
 	end)
@@ -382,7 +516,11 @@ function VolClient.demarrer()
 		if traite then
 			return
 		end
-		if entree.KeyCode == Enum.KeyCode.E or entree.KeyCode == Enum.KeyCode.ButtonX or entree.KeyCode == Enum.KeyCode.Return then
+		if
+			entree.KeyCode == Enum.KeyCode.E
+			or entree.KeyCode == Enum.KeyCode.ButtonX
+			or entree.KeyCode == Enum.KeyCode.Return
+		then
 			lancer()
 		end
 	end)
@@ -404,7 +542,9 @@ function VolClient.demarrer()
 				VolClient.phase = "repos"
 				cadreJauge.Visible = false
 			end
-			boutonLancer.Visible = dessus and (VolClient.phase == "repos" or VolClient.phase == "jauge") and not UI.panneauOuvert()
+			boutonLancer.Visible = dessus
+				and (VolClient.phase == "repos" or VolClient.phase == "jauge")
+				and not UI.panneauOuvert()
 		end
 	end)
 

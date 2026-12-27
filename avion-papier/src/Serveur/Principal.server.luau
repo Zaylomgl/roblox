@@ -11,10 +11,10 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Catalogue = require(Partage.Catalogue)
+local Formules = require(Partage.Formules)
 local Profil = require(Partage.Profil)
 local Regles = require(Partage.Regles)
 local Reseau = require(Partage.Reseau)
@@ -24,10 +24,9 @@ local Sauvegarde = require(script.Parent.Noyau.Sauvegarde)
 local Terrains = require(script.Parent.Terrains)
 local Vol = require(script.Parent.Vol)
 
-local PERIODE_SAUVEGARDE = 75 -- secondes
-local PERIODE_EVENEMENT = 600
-local DUREE_EVENEMENT = 60
-local EVENEMENTS = { "vent", "chance" }
+local PERIODE_EVENEMENT = Catalogue.EVENEMENTS.intervalle
+local DUREE_EVENEMENT = Catalogue.EVENEMENTS.duree
+local EVENEMENTS = { "lucky_skies", "tailwind" }
 
 -- Monde -----------------------------------------------------------------------
 
@@ -72,6 +71,12 @@ do
 	end
 end
 
+local function cleDe(joueur: Player): string
+	return "joueur_" .. joueur.UserId
+end
+
+-- Le module de sauvegarde enregistre lui-même toutes les minutes, renouvelle le
+-- verrou de session et se raccorde à la fermeture du serveur.
 local sauvegarde = Sauvegarde.nouveau(magasin, {
 	jobId = if game.JobId ~= "" then game.JobId else "studio-" .. HttpService:GenerateGUID(false),
 	maintenant = os.time,
@@ -79,15 +84,19 @@ local sauvegarde = Sauvegarde.nouveau(magasin, {
 	journal = function(message)
 		warn("[Sauvegarde] " .. message)
 	end,
+	-- Un autre serveur a repris le profil : ce serveur ne doit plus y écrire.
+	perteVerrou = function(cle)
+		for _, joueur in Players:GetPlayers() do
+			if cleDe(joueur) == cle then
+				joueur:Kick("Your data was opened on another server. Please rejoin.")
+			end
+		end
+	end,
 })
-
-local function cleDe(joueur: Player): string
-	return "joueur_" .. joueur.UserId
-end
 
 -- Sessions ----------------------------------------------------------------------
 
-type Session = { profil: any, debut: number, amis: number, prochaineSauvegarde: number, jetons: number, dernierJeton: number, sale: boolean }
+type Session = { profil: any, debut: number, amis: number, jetons: number, dernierJeton: number, suspect: boolean }
 
 local sessions: { [Player]: Session } = {}
 local generateur = Random.new()
@@ -97,6 +106,8 @@ end
 
 local evenement: string? = nil
 local finEvenement = 0
+
+local abandonnerVol
 
 local function contexteDe(session: Session)
 	return { amis = session.amis, evenement = evenement, pass = {} }
@@ -111,10 +122,13 @@ local function envoyerEtat(joueur: Player)
 	if not session then
 		return
 	end
-	local contexte = contexteDe(session)
-	local resume = Regles.resume(session.profil, contexte)
+	local ok, resume = Regles.resume(session.profil, contexteDe(session))
+	if not ok then
+		warn("[Etat] résumé refusé : " .. tostring(resume))
+		return
+	end
 	Terrains.maj(joueur, session.profil, resume.revenu or 0)
-	Etat:FireClient(joueur, HttpService:JSONEncode(session.profil), resume, {
+	Etat:FireClient(joueur, resume, {
 		secondes = secondesDe(session),
 		evenement = evenement,
 		finEvenement = finEvenement,
@@ -123,7 +137,7 @@ local function envoyerEtat(joueur: Player)
 	})
 	local stats = joueur:FindFirstChild("leaderstats")
 	if stats then
-		(stats :: any).Rebirths.Value = session.profil.renaissances or 0;
+		(stats :: any).Rebirths.Value = session.profil.renaissances or 0
 		(stats :: any).Best.Value = math.floor(session.profil.meilleureDistance or 0)
 	end
 end
@@ -160,6 +174,15 @@ local function placerPersonnage(joueur: Player, personnage: Model)
 	end)
 end
 
+-- Un vol interrompu (mort, départ) rend aussi le ticket aux règles.
+abandonnerVol = function(joueur: Player)
+	Vol.abandonner(joueur)
+	local session = sessions[joueur]
+	if session and session.profil.vol then
+		Regles.annulerLancer(session.profil)
+	end
+end
+
 local function arrivee(joueur: Player)
 	local indice = Terrains.attribuer(joueur)
 	if not indice then
@@ -177,41 +200,35 @@ local function arrivee(joueur: Player)
 	stats.Parent = joueur
 
 	joueur.CharacterAdded:Connect(function(personnage)
-		Vol.abandonner(joueur)
+		abandonnerVol(joueur)
 		placerPersonnage(joueur, personnage)
 	end)
 	if joueur.Character then
 		placerPersonnage(joueur, joueur.Character)
 	end
 
-	local maintenant = os.time()
-	local donnees, erreur = sauvegarde:charger(cleDe(joueur))
+	local profil, erreur = sauvegarde:charger(cleDe(joueur), Profil.migrer)
 	if not joueur.Parent then
 		-- parti pendant le chargement : rendre le verrou sans rien changer
-		if donnees ~= nil or not erreur then
-			sauvegarde:sauvegarder(cleDe(joueur), donnees, true)
+		if profil then
+			sauvegarde:sauvegarder(cleDe(joueur), nil, true)
 		end
 		return
 	end
-	if donnees == nil and erreur then
+	if not profil then
+		-- Jamais de profil vierge à la place d'un profil qui n'a pas pu être lu.
 		joueur:Kick("Your data could not be loaded. Please rejoin in a minute. (" .. tostring(erreur) .. ")")
 		return
 	end
-	local profil = if donnees then Profil.migrer(donnees, maintenant) else Profil.nouveau(maintenant)
-	local session: Session = {
-		profil = profil,
-		debut = os.clock(),
-		amis = 0,
-		prochaineSauvegarde = os.clock() + PERIODE_SAUVEGARDE + generateur:NextNumber(0, 20),
-		jetons = 20,
-		dernierJeton = os.clock(),
-		sale = false,
-	}
+	local maintenant = os.time()
+	local session: Session =
+		{ profil = profil, debut = os.clock(), amis = 0, jetons = 20, dernierJeton = os.clock(), suspect = false }
 	sessions[joueur] = session
-	local _, gain = Regles.avancer(profil, maintenant, contexteDe(session))
-	pcall(Regles.quetesDuJour, profil, maintenant, hasard)
+	-- Un seul rattrapage hors ligne, plafonné et sans bonus d'amis, avant toute action.
+	local _, gain = Regles.avancer(profil, maintenant, { horsLigne = true })
+	Regles.quetesDuJour(profil, maintenant, hasard)
 	envoyerEtat(joueur)
-	if type(gain) == "number" and gain > 0 and donnees then
+	if type(gain) == "number" and gain > 0 then
 		Annonce:FireClient(joueur, "hors_ligne", gain)
 	end
 	task.spawn(compterAmis)
@@ -219,7 +236,7 @@ end
 
 local function depart(joueur: Player)
 	local session = sessions[joueur]
-	Vol.abandonner(joueur)
+	abandonnerVol(joueur)
 	Terrains.liberer(joueur)
 	if not session then
 		return
@@ -244,7 +261,13 @@ local function annoncerRare(joueur: Player, resultat)
 		end
 	end
 	if rang >= 5 or resultat.creature.mutation == "origami" or resultat.creature.mutation == "arc_en_ciel" then
-		Annonce:FireAllClients("rare", joueur.DisplayName, resultat.creature.espece, resultat.creature.mutation, resultat.creature.taille)
+		Annonce:FireAllClients(
+			"rare",
+			joueur.DisplayName,
+			resultat.creature.espece,
+			resultat.creature.mutation,
+			resultat.creature.taille
+		)
 	end
 end
 
@@ -260,6 +283,15 @@ function ACTIONS.atterrir(joueur, session, anneaux)
 	local ok, resultat = Vol.atterrir(joueur, session.profil, anneaux, hasard, os.time(), contexteDe(session))
 	if ok then
 		annoncerRare(joueur, resultat)
+		-- Aucun contrôle de la jauge côté serveur (voir REPONSE-CLAUDE.md, B1) : on note seulement
+		-- un taux de lancers parfaits invraisemblable, sans sanction automatique.
+		local p = session.profil
+		if not session.suspect and p.lancers >= 50 and p.perfects / p.lancers > 0.9 then
+			session.suspect = true
+			warn(string.format("[Triche ?] %s : %d lancers parfaits sur %d", joueur.Name, p.perfects, p.lancers))
+		end
+	elseif resultat ~= "pas_en_vol" and resultat ~= "trop_tot" and session.profil.vol then
+		Regles.annulerLancer(session.profil)
 	end
 	return ok, resultat
 end
@@ -301,8 +333,12 @@ function ACTIONS.reclamerPalier(_, session, indice)
 	return Regles.reclamerPalier(session.profil, indice, secondesDe(session), hasard)
 end
 
+function ACTIONS.quetesDuJour(_, session)
+	return Regles.quetesDuJour(session.profil, os.time(), hasard)
+end
+
 function ACTIONS.tutoriel(_, session, etape)
-	if type(etape) == "number" and etape == etape and etape >= 0 and etape <= 20 then
+	if type(etape) == "number" and etape == etape and etape >= 0 and etape <= 3 then
 		session.profil.tutoriel = math.max(session.profil.tutoriel or 0, math.floor(etape))
 		return true, session.profil.tutoriel
 	end
@@ -310,7 +346,7 @@ function ACTIONS.tutoriel(_, session, etape)
 end
 
 function ACTIONS.reglage(_, session, nom, valeur)
-	local permis = { musique = true, sons = true, qualite = true }
+	local permis = { musique = true, sons = true }
 	if type(nom) == "string" and permis[nom] and type(valeur) == "boolean" then
 		session.profil.reglages = session.profil.reglages or {}
 		session.profil.reglages[nom] = valeur
@@ -342,7 +378,6 @@ Action.OnServerInvoke = function(joueur: Player, nom: any, ...)
 		return false, "erreur_interne"
 	end
 	if ok then
-		session.sale = true
 		envoyerEtat(joueur)
 	end
 	return ok, resultat
@@ -359,6 +394,8 @@ Vol.surDelai = function(joueur: Player)
 	if ok then
 		envoyerEtat(joueur)
 		Annonce:FireClient(joueur, "atterrissage_force", resultat)
+	else
+		abandonnerVol(joueur)
 	end
 end
 
@@ -366,7 +403,6 @@ end
 
 local function battement()
 	local maintenant = os.time()
-	local horloge = os.clock()
 	if evenement and maintenant >= finEvenement then
 		evenement = nil
 		Annonce:FireAllClients("evenement", nil, 0)
@@ -395,15 +431,9 @@ local function battement()
 		if change then
 			envoyerEtat(joueur)
 		else
-			local resume = Regles.resume(profil, contexte)
-			Terrains.maj(joueur, profil, resume.revenu or 0)
-			Maj:FireClient(joueur, profil.argent, profil.tirelire, profil.puissance, resume.revenu or 0, secondesDe(session))
-		end
-		if horloge >= session.prochaineSauvegarde then
-			session.prochaineSauvegarde = horloge + PERIODE_SAUVEGARDE
-			task.spawn(function()
-				sauvegarde:sauvegarder(cleDe(joueur), profil, false)
-			end)
+			local revenu = Formules.revenuTotal(profil, contexte)
+			Terrains.maj(joueur, profil, revenu)
+			Maj:FireClient(joueur, profil.argent, profil.tirelire, profil.puissance, revenu, secondesDe(session))
 		end
 	end
 end
@@ -440,21 +470,5 @@ for _, joueur in Players:GetPlayers() do
 	task.spawn(arrivee, joueur)
 end
 
-game:BindToClose(function()
-	if RunService:IsStudio() and next(sessions) == nil then
-		return
-	end
-	local restants = 0
-	for joueur, session in sessions do
-		restants += 1
-		task.spawn(function()
-			Regles.avancer(session.profil, os.time(), contexteDe(session))
-			sauvegarde:sauvegarder(cleDe(joueur), session.profil, true)
-			restants -= 1
-		end)
-	end
-	local limite = os.clock() + 25
-	while restants > 0 and os.clock() < limite do
-		task.wait(0.1)
-	end
-end)
+-- La sauvegarde finale et la libération des verrous à la fermeture du serveur sont
+-- faites par le module de sauvegarde (Sauvegarde:fermer, raccordé à BindToClose).

@@ -8,13 +8,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
+local Ambiances = require(Partage.Ambiances)
 local Regles = require(Partage.Regles)
 local Hangar = require(Partage.Hangar)
 local Terrains = require(script.Parent.Terrains)
 
 local Vol = {}
 
-local DUREE_MIN = 1.2 -- secondes : un atterrissage plus rapide est refusé
+local PART_MIN = 0.6 -- un atterrissage avant 60 % de la durée normale du vol est refusé
 local DUREE_MAX = 45 -- au-delà, le serveur pose l'avion lui-même
 Vol.DUREE_MAX = DUREE_MAX
 
@@ -119,7 +120,7 @@ function Vol.atterrir(joueur: Player, profil, anneaux: any, hasard, maintenant: 
 	if not vol then
 		return false, "pas_en_vol"
 	end
-	if os.clock() - vol.debut < DUREE_MIN then
+	if os.clock() - vol.debut < PART_MIN * Ambiances.dureeVol(vol.lancer.distanceBase * 0.6) then
 		return false, "trop_tot"
 	end
 	local ok, resultat = Regles.atterrir(profil, vol.lancer, anneaux, hasard, maintenant, contexte)

@@ -33,7 +33,8 @@ end
 
 local function confettis(parent: BasePart, teinte: Color3, nombre: number)
 	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, teinte), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)) })
+	e.Color =
+		ColorSequence.new({ ColorSequenceKeypoint.new(0, teinte), ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)) })
 	e.LightEmission = 0.7
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
 	e.Lifetime = NumberRange.new(1, 1.8)
@@ -70,7 +71,13 @@ function Eclosion.jouer(resultat, position: Vector3)
 			return
 		end
 		local t = entree.UserInputType
-		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or entree.KeyCode == Enum.KeyCode.Space or entree.KeyCode == Enum.KeyCode.ButtonA or entree.KeyCode == Enum.KeyCode.E then
+		if
+			t == Enum.UserInputType.MouseButton1
+			or t == Enum.UserInputType.Touch
+			or entree.KeyCode == Enum.KeyCode.Space
+			or entree.KeyCode == Enum.KeyCode.ButtonA
+			or entree.KeyCode == Enum.KeyCode.E
+		then
 			passe = true
 		end
 	end)
@@ -88,7 +95,6 @@ function Eclosion.jouer(resultat, position: Vector3)
 	local oeuf = Bestiaire.oeuf(teinte)
 	oeuf:PivotTo(CFrame.new(sol + Vector3.new(0, 26, 0)))
 	oeuf.Parent = scene
-	local racineOeuf = oeuf.PrimaryPart :: BasePart
 	local chute = 0
 	while chute < 1 and not passe do
 		chute = math.min(1, chute + RunService.RenderStepped:Wait() * 3)
@@ -101,7 +107,10 @@ function Eclosion.jouer(resultat, position: Vector3)
 	while os.clock() - debut < secousses and not passe do
 		local t = os.clock() - debut
 		local force = 0.08 + t / secousses * 0.22
-		oeuf:PivotTo(CFrame.new(sol + Vector3.new(0, 2.1, 0)) * CFrame.Angles(math.sin(t * 38) * force, 0, math.cos(t * 31) * force))
+		oeuf:PivotTo(
+			CFrame.new(sol + Vector3.new(0, 2.1, 0))
+				* CFrame.Angles(math.sin(t * 38) * force, 0, math.cos(t * 31) * force)
+		)
 		RunService.RenderStepped:Wait()
 	end
 
@@ -148,16 +157,52 @@ function Eclosion.jouer(resultat, position: Vector3)
 
 	-- Interface
 	local racine = UI.racine()
-	local voile = UI.creer("Frame", { Name = "Eclosion", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = racine })
+	local voile = UI.creer(
+		"Frame",
+		{ Name = "Eclosion", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = racine }
+	)
 	if grande then
-		local flash = UI.creer("Frame", { BackgroundColor3 = teinte, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.25, ZIndex = 30, Parent = voile })
+		local flash = UI.creer("Frame", {
+			BackgroundColor3 = teinte,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0.25,
+			ZIndex = 30,
+			Parent = voile,
+		})
 		TweenService:Create(flash, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
 	end
-	local bloc = UI.creer("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(640, 190), ZIndex = 31, Parent = voile })
+	local bloc = UI.creer("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.fromOffset(640, 190),
+		ZIndex = 31,
+		Parent = voile,
+	})
 	local taille = UI.creer("UIScale", { Scale = 0.3, Parent = bloc })
-	TweenService:Create(taille, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = if grande then 1.15 else 1 }):Play()
-	UI.texte({ Text = string.upper(rarete.nom), TextColor3 = teinte, TextSize = 30, Size = UDim2.new(1, 0, 0, 36), ZIndex = 32, Parent = bloc })
-	UI.texte({ Text = espece.nom, TextSize = 54, Ajuste = true, Size = UDim2.new(1, 0, 0, 62), Position = UDim2.fromOffset(0, 36), ZIndex = 32, Parent = bloc })
+	TweenService:Create(
+		taille,
+		TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = if grande then 1.15 else 1 }
+	):Play()
+	UI.texte({
+		Text = string.upper(rarete.nom),
+		TextColor3 = teinte,
+		TextSize = 30,
+		Size = UDim2.new(1, 0, 0, 36),
+		ZIndex = 32,
+		Parent = bloc,
+	})
+	UI.texte({
+		Text = espece.nom,
+		TextSize = 54,
+		Ajuste = true,
+		Size = UDim2.new(1, 0, 0, 62),
+		Position = UDim2.fromOffset(0, 36),
+		ZIndex = 32,
+		Parent = bloc,
+	})
 	local etiquettes = {}
 	local infoTaille = Catalogue.TAILLES[creature.taille or "normal"]
 	if infoTaille and creature.taille ~= "normal" then
@@ -171,7 +216,15 @@ function Eclosion.jouer(resultat, position: Vector3)
 	if okRevenu and type(revenu) == "number" then
 		table.insert(etiquettes, Textes.t("par_seconde", "$" .. Formules.abreger(revenu)))
 	end
-	UI.texte({ Text = table.concat(etiquettes, "  •  "), TextColor3 = UI.C.jaune, TextSize = 28, Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 100), ZIndex = 32, Parent = bloc })
+	UI.texte({
+		Text = table.concat(etiquettes, "  •  "),
+		TextColor3 = UI.C.jaune,
+		TextSize = 28,
+		Size = UDim2.new(1, 0, 0, 34),
+		Position = UDim2.fromOffset(0, 100),
+		ZIndex = 32,
+		Parent = bloc,
+	})
 	local ligne = {}
 	if resultat.nouvelleEspece then
 		table.insert(ligne, Textes.t("nouveau"))
@@ -185,11 +238,29 @@ function Eclosion.jouer(resultat, position: Vector3)
 		table.insert(ligne, Textes.t("sac_plein", Formules.abreger(resultat.encaisse or 0)))
 	end
 	if #ligne > 0 then
-		UI.texte({ Text = table.concat(ligne, "   "), TextColor3 = UI.C.vert, TextSize = 26, Ajuste = true, Size = UDim2.new(1, 0, 0, 32), Position = UDim2.fromOffset(0, 138), ZIndex = 32, Parent = bloc })
+		UI.texte({
+			Text = table.concat(ligne, "   "),
+			TextColor3 = UI.C.vert,
+			TextSize = 26,
+			Ajuste = true,
+			Size = UDim2.new(1, 0, 0, 32),
+			Position = UDim2.fromOffset(0, 138),
+			ZIndex = 32,
+			Parent = bloc,
+		})
 	end
-	local continuer = UI.bouton({ Text = Textes.t("continuer"), Size = UDim2.fromOffset(280, 78), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -40), TextSize = 32, ZIndex = 32, Parent = voile, Action = function()
-		passe = true
-	end })
+	local continuer = UI.bouton({
+		Text = Textes.t("continuer"),
+		Size = UDim2.fromOffset(280, 78),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -40),
+		TextSize = 32,
+		ZIndex = 32,
+		Parent = voile,
+		Action = function()
+			passe = true
+		end,
+	})
 	continuer.Visible = false
 
 	-- Apparition : la créature grossit puis tourne
