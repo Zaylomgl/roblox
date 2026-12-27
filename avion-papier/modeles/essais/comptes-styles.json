@@ -1,0 +1,32 @@
+{
+ "rond": {
+  "lapin": {
+   "triangles": 15360,
+   "pieces": 16
+  },
+  "renard": {
+   "triangles": 13624,
+   "pieces": 18
+  }
+ },
+ "cube": {
+  "lapin": {
+   "triangles": 9996,
+   "pieces": 17
+  },
+  "renard": {
+   "triangles": 8832,
+   "pieces": 17
+  }
+ },
+ "papier": {
+  "lapin": {
+   "triangles": 544,
+   "pieces": 12
+  },
+  "renard": {
+   "triangles": 572,
+   "pieces": 17
+  }
+ }
+}

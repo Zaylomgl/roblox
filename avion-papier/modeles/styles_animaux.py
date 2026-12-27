@@ -1,5 +1,5 @@
 """Planche d'essai : le même lapin et le même renard dans trois styles, pour que Théo choisisse.
-Usage : python3 styles_animaux.py <sortie.png>"""
+Usage : python3 styles_animaux.py <dossier de sortie>"""
 import sys, math
 import bpy
 from mathutils import Vector
@@ -51,7 +51,7 @@ def cone(pos, r, h, m, sommets=4, lisse=False, rot=None, r2=0.0):
     return fini(bpy.context.object, m, lisse, 0, rot)
 
 NOIR = lambda: mat("noir", (0.015, 0.015, 0.02), brillant=True)
-BLANC = lambda: mat("blanc", (0.95, 0.95, 0.95))
+BLANC = lambda: mat("blanc", (0.9, 0.9, 0.9))
 ROSE = lambda: mat("rose", (1.0, 0.55, 0.65))
 
 def yeux(x, y, z, ecart, r, haut=1.0):
@@ -62,7 +62,7 @@ def yeux(x, y, z, ecart, r, haut=1.0):
 # ---- Style A : rond et mignon -------------------------------------------------
 def rond(x, espece):
     lapin = espece == "lapin"
-    c = mat("A" + espece, (0.96, 0.93, 0.88) if lapin else (0.98, 0.5, 0.14))
+    c = mat("A" + espece, (0.86, 0.83, 0.8) if lapin else (0.9, 0.3, 0.05))
     clair = BLANC()
     boule((x, 0, 0.72), (0.78, 0.72, 0.7), c)                      # corps
     boule((x, -0.08, 1.75), (1.0, 0.92, 0.9), c)                   # grosse tête
@@ -87,7 +87,7 @@ def rond(x, espece):
 # ---- Style B : cube -----------------------------------------------------------
 def cube(x, espece):
     lapin = espece == "lapin"
-    c = mat("B" + espece, (0.96, 0.93, 0.88) if lapin else (0.98, 0.5, 0.14))
+    c = mat("B" + espece, (0.86, 0.83, 0.8) if lapin else (0.9, 0.3, 0.05))
     clair = BLANC()
     bloc((x, 0, 1.3), (1.9, 1.7, 1.75), c, 0.32)                    # gros cube
     for s in (-1, 1):
@@ -112,50 +112,76 @@ def cube(x, espece):
 # ---- Style C : papier plié ----------------------------------------------------
 def papier(x, espece):
     lapin = espece == "lapin"
-    c = mat("C" + espece, (0.97, 0.95, 0.9) if lapin else (0.98, 0.52, 0.16), 0.8)
-    clair = mat("Cblanc", (0.97, 0.96, 0.93), 0.8)
+    c = mat("C" + espece, (0.86, 0.84, 0.8) if lapin else (0.9, 0.3, 0.05), 0.8)
+    clair = mat("Cblanc", (0.9, 0.89, 0.86), 0.8)
     facette((x, 0.1, 0.75), (0.85, 1.0, 0.72), c, 1)               # corps facetté
     facette((x, -0.55, 1.75), (0.8, 0.78, 0.72), c, 1)             # tête facettée
     for s in (-1, 1):
         boule((x + s * 0.34, -1.18, 1.82), (0.1, 0.06, 0.13), NOIR(), 16)
         cone((x + s * 0.4, -0.35, 0.22), 0.22, 0.45, clair if lapin else mat("Cpatte", (0.25, 0.14, 0.1), 0.8), 4)
         cone((x + s * 0.4, 0.6, 0.22), 0.22, 0.45, clair if lapin else mat("Cpatte", (0.25, 0.14, 0.1), 0.8), 4)
-    cone((x, -1.28, 1.6), 0.09, 0.14, ROSE() if lapin else NOIR(), 3, rot=(math.pi / 2, 0, 0))
+    if lapin:
+        cone((x, -1.28, 1.6), 0.09, 0.14, ROSE(), 3, rot=(math.pi / 2, 0, 0))
     if lapin:
         for s in (-1, 1):
             cone((x + s * 0.34, -0.4, 3.0), 0.26, 1.5, c, 3, rot=(0, s * 0.16, 0))
         facette((x, 1.05, 0.8), (0.24, 0.24, 0.24), clair, 1)
     else:
-        cone((x, -1.2, 1.55), 0.36, 0.6, clair, 4, rot=(math.pi / 2, 0, 0))
+        cone((x, -1.32, 1.6), 0.34, 0.75, clair, 4, rot=(math.pi / 2, 0, math.pi / 4))   # museau blanc
+        cone((x, -1.72, 1.6), 0.07, 0.12, NOIR(), 4, rot=(math.pi / 2, 0, 0))            # truffe
+        facette((x, -0.55, 0.78), (0.45, 0.4, 0.5), clair, 1)                            # poitrail
+        sombre = mat("Cpatte", (0.25, 0.14, 0.1), 0.8)
         for s in (-1, 1):
-            cone((x + s * 0.5, -0.35, 2.6), 0.32, 0.8, c, 3, rot=(0, s * 0.3, 0))
-        cone((x + 0.4, 1.35, 1.1), 0.36, 1.5, c, 4, rot=(-1.0, 0, 0.3))
-        cone((x + 0.55, 1.85, 1.45), 0.22, 0.5, clair, 4, rot=(-1.0, 0, 0.3))
+            cone((x + s * 0.5, -0.4, 2.6), 0.34, 0.85, c, 3, rot=(0, s * 0.28, 0))
+            cone((x + s * 0.61, -0.4, 2.98), 0.12, 0.3, sombre, 3, rot=(0, s * 0.28, 0))
+        cone((x + 0.45, 1.3, 1.05), 0.4, 1.5, c, 4, rot=(-1.0, 0, 0.3))
+        cone((x + 0.62, 1.88, 1.42), 0.24, 0.55, clair, 4, rot=(-1.0, 0, 0.3))
 
-FAB = [rond, cube, papier]
-for rang, espece in enumerate(["lapin", "renard"]):
-    for col, f in enumerate(FAB):
+FAB = [("rond", rond), ("cube", cube), ("papier", papier)]
+import json, os
+sortie = sys.argv[-1]
+os.makedirs(sortie, exist_ok=True)
+comptes = {}
+
+def triangles(objets):
+    dg = bpy.context.evaluated_depsgraph_get()
+    total = 0
+    for o in objets:
+        m = o.evaluated_get(dg).to_mesh()
+        m.calc_loop_triangles()
+        total += len(m.loop_triangles)
+        o.evaluated_get(dg).to_mesh_clear()
+    return total
+
+for nom, f in FAB:
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    comptes[nom] = {}
+    for espece, dx in (("lapin", -1.75), ("renard", 1.75)):
         debut = set(bpy.data.objects)
         f(0, espece)
-        for o in set(bpy.data.objects) - debut:
-            o.location.x += (col - 1) * 4.6
-            o.location.y += rang * 5.2
-            o.location.z += 0
-
-bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
-fini(bpy.context.object, mat("sol", (0.42, 0.78, 0.4), 0.9))
-monde = bpy.data.worlds.new("m"); monde.use_nodes = True
-monde.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.88, 1.0, 1)
-monde.node_tree.nodes["Background"].inputs[1].default_value = 0.9
-scene.world = monde
-bpy.ops.object.light_add(type="SUN", location=(4, -6, 10)); soleil = bpy.context.object
-soleil.data.energy = 3.2; soleil.data.angle = 0.25; soleil.rotation_euler = (0.85, 0.1, 0.5)
-bpy.ops.object.camera_add(location=(0, -17.5, 9.5)); cam = bpy.context.object
-cible = Vector((0, 2.0, 1.3)); d = cible - cam.location
-cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 46
-scene.camera = cam
-scene.render.engine = "CYCLES"; scene.cycles.samples = 48; scene.cycles.use_denoising = True
-scene.render.resolution_x, scene.render.resolution_y = 1400, 900
-scene.view_settings.view_transform = "Standard"
-scene.render.filepath = sys.argv[-1]
-bpy.ops.render.render(write_still=True)
+        nouveaux = list(set(bpy.data.objects) - debut)
+        for o in nouveaux:
+            o.location.x += dx
+        bpy.context.view_layer.update()
+        comptes[nom][espece] = {"triangles": triangles(nouveaux), "pieces": len(nouveaux)}
+    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
+    fini(bpy.context.object, mat("sol", (0.3, 0.62, 0.3), 0.9))
+    monde = bpy.data.worlds.get("m") or bpy.data.worlds.new("m")
+    monde.use_nodes = True
+    monde.node_tree.nodes["Background"].inputs[0].default_value = (0.7, 0.85, 1.0, 1)
+    monde.node_tree.nodes["Background"].inputs[1].default_value = 0.45
+    scene.world = monde
+    bpy.ops.object.light_add(type="SUN", location=(4, -6, 10)); soleil = bpy.context.object
+    soleil.data.energy = 2.2; soleil.data.angle = 0.3; soleil.rotation_euler = (0.85, 0.1, 0.5)
+    bpy.ops.object.camera_add(location=(0, -11.5, 4.6)); cam = bpy.context.object
+    cible = Vector((0, 0, 1.6)); d = cible - cam.location
+    cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 50
+    scene.camera = cam
+    scene.render.engine = "CYCLES"; scene.cycles.samples = 40; scene.cycles.use_denoising = True
+    scene.render.resolution_x, scene.render.resolution_y = 760, 560
+    scene.view_settings.view_transform = "Standard"
+    scene.render.filepath = os.path.join(sortie, nom + ".png")
+    bpy.ops.render.render(write_still=True)
+json.dump(comptes, open(os.path.join(sortie, "comptes.json"), "w"), indent=1)
+print(json.dumps(comptes))
