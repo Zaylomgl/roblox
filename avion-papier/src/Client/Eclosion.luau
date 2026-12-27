@@ -23,6 +23,29 @@ local UI = require(script.Parent.UI)
 
 local Eclosion = {}
 
+-- Ce que l'éclosion en cours a créé ou branché (scène, voile d'écran, suivi de caméra).
+-- Eclosion.nettoyer() rend tout, même si la séquence s'est arrêtée sur une erreur : sans
+-- cela, le voile resterait sur l'écran et la caméra resterait prise (relecture D86,
+-- important 1). Peut être appelée plusieurs fois.
+local aRendre: { any } = {}
+local function suivre<T>(objet: T): T
+	table.insert(aRendre, objet)
+	return objet
+end
+
+function Eclosion.nettoyer()
+	for _, objet in aRendre do
+		pcall(function()
+			if typeof(objet) == "RBXScriptConnection" then
+				objet:Disconnect()
+			else
+				objet:Destroy()
+			end
+		end)
+	end
+	table.clear(aRendre)
+end
+
 local function rareteDe(id: string?)
 	for _, rarete in Catalogue.RARETES do
 		if rarete.id == id then
@@ -62,6 +85,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 	local scene = Instance.new("Folder")
 	scene.Name = "Eclosion"
 	scene.Parent = workspace
+	suivre(scene)
 
 	local passe = false
 	local connexionSaut = UserInputService.InputBegan:Connect(function(entree, traite)
@@ -84,13 +108,13 @@ function Eclosion.jouer(resultat, position: Vector3)
 	local angle = 0
 	local recul = 20
 	local cible = sol + Vector3.new(0, 3, 0)
-	local connexionCamera = RunService.RenderStepped:Connect(function(dt)
+	local connexionCamera = suivre(RunService.RenderStepped:Connect(function(dt)
 		angle += dt * 0.5
 		local secousse, zoom = Effets.camera()
 		camera.CFrame = CFrame.lookAt(cible + Vector3.new(math.sin(angle) * recul, 7, -math.cos(angle) * recul), cible)
 			* secousse
 		camera.FieldOfView = 70 - zoom
-	end)
+	end))
 
 	-- L'œuf tombe et tremble
 	local oeuf = Bestiaire.oeuf(teinte)
@@ -159,9 +183,17 @@ function Eclosion.jouer(resultat, position: Vector3)
 
 	-- Interface
 	local racine = UI.racine()
-	local voile = UI.creer(
-		"Frame",
-		{ Name = "Eclosion", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = racine }
+	local voile = suivre(
+		UI.creer(
+			"Frame",
+			{
+				Name = "Eclosion",
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 30,
+				Parent = racine,
+			}
+		)
 	)
 	if niveau == 3 then
 		Effets.rayons(voile, teinte, 900).Position = UDim2.new(0.5, 0, 0, 150)
@@ -284,6 +316,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 	camera.FieldOfView = 70
 	voile:Destroy()
 	scene:Destroy()
+	Eclosion.nettoyer()
 end
 
 return Eclosion

@@ -171,6 +171,27 @@ local function poserPilote(actif: boolean)
 	end)
 end
 
+-- Sortie unique du vol côté joueur : rend l'affichage, la caméra et les commandes, quoi
+-- qu'il se soit passé avant. Peut être appelée plusieurs fois (relecture D86, important 1).
+local function restaurer()
+	poserPilote(false)
+	cadreVol.Visible = false
+	flecheG.Visible = false
+	flecheD.Visible = false
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+		local humanoide = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if humanoide then
+			camera.CameraSubject = humanoide
+		end
+	end
+	commandes(true)
+	Etat.enVol = false
+	VolClient.phase = "repos"
+end
+
 local function finirVol(resultat, position: Vector3)
 	poserPilote(false)
 	cadreVol.Visible = false
@@ -178,18 +199,14 @@ local function finirVol(resultat, position: Vector3)
 	flecheD.Visible = false
 	VolClient.phase = "eclosion"
 	if resultat then
-		Eclosion.jouer(resultat, position)
+		-- Une erreur dans l'éclosion ne doit pas laisser le joueur sans caméra ni commandes.
+		local reussi, erreur = pcall(Eclosion.jouer, resultat, position)
+		if not reussi then
+			warn("[avion-papier] éclosion interrompue : " .. tostring(erreur))
+			Eclosion.nettoyer()
+		end
 	end
-	local camera = workspace.CurrentCamera
-	camera.CameraType = Enum.CameraType.Custom
-	camera.FieldOfView = 70
-	local humanoide = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
-	if humanoide then
-		camera.CameraSubject = humanoide
-	end
-	commandes(true)
-	Etat.enVol = false
-	VolClient.phase = "repos"
+	restaurer()
 end
 
 local function voler(info, qualite: number)
@@ -448,7 +465,13 @@ local function lancer()
 		if ok and type(info) == "table" then
 			Etat.enVol = true
 			VolClient.phase = "vol"
-			voler(info, qualite)
+			-- Une erreur pendant le vol rend quand même la main au joueur ; le serveur pose
+			-- l'avion tout seul au bout de son délai et crédite le vol.
+			local reussi, erreur = pcall(voler, info, qualite)
+			if not reussi then
+				warn("[avion-papier] vol interrompu : " .. tostring(erreur))
+				restaurer()
+			end
 		else
 			VolClient.phase = "repos"
 			UI.message(Textes.t("erreur_generique"), UI.C.rouge)
@@ -659,11 +682,7 @@ function VolClient.demarrer()
 
 	joueur.CharacterAdded:Connect(function()
 		if VolClient.phase == "vol" or VolClient.phase == "envoi" then
-			VolClient.phase = "repos"
-			Etat.enVol = false
-			cadreVol.Visible = false
-			commandes(true)
-			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+			restaurer()
 		end
 	end)
 end
