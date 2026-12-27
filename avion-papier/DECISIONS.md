@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-27 — Critère de fin du projet fixé par Théo : 90/100 à la revue indépendante
+Le projet n'est déclaré terminé qu'avec au moins 90/100 à la revue indépendante (ChatGPT) de la version livrée, sans défaut bloquant. 95 doit rester atteignable, sans gonfler les notes. Une étape réussie n'est pas la fin du projet : chaque demande de revue dit « étape » ou « projet ».
+
 ## 2026-12-27 — Refonte visuelle demandée par Théo, à reprendre le 28/12
 Théo a vu le jeu dans Studio et demande de tout reprendre côté visuel. Ses mots : l'interface est « horrible, à retravailler tout » ; les animaux sont « horribles », c'est la priorité ; « les titres sont dans le sol » ; les décors et les arbres sont « nuls » ; les avions ne sont « pas ouf » ; il faut une animation au lancement ; de nouveaux animaux viendront ensuite. Il a demandé d'arrêter pour ce soir et de reprendre demain.
 Constat de Claude sur deux captures du jeu en vol : tout est fait de pièces de base (arbres en boîtes empilées, avion plat), le personnage est debout sur l'avion, la consigne du guide reste au milieu de l'écran pendant le vol. Un premier essai de trois styles d'animaux (rond, cube, papier plié) est rendu dans `modeles/essais/styles-animaux-2026-12-27.jpg` : Théo ne l'a pas encore vu, et Claude ne l'a pas encore contrôlé.

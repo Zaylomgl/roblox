@@ -158,14 +158,17 @@ verifier("arrivée d'un joueur")
 local canaux = game:GetService("ReplicatedStorage"):FindFirstChild("Reseau")
 local action = moteur:callback(canaux.Action, "OnServerInvoke")
 assert(action, "OnServerInvoke absent")
+-- Le dernier résumé envoyé au joueur (copie du profil faite par les règles) et le nombre
+-- d'envois : c'est ce que le joueur voit. Avant le 28/12/2026 cette lecture ne trouvait
+-- jamais rien et l'essai ne jugeait ni l'argent ni la puissance (relecture D86, important 10).
+local dernierEtat, envoisEtat = nil, 0
+moteur:signal(canaux.Etat, "OnClientEvent"):Connect(function(resume)
+	dernierEtat = resume
+	envoisEtat += 1
+end)
 local function etat()
-	local dernier
-	for _, evenement in moteur.evenementsClient do
-		if evenement.remote == canaux.Etat or evenement[1] == canaux.Etat then
-			dernier = evenement
-		end
-	end
-	return dernier
+	assert(type(dernierEtat) == "table", "aucun état reçu par le joueur")
+	return dernierEtat
 end
 
 local terrain
@@ -255,6 +258,43 @@ verifier("vol complet, anneaux plafonnés")
 local ok4 = action(joueur, "atterrir", 0)
 assert(ok4 == false, "un atterrissage sans vol doit être refusé")
 
+-- Le résumé reçu par le joueur dit la même chose que le résultat du vol
+do
+	local e = etat()
+	assert(e.lancers == 1, "le lancer n'est pas compté : " .. tostring(e.lancers))
+	assert(e.vol == nil, "un vol reste ouvert après l'atterrissage")
+	assert(
+		math.abs(e.meilleureDistance - resultat.distance) < 1e-6,
+		"meilleure distance différente du vol : " .. tostring(e.meilleureDistance)
+	)
+	assert(e.index[resultat.creature.espece] ~= nil, "l'espèce obtenue n'est pas dans la collection")
+end
+verifier("résumé du joueur conforme au vol")
+
+-- Deuxième vol, posé avec UN anneau : la distance créditée est celle annoncée pour un
+-- anneau, ni celle de zéro ni celle de deux. (Le premier vol, posé au maximum, ne voit pas
+-- une liste décalée d'un cran : l'essai de mutation l'a montré le 27/12/2026.)
+aller(terrain.PasDeTir)
+local okB, infoB = action(joueur, "lancer", 0.5)
+assert(okB, "deuxième lancer refusé : " .. tostring(infoB))
+assert(infoB.anneauxMax >= 2, "ce vol devait proposer au moins deux anneaux")
+assert(
+	infoB.cibles[1] < infoB.cibles[2] and infoB.cibles[2] < infoB.cibles[3],
+	"un anneau de plus doit allonger le vol"
+)
+moteur:avancer(6)
+local okC, resultatB = action(joueur, "atterrir", 1)
+assert(okC, "deuxième atterrissage refusé : " .. tostring(resultatB))
+assert(
+	math.abs(resultatB.distance - infoB.cibles[2]) < 1e-6,
+	("distance créditée %s différente de la distance annoncée pour un anneau %s"):format(
+		tostring(resultatB.distance),
+		tostring(infoB.cibles[2])
+	)
+)
+assert(etat().lancers == 2, "le deuxième lancer n'est pas compté")
+verifier("deuxième vol : un anneau, distance créditée = distance annoncée")
+
 -- Le terrain montre la créature
 moteur:avancer(2)
 assert(
@@ -262,12 +302,44 @@ assert(
 	"la créature n'apparaît pas sur le terrain"
 )
 
--- Soufflerie puis encaissement
+-- Soufflerie puis encaissement : la puissance puis l'argent doivent réellement monter.
+-- « synchroniser » redemande le résumé complet (et prouve au passage que l'action existe).
+local function resumeFrais()
+	local avant = envoisEtat
+	local okSync = action(joueur, "synchroniser")
+	assert(okSync == true, "l'action synchroniser est refusée")
+	assert(envoisEtat > avant, "synchroniser n'a renvoyé aucun état")
+	return etat()
+end
+local puissanceAvant = resumeFrais().puissance
 aller(terrain.Soufflerie)
 moteur:avancer(5)
+local apresSoufflerie = resumeFrais()
+assert(
+	apresSoufflerie.puissance > puissanceAvant,
+	("la soufflerie n'a pas augmenté la puissance : %s → %s"):format(
+		tostring(puissanceAvant),
+		tostring(apresSoufflerie.puissance)
+	)
+)
+local argentAvant = apresSoufflerie.argent
 aller(terrain.Encaissement)
 moteur:avancer(30)
-verifier("soufflerie et encaissement")
+local apresEncaissement = resumeFrais()
+assert(
+	apresEncaissement.argent > argentAvant,
+	("l'encaissement n'a rien rapporté : %s → %s"):format(tostring(argentAvant), tostring(apresEncaissement.argent))
+)
+print(
+	("     puissance %s → %s, argent %s → %s"):format(
+		tostring(puissanceAvant),
+		tostring(apresSoufflerie.puissance),
+		tostring(argentAvant),
+		tostring(apresEncaissement.argent)
+	)
+)
+verifier("soufflerie et encaissement : puissance et argent en hausse")
+local puissanceGagnee, argentGagne = apresSoufflerie.puissance, apresEncaissement.argent
 
 -- Actions inconnues ou fausses
 for _, essai in
@@ -291,6 +363,14 @@ verifier("demandes fausses refusées sans erreur")
 -- Achat d'un emplacement quand l'argent suffit
 local okPlace, placeOuRaison = action(joueur, "acheterEmplacement")
 print("     achat d'un emplacement : " .. tostring(okPlace) .. " (" .. tostring(placeOuRaison) .. ")")
+-- Un achat réussi coûte vraiment de l'argent et ajoute vraiment une place
+local emplacementsFinaux = etat().emplacements
+if okPlace then
+	assert(etat().argent < apresEncaissement.argent, "l'emplacement acheté n'a rien coûté")
+	assert(emplacementsFinaux == apresEncaissement.emplacements + 1, "l'emplacement acheté n'a pas été ajouté")
+else
+	assert(emplacementsFinaux == apresEncaissement.emplacements, "un achat refusé a changé les emplacements")
+end
 
 -- Départ : le profil est sauvegardé
 moteur:retirerJoueur(joueur)
@@ -301,6 +381,20 @@ for nom, magasin in moteur.datastores do
 	magasins += 1
 	local enregistrement = magasin.donnees["joueur_1001"]
 	assert(enregistrement, "profil non sauvegardé dans " .. nom)
+	-- La fiche enregistrée dit la même chose que ce que le joueur a vécu
+	local fiche = enregistrement.donnees
+	assert(type(fiche) == "table", "fiche enregistrée illisible dans " .. nom)
+	assert(fiche.lancers == 2, "fiche : lancers = " .. tostring(fiche.lancers))
+	assert(fiche.vol == nil, "fiche : un vol en cours a été enregistré")
+	assert(fiche.puissance >= puissanceGagnee, "fiche : puissance perdue (" .. tostring(fiche.puissance) .. ")")
+	assert(fiche.argentTotal >= argentGagne, "fiche : gains perdus (" .. tostring(fiche.argentTotal) .. ")")
+	assert(fiche.emplacements == emplacementsFinaux, "fiche : emplacements = " .. tostring(fiche.emplacements))
+	assert(fiche.index[resultat.creature.espece] ~= nil, "fiche : la collection a perdu l'espèce obtenue")
+	assert(fiche.index[resultatB.creature.espece] ~= nil, "fiche : la collection a perdu la deuxième espèce")
+	assert(
+		#fiche.enclos + #fiche.sac == 2 and fiche.enclos[1].espece == resultat.creature.espece,
+		"fiche : les deux créatures obtenues ne sont pas toutes enregistrées"
+	)
 end
 assert(magasins > 0, "aucun DataStore utilisé")
 moteur:fermer()

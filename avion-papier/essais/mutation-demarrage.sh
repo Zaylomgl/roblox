@@ -1,0 +1,68 @@
+#!/bin/sh
+# Essai de mutation de l'essai de démarrage : sur une COPIE du jeu, on casse une règle à la
+# fois ; l'essai de démarrage doit échouer à chaque fois, puis réussir sur le jeu intact.
+# Rien n'est modifié dans le dépôt : la copie vit dans un dossier temporaire, retiré à la fin.
+# Usage (depuis la racine du dépôt) : sh avion-papier/essais/mutation-demarrage.sh
+set -u
+racine=$(mktemp -d)
+trap 'rm -rf "$racine"' EXIT
+defauts=0
+
+preparer() {
+	rm -rf "$racine/depot"
+	mkdir -p "$racine/depot/pipeline" "$racine/depot/avion-papier"
+	cp -r pipeline/lib "$racine/depot/pipeline/lib"
+	cp -r avion-papier/src avion-papier/essais avion-papier/default.project.json "$racine/depot/avion-papier/"
+}
+
+# $1 = nom ; $2 = fichier (dans avion-papier/src) ; $3 = expression sed ; $4 = message attendu
+muter() {
+	preparer
+	fichier="$racine/depot/avion-papier/src/$2"
+	cp "$fichier" "$racine/avant"
+	sed -i "$3" "$fichier"
+	if cmp -s "$fichier" "$racine/avant"; then
+		echo "NON APPLIQUÉE  $1 (la ligne visée a changé : mutation à revoir)"
+		defauts=$((defauts + 1))
+		return
+	fi
+	sortie=$(cd "$racine/depot" && rojo build avion-papier -o "$racine/mutant.rbxl" 2>&1 \
+		&& lune run avion-papier/essais/demarrage "$racine/mutant.rbxl" 2>&1)
+	code=$?
+	if [ "$code" -ne 0 ] && echo "$sortie" | grep -q "$4"; then
+		echo "DÉTECTÉE       $1 → « $4 »"
+	else
+		echo "NON DÉTECTÉE   $1 (code $code)"
+		echo "$sortie" | tail -3
+		defauts=$((defauts + 1))
+	fi
+}
+
+muter "distances annoncées décalées d'un anneau" "Serveur/Vol.luau" \
+	's#^\t\t\tanneaux,$#\t\t\tanneaux + 1,#' "un anneau de plus doit allonger le vol"
+muter "la soufflerie ne donne plus de puissance" "Partage/Regles.luau" \
+	's#p.puissance += gain#p.puissance += 0#' "la soufflerie n'a pas augmenté la puissance"
+muter "l'encaissement ne crédite plus rien" "Partage/Regles.luau" \
+	's#p.argent += recu#p.argent += 0#' "l'encaissement n'a rien rapporté"
+muter "le lancer n'est plus compté" "Partage/Regles.luau" \
+	's#p.lancers += 1#p.lancers += 0#' "le lancer n'est pas compté"
+muter "un anneau déclaré est crédité comme deux" "Serveur/Vol.luau" \
+	's#Regles.atterrir(profil, vol.lancer, anneaux,#Regles.atterrir(profil, vol.lancer, anneaux + 1,#' "différente de la distance annoncée pour un anneau"
+muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
+	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
+
+echo "--- jeu intact (réussite attendue)"
+preparer
+sortie=$(cd "$racine/depot" && rojo build avion-papier -o "$racine/intact.rbxl" 2>&1 \
+	&& lune run avion-papier/essais/demarrage "$racine/intact.rbxl" 2>&1)
+code=$?
+echo "$sortie" | tail -1
+if [ "$code" -ne 0 ]; then
+	defauts=$((defauts + 1))
+fi
+if [ "$defauts" -eq 0 ]; then
+	echo "MUTATIONS : 6 détectées sur 6, jeu intact réussi"
+	exit 0
+fi
+echo "MUTATIONS : $defauts défaut(s)"
+exit 1

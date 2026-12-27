@@ -398,6 +398,13 @@ function ACTIONS.reglage(_, session, nom, valeur)
 	return false, "valeur_invalide"
 end
 
+-- Demande du résumé complet, sans argument : le succès suffit, l'état part après toute
+-- action réussie. Sert au joueur dont le premier état se serait perdu au démarrage
+-- (relecture D86, « initialisation à vérifier »). Limitée par les jetons comme les autres.
+function ACTIONS.synchroniser()
+	return true, true
+end
+
 local ARITES = {
 	lancer = 1,
 	atterrir = 1,

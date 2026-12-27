@@ -3,7 +3,7 @@
 27/12/2026. Relecture : `RELECTURE-ASTRA.md` (note d'Astra : **26/100 prouvés**, sur la version `6e47e4d`). Je n'ai trouvé aucun point à rejeter. Ce document dit, point par point, ce qui est corrigé, avec quelle preuve, et ce qui reste à faire. « Studio » veut dire : constaté dans Roblox Studio sur le PC de Théo le 27/12/2026, fenêtre réduite (donc sans image 3D).
 
 ## Désaccord B1 (jauge)
-Clos. Astra retire la jauge jugée par le serveur ; je garde la jauge locale avec gains bornés par le serveur. **Reste à faire** : `qualite > 0.95` strict dans les quatre comparaisons de `VolClient`, et le bilan anonyme par blocs de 50 vols.
+Clos. Astra retire la jauge jugée par le serveur ; je garde la jauge locale avec gains bornés par le serveur. `qualite > 0.95` strict dans les quatre comparaisons de `VolClient` : **fait le 27/12 au soir** (constante `PARFAIT`, non vu dans le moteur). **Reste à faire** : le bilan anonyme par blocs de 50 vols.
 
 ## Bloquants
 
@@ -17,7 +17,7 @@ Clos. Astra retire la jauge jugée par le serveur ; je garde la jauge locale ave
 | Point | État | Détail |
 |---|---|---|
 | 1. Mort, retrait du personnage, remise des commandes | **En partie**. Serveur : `Died` et `CharacterRemoving` annulent la tentative, le saut est rendu au pilote d'origine. | Reste : sortie unique côté client (`restaurer`), `pcall` autour de l'éclosion, numéro de vol public. |
-| 2. Durée et distances calculées deux fois | **À faire**. | Faire calculer les 13 distances par `Vol.lancer` et les transmettre. |
+| 2. Durée et distances calculées deux fois | **Corrigé le 27/12 au soir** (branche de nuit). `Vol.lancer` calcule une distance par nombre d'anneaux à partir du billet figé et la durée du vol, et les transmet ; `VolClient` les affiche (ancien calcul gardé en secours) ; l'atterrissage trop tôt est jugé sur cette même durée. | Essai de démarrage : la distance créditée est égale à la distance annoncée (vol posé au maximum, puis vol posé avec un anneau). Mutations « liste décalée d'un anneau » et « un anneau crédité comme deux » détectées. Non vu dans le moteur. |
 | 3. Frontière des vingt actions | **En partie**. Nombre d'arguments exact par action, `vendreTout` exige `"commun"`, étape de tutoriel entière. | Studio : `acheterAvion(12)` → `id_inconnu`, `lancer(NaN)` → refusé, action inconnue → refusée, `reglage("sons","oui")` → `valeur_invalide`. Reste : positions (hauteur, santé), `collecter` public, tests de chaque entrée. |
 | 4. Quêtes à minuit, compte à rebours | **Corrigé** côté règles d'appel : le battement renouvelle les quêtes au changement de jour UTC ; l'heure du client a son ancre propre (`Etat.heureServeur`) ; les boutons de palier se mettent à jour sur place. | Non rejoué à minuit : **à vérifier par l'essai « cycle » d'Astra**. |
 | 5. Tirage et contexte | **En partie**. Tirage dans [0, 1[ (`NextInteger / 2^24`). | Reste : génération du décompte d'amis, `IsFriendsWithAsync`. |
@@ -25,7 +25,7 @@ Clos. Astra retire la jauge jugée par le serveur ; je garde la jauge locale ave
 | 7. Moulin sur l'axe du premier terrain | **Corrigé**. Les sept repères sont à X = ±228, l'axe de chaque terrain est dégagé sur 16 studs, les pancartes s'affichent des deux côtés. | Lecture du code ; pas encore vu en image. |
 | 8. Vignettes de dos, index | **Corrigé** pour l'angle (25°) et l'index (six espèces par zone, une ligne « secrets »). | Reste : marqueur propre aux renards, badges de mutation et de géant. |
 | 9. Coût mobile | **En partie**. Les avions exposés n'émettent plus de particules ; un panneau ouvert n'est redessiné que si son contenu change. | Studio : le panneau se reconstruisait chaque seconde d'entraînement et un clic se perdait. Reste : animation des enclos, mesures. |
-| 10. Faux positifs de l'essai de démarrage | **En partie** (régression du siège, signaux `Died`). | Reste : assertions sur l'argent, la puissance, la fiche enregistrée ; action `synchroniser`. |
+| 10. Faux positifs de l'essai de démarrage | **Corrigé le 27/12 au soir** (branche de nuit). L'essai lit le résumé reçu par le joueur (avant, cette lecture ne trouvait jamais rien) et juge : lancers comptés, collection, puissance en hausse à la soufflerie, argent en hausse à l'encaissement, coût réel d'un emplacement, fiche enregistrée (lancers, puissance, gains, emplacements, collection, créatures, aucun vol en cours). Action `synchroniser` ajoutée (serveur) et demandée par le joueur resté sans état (trois essais au plus). | `sh avion-papier/essais/mutation-demarrage.sh` : six règles cassées une à une sur une copie, six détectées, jeu intact réussi. 25 lancements de suite réussis. La demande de synchronisation côté joueur n'est pas vue dans le moteur. |
 | 11. Effets et sons | **Corrigé** pour le son de zone (il partait à chaque image : c'est le bruit que Théo a entendu pendant le premier essai) et pour les éclats d'enclos (une créature en plus seulement). | Reste : son d'entraînement, mode réduit sans lumières ni secousses, rappels de confettis après un saut. |
 
 ## Mineurs

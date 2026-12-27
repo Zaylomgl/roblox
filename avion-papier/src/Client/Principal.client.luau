@@ -10,6 +10,17 @@ local UI = require(script.Parent.UI)
 
 UI.demarrer()
 Etat.demarrer()
+-- Si le premier état ne nous est pas parvenu (canaux publiés avant la fin de la construction
+-- du monde), on le redemande : trois essais au plus, à 5, 10 puis 20 secondes.
+task.spawn(function()
+	for _, attente in { 5, 5, 10 } do
+		task.wait(attente)
+		if Etat.pret then
+			return
+		end
+		Etat.action("synchroniser")
+	end
+end)
 require(script.Parent.Effets).demarrer()
 
 local AmbianceClient = require(script.Parent.AmbianceClient)
