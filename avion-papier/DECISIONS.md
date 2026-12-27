@@ -1,5 +1,11 @@
 # Journal des décisions
 
+## 2026-12-27 — Critiques notées sur une grille commune de 100 points
+Demande de Théo : des critiques dures mais réalistes, où 100 % est atteignable sans décrire un mauvais jeu. `GRILLE-CRITIQUE.md` : chaque point demande une preuve, les seuils viennent de l'étude ; « montrable » à partir de 85.
+
+## 2026-12-27 — Textures et images confiées à Astra
+Demande de Théo : travailler main dans la main. Astra produit les textures des zones, l'icône, les vignettes et les icônes d'interface ; Claude les importe dans Roblox.
+
 ## 2026-12-27 — Textes du jeu en anglais, code et documents en français
 Tous les jeux en tête des classements ont un titre et une interface en anglais ; les textes sont regroupés dans un module pour ajouter le français ensuite. Le code et les documents restent en français, règle du dépôt.
 
