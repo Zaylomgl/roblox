@@ -183,18 +183,13 @@ function Eclosion.jouer(resultat, position: Vector3)
 
 	-- Interface
 	local racine = UI.racine()
-	local voile = suivre(
-		UI.creer(
-			"Frame",
-			{
-				Name = "Eclosion",
-				BackgroundTransparency = 1,
-				Size = UDim2.fromScale(1, 1),
-				ZIndex = 30,
-				Parent = racine,
-			}
-		)
-	)
+	local voile = suivre(UI.creer("Frame", {
+		Name = "Eclosion",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 30,
+		Parent = racine,
+	}))
 	if niveau == 3 then
 		Effets.rayons(voile, teinte, 900).Position = UDim2.new(0.5, 0, 0, 150)
 	end
