@@ -1,0 +1,16 @@
+# Images du jeu
+
+Produites par Astra (mission D85, 27/12/2026) avec son outil de génération d'images, regardées une par une et nommées par Claude.
+
+| Fichier | Usage | Contrôle de Claude |
+|---|---|---|
+| `icone.jpg`, `icone-512.jpg` | icône du jeu | gardée : avion et créature lisibles en petit, aucun texte |
+| `vignette-vol.jpg` | vignette : le vol et les anneaux | gardée (deuxième essai d'Astra, trois anneaux) ; le premier essai, à quatre anneaux, est écarté |
+| `vignette-eclosion.jpg` | vignette : l'éclosion | gardée |
+| `sol-*.jpg` | texture du sol de chaque zone, 1 024 px | gardées ; bords fondus par Claude pour une répétition sans couture |
+| `papier-cahier.jpg`, `papier-journal.jpg`, `papier-etoiles.jpg` | papier des avions | gardées |
+| `papier-origami.jpg` | papier de l'avion Origami Swift | gardé le second essai ; Astra signale un raccord visible, sans effet sur une aile (la texture n'y est pas répétée) |
+
+Les vignettes ont été réduites à 1 536 px pour le dépôt ; les originaux (1 672 × 941) sont sur « ofc » dans le dossier de la session Codex `01a2b8f8`.
+
+Pas encore fait : l'envoi de ces images sur Roblox (il faut Roblox Studio), puis leurs identifiants dans le code.
