@@ -21,7 +21,7 @@ Le joueur lance un avion en papier depuis son terrain, monte dessus et le pilote
 | Un seul bouton, pilotage facultatif | 48 % des joueurs alternent ordinateur et téléphone (§ 7) |
 | Textes du jeu en anglais, regroupés dans un module | Tous les titres en tête des classements sont en anglais ; le français s'ajoutera par traduction |
 | Aucun achat aléatoire en Robux | Règle « Paid random items » (§ 7) ; les tirages de la V1 sont gratuits |
-| **Le geste : lancer et piloter un avion en papier** | **Hypothèse** (voir fin du § 8 de l'étude) : geste absent de la recherche Roblox, phase active comme Race An Egg (97 %), Grow Wings (96 %), Chop a Tree (98 %) |
+| **Le geste : lancer et piloter un avion en papier** | **Hypothèse** (voir fin du § 8 de l'étude) : le seul jeu d'avions en papier classé a 98,9 % de like sur 235 280 votes mais 48 joueurs et aucune collection ; phase active comme Race An Egg (97 %), Grow Wings (96 %), Chop a Tree (98 %) |
 
 ## 3. Boucle détaillée
 
@@ -80,7 +80,7 @@ Secrètes : `grue_origami` Origami Crane (toutes zones), `dragon_papier` Golden 
 - **Paliers de temps de jeu** dans la session : 5, 10, 20 et 30 minutes. Le palier de 20 minutes donne une créature de taille `geant` de la meilleure zone atteinte.
 - **Index** : chaque espèce découverte, avec ses mutations et le géant ; une zone complète donne un multiplicateur de revenu permanent.
 - **Quêtes du jour** : trois par jour, tirées dans une liste.
-- **Événements de serveur** : toutes les dix minutes, 60 secondes de « Tailwind » (distance × 1,5) ou de « Lucky Skies » (chance × 2).
+- **Événements de serveur** : toutes les dix minutes, 60 secondes de « Tailwind » (`tailwind`, distance × 1,5) ou de « Lucky Skies » (`lucky_skies`, chance × 2).
 - **Bonus entre amis** : + 10 % de revenu par ami présent dans le serveur, plafonné à + 50 %.
 - **Classement** : meilleure distance et argent gagné, dans le serveur (le classement mondial viendra après la première publication).
 
@@ -101,9 +101,10 @@ Un joueur moyen (jauge à 0,8 en moyenne, 30 % des anneaux, un lancer toutes les
 | Zone 4 atteinte | 35 à 60 min |
 | Première renaissance possible | 90 à 150 min |
 | Zone 8 atteinte | pas avant 3 renaissances |
-| Enclos plein pour la première fois | 4 à 8 min |
+| Enclos plein pour la première fois | 2 à 4 min (six emplacements, un lancer toutes les 25 secondes) |
+| Premier emplacement supplémentaire achetable | avant que l'enclos soit plein |
 
-À tout moment le prochain achat utile doit être à moins de 5 minutes de revenu (pas de mur).
+À tout moment le prochain achat utile doit être à moins de 5 minutes de revenu (pas de mur), mesuré à partir du premier revenu. Le simulateur joue plusieurs graines et publie les écarts (conventions de la critique d'Astra, I5).
 
 ## 6. Architecture et répartition
 
