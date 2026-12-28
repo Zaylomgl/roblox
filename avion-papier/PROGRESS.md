@@ -1,5 +1,9 @@
 # Travail terminé
 
+## 2026-12-28 — Renard poussé dans les trois styles (détails et effets), en rendu seulement
+- `modeles/animaux_pousses.py` : le renard refait dans chaque style, en version détaillée et en version légendaire avec effets ; planche `modeles/essais/animaux-pousses.jpg` (essai de la veille, détaillé, légendaire). Triangles mesurés dans `modeles/essais/comptes-pousses.json`.
+- Rendus Blender uniquement : rien n'est dans le jeu, un seul animal est fait, aucun style n'est choisi.
+
 ## 2026-12-28 — Animation de lancement (décollage « à l'élastique »)
 - L'avion recule sur le pas de tir, se cabre et tremble (0,42 s), puis repart d'un coup (0,2 s) et rejoint le début de sa trajectoire ; la force suit la jauge. Courbes dans `Partage/Decollage.luau`, traduites en position, caméra et effets dans `VolClient`.
 - Contrôlé hors Roblox : `essais/decollage.luau` (33 contrôles : bornes, continuité à 240 images/s, retour exact au départ) et `essais/client.luau` (recul réel de l'avion, pas de saut, reprise de la trajectoire). **Pas encore vu dans le moteur** : à juger dans Studio (`essais/PROCEDURE-STUDIO.md`, partie 3).

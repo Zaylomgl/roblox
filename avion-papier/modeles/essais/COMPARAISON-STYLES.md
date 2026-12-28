@@ -12,6 +12,18 @@ Préparé dans la nuit du 27 au 28/12/2026 pour Théo. **Aucun style n'est chois
 
 Ce sont des rendus Blender : rien n'est dans le jeu, et rien ne dit encore comment chaque style se comportera dans Roblox (non vérifié). **Aucun style n'est choisi ici.**
 
+## Animaux poussés (28/12/2026, demande de Théo : « des animaux extraordinaires, avec des effets, des détails »)
+
+`animaux-pousses.jpg` montre le renard dans les trois styles, trois fois : l'essai de la veille, une version détaillée (jabot, joues, vrais yeux avec iris et reflets, sourcils, oreilles doublées, mèche, queue touffue à bout clair, coussinets, moustaches, une patte levée), puis une version légendaire avec ses effets (trois queues, bouts lumineux, gemme au front, collier, couronne flottante, anneaux de lumière au sol, étincelles). Script : `../animaux_pousses.py`.
+
+| Triangles du renard (mesurés, `comptes-pousses.json`) | A — Rond et lisse | B — Cube | C — Papier plié |
+|---|---|---|---|
+| Essai de la veille | 13 624 | 8 832 | 572 |
+| Détaillé | 47 730 | 39 984 | 348 |
+| Légendaire, avec effets | 64 968 | 75 374 | 782 |
+
+Limites : un seul animal est fait (le renard). Ce sont des rendus Blender sur fond sombre ; la lueur autour des parties lumineuses est ajoutée à l'image. Dans le jeu, ces effets seraient à refaire avec les effets de Roblox (particules, lumières), ce qui n'est pas essayé. Tels quels, A et B sont très lourds ; rien n'est allégé ni importé. **Aucun style n'est choisi ici.**
+
 ## Ce qui est mesuré
 
 | | A — Rond et lisse | B — Cube | C — Papier plié |

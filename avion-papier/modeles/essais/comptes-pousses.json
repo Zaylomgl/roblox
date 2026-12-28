@@ -1,0 +1,17 @@
+{
+ "rond": {
+  "essai": 13624,
+  "detail": 47730,
+  "legendaire": 64968
+ },
+ "cube": {
+  "essai": 8832,
+  "detail": 39984,
+  "legendaire": 75374
+ },
+ "papier": {
+  "essai": 572,
+  "detail": 348,
+  "legendaire": 782
+ }
+}
