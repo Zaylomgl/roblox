@@ -1,0 +1,30 @@
+{
+ "triangles": 14638,
+ "sommets": 7705,
+ "aretes_ouvertes": 0,
+ "pieces_fermees": 193,
+ "fichiers": {
+  "renard-jeu.fbx": 529580,
+  "renard-jeu.glb": 1049000
+ },
+ "palette_px": [
+  256,
+  128
+ ],
+ "couleurs": 19,
+ "avant_soudure": {
+  "triangles": 14638,
+  "objets": 193
+ },
+ "haute_definition": {
+  "triangles": 67600,
+  "objets": 251,
+  "source": "astra/sortie-v2-pc/comptes.json"
+ },
+ "limite_roblox_par_maillage": 20000,
+ "feuilles_gardees": 170,
+ "feuilles_retirees": 47,
+ "volumes_gardes": 23,
+ "volumes_retires": 11,
+ "brouillon": false
+}

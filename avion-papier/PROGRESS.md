@@ -1,12 +1,23 @@
 # Travail terminé
 
+## 2026-12-28 — Version de jeu du renard en papier découpé (`modeles/duo-renard/claude/renard_jeu.py`)
+- Reconstruit le renard fusionné d'Astra (67 600 triangles, 251 objets) sans toucher à ses fichiers : mêmes patrons avec moins de segments, familles de feuilles éclaircies, le tout soudé en **un maillage de 14 638 triangles** (limite de Roblox : 20 000 par maillage), 193 pièces fermées, aucune arête ouverte.
+- Couleurs portées de deux façons : couleurs de sommets, et coordonnées de texture vers `palette.png` (256 × 128 px, 19 teintes). L'iris et la pupille sont des aplats lus dans la rampe de l'œil d'Astra.
+- Sorties dans `claude/sortie-jeu/` : `renard-jeu.fbx`, `renard-jeu.glb`, `palette.png`, `jeu.json`, rendus du banc commun.
+- L'objectif de 7 500 triangles donné par Astra n'est pas atteint : en dessous de 14 000 environ, la queue et les yeux se dégradent nettement. **Rien n'est importé dans Roblox** : échelle à l'import, rendu des couleurs et coût sur téléphone non vérifiés.
+
+## 2026-12-28 — Aperçu des créatures hors Roblox (`essais/apercu.luau`, `modeles/apercu_blocs.py`)
+- Écrit les pièces de chaque créature telles que le jeu les construit, puis les dessine avec Blender : `modeles/apercu/` (les 53 créatures, les huit nouvelles, les sept finitions). Ce ne sont pas des captures du jeu.
+- A servi tout de suite : la coiffe du sphinx posée à l'aveugle sur deux oiseaux et une roue de paon cachée derrière son corps ont été vues et corrigées.
+
 ## 2026-12-28 — Créatures, finitions et événements tirés au sort : les règles d'Astra branchées dans le jeu
 - Règles (Astra, mission D95, branche `codex/avion-papier-regles-v2`) : 53 espèces, trois finitions légères, sept événements avec leur chance. Contrôlées par Claude : 50 tests sur 50, simulateur relancé à l'identique.
-- Serveur (Claude) : un tirage au sort toutes les dix minutes (`Regles.tirerEvenement`), annonce 15 s avant, bonus de revenu payé pour les seules secondes de l'événement (la fenêtre qui finit est soldée avant d'être effacée).
-- Client (Claude) : un bandeau par événement, texte d'annonce, et l'index montre maintenant les 53 espèces (les créatures hors des six d'une zone ont leur ligne).
-- Bestiaire (Claude) : une recette provisoire pour chacune des huit nouvelles espèces ; les finitions légères changent l'habillage d'une partie des pièces, sans lueur ni particules. **Ce sont encore les créatures en blocs**, pas les modèles en papier découpé.
-- Essais : `essais/bestiaire.luau` (nouveau, 6 157 contrôles : une recette par espèce, 1 484 créatures construites, index), événements dans `essais/demarrage.luau`, 21 mutations détectées sur 21. `tout.sh` passe à neuf étapes.
-- Dans Studio : attributs `EssaiEvenement` et `EssaiPeriode` pour voir les événements un par un (`essais/PROCEDURE-STUDIO.md`, partie 8). **Rien n'a été vu dans le moteur.**
+- Serveur (Claude) : un tirage au sort toutes les dix minutes (`Regles.tirerEvenement`), annonce 15 s avant. Les fenêtres d'événement sont dans `Serveur/Fenetres.luau` (module pur) : un événement vaut sur [début, fin[, et son bonus de revenu reste dû à chaque profil pour ses seules secondes, même après un calcul en échec.
+- Client (Claude) : `Partage/Bandeau.luau` choisit le bandeau (événement, annonce avec décompte, amis) ; identifiant inconnu ignoré, bandeau masqué à l'heure. L'index montre les 53 espèces (`Bestiaire.lignesIndex`).
+- Bestiaire (Claude) : une recette provisoire pour chacune des huit nouvelles espèces, dont une roue pour le paon ; les finitions légères changent l'habillage d'une partie des pièces, sans lueur ni particules, et ne touchent pas aux pièces lumineuses. **Ce sont encore les créatures en blocs**, pas les modèles en papier découpé.
+- Relecture d'Astra (D101) : 75/100, un bloquant et cinq importants, tous vérifiés et corrigés (`RELECTURE-ASTRA-D101.md`, `REPONSE-RELECTURE-D101.md`). Deux corrections n'ont pas d'essai (ordre des gains avant une récompense ou un atterrissage) et le panneau de l'index n'est ouvert par aucun essai.
+- Essais : `essais/evenements.luau` (nouveau, 154 contrôles sur les vraies règles), `essais/bestiaire.luau` (nouveau, 9 790 contrôles : index, 211 options de recette, 1 484 créatures), événements dans `essais/demarrage.luau` avec un mode serveur public ; mutations 23 sur 23, 11 sur 11 et 12 sur 12. `tout.sh` passe à dix étapes.
+- Dans Studio : attributs `EssaiEvenement`, `EssaiPeriode` et `EssaiTirage` pour voir les événements un par un (`essais/PROCEDURE-STUDIO.md`, partie 8). **Rien n'a été vu dans le moteur.**
 
 ## 2026-12-28 — Le renard en vraie 3D, deux versions sur un banc commun (`modeles/duo-renard/`)
 - `commun/presenter.py` (Claude) : même studio, mêmes caméras et mêmes mesures pour tous les animaux. Écrit `heros`, `tour` (huit angles), `petit` (128 px), `visage` (la tête de près) et `comptes.json` (triangles par groupe, feuilles, feuilles non fermées, plus gros maillage face à la limite Roblox de 20 000). Essayé avec Blender 5.2.6 sur le PC de Théo et avec le module `bpy` 5.3.1.
