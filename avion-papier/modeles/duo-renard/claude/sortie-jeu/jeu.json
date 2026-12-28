@@ -1,11 +1,11 @@
 {
- "triangles": 14638,
- "sommets": 7705,
+ "triangles": 16164,
+ "sommets": 8484,
  "aretes_ouvertes": 0,
- "pieces_fermees": 193,
+ "pieces_fermees": 201,
  "fichiers": {
-  "renard-jeu.fbx": 529580,
-  "renard-jeu.glb": 1049000
+  "renard-jeu.fbx": 582796,
+  "renard-jeu.glb": 1102728
  },
  "palette_px": [
   256,
@@ -13,8 +13,8 @@
  ],
  "couleurs": 19,
  "avant_soudure": {
-  "triangles": 14638,
-  "objets": 193
+  "triangles": 15278,
+  "objets": 201
  },
  "haute_definition": {
   "triangles": 67600,
@@ -24,7 +24,7 @@
  "limite_roblox_par_maillage": 20000,
  "feuilles_gardees": 170,
  "feuilles_retirees": 47,
- "volumes_gardes": 23,
- "volumes_retires": 11,
+ "volumes_gardes": 31,
+ "volumes_retires": 3,
  "brouillon": false
 }

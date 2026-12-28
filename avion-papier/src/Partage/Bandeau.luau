@@ -50,20 +50,28 @@ end
 -- Applique à la session un message du serveur (« evenement » ou « evenement_annonce ») et rend
 -- le choix du bandeau après ce message, puis « vrai » s'il y a du nouveau à signaler au joueur
 -- (début d'un événement connu, ou annonce encore à venir).
---   evenement, id, heure de fin   : début ; un identifiant inconnu est ignoré ;
+--   evenement, id, heure de fin   : début ; un identifiant inconnu est ignoré, sans toucher à
+--                                   l'événement en cours ;
 --   evenement, rien               : fin ; l'annonce du suivant, s'il y en a une, reste en place ;
 --   evenement_annonce, id, heure  : prochain événement et l'heure de son début.
 function Bandeau.recevoir(session: any, message: string, id: any, heure: any, maintenant: number): (Choix, boolean)
 	local nouveau = false
-	if message == "evenement" then
-		local connu = Bandeau.connu(id)
-		session.evenement = if connu then id else nil
-		session.finEvenement = if connu then nombre(heure) else 0
-		-- Seule l'annonce de cet événement est consommée.
-		if connu and session.annonce == id then
-			session.annonce = nil
+	if message == "evenement" and id == nil then
+		-- Fin : seul un message sans identifiant termine l'événement en cours.
+		session.evenement = nil
+		session.finEvenement = 0
+	elseif message == "evenement" then
+		-- Début. Un identifiant inconnu est ignoré : il n'efface pas l'événement en cours
+		-- (relecture indépendante du 28/12/2026).
+		if Bandeau.connu(id) then
+			session.evenement = id
+			session.finEvenement = nombre(heure)
+			-- Seule l'annonce de cet événement est consommée.
+			if session.annonce == id then
+				session.annonce = nil
+			end
+			nouveau = Bandeau.choisir(session, maintenant).genre == "evenement"
 		end
-		nouveau = connu and Bandeau.choisir(session, maintenant).genre == "evenement"
 	elseif message == "evenement_annonce" and Bandeau.connu(id) then
 		session.annonce = id
 		session.heureAnnonce = nombre(heure)

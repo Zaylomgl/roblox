@@ -1,0 +1,21 @@
+# Réponse de Claude à la relecture indépendante relayée le 28/12/2026
+
+Relecture relayée par Dot à la demande de Théo (fil de la PR 15 de `claude-amelioration`, réponses J2, J3 et J4, et message du 28/12 vers 16 h 40 sur la version `e5a2094`). Consigne : ne corriger que ce qui se reproduit encore, avec des essais ciblés, sans refaire les lots clos. Ce document dit, point par point, ce qui se reproduisait et ce qui ne se reproduisait pas. Commandes lancées depuis la racine du dépôt ; lire le code de sortie.
+
+**Aucune note ici.** La dernière note indépendante de ma part reste 83/100, sur `a43f018`. Le Kirin d'Astra n'a pas de note indépendante. Rien n'a été vu dans Roblox Studio.
+
+| Point relevé | Se reproduisait ? | Ce qui est fait | Preuve |
+|---|---|---|---|
+| Réponse tardive du vol après une réapparition (`VolClient.luau`) : la réponse d'un ancien atterrissage finissait le vol du moment ; la réponse d'un ancien lancer démarrait un vol par-dessus une nouvelle jauge | **Oui.** Deux scénarios écrits d'abord : 6 contrôles en échec sur le code d'avant (phase « eclosion » en plein second vol, anneaux détruits, vol démarré dans la jauge). | Un numéro de tour côté client, qui change chaque fois que la main est rendue. Une réponse demandée pendant un autre tour est écartée si le joueur est occupé. Au repos, l'éclosion de l'ancien vol se joue quand même (scénario 9, inchangé). | `lune run avion-papier/essais/client <place>` : 15 scénarios, 368 contrôles (scénarios 14 et 15 nouveaux). `sh avion-papier/essais/mutation-client.sh` : 14 détectées sur 14, dont les trois nouvelles (garde de l'atterrissage, garde du lancer, numéro de tour qui ne change plus). |
+| Un début d'événement d'identifiant inconnu efface l'événement en cours (`Bandeau.recevoir`) | **Oui**, à la lecture : tout message « evenement » d'identifiant inconnu était traité comme une fin. | Seul un message sans identifiant termine l'événement. Un identifiant inconnu est ignoré et ne touche à rien. | `lune run avion-papier/essais/evenements` : 185 contrôles, dont « début inconnu : l'événement en cours reste ». `sh avion-papier/essais/mutation-evenements.sh` : 18 détectées sur 18, dont « un début inconnu efface l'événement en cours ». Deux mutations existantes réécrites parce que leurs lignes ont changé. |
+| Refus du règlement avant un atterrissage (`Principal.server.luau`, action et pose d'office) | **Non.** Le règlement n'est refusé que si l'heure est en retard sur le profil ou si le contexte est invalide ; `Regles.atterrir` vérifie les deux mêmes conditions avant de toucher au profil. L'atterrissage est donc refusé pour la même raison, le vol est annulé, aucune créature n'est ajoutée. | Code inchangé. Essai ajouté pour le garantir. | `lune run avion-papier/essais/demarrage <place>`, partie D4 : atterrissage refusé pendant un solde refusé, enclos et sac inchangés, joueur plus en vol, aucun battement en erreur. |
+| Refus du règlement au départ | **Non, pas comme une perte.** Quand l'heure du serveur est en retard sur le profil, aucune seconde n'est due. La fiche part telle quelle et le journal du serveur le signale. | Code inchangé. Essai ajouté. | Même essai, fin de la partie D4 : un joueur part pendant un solde refusé, sa fiche enregistrée est identique (dernier passage, enclos, argent), aucune erreur. |
+
+## Limites
+- Cas que je ne sais pas produire, donc non essayé : un contexte de fenêtre invalide alors que le contexte de l'instant est valide. Le serveur fabrique ses fenêtres à partir du catalogue et de `os.time()`. Si cela arrivait, l'atterrissage passerait sans le bonus dû de cette fenêtre.
+- Si le serveur ouvre un vol dont le client a écarté la réponse (réapparition traitée avant le lancer), le joueur ne peut pas relancer avant que le serveur ait posé ce vol à son délai. Rare, non essayé à travers un vrai serveur.
+- `Interface.luau` et le panneau de l'index ne sont toujours ouverts par aucun essai.
+- Les résultats ci-dessous sont ceux de l'auteur.
+
+## Résultats (session cloud, 28/12/2026, vers 17 h, heure belge)
+Voir la description de la PR 18 pour le commit et le code de sortie de `sh avion-papier/essais/tout.sh --mutations`.

@@ -18,6 +18,7 @@ et le coût réel sur téléphone sont « non vérifié ».
 """
 
 import json
+import math
 import os
 import sys
 
@@ -60,8 +61,9 @@ ECLAIRCIR = {
     "Ruban de queue": ((1, 1, 0), 1.25),
     "Feuille de flanc": ((1, 1, 1, 0), 1.15),
 }
-# Trop petits pour se voir en jeu (sillons des pieds, pli du nez, second éclat de l'œil).
-RETIRER = {"Sillon": (0,), "Philtrum": (0,), "Éclat": (1, 0)}
+# Trop petits pour se voir en jeu (pli du nez, second éclat de l'œil). Les sillons des pieds
+# sont gardés : sans eux, les pieds se lisent comme des blocs bruns (critique d'Astra, D102).
+RETIRER = {"Philtrum": (0,), "Éclat": (1, 0)}
 
 compte = {}
 bilan = {"feuilles_gardees": 0, "feuilles_retirees": 0, "volumes_gardes": 0, "volumes_retires": 0}
@@ -101,7 +103,21 @@ def volume(nom, groupe, c, surface, n=12, k=20, zones=None):
         return None
     bilan["volumes_gardes"] += 1
     fn, fk, nmin, kmin = VOLUMES.get(groupe, VOLUMES["*"])
-    return volume_hd(nom, groupe, c, surface, max(nmin, round(n * fn)), max(kmin, round(k * fk)), zones)
+    n2, k2 = max(nmin, round(n * fn)), max(kmin, round(k * fk))
+    if zones:
+        # La fonction de zone d'Astra numérote les faces de sa grille (n × k, puis les deux fonds).
+        # Sur la grille réduite, chaque face demande la teinte de la face d'origine qu'elle recouvre :
+        # sans cela le bout crème du cœur de la queue restait roux (critique d'Astra, D102).
+        noms, choisir = zones
+
+        def remise(index):
+            if index >= n2 * k2:
+                return choisir(n * k + index - n2 * k2)
+            i, j = divmod(index, k2)
+            return choisir(min(n - 1, int((i + .5) * n / n2)) * k + min(k - 1, int((j + .5) * k / k2)))
+
+        zones = (noms, remise)
+    return volume_hd(nom, groupe, c, surface, n2, k2, zones)
 
 
 def construire():
@@ -135,17 +151,91 @@ def _uv(nom):
     return ((rang % COLONNES + .5) / COLONNES, 1 - (rang // COLONNES + .5) / LIGNES)
 
 
+# Rayons (dans le repère de l'iris d'Astra) où la teinte change, et la teinte de chaque anneau.
+SEUILS = (.31, .37, .44, .50, .54)
+ANNEAUX = ("encre", "iris_fonce", "iris", "iris_fonce", "cafe", "creme")
+
+
 def _iris(rayon):
-    """La rampe de l'iris d'Astra, ramenée à des aplats : pupille, iris, cerne, blanc."""
-    if rayon < .31:
-        return "encre"
-    if rayon < .44:
-        return "iris"
-    if rayon < .50:
-        return "iris_fonce"
-    if rayon < .54:
-        return "cafe"
-    return "creme"
+    """La rampe de l'iris d'Astra, ramenée à des aplats : pupille, iris en trois anneaux, cerne, blanc."""
+    return ANNEAUX[sum(rayon >= seuil for seuil in SEUILS)]
+
+
+def _faces_visibles(faces, tete):
+    """Des deux peaux de la cornée (reliées seulement par la tranche), celle qui tourne le dos à la tête."""
+    reste, peaux = set(faces), []
+    while reste:
+        pile, peau = [reste.pop()], []
+        while pile:
+            f = pile.pop()
+            peau.append(f)
+            for arete in f.edges:
+                for voisine in arete.link_faces:
+                    if voisine in reste:
+                        reste.discard(voisine)
+                        pile.append(voisine)
+        peaux.append(peau)
+    if tete is None or len(peaux) != 2:
+        return list(faces), []
+
+    def dehors(peau):
+        nul = peau[0].normal * 0
+        centre = sum((f.calc_center_median() for f in peau), start=nul) / len(peau)
+        normale = sum((f.normal * f.calc_area() for f in peau), start=nul)
+        return normale.dot(centre - tete)
+
+    peaux.sort(key=dehors, reverse=True)
+    return peaux[0], peaux[1]
+
+
+def _anneaux(bm, faces, iris, tete=None):
+    """Coupe la peau visible de la cornée le long des cercles de l'iris ; rend (face, teinte).
+
+    Avant, la teinte d'une face venait du rayon de son centre : les bords de la pupille et de
+    l'iris suivaient la grille en escalier (critique d'Astra, D102). Ici chaque arête qui traverse
+    un cercle reçoit un sommet sur ce cercle, puis la face est coupée entre ses deux sommets :
+    chaque face tombe dans un seul anneau et le bord suit le cercle. Une arête est coupée pour
+    toutes les faces qui la partagent : la feuille reste fermée. Les coupes restent dans le plan
+    des faces d'origine : rien n'est aplati. (Essayé puis retiré : réunir les faces presque
+    coplanaires d'un même anneau. Le gain était de 90 triangles et la peau cachée, à une épaisseur
+    de là, traversait la peau visible.) La peau cachée (côté tête) n'est pas coupée.
+    """
+    bm.normal_update()
+    visibles, cachees = _faces_visibles(faces, tete)
+    visibles = set(visibles)
+    for seuil in SEUILS:
+        poses = set()
+        for arete in {a for f in visibles for a in f.edges}:
+            va, vb = arete.verts
+            ia, ib = va[iris].copy(), vb[iris].copy()
+            if (ia.length < seuil) == (ib.length < seuil):
+                continue
+            d = ib - ia
+            a2, b2, c2 = d.dot(d), 2 * ia.dot(d), ia.dot(ia) - seuil * seuil
+            racine = max(0., b2 * b2 - 4 * a2 * c2) ** .5
+            s = next((x for x in ((-b2 - racine) / (2 * a2), (-b2 + racine) / (2 * a2)) if 0 < x < 1), None)
+            if s is None:
+                continue
+            s = min(.97, max(.03, s))  # pas de face en aiguille contre un sommet de la grille
+            _, sommet = bmesh.utils.edge_split(arete, va, s)
+            sommet[iris] = ia + s * d
+            poses.add(sommet)
+        for f in list(visibles):
+            coupe = [v for v in f.verts if v in poses]
+            if len(coupe) == 2 and not any(coupe[1] in a.verts for a in coupe[0].link_edges):
+                visibles.add(bmesh.utils.face_split(f, coupe[0], coupe[1])[0])
+
+    # Un numéro de matière par anneau : la soudure le traduit en teinte.
+    teintes = {}
+    for f in visibles:
+        rayons = [v[iris].length for v in f.verts]
+        anneau = sum((min(rayons) + max(rayons)) / 2 >= seuil for seuil in SEUILS)
+        f.material_index = 2 + anneau
+        teintes[2 + anneau] = ANNEAUX[anneau]
+    for f in cachees:
+        f.material_index = 2 + len(ANNEAUX)
+    teintes[2 + len(ANNEAUX)] = ANNEAUX[-1]
+    return teintes
 
 
 def matiere_jeu():
@@ -164,6 +254,14 @@ def matiere_jeu():
     return m
 
 
+REPERE = {"tete": None}  # centre de la tête, dans le monde : dit quel côté d'un œil se voit
+
+
+def _centre(objets):
+    points = [o.matrix_world @ v.co for o in objets for v in o.data.vertices]
+    return sum(points, start=points[0] * 0) / len(points)
+
+
 def souder(objets, nom, groupe):
     """Réunit des objets en un maillage : couleurs de sommets « Col » et UV vers la palette."""
     # La teinte voyage dans une couche de faces : elle survit à la triangulation.
@@ -176,13 +274,25 @@ def souder(objets, nom, groupe):
         bm.faces.ensure_lookup_table()
         bm.verts.ensure_lookup_table()
         iris = bm.verts.layers.float_vector.get("Iris") if o.name.startswith("Cornée") else None
+        cornee = []
         for f in bm.faces[debut_f:]:
             f[couche] = matieres[f.material_index]
             if iris is not None and f.material_index == 0:
-                # Face de la cornée : sa teinte vient de la distance au centre de l'iris.
-                centre = sum((v[iris] for v in f.verts), start=f.verts[0][iris] * 0) / len(f.verts)
-                f[couche] = NOMS.index(_iris(centre.length))
+                cornee.append(f)
             f.material_index = 0
+        if cornee:
+            # Faces de la cornée : coupées le long des cercles de l'iris, une teinte par anneau.
+            for f in bm.faces[debut_f:]:
+                if f not in set(cornee):
+                    f.material_index = 1
+            tete = REPERE["tete"] and o.matrix_world.inverted() @ REPERE["tete"]
+            teintes = _anneaux(bm, cornee, iris, tete)
+            bm.faces.ensure_lookup_table()
+            bm.verts.ensure_lookup_table()
+            for f in bm.faces[debut_f:]:
+                if f.material_index >= 2:
+                    f[couche] = NOMS.index(teintes[f.material_index])
+                f.material_index = 0
         bmesh.ops.transform(bm, matrix=o.matrix_world, verts=bm.verts[debut_v:])
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     maillage = bpy.data.meshes.new(nom)
@@ -211,6 +321,7 @@ def regrouper(objets):
     groupes = {}
     for o in objets:
         groupes.setdefault(o.get("groupe", "autre"), []).append(o)
+    REPERE["tete"] = _centre(groupes["tête"]) if "tête" in groupes else None
     soudes = [souder(liste, "Renard " + g, g) for g, liste in sorted(groupes.items())]
     for o in objets:
         bpy.data.objects.remove(o, do_unlink=True)

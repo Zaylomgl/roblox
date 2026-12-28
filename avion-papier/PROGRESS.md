@@ -8,10 +8,11 @@
 - **Rien n'est importé dans Roblox** : échelle à l'import, rendu des couleurs et coût sur téléphone non vérifiés.
 
 ## 2026-12-28 — Version de jeu du renard en papier découpé (`modeles/duo-renard/claude/renard_jeu.py`)
-- Reconstruit le renard fusionné d'Astra (67 600 triangles, 251 objets) sans toucher à ses fichiers : mêmes patrons avec moins de segments, familles de feuilles éclaircies, le tout soudé en **un maillage de 14 638 triangles** (limite de Roblox : 20 000 par maillage), 193 pièces fermées, aucune arête ouverte.
-- Couleurs portées de deux façons : couleurs de sommets, et coordonnées de texture vers `palette.png` (256 × 128 px, 19 teintes). L'iris et la pupille sont des aplats lus dans la rampe de l'œil d'Astra.
+- Reconstruit le renard fusionné d'Astra (67 600 triangles, 251 objets) sans toucher à ses fichiers : mêmes patrons avec moins de segments, familles de feuilles éclaircies, le tout soudé en **un maillage de 16 164 triangles** (limite de Roblox : 20 000 par maillage), 201 pièces fermées, aucune arête ouverte. Première version : 14 638 triangles.
+- Couleurs portées de deux façons : couleurs de sommets, et coordonnées de texture vers `palette.png` (256 × 128 px, 19 teintes). L'iris et la pupille sont des aplats lus dans la rampe de l'œil d'Astra, en anneaux coupés le long des cercles.
 - Sorties dans `claude/sortie-jeu/` : `renard-jeu.fbx`, `renard-jeu.glb`, `palette.png`, `jeu.json`, rendus du banc commun.
-- L'objectif de 7 500 triangles donné par Astra n'est pas atteint : en dessous de 14 000 environ, la queue et les yeux se dégradent nettement. **Rien n'est importé dans Roblox** : échelle à l'import, rendu des couleurs et coût sur téléphone non vérifiés.
+- Les trois défauts relevés par Astra (D102) sont corrigés : bords de l'iris en escalier (la peau visible de la cornée est coupée le long des cercles, +886 triangles), bande rousse dans la pointe crème de la queue (la zone de couleur du cœur de queue comptait les faces de la grille d'origine), pieds sans sillons (sillons gardés, +640 triangles). Planche avant/après montrée à Théo. **Astra n'a pas relu cette version : sa note de 80/100 porte sur la précédente.**
+- L'objectif de 7 500 triangles donné par Astra n'est pas atteint, et la correction s'en éloigne : en dessous de 14 000 environ, la queue et les yeux se dégradent nettement. **Rien n'est importé dans Roblox** : échelle à l'import, rendu des couleurs et coût sur téléphone non vérifiés.
 
 ## 2026-12-28 — Aperçu des créatures hors Roblox (`essais/apercu.luau`, `modeles/apercu_blocs.py`)
 - Écrit les pièces de chaque créature telles que le jeu les construit, puis les dessine avec Blender : `modeles/apercu/` (les 53 créatures, les huit nouvelles, les sept finitions). Ce ne sont pas des captures du jeu.

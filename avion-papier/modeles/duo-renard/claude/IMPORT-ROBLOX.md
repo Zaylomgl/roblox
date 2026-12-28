@@ -5,7 +5,7 @@
 ## Vérifié dans la documentation officielle (lue le 28/12/2026)
 - L'Importer de Studio accepte les fichiers `.fbx`, `.obj` et `.gltf` ; les formats `.fbx` et `.gltf` portent les couleurs de sommets. Source : [Importer](https://create.roblox.com/docs/studio/importer).
 - L'API Assets d'Open Cloud accepte un `Model` en `.fbx`, `.gltf` ou `.glb` : il devient un `Model` contenant un ou plusieurs `MeshPart`. Une image (`.png`, `.jpeg`, `.bmp`, `.tga`) doit faire moins de 8000 × 8000 px. Les envois passent par la modération. Source : [Usage guide for assets](https://create.roblox.com/docs/cloud/guides/usage-assets).
-- Un maillage ne dépasse pas 20 000 triangles (déjà vérifié pour D93 : spécifications générales des maillages). Le renard de jeu en a 14 638.
+- Un maillage ne dépasse pas 20 000 triangles (déjà vérifié pour D93 : spécifications générales des maillages). Le renard de jeu en a 16 164 (14 638 avant la correction de l'iris, de la queue et des pieds), le Kirin de jeu 11 962.
 - Avec le serveur MCP de Studio, un modèle `.glb` ou `.fbx` s'envoie depuis un dossier approuvé par l'utilisateur, sans clé d'API ; un envoi crée un asset **permanent**, propriété du propriétaire du jeu, qu'Open Cloud ne peut ni archiver ni supprimer (seulement le Creator Dashboard). Source : [Use Open Cloud with the Studio MCP server](https://create.roblox.com/docs/studio/mcp-open-cloud).
 - Un envoi « brouillon » (`"published": false`) n'existe que si le « Draft Status » (bêta) est activé pour le propriétaire ; sinon l'asset est publié tout de suite dans son inventaire. Source : [Draft status](https://create.roblox.com/docs/projects/assets/draft-status).
 

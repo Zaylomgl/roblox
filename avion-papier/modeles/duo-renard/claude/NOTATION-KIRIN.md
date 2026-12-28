@@ -39,4 +39,6 @@ Les deux fichiers relus dans une scène vide : un maillage, 11 962 triangles, 23
 **Rien n'est importé dans Roblox** : échelle à l'import, rendu des couleurs et coût sur téléphone non vérifiés.
 
 ## Sa critique de mon renard de jeu (80/100)
-Ses trois défauts sont justes, je les vois sur mes rendus : les bords de l'iris et de la pupille en escalier, la bande rousse qui coupe la pointe crème de la queue, les pieds lisses sans sillons. Non corrigés à ce jour. Sa piste pour les yeux est la bonne et il l'a appliquée au Kirin : des anneaux de faces fermés, une teinte par anneau.
+Ses trois défauts sont justes, je les vois sur mes rendus : les bords de l'iris et de la pupille en escalier, la bande rousse qui coupe la pointe crème de la queue, les pieds lisses sans sillons. Sa piste pour les yeux est la bonne et il l'a appliquée au Kirin : des anneaux de faces fermés, une teinte par anneau.
+
+**Corrigés le 28/12 dans `claude/renard_jeu.py`** (rendus refaits, `claude/sortie-jeu/`) : la peau visible de la cornée est coupée le long des cercles de l'iris ; la zone crème du cœur de la queue suit la grille réduite ; les sillons des pieds sont gardés. Coût : 16 164 triangles au lieu de 14 638. FBX et GLB relus (un maillage, 16 164 triangles, 18 teintes, aucune arête ouverte). Astra n'a pas relu cette version : son 80/100 porte sur la précédente.

@@ -259,9 +259,10 @@ end
 local numeroVol = 0
 local coque
 -- Lance un vol : deux appuis sur THROW (jauge, puis lancer). Le « serveur » répond aussitôt,
--- ou après une attente si options.attenteAtterrir est donné.
-local function lancerVol(options: { attenteAtterrir: number? }?)
+-- ou après une attente si options.attenteAtterrir ou options.attenteLancer est donné.
+local function lancerVol(options: { attenteAtterrir: number?, attenteLancer: number? }?)
 	local attente = options and options.attenteAtterrir
+	local attenteLancer = options and options.attenteLancer
 	numeroVol += 1
 	local numero = numeroVol
 	local ancien = dossier("Avion_" .. ID)
@@ -278,6 +279,9 @@ local function lancerVol(options: { attenteAtterrir: number? }?)
 	avion.Parent = workspace
 	Etat.repondre = function(nom)
 		if nom == "lancer" then
+			if attenteLancer then
+				moteur:wait(attenteLancer)
+			end
 			return true,
 				{
 					avion = avion,
@@ -523,6 +527,53 @@ do
 	propre()
 end
 
+--------------------------------------------------------------------------------
+scenario = "14. réapparition pendant l'attente de l'atterrissage, puis nouveau lancer avant l'ancienne réponse"
+do
+	-- Relecture indépendante du 28/12/2026 : la réponse tardive du premier vol finissait le second.
+	lancerVol({ attenteAtterrir = 3 })
+	avancer(DECOLLAGE + DUREE_VOL + 0.4)
+	attendre("le joueur attend le serveur", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre("la main est rendue", VolClient.phase == "repos", VolClient.phase)
+	lancerVol() -- second vol, pendant que la réponse du premier est encore en route
+	avancer(2.6) -- la réponse du premier vol est arrivée entre-temps
+	attendre("l'ancienne réponse ne touche pas au vol en cours", VolClient.phase == "vol", VolClient.phase)
+	attendre("le second vol est toujours « en vol »", Etat.enVol == true)
+	attendre("les anneaux du second vol sont toujours là", dossier("AnneauxLocaux") ~= nil)
+	attendre("la caméra reste au vol en cours", camera.CameraType == Enum.CameraType.Scriptable, camera.CameraType)
+	attendre("aucune éclosion de l'ancien vol par-dessus", dossier("Eclosion") == nil)
+	avancer(DECOLLAGE + DUREE_VOL - 2.6 + 0.2)
+	attendre("le second vol finit par sa propre éclosion", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "15. réapparition pendant l'attente du lancer, puis nouvelle jauge avant l'ancienne réponse"
+do
+	lancerVol({ attenteLancer = 1.5 })
+	avancer(0.3)
+	attendre("le joueur attend la réponse du lancer", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre("la main est rendue", VolClient.phase == "repos", VolClient.phase)
+	local bouton = UI.trouver("Lancer")
+	moteur:spawn(bouton.Action)
+	avancer(0.3)
+	attendre("une nouvelle jauge est ouverte", VolClient.phase == "jauge", VolClient.phase)
+	avancer(1.2) -- la réponse de l'ancien lancer est arrivée entre-temps
+	attendre("l'ancienne réponse ne démarre pas un vol dans la jauge", VolClient.phase == "jauge", VolClient.phase)
+	attendre("toujours pas « en vol »", Etat.enVol == false)
+	attendre("la caméra reste au joueur", camera.CameraType == Enum.CameraType.Custom, camera.CameraType)
+	moteur:spawn(bouton.Action) -- le nouveau lancer part ; sa réponse met encore 1,5 s
+	avancer(1.7)
+	attendre("le nouveau lancer démarre bien son vol", VolClient.phase == "vol", VolClient.phase)
+	avancer(DECOLLAGE + DUREE_VOL + 0.4 + 5)
+	propre()
+end
+
 if echecs > 0 then
 	-- pour comprendre un échec : ce que le jeu a écrit dans sa console (sans doublons)
 	local vues = {}
@@ -538,4 +589,4 @@ if echecs > 0 then
 	print("client : " .. echecs .. " échec(s) sur " .. controles .. " contrôles")
 	process.exit(1)
 end
-print("client : 13 scénarios, " .. controles .. " contrôles réussis")
+print("client : 15 scénarios, " .. controles .. " contrôles réussis")

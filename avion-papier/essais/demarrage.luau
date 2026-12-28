@@ -907,7 +907,9 @@ do
 	assert(crochet, "crochet EssaiStudio introuvable")
 	local _, vivant = moteur:callback(crochet, "OnInvoke")(joueur, "lire")
 	assert(type(vivant) == "table" and vivant.dernierPassage, "profil vivant illisible")
-	moteur:avancer(1)
+	-- Un vol est en cours quand le solde tombe en panne : son atterrissage doit être refusé.
+	local volPanne = voler(0.5)
+	moteur:avancer(8)
 	local avantPanne = releve()
 	local enclosAvant, sacAvant = #vivant.enclos, #vivant.sac
 	vivant.dernierPassage = moteur:maintenant() + 3600
@@ -920,6 +922,15 @@ do
 			`solde refusé : l'action {essai[1]} devait être refusée, reçu {tostring(accepte)} / {tostring(raison)}`
 		)
 	end
+	-- Atterrissage pendant le solde refusé (relecture indépendante du 28/12/2026) : les règles le
+	-- refusent pour la même raison, aucune créature n'est ajoutée et le joueur n'est pas laissé en vol.
+	local pose, raisonPose = action(joueur, "atterrir", 0, volPanne.numero)
+	assert(
+		pose == false,
+		`solde refusé : l'atterrissage devait être refusé, reçu {tostring(pose)} / {tostring(raisonPose)}`
+	)
+	assert(vivant.vol == nil, "solde refusé : le joueur est resté en vol après l'atterrissage refusé")
+	volsEvenements -= 1 -- vol annulé : il n'est pas compté dans les lancers de la fiche
 	moteur:avancer(3) -- trois battements en échec pour ce joueur : le serveur continue
 	assert(
 		#moteur.erreurs == 0,
@@ -933,6 +944,33 @@ do
 		apresPanne.fortune - avantPanne.fortune == (apresPanne.heure - avantPanne.heure) * avantPanne.revenu,
 		`solde refusé puis repris : gain {apresPanne.fortune - avantPanne.fortune} pour {apresPanne.heure - avantPanne.heure} s à {avantPanne.revenu}`
 	)
+	-- Départ pendant un solde refusé (même relecture) : la fiche part telle quelle, sans erreur ;
+	-- rien n'est dû quand l'heure du serveur est en retard sur le profil.
+	local partant = ajouterJoueur("Partant", 1005)
+	moteur:avancer(1)
+	local _, fichePartant = moteur:callback(crochet, "OnInvoke")(partant, "lire")
+	assert(type(fichePartant) == "table" and fichePartant.dernierPassage, "profil du partant illisible")
+	local enclosPartant, argentPartant = #fichePartant.enclos, fichePartant.argent
+	local horsDelai = moteur:maintenant() + 3600
+	fichePartant.dernierPassage = horsDelai
+	moteur:retirerJoueur(partant)
+	moteur:avancer(2)
+	assert(
+		#moteur.erreurs == 0,
+		"le départ pendant un solde refusé a levé une erreur : " .. tostring(moteur.erreurs[1])
+	)
+	local fichesPartant = 0
+	for nom, magasin in moteur.datastores do
+		local enregistrement = magasin.donnees["joueur_1005"]
+		assert(enregistrement, "départ pendant un solde refusé : profil non sauvegardé dans " .. nom)
+		local fiche = enregistrement.donnees
+		assert(
+			fiche.dernierPassage == horsDelai and #fiche.enclos == enclosPartant and fiche.argent == argentPartant,
+			"départ pendant un solde refusé : la fiche enregistrée a été modifiée"
+		)
+		fichesPartant += 1
+	end
+	assert(fichesPartant > 0, "départ pendant un solde refusé : aucun magasin de données")
 	workspace:SetAttribute("EssaiPeriode", nil)
 	workspace:SetAttribute("EssaiEvenement", nil)
 	workspace:SetAttribute("EssaiTirage", nil)

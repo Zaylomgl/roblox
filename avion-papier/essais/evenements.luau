@@ -266,6 +266,24 @@ do
 		choix.genre == "rien" and nouveau == false and vide.annonce == nil,
 		choix.genre
 	)
+	-- un début inconnu n'efface pas l'événement en cours (relecture indépendante du 28/12/2026)
+	local enCours = { evenement = "tailwind", finEvenement = 300, amis = 0 }
+	choix, nouveau = Bandeau.recevoir(enCours, "evenement", "fete_inconnue", 400, 240)
+	attendre(
+		"début inconnu : l'événement en cours reste",
+		nouveau == false
+			and choix.genre == "evenement"
+			and choix.id == "tailwind"
+			and enCours.evenement == "tailwind"
+			and enCours.finEvenement == 300,
+		choix.genre
+	)
+	choix = Bandeau.recevoir(enCours, "evenement", nil, 0, 240)
+	attendre(
+		"fin sans identifiant : l'événement est terminé",
+		enCours.evenement == nil and choix.genre == "rien",
+		choix.genre
+	)
 	-- messages périmés : rien à signaler
 	choix, nouveau = Bandeau.recevoir({ amis = 0 }, "evenement_annonce", "tailwind", 115, 115)
 	attendre("annonce déjà échue : rien à signaler", nouveau == false and choix.genre == "rien", choix.genre)

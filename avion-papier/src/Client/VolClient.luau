@@ -57,6 +57,11 @@ local debutJauge = 0
 -- Ce que le vol en cours a créé dans le monde (le dossier des anneaux) : rendu par
 -- restaurer() quelle que soit la sortie du vol (relecture indépendante du 28/12/2026).
 local menageVol = Menage.nouveau()
+-- Numéro du tour en cours : il change chaque fois que la main est rendue au joueur. Une réponse
+-- du serveur demandée pendant un tour et arrivée pendant un autre n'est plus la sienne.
+-- (Relecture indépendante du 28/12/2026 : après une réapparition suivie d'un nouveau lancer, la
+-- réponse tardive de l'ancien vol finissait ou démarrait le vol du moment.)
+local tour = 0
 
 local function indiceTerrain(): number?
 	local terrains = workspace:FindFirstChild("Terrains")
@@ -224,6 +229,7 @@ local function restaurer()
 	end)
 	Etat.enVol = false
 	VolClient.phase = "repos"
+	tour += 1
 end
 
 local function finirVol(resultat, position: Vector3)
@@ -523,7 +529,14 @@ local function voler(info, qualite: number)
 	)
 	Effets.onde(Vector3.new(position.X, 0, position.Z), Color3.new(1, 1, 1), 14, 0.5)
 	Effets.secouer(1.4, 0.4)
+	local monTour = tour
 	local ok, resultat = Etat.action("atterrir", pris, info.numero)
+	if tour ~= monTour and VolClient.phase ~= "repos" then
+		-- La main a été rendue pendant l'attente (réapparition) et le joueur a déjà recommencé :
+		-- cette réponse ne doit ni finir ni animer ce qu'il fait maintenant. Le serveur a compté
+		-- le vol ; la créature arrive avec l'état. Au repos, l'éclosion se joue quand même.
+		return
+	end
 	if ok and type(resultat) == "table" then
 		local z = if type(resultat.distance) == "number" then resultat.distance else position.Z
 		finirVol(resultat, Vector3.new(position.X, 0, z))
@@ -563,7 +576,14 @@ local function lancer()
 			Effets.eclair(UI.C.jaune, 0.35, 0.5)
 			Effets.secouer(1.2, 0.35)
 		end
+		local monTour = tour
 		local ok, info = Etat.action("lancer", qualite)
+		if tour ~= monTour then
+			-- La main a été rendue pendant l'attente (réapparition) : cette réponse n'est plus
+			-- celle du tour en cours. Si le serveur a quand même ouvert un vol, il le pose seul
+			-- au bout de son délai et le compte.
+			return
+		end
 		if ok and type(info) == "table" then
 			Etat.enVol = true
 			VolClient.phase = "vol"

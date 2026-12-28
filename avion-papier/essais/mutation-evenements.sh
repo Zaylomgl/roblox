@@ -71,9 +71,15 @@ muter "un identifiant inconnu est affiché" "Partage/Bandeau.luau" \
 	's/return type(id) == "string" and Catalogue.EVENEMENTS.parId\[id\] ~= nil/return type(id) == "string"/' \
 	"identifiant inconnu ignoré"
 muter "la fin d'un événement efface l'annonce du suivant" "Partage/Bandeau.luau" \
-	's/if connu and session.annonce == id then/if true then/' "la fin garde l'annonce du suivant"
+	's/^\t\tsession.finEvenement = 0$/\t\tsession.finEvenement = 0\n\t\tsession.annonce = nil/' \
+	"la fin garde l'annonce du suivant"
+muter "un début efface l'annonce d'un autre événement" "Partage/Bandeau.luau" \
+	's/if session.annonce == id then/if true then/' "autre événement : l'annonce en attente reste"
+muter "un début inconnu efface l'événement en cours" "Partage/Bandeau.luau" \
+	's/if message == "evenement" and id == nil then/if message == "evenement" and not Bandeau.connu(id) then/' \
+	"début inconnu : l'événement en cours reste"
 muter "un début périmé est signalé au joueur" "Partage/Bandeau.luau" \
-	's/nouveau = connu and Bandeau.choisir(session, maintenant).genre == "evenement"/nouveau = connu/' \
+	's/nouveau = Bandeau.choisir(session, maintenant).genre == "evenement"/nouveau = true/' \
 	"début déjà échu"
 muter "une annonce périmée reste au bandeau" "Partage/Bandeau.luau" \
 	's/local reste = math.floor(nombre(session.heureAnnonce) - maintenant)/local reste = 1 + 0 * maintenant/' \

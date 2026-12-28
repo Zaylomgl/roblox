@@ -83,6 +83,16 @@ muter "la détente du décollage fait un saut" decollage "Partage/Decollage.luau
 	's#^\tlocal parti = k \* k \* k$#\tlocal parti = if k > 0.5 then 1 else 0#' \
 	"aucun saut"
 
+muter "la réponse tardive d'un ancien atterrissage finit le vol en cours" client "Client/VolClient.luau" \
+	's#if tour ~= monTour and VolClient.phase ~= "repos" then#if false then#' \
+	"l'ancienne réponse ne touche pas au vol en cours"
+muter "la réponse tardive d'un ancien lancer démarre un vol" client "Client/VolClient.luau" \
+	's#^\t\tif tour ~= monTour then$#\t\tif false then#' \
+	"l'ancienne réponse ne démarre pas un vol dans la jauge"
+muter "rendre la main ne change plus de tour" client "Client/VolClient.luau" \
+	's#^\ttour += 1$#\t-- retiré pour la mutation#' \
+	"l'ancienne réponse ne"
+
 echo "--- jeu intact (réussite attendue pour les trois essais)"
 preparer
 for essai in menage decollage client; do
