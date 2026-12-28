@@ -74,6 +74,112 @@ test("Événements et avion figés au départ, bonus de chance dépensé au reto
 	egal(voler(p, 1, 0, 3, valeur).rarete, "rare")
 	egal(p.volsChance, 2)
 end)
+test("Sept événements, un appel au hasard et 100 % de chances", function()
+	local ordre = C.EVENEMENTS.ordre
+	local chances = { 0.30, 0.25, 0.18, 0.12, 0.08, 0.05, 0.02 }
+	egal(#ordre, #chances)
+	egal(C.EVENEMENTS.intervalle, 600)
+	egal(C.EVENEMENTS.duree, 60)
+	for id in pairs(C.EVENEMENTS.parId) do
+		assert(table.find(ordre, id), id)
+	end
+	local cumul = 0
+	for i, id in ipairs(ordre) do
+		local chance = chances[i]
+		egal(C.EVENEMENTS.parId[id].chance, chance)
+		local appels = 0
+		egal(
+			R.tirerEvenement(function()
+				appels += 1
+				return cumul + chance / 2
+			end),
+			id
+		)
+		egal(appels, 1)
+		cumul += chance
+	end
+	assert(math.abs(cumul - 1) < 1e-10, "La somme des chances des événements doit faire 100 %")
+	egal(R.tirerEvenement(nil), nil)
+	egal(
+		R.tirerEvenement(function()
+			return 1
+		end),
+		nil
+	)
+end)
+test("Chance, tailles et finitions suivent le billet même si l'événement change en vol", function()
+	local function eclore(depart, arrivee)
+		local p = P.nouveau(0)
+		local billet = succes(R.preparerLancer(p, 1, { evenement = depart }))
+		local valeurs = { 0.82, 0.99, 0.60 }
+		return succes(R.atterrir(p, billet, 0, function()
+			return table.remove(valeurs, 1)
+		end, 10, { evenement = arrivee })).creature
+	end
+	egal(eclore("pattern_parade", "giant_breeze").mutation, "a_pois")
+	egal(eclore("pattern_parade", "giant_breeze").taille, "grand")
+	egal(eclore("giant_breeze", "pattern_parade").taille, "geant")
+	egal(eclore("giant_breeze", "pattern_parade").mutation, "aucune")
+	egal(eclore("celestial_eclipse", nil).espece, "cochon")
+	egal(eclore(nil, "celestial_eclipse").espece, "mouton")
+	egal(
+		F.tirerCreature("prairie", 1, function()
+			return 0.94
+		end, "golden_hour").mutation,
+		"doree"
+	)
+end)
+test("Lucky Skies et Celestial Eclipse laissent intactes les plages de tirage Secret", function()
+	for _, chance in ipairs({ 1, 2.5 }) do
+		local liste = C.especesDe("espace")
+		local total = 0
+		for _, espece in ipairs(liste) do
+			total += F.poids(espece, chance)
+		end
+		local avant = 0
+		for _, espece in ipairs(liste) do
+			local poids = F.poids(espece, chance)
+			if espece.rarete == "secret" then
+				for _, poidsTire in ipairs({ avant - 0.01, avant + 0.01, avant + poids - 0.01 }) do
+					local function rng()
+						return poidsTire / total
+					end
+					local normal = F.tirerCreature("espace", chance, rng).espece
+					egal(normal == espece.id, poidsTire >= avant)
+					for _, evenement in ipairs({ "lucky_skies", "celestial_eclipse" }) do
+						egal(F.tirerCreature("espace", chance, rng, evenement).espece, normal)
+					end
+				end
+			end
+			avant += poids
+		end
+	end
+end)
+test("Revenus en ligne bornés au début et à la fin de chaque événement, jamais hors ligne", function()
+	for evenement, revenu in pairs({ coin_shower = 25, golden_hour = 35, celestial_eclipse = 60 }) do
+		local p = P.nouveau(90)
+		voler(p, 1, 0, 90)
+		voler(p, 1, 0, 90)
+		local contexte = { evenement = evenement, debutEvenement = 100, finEvenement = 160 }
+		egal(F.revenuTotal(p, contexte), revenu)
+		egal(succes(R.avancer(p, 100, contexte)), 10 * 20)
+		egal(succes(R.avancer(p, 130, contexte)), 30 * revenu)
+		egal(succes(R.avancer(p, 170, contexte)), 30 * revenu + 10 * 20)
+		egal(succes(R.avancer(p, 180, contexte)), 10 * 20)
+		egal(succes(R.avancer(p, 185, { evenement = evenement })), 5 * 20)
+		refus(p, "contexte_invalide", R.avancer, 190, { evenement = evenement, debutEvenement = 185 })
+		refus(
+			p,
+			"contexte_invalide",
+			R.avancer,
+			190,
+			{ evenement = evenement, debutEvenement = 190, finEvenement = 190 }
+		)
+		contexte.debutEvenement, contexte.finEvenement = 190, 250
+		contexte.horsLigne, contexte.amis = true, 5
+		egal(succes(R.avancer(p, 260, contexte)), 75 * 20)
+	end
+end)
 test("Refus atomiques des nombres non finis, des tables client et des heures invalides", function()
 	local p = P.nouveau(5)
 	for _, n in ipairs({ 0 / 0, math.huge, -math.huge, {}, false, "0" }) do

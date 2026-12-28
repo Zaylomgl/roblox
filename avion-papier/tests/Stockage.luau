@@ -261,4 +261,25 @@ test("Sauvegarde complète puis migration, hors ligne et réclamations persistan
 	E.refus(retour, "deja_reclame", R.utiliserCode, "PAPER")
 end)
 
+test("Une sauvegarde nettoie les espèces retirées et les finitions inconnues au chargement", function()
+	local m = memoire()
+	local a, b = service(m, "a"), service(m, "b")
+	local p = assert(a:charger("x", P.migrer))
+	p.enclos = {
+		{ uid = 1, espece = "poney", taille = "normal", mutation = "aucune" },
+		{ uid = 2, espece = "paon_eclipse", taille = "geant", mutation = "gaufree" },
+	}
+	p.sac = { { uid = 3, espece = "lapin", taille = "normal", mutation = "inconnue" } }
+	p.index = { poney = true, lapin = { mutations = { inconnue = true } } }
+	egal(a:sauvegarder("x", p, true), true)
+	local retour = assert(b:charger("x", P.migrer))
+	egal(#retour.enclos, 1)
+	egal(retour.enclos[1].espece, "paon_eclipse")
+	egal(retour.enclos[1].mutation, "gaufree")
+	egal(retour.sac[1].mutation, "aucune")
+	egal(retour.index.poney, nil)
+	egal(retour.index.lapin.mutations.inconnue, nil)
+	egal(retour.index.lapin.mutations.aucune, true)
+end)
+
 return true

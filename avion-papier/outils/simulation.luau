@@ -48,8 +48,27 @@ local function acheter(p, choix)
 	end
 	return Regles.renaitre(p)
 end
-local function jouer(modele, graine, inverser, trace)
+local function jouer(modele, graine, trace)
 	local rng = generer(graine)
+	-- Le calendrier du serveur a son propre flux de hasard. Chaque graine conserve ainsi
+	-- les mêmes événements quand un changement de règles modifie les éclosions ou achats.
+	local hasardEvenement = generer(graine + 1)
+	local intervalle, duree = Catalogue.EVENEMENTS.intervalle, Catalogue.EVENEMENTS.duree
+	local calendrier = {}
+	for debut = intervalle, 10799, intervalle do
+		calendrier[debut] = {
+			evenement = Regles.tirerEvenement(hasardEvenement),
+			debutEvenement = debut,
+			finEvenement = debut + duree,
+		}
+	end
+	local function fenetre(instant)
+		return calendrier[instant - instant % intervalle]
+	end
+	local function contexteActif(instant)
+		local contexte = fenetre(instant)
+		return if contexte and instant < contexte.finEvenement then contexte else nil
+	end
 	local p = Profil.nouveau(0)
 	local t, reste, dernier = 0, 0, 0
 	local bilan = {
@@ -105,12 +124,7 @@ local function jouer(modele, graine, inverser, trace)
 	end
 	point("départ")
 	while t + modele.periode <= 10800 do
-		local contexte = {}
-		local depart = t + 5
-		local phase = math.floor(depart / Catalogue.EVENEMENTS.intervalle)
-		if phase > 0 and depart % Catalogue.EVENEMENTS.intervalle < Catalogue.EVENEMENTS.duree then
-			contexte.evenement = if (phase % 2 == 0) ~= inverser then "tailwind" else "lucky_skies"
-		end
+		local contexte = contexteActif(t + 5)
 		obtenir(Regles.entrainer(p, 5, contexte))
 		local qualite = modele.qualite + (if p.lancers % 2 == 0 then -1 else 1) * math.min(0.16, 1 - modele.qualite)
 		local ticket = obtenir(Regles.preparerLancer(p, qualite, contexte))
@@ -121,7 +135,9 @@ local function jouer(modele, graine, inverser, trace)
 		bilan.possibles += ticket.anneauxMax
 		bilan.qualite += qualite
 		t += modele.periode
-		local vol = obtenir(Regles.atterrir(p, ticket, anneaux, rng, t, contexte))
+		-- Un cycle entier ne peut croiser qu'une fenêtre. On la transmet encore
+		-- après sa fin pour payer précisément la portion passée dans l'événement.
+		local vol = obtenir(Regles.atterrir(p, ticket, anneaux, rng, t, fenetre(t)))
 		noter("creature")
 		for _, zone in ipairs(Catalogue.ZONES) do
 			if vol.distance >= zone.debut then
@@ -199,7 +215,7 @@ local function jouer(modele, graine, inverser, trace)
 		bilan.debut = dernier
 		bilan.fin = t
 	end
-	obtenir(Regles.avancer(p, 10800))
+	obtenir(Regles.avancer(p, 10800, fenetre(10800)))
 	t = 10800
 	point("fin")
 	bilan.decouvertes = 0
@@ -215,6 +231,7 @@ local function jouer(modele, graine, inverser, trace)
 		end
 	end
 	bilan.zones = Formules.zonesCompletes(p)
+	bilan.renaissances = p.renaissances
 	bilan.qualite /= p.lancers
 	bilan.anneaux /= bilan.possibles
 	bilan.duree = t
@@ -305,7 +322,7 @@ end
 local function sensibilite()
 	local n = 1000
 	local total = 0
-	local mesures = {}
+	local mesures, renaissances = {}, {}
 	local function ajouter(nom, t, valide)
 		local serie = mesures[nom] or { temps = {}, reussites = 0 }
 		if t then
@@ -317,7 +334,8 @@ local function sensibilite()
 		mesures[nom] = serie
 	end
 	for i = 1, n do
-		local b = jouer(profils[2], i * 104729, i % 2 == 0, false)
+		local b = jouer(profils[2], i * 104729, false)
+		renaissances[i] = b.renaissances
 		if conforme(b) then
 			total += 1
 		end
@@ -331,7 +349,7 @@ local function sensibilite()
 	print("## Sensibilité du joueur moyen")
 	print("")
 	print(
-		`Sur {n} parties, **{total}/{n}** respectent simultanément les neuf jalons et les deux mesures sous cinq minutes. Graines i × 104729, i de 1 à {n}. Les parties paires commencent les événements par le vent. Les quantiles prennent le rang supérieur des temps atteints, financement arrondi à la seconde supérieure.`
+		`Sur {n} parties, **{total}/{n}** respectent simultanément les neuf jalons et les deux mesures sous cinq minutes. Graines i × 104729, i de 1 à {n}. Les quantiles prennent le rang supérieur des temps atteints, financement arrondi à la seconde supérieure.`
 	)
 	print("")
 	print("| Mesure | Minimum | P10 | Médiane | P90 | Maximum | Dans la cible |")
@@ -360,6 +378,16 @@ local function sensibilite()
 	ligne("Intervalle maximal")
 	ligne("Financement maximal")
 	print("")
+	table.sort(renaissances)
+	print(
+		string.format(
+			"Renaissances à trois heures : P10 %d, médiane %d, P90 %d.",
+			renaissances[math.ceil(n * 0.1)],
+			renaissances[math.ceil(n * 0.5)],
+			renaissances[math.ceil(n * 0.9)]
+		)
+	)
+	print("")
 	print(
 		"Les tailles, mutations, espèces et quêtes font varier le revenu dès le premier vol. Un tirage exceptionnel peut avancer plusieurs achats, et le vent peut faire franchir une frontière avant l’achat prévu. Ces trajectoires déterministes ne mesurent ni la rétention ni la probabilité de réussite d’un nouveau joueur."
 	)
@@ -368,15 +396,15 @@ end
 local function rapport()
 	print([[# Équilibrage de l’avion en papier
 
-Depuis la racine du dépôt, avec Lune 0.11.1, régénérer ce fichier par la commande suivante.
+Depuis la racine du dépôt, avec Lune 0.11.1, régénérer les mesures du scénario retenu avec la commande suivante. La comparaison D95 en fin de rapport consigne aussi les deux scénarios de référence.
 
 ```sh
-lune run avion-papier/outils/simulation > avion-papier/outils/RAPPORT-EQUILIBRAGE.md
+lune run avion-papier/outils/simulation
 ```
 
 Le chronomètre part du profil neuf et s’arrête après trois heures. Le dernier cycle incomplet ne rapporte que son revenu de tirelire. Les heures sont au format hh:mm:ss. Le franchissement d’une zone compte même si l’atterrissage se fait plus loin. La renaissance devient possible dès que le portefeuille et la distance du cycle suffisent, avant de dépenser.
 
-Les trois parties utilisent la graine 82 et un générateur de Park-Miller (48271). La qualité alterne de part et d’autre de la moyenne, à ±0,16 ou ±0,05 pour le rapide. Les fractions d’anneau sont reportées au vol suivant. Chaque cycle comprend cinq secondes de soufflerie puis le vol et le retour. Les événements durent une minute toutes les dix minutes, en alternant chance puis vent. Aucun ami, code, gain hors ligne ou achat payant.
+Les trois parties utilisent la graine 82 et un générateur de Park-Miller (48271). La qualité alterne de part et d’autre de la moyenne, à ±0,16 ou ±0,05 pour le rapide. Les fractions d’anneau sont reportées au vol suivant. Chaque cycle comprend cinq secondes de soufflerie puis le vol et le retour. Les événements durent une minute et sont tirés toutes les dix minutes. Leur générateur indépendant part de la graine augmentée de 1. Le vol prend l’événement au départ et la tirelire compte les secondes couvertes par chaque fenêtre. Aucun ami, code, gain hors ligne ou achat payant.
 
 Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et paliers au retour. On compare le solde au prix de la septième place avant les achats. Le premier remplissage compte dès qu’il y a autant de créatures que de places effectivement ouvertes, avant l’achat suivant. Il place les meilleurs animaux et vend le reste du sac. Il achète au départ et à chaque retour jusqu’à épuiser les offres abordables, en prenant le moins cher entre place, amélioration de soufflerie, avion plus performant et renaissance disponible. Un nouvel avion est immédiatement équipé. Les achats sont comptés même s’ils ont lieu à la même seconde.
 
@@ -384,7 +412,7 @@ Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et 
 |---|---:|---:|---:|---:|---:|]])
 	local bilans = {}
 	for i, modele in ipairs(profils) do
-		local b = jouer(modele, 82, false, true)
+		local b = jouer(modele, 82, true)
 		bilans[i] = b
 		print(
 			string.format(
@@ -405,7 +433,7 @@ Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et 
 	print("## Collection à trois heures")
 	print("")
 	print(
-		"| Joueur | Espèces sur 50 | Espèces géantes sur 50 | Couples espèce et mutation sur 200 | Zones complètes sur 8 |"
+		"| Joueur | Espèces sur 53 | Espèces géantes sur 53 | Couples espèce et finition sur 371 | Zones complètes sur 8 |"
 	)
 	print("|---|---:|---:|---:|---:|")
 	for i, b in ipairs(bilans) do
@@ -421,7 +449,7 @@ Le joueur réclame le quotidien à la connexion, puis les quêtes terminées et 
 	print("## Argent et revenu")
 	print("")
 	print(
-		"Relevés au départ, au premier retour, au premier retour de chaque tranche de dix minutes, à chaque renaissance juste après la remise à zéro, et en fin de parcours. Le cumul conserve les gains déjà dépensés. La tirelire est encaissée à chaque retour."
+		"Relevés au départ, au premier retour, au premier retour de chaque tranche de dix minutes, à chaque renaissance juste après la remise à zéro, et en fin de parcours. Le cumul conserve les gains déjà dépensés. La tirelire est encaissée à chaque retour. La colonne Revenu/s et le délai de financement utilisent le revenu durable, hors événements."
 	)
 	for i, b in ipairs(bilans) do
 		print("")

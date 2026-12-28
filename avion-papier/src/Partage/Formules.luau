@@ -53,7 +53,8 @@ function Formules.distance(
 		return nil
 	end
 	local nombre = math.clamp(math.floor(anneaux), 0, Formules.anneauxMax(base))
-	local vent = if evenement == "tailwind" then Catalogue.EVENEMENTS.tailwind else 1
+	local fiche = Catalogue.EVENEMENTS.parId[evenement]
+	local vent = fiche and fiche.distance or 1
 	-- 84 % à 0,8 et au moins 98,5 % au-dessus de 0,95, avant les plafonds.
 	local q = math.clamp(qualite, 0, 1)
 	local precision = 0.6 + 0.3 * q + 0.1 * math.clamp((q - 0.8) / 0.15, 0, 1)
@@ -92,7 +93,7 @@ end
 function Formules.revenuCreature(creature, profil, bonus)
 	return math.round(valeur(creature) * (bonus or Formules.bonusPermanent(profil)))
 end
-function Formules.revenuTotal(profil, contexte)
+function Formules.revenuTotal(profil, contexte, sansEvenement)
 	local bonus = Formules.bonusPermanent(profil)
 	local total = 0
 	for _, creature in ipairs(profil.enclos) do
@@ -100,7 +101,12 @@ function Formules.revenuTotal(profil, contexte)
 	end
 	local amis = contexte and contexte.amis
 	local nombre = if Formules.fini(amis) then math.clamp(math.floor(amis), 0, 5) else 0
-	return math.round(total * (1 + 0.1 * nombre))
+	local fiche = contexte
+		and not contexte.horsLigne
+		and not sansEvenement
+		and Catalogue.EVENEMENTS.parId[contexte.evenement]
+	local facteur = fiche and fiche.revenu or 1
+	return math.round(total * (1 + 0.1 * nombre) * facteur)
 end
 function Formules.prixVente(creature)
 	return math.round(valeur(creature) * 5)
@@ -113,17 +119,17 @@ function Formules.poids(fiche, chance)
 	end
 	return fiche.poids * chance
 end
-local function variante(ordre, dictionnaire, tirage)
+local function variante(ordre, dictionnaire, tirage, ajustements)
 	local cumul = 0
 	for _, id in ipairs(ordre) do
-		cumul += dictionnaire[id].chance
+		cumul += (ajustements and ajustements[id]) or dictionnaire[id].chance
 		if tirage < cumul then
 			return id
 		end
 	end
 	return ordre[#ordre]
 end
-function Formules.tirerCreature(zoneId, chance, rng)
+function Formules.tirerCreature(zoneId, chance, rng, evenement)
 	local liste = Catalogue.especesDe(zoneId)
 	if not liste or not Formules.fini(chance) or chance < 0 or chance > 100 or type(rng) ~= "function" then
 		return nil
@@ -137,14 +143,27 @@ function Formules.tirerCreature(zoneId, chance, rng)
 	if a == nil or b == nil or c == nil then
 		return nil
 	end
-	local somme = 0
+	local ficheEvenement = Catalogue.EVENEMENTS.parId[evenement]
+	local facteur = ficheEvenement and ficheEvenement.chanceAvion or 1
+	local somme, horsSecrets, horsSecretsBonifies = 0, 0, 0
 	for _, fiche in ipairs(liste) do
-		somme += Formules.poids(fiche, chance)
+		local poids = Formules.poids(fiche, chance)
+		somme += poids
+		if facteur ~= 1 and fiche.rarete ~= "secret" then
+			horsSecrets += poids
+			horsSecretsBonifies += Formules.poids(fiche, chance * facteur)
+		end
 	end
+	-- Le bonus redistribue les chances entre les autres raretés. Le poids et
+	-- la probabilité des Secret, après normalisation, restent ceux de l'avion.
+	local normalisation = if facteur == 1 then 1 else horsSecrets / horsSecretsBonifies
 	local cible = a * somme
 	local choix = liste[#liste]
 	for _, fiche in ipairs(liste) do
-		cible -= Formules.poids(fiche, chance)
+		local poids = if fiche.rarete == "secret"
+			then Formules.poids(fiche, chance)
+			else Formules.poids(fiche, chance * facteur) * normalisation
+		cible -= poids
 		if cible < 0 then
 			choix = fiche
 			break
@@ -152,8 +171,13 @@ function Formules.tirerCreature(zoneId, chance, rng)
 	end
 	return {
 		espece = choix.id,
-		taille = variante(Catalogue.ORDRE_TAILLES, Catalogue.TAILLES, b),
-		mutation = variante(Catalogue.ORDRE_MUTATIONS, Catalogue.MUTATIONS, c),
+		taille = variante(Catalogue.ORDRE_TAILLES, Catalogue.TAILLES, b, ficheEvenement and ficheEvenement.tailles),
+		mutation = variante(
+			Catalogue.ORDRE_MUTATIONS,
+			Catalogue.MUTATIONS,
+			c,
+			ficheEvenement and ficheEvenement.mutations
+		),
 	}
 end
 

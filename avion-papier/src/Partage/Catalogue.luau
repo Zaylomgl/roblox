@@ -61,7 +61,7 @@ peupler(1, 10, {
 	{ "mouton", "Sheep" },
 	{ "cochon", "Piglet" },
 	{ "renard", "Fox" },
-	{ "poney", "Pony" },
+	{ "kirin_fleuri", "Sunbloom Kirin" },
 })
 peupler(2, 16, {
 	{ "ecureuil", "Squirrel" },
@@ -69,7 +69,7 @@ peupler(2, 16, {
 	{ "hibou", "Owl" },
 	{ "cerf", "Deer" },
 	{ "ours", "Bear" },
-	{ "esprit_bois", "Forest Spirit" },
+	{ "gardien_mousse", "Ancient Moss Guardian" },
 })
 peupler(3, 24, {
 	{ "crabe", "Crab" },
@@ -77,7 +77,7 @@ peupler(3, 24, {
 	{ "pelican", "Pelican" },
 	{ "dauphin", "Dolphin" },
 	{ "requin", "Shark" },
-	{ "kraken", "Baby Kraken" },
+	{ "leviathan_corail", "Coral Leviathan" },
 })
 peupler(4, 36, {
 	{ "lezard", "Lizard" },
@@ -93,13 +93,13 @@ peupler(5, 54, {
 	{ "renard_polaire", "Arctic Fox" },
 	{ "morse", "Walrus" },
 	{ "yeti", "Yeti" },
-	{ "mammouth", "Mammoth" },
+	{ "mammouth_aurore", "Aurora Mammoth" },
 })
 peupler(6, 81, {
 	{ "salamandre", "Salamander" },
 	{ "chauve_souris", "Ember Bat" },
 	{ "tatou", "Magma Armadillo" },
-	{ "phenix", "Phoenix" },
+	{ "lynx_braise", "Cinder Lynx" },
 	{ "golem", "Lava Golem" },
 	{ "dragon", "Dragon" },
 })
@@ -119,6 +119,9 @@ peupler(8, 180, {
 	{ "baleine_galaxie", "Galaxy Whale" },
 	{ "dragon_celeste", "Celestial Dragon" },
 })
+table.insert(parZone.volcan, espece("phenix_solaire", "Sunfire Phoenix", "volcan", 6, 405, 50))
+table.insert(parZone.nuages, espece("roc_tempete", "Tempest Roc", "nuages", 5, 300, 500))
+local paon = espece("paon_eclipse", "Eclipse Peacock", "espace", 7, 1500, 2)
 local grue = espece("grue_origami", "Origami Crane", "toutes", 7, 250, 10)
 local dragon = espece("dragon_papier", "Golden Paper Dragon", "volcan", 7, 1000, 5)
 for i, zone in ipairs(Catalogue.ZONES) do
@@ -126,6 +129,9 @@ for i, zone in ipairs(Catalogue.ZONES) do
 	table.insert(liste, grue)
 	if i >= 6 then
 		table.insert(liste, dragon)
+	end
+	if zone.id == paon.zone then
+		table.insert(liste, paon)
 	end
 	table.freeze(liste)
 end
@@ -140,9 +146,12 @@ Catalogue.TAILLES = {
 	grand = { id = "grand", nom = "Large", echelle = 1.35, multiplicateur = 1.4, chance = 0.075 },
 	geant = { id = "geant", nom = "Giant", echelle = 1.8, multiplicateur = 2.5, chance = 0.005 },
 }
-Catalogue.ORDRE_MUTATIONS = { "aucune", "doree", "arc_en_ciel", "origami" }
+Catalogue.ORDRE_MUTATIONS = { "aucune", "a_pois", "vichy", "gaufree", "doree", "arc_en_ciel", "origami" }
 Catalogue.MUTATIONS = {
-	aucune = { id = "aucune", nom = "None", multiplicateur = 1, chance = 0.95, couleur = { 255, 255, 255 } },
+	aucune = { id = "aucune", nom = "None", multiplicateur = 1, chance = 0.75, couleur = { 255, 255, 255 } },
+	a_pois = { id = "a_pois", nom = "Speckled", multiplicateur = 1.05, chance = 0.10, couleur = { 255, 199, 144 } },
+	vichy = { id = "vichy", nom = "Gingham", multiplicateur = 1.10, chance = 0.07, couleur = { 238, 153, 174 } },
+	gaufree = { id = "gaufree", nom = "Embossed", multiplicateur = 1.20, chance = 0.03, couleur = { 236, 218, 179 } },
 	doree = { id = "doree", nom = "Golden", multiplicateur = 1.6, chance = 0.04, couleur = { 255, 207, 65 } },
 	arc_en_ciel = {
 		id = "arc_en_ciel",
@@ -199,7 +208,42 @@ Catalogue.ARGENT_MAX = 4e15
 Catalogue.PUISSANCE_MAX = 1000000
 Catalogue.PASS = { x2Cash = 0, VIP = 0, autoThrow = 0 }
 Catalogue.NOMS_PASS = { x2Cash = "x2 Cash", VIP = "VIP", autoThrow = "Auto Throw" }
-Catalogue.EVENEMENTS = { intervalle = 600, duree = 60, tailwind = 1.5, lucky_skies = 2 }
+export type Evenement = {
+	nom: string,
+	chance: number,
+	distance: number?,
+	chanceAvion: number?,
+	revenu: number?,
+	mutations: { [string]: number }?,
+	tailles: { [string]: number }?,
+}
+local evenementsParId: { [string]: Evenement } = {
+	tailwind = { nom = "Tailwind", chance = 0.30, distance = 1.5 },
+	lucky_skies = { nom = "Lucky Skies", chance = 0.25, chanceAvion = 2 },
+	coin_shower = { nom = "Coin Shower", chance = 0.18, revenu = 1.25 },
+	pattern_parade = {
+		nom = "Pattern Parade",
+		chance = 0.12,
+		mutations = { aucune = 0.55, a_pois = 0.20, vichy = 0.14, gaufree = 0.06 },
+	},
+	giant_breeze = { nom = "Giant Breeze", chance = 0.08, tailles = { normal = 0.725, grand = 0.15, geant = 0.025 } },
+	golden_hour = { nom = "Golden Hour", chance = 0.05, revenu = 1.75, mutations = { aucune = 0.71, doree = 0.08 } },
+	celestial_eclipse = { nom = "Celestial Eclipse", chance = 0.02, revenu = 3, chanceAvion = 3 },
+}
+Catalogue.EVENEMENTS = {
+	intervalle = 600,
+	duree = 60,
+	ordre = {
+		"tailwind",
+		"lucky_skies",
+		"coin_shower",
+		"pattern_parade",
+		"giant_breeze",
+		"golden_hour",
+		"celestial_eclipse",
+	},
+	parId = evenementsParId,
+}
 Catalogue.QUOTIDIEN = {
 	{ type = "argent", montant = 200 },
 	{ type = "chance", vols = 5 },
