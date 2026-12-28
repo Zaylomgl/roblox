@@ -18,4 +18,6 @@ Relecture relayée par Dot à la demande de Théo (fil de la PR 15 de `claude-am
 - Les résultats ci-dessous sont ceux de l'auteur.
 
 ## Résultats (session cloud, 28/12/2026, vers 17 h, heure belge)
-Voir la description de la PR 18 pour le commit et le code de sortie de `sh avion-papier/essais/tout.sh --mutations`.
+`sh avion-papier/essais/tout.sh --mutations` sur `9b5bd67` : code de sortie 0. Dix étapes ; règles 50 sur 50 ; événements 185 contrôles ; démarrage en Studio et en serveur public ; client 15 scénarios et 368 contrôles ; bestiaire 15 874 contrôles ; mutations 30 sur 30, 14 sur 14 et 18 sur 18. Contrôle GitHub `valider` réussi sur `9b5bd67`.
+
+Rien n'a été vu dans le moteur Roblox.
