@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Créatures : variantes, « plus wow = plus rare », tailles et événements au hasard
+Demande de Théo : de nouvelles créatures par Astra ; des variantes qui augmentent un peu le rendement ; une créature plus impressionnante doit être un animal plus rare ; des tailles différentes ; des événements spéciaux avec un taux de chance. Le jeu a déjà quatre tailles, trois mutations rares (Golden, Rainbow, Origami) et deux événements qui alternent toutes les dix minutes : on part de là. À faire : des variantes légères et fréquentes en plus des mutations rares, l'échelle des espèces revue pour que la rareté se voie, les tailles visibles sur les nouveaux modèles, et des événements tirés au sort avec leurs chances. Les règles sont à Astra (`Catalogue`, `Formules`, `Regles`), le serveur et l'affichage à Claude.
+
 ## 2026-12-28 — Style des animaux choisi par Théo : papier découpé en couches
 **Ce qu'on pensait** : le style restait à choisir entre rond, cube et papier plié, sur des planches de Claude.
 **Pourquoi on a tourné** : Théo a envoyé une image d'exemple en papier en couches, a demandé l'aide d'Astra, puis a validé les images d'Astra dans ce style : « yes go essaye de les modéliser avec astra etc », « comparer vous et essayer de travailler ensemble ».

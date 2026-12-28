@@ -25,6 +25,7 @@ Pas pu vérifier : rétention et revenus réels des concurrents (non publics) ; 
 ## Périmètre V1
 - Boucle complète : jauge, vol piloté avec anneaux, atterrissage, éclosion, enclos, tirelire, boutique d'avions, soufflerie, renaissance.
 - 8 zones sur 6 000 studs, 50 espèces, 4 tailles, 4 mutations, 12 avions.
+- Demandé par Théo le 28/12/2026 : de nouvelles créatures ; des variantes légères qui augmentent un peu le rendement, en plus des mutations rares ; une échelle où plus une créature impressionne, plus elle est rare ; des tailles visibles sur les modèles ; des événements spéciaux tirés au sort, chacun avec sa chance.
 - Retour : gains hors ligne, récompense du jour, paliers de temps de jeu, index, quêtes du jour, événements de serveur, bonus entre amis, classement du serveur.
 - Sauvegarde avec verrou de session.
 - Se joue au clavier, à la manette et au pouce.
