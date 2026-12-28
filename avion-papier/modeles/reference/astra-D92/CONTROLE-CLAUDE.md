@@ -43,7 +43,7 @@ Consigne : `docs/consignes/2026-12-28-astra-animaux-papier-en-couches.md` du dé
 
 ## Non vérifié
 
-- La mémoire graphique réellement libre sur le PC, et si TripoSR s'y installe (aucune installation sans l'accord de Théo).
+- Si TripoSR s'installe et tourne sur le PC (aucune installation sans l'accord de Théo). **Correction du 28/12, vérifiée sur la machine** : DESKTOP-IVCOBID n'a pas de RTX 4060 mais une carte intégrée Radeon 860M (processeur Ryzen AI 7 350, 30 Go de mémoire). La consigne D92 disait le contraire, par erreur de Claude : la voie « image vers 3D sur le PC » est donc à réexaminer avant tout essai.
 - Si le téléchargement des poids de TripoSR demande un compte.
 - Le coût et la modération d'un téléversement vers Roblox.
 - Tout ce qui touche au rendu dans Roblox : rien n'y a été importé.
