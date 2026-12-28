@@ -1,5 +1,13 @@
 # Travail terminé
 
+## 2026-12-28 — Créatures, finitions et événements tirés au sort : les règles d'Astra branchées dans le jeu
+- Règles (Astra, mission D95, branche `codex/avion-papier-regles-v2`) : 53 espèces, trois finitions légères, sept événements avec leur chance. Contrôlées par Claude : 50 tests sur 50, simulateur relancé à l'identique.
+- Serveur (Claude) : un tirage au sort toutes les dix minutes (`Regles.tirerEvenement`), annonce 15 s avant, bonus de revenu payé pour les seules secondes de l'événement (la fenêtre qui finit est soldée avant d'être effacée).
+- Client (Claude) : un bandeau par événement, texte d'annonce, et l'index montre maintenant les 53 espèces (les créatures hors des six d'une zone ont leur ligne).
+- Bestiaire (Claude) : une recette provisoire pour chacune des huit nouvelles espèces ; les finitions légères changent l'habillage d'une partie des pièces, sans lueur ni particules. **Ce sont encore les créatures en blocs**, pas les modèles en papier découpé.
+- Essais : `essais/bestiaire.luau` (nouveau, 6 157 contrôles : une recette par espèce, 1 484 créatures construites, index), événements dans `essais/demarrage.luau`, 21 mutations détectées sur 21. `tout.sh` passe à neuf étapes.
+- Dans Studio : attributs `EssaiEvenement` et `EssaiPeriode` pour voir les événements un par un (`essais/PROCEDURE-STUDIO.md`, partie 8). **Rien n'a été vu dans le moteur.**
+
 ## 2026-12-28 — Le renard en vraie 3D, deux versions sur un banc commun (`modeles/duo-renard/`)
 - `commun/presenter.py` (Claude) : même studio, mêmes caméras et mêmes mesures pour tous les animaux. Écrit `heros`, `tour` (huit angles), `petit` (128 px), `visage` (la tête de près) et `comptes.json` (triangles par groupe, feuilles, feuilles non fermées, plus gros maillage face à la limite Roblox de 20 000). Essayé avec Blender 5.2.6 sur le PC de Théo et avec le module `bpy` 5.3.1.
 - `astra/renard_astra.py` (Astra, mission D93) : 59 788 triangles, 195 feuilles fermées, plus gros maillage 1 256. Relancé par Claude avec les mêmes comptes. Noté 78/100 par Claude (`claude/NOTATION-ASTRA.md`), 82 par Astra lui-même (`astra/NOTES.md`). C'est le meilleur des deux : tête, regard, pose.

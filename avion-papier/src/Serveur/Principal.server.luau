@@ -26,7 +26,7 @@ local Vol = require(script.Parent.Vol)
 
 local PERIODE_EVENEMENT = Catalogue.EVENEMENTS.intervalle
 local DUREE_EVENEMENT = Catalogue.EVENEMENTS.duree
-local EVENEMENTS = { "lucky_skies", "tailwind" }
+local ANNONCE_EVENEMENT = 15 -- secondes entre l'annonce et le début
 
 -- Monde -----------------------------------------------------------------------
 
@@ -121,12 +121,19 @@ local function hasard(): number
 end
 
 local evenement: string? = nil
+local debutEvenement = 0
 local finEvenement = 0
 
 local abandonnerVol
 
 local function contexteDe(session: Session)
-	return { amis = session.amis, evenement = evenement, pass = {} }
+	local contexte: { [string]: any } = { amis = session.amis, evenement = evenement, pass = {} }
+	if evenement then
+		-- Les règles ne paient le bonus de revenus que pour les secondes passées dans l'événement.
+		contexte.debutEvenement = debutEvenement
+		contexte.finEvenement = finEvenement
+	end
+	return contexte
 end
 
 local function secondesDe(session: Session): number
@@ -546,6 +553,11 @@ end
 local function battement()
 	local maintenant = os.time()
 	if evenement and maintenant >= finEvenement then
+		-- Solde de la fenêtre qui se termine avant de l'effacer : sinon ses dernières secondes
+		-- seraient payées au taux ordinaire.
+		for _, session in sessions do
+			pcall(Regles.avancer, session.profil, maintenant, contexteDe(session))
+		end
 		evenement = nil
 		Annonce:FireAllClients("evenement", nil, 0)
 		for joueur in sessions do
@@ -596,17 +608,46 @@ task.spawn(function()
 	end
 end)
 
--- Événements de serveur
+-- Événements de serveur : un tirage au sort par période (chances dans Catalogue.EVENEMENTS),
+-- annoncé quinze secondes avant. Dans Studio seulement, deux attributs du Workspace servent à
+-- les voir un par un sans attendre dix minutes : « EssaiEvenement » force le prochain événement
+-- et « EssaiPeriode » (en secondes) raccourcit la période.
+local function periodeEvenement(): number
+	if DANS_STUDIO then
+		local essai = workspace:GetAttribute("EssaiPeriode")
+		if type(essai) == "number" and essai >= DUREE_EVENEMENT + ANNONCE_EVENEMENT + 5 then
+			return essai
+		end
+	end
+	return PERIODE_EVENEMENT
+end
+
+local function prochainEvenement(): string?
+	if DANS_STUDIO then
+		local force = workspace:GetAttribute("EssaiEvenement")
+		if type(force) == "string" and Catalogue.EVENEMENTS.parId[force] then
+			return force
+		end
+	end
+	return Regles.tirerEvenement(hasard)
+end
+
 task.spawn(function()
-	local tour = 0
 	while true do
-		task.wait(PERIODE_EVENEMENT - DUREE_EVENEMENT)
-		tour += 1
-		evenement = EVENEMENTS[(tour - 1) % #EVENEMENTS + 1]
-		finEvenement = os.time() + DUREE_EVENEMENT
-		Annonce:FireAllClients("evenement", evenement, finEvenement)
-		for joueur in sessions do
-			envoyerEtat(joueur)
+		task.wait(periodeEvenement() - DUREE_EVENEMENT - ANNONCE_EVENEMENT)
+		local prochain = prochainEvenement()
+		if prochain then
+			Annonce:FireAllClients("evenement_annonce", prochain, os.time() + ANNONCE_EVENEMENT)
+		end
+		task.wait(ANNONCE_EVENEMENT)
+		if prochain then
+			evenement = prochain
+			debutEvenement = os.time()
+			finEvenement = debutEvenement + DUREE_EVENEMENT
+			Annonce:FireAllClients("evenement", evenement, finEvenement)
+			for joueur in sessions do
+				envoyerEtat(joueur)
+			end
 		end
 		task.wait(DUREE_EVENEMENT)
 	end

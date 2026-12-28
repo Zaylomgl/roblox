@@ -8,21 +8,21 @@
 set -eu
 cd "$(dirname "$0")/../.."
 
-echo "═══ 1/8 Règles du jeu (tests d'Astra)"
+echo "═══ 1/9 Règles du jeu (tests d'Astra)"
 lune run avion-papier/tests/tout
 
-echo "═══ 2/8 Guide du premier lancer"
+echo "═══ 2/9 Guide du premier lancer"
 lune run avion-papier/essais/guide
 
-echo "═══ 3/8 Pose du pilote, puis sa mutation (signe inversé sur une copie)"
+echo "═══ 3/9 Pose du pilote, puis sa mutation (signe inversé sur une copie)"
 lune run avion-papier/essais/pilote
 sh avion-papier/essais/mutation-pilote.sh
 
-echo "═══ 4/8 Registre de ménage et courbes du décollage"
+echo "═══ 4/9 Registre de ménage et courbes du décollage"
 lune run avion-papier/essais/menage
 lune run avion-papier/essais/decollage
 
-echo "═══ 5/8 Lint et formatage des scripts du jeu"
+echo "═══ 5/9 Lint et formatage des scripts du jeu"
 (cd pipeline/lint && selene ../../avion-papier/src)
 stylua --check avion-papier/src avion-papier/essais
 
@@ -31,15 +31,18 @@ if ! command -v rojo >/dev/null; then
 	exit 2
 fi
 
-echo "═══ 6/8 Construction de la place (Rojo)"
+echo "═══ 6/9 Construction de la place (Rojo)"
 place="${TMPDIR:-/tmp}/avion-papier-controle.rbxl"
 rojo build avion-papier -o "$place"
 
-echo "═══ 7/8 Essai de démarrage du serveur dans le moteur simulé"
+echo "═══ 7/9 Essai de démarrage du serveur dans le moteur simulé"
 lune run avion-papier/essais/demarrage "$place"
 
-echo "═══ 8/8 Vol côté joueur dans le moteur simulé (erreurs, réapparitions, décollage)"
+echo "═══ 8/9 Vol côté joueur dans le moteur simulé (erreurs, réapparitions, décollage)"
 lune run avion-papier/essais/client "$place"
+
+echo "═══ 9/9 Bestiaire : une recette par espèce, finitions et tailles"
+lune run avion-papier/essais/bestiaire "$place"
 
 if [ "${1:-}" = "--mutations" ]; then
 	echo "═══ En plus : mutations de l'essai de démarrage"

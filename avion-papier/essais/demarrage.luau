@@ -594,6 +594,115 @@ moteur:avancer(2)
 assert(amisAnnonces() == 0, "l'ami parti est encore compté : " .. tostring(amisAnnonces()))
 verifier("amis présents : paire demandée une fois, panne sans perte, rappel borné, départ")
 
+-- Événements de serveur (D95) : tirage au sort, annonce quinze secondes avant, bonus de revenus
+-- payé pour les seules secondes de l'événement. L'attribut « EssaiEvenement » force le tirage.
+-- Les comptes se font sur l'état complet du joueur (« synchroniser ») : il porte l'heure exacte
+-- du dernier calcul des gains, ce qui rend le contrôle indépendant de l'ordre des tâches.
+do
+	local CatalogueJeu = moteur:requerir(game:GetService("ReplicatedStorage").Partage.Catalogue)
+	local reglage = CatalogueJeu.EVENEMENTS
+	-- Chaque événement du catalogue a son bandeau en clair (sinon le joueur lirait une clé).
+	local TextesJeu = moteur:requerir(game:GetService("ReplicatedStorage").Partage.Textes)
+	for _, id in reglage.ordre do
+		assert(TextesJeu.t("evenement_" .. id) ~= "evenement_" .. id, "bandeau absent pour l'événement " .. id)
+	end
+	assert(
+		TextesJeu.t("evenement_annonce", "Coin Shower", 15) == "Coin Shower in 15 s!",
+		"texte d'annonce inattendu : " .. TextesJeu.t("evenement_annonce", "Coin Shower", 15)
+	)
+	local annonce = game:GetService("ReplicatedStorage"):FindFirstChild("Annonce", true)
+	assert(annonce, "RemoteEvent Annonce introuvable")
+	local annonces = {}
+	moteur:signal(annonce, "OnClientEvent"):Connect(function(nom, a, b)
+		if nom == "evenement" or nom == "evenement_annonce" then
+			table.insert(annonces, { nom = nom, id = a, heure = b, horloge = moteur.horloge })
+		end
+	end)
+	local function attendre(nom, id, limite)
+		local depuis = #annonces
+		for _ = 1, limite do
+			moteur:avancer(1)
+			for rang = depuis + 1, #annonces do
+				local vu = annonces[rang]
+				if vu.nom == nom and (id == false or vu.id == id) then
+					return vu
+				end
+			end
+		end
+		error(`événement : « {nom} » ({tostring(id)}) jamais reçu en {limite} s`)
+	end
+	local function releve()
+		local accepte = action(joueur, "synchroniser")
+		assert(accepte, "synchroniser refusé pendant le contrôle des événements")
+		local resume, seance = dernierEnvoi(joueur)
+		return {
+			heure = resume.dernierPassage,
+			fortune = resume.argent + resume.tirelire,
+			revenu = resume.revenu,
+			evenement = seance.evenement,
+			fin = seance.finEvenement,
+		}
+	end
+
+	local _, seance = dernierEnvoi(joueur)
+	if seance and seance.evenement then
+		moteur:avancer(reglage.duree + 2)
+	end
+	workspace:SetAttribute("EssaiEvenement", "coin_shower")
+	local prevenu = attendre("evenement_annonce", "coin_shower", 2 * reglage.intervalle)
+	local avant = releve()
+	assert(avant.evenement == nil, "l'événement est actif dès son annonce")
+	assert(avant.revenu > 0, "revenu ordinaire attendu avant l'événement")
+	local debut = attendre("evenement", "coin_shower", 20)
+	local delai = debut.horloge - prevenu.horloge
+	assert(math.abs(delai - 15) < 0.01, `annonce {delai} s avant le début, 15 attendues`)
+	assert(debut.heure - prevenu.heure == reglage.duree, "l'heure annoncée n'est pas celle du début")
+	moteur:avancer(30)
+	local pendant = releve()
+	assert(pendant.evenement == "coin_shower", "l'état envoyé au joueur ne porte pas l'événement")
+	assert(pendant.fin == debut.heure, "l'état et l'annonce ne donnent pas la même heure de fin")
+	assert(
+		pendant.revenu > avant.revenu
+			and math.abs(pendant.revenu - avant.revenu * reglage.parId.coin_shower.revenu) <= 0.5,
+		`revenu pendant Coin Shower : {pendant.revenu} pour {avant.revenu} d'ordinaire`
+	)
+	local fin = attendre("evenement", nil, 40)
+	local dure = fin.horloge - debut.horloge
+	assert(
+		dure > reglage.duree - 0.01 and dure < reglage.duree + 1.01,
+		`fin de l'événement {dure} s après son début, {reglage.duree} attendues`
+	)
+	moteur:avancer(10)
+	local apres = releve()
+	assert(apres.evenement == nil, "l'événement fini est encore annoncé dans l'état")
+	assert(apres.revenu == avant.revenu, "le revenu ne revient pas à l'ordinaire après l'événement")
+	-- Le bonus est payé pour la durée de l'événement exactement, ni plus ni moins.
+	assert(avant.heure < debut.heure - reglage.duree and apres.heure > debut.heure, "relevés mal placés")
+	local gagne = apres.fortune - avant.fortune
+	local attendu = (apres.heure - avant.heure) * avant.revenu + reglage.duree * (pendant.revenu - avant.revenu)
+	assert(gagne == attendu, `gain sur la période : {gagne}, attendu {attendu}`)
+
+	-- Sans forçage : le tirage au sort rend un des événements du catalogue.
+	workspace:SetAttribute("EssaiEvenement", nil)
+	local tire = attendre("evenement_annonce", false, reglage.intervalle + 5)
+	assert(reglage.parId[tire.id], "événement tiré hors du catalogue : " .. tostring(tire.id))
+	local lance = attendre("evenement", tire.id, 20)
+	assert(math.abs(lance.horloge - tire.horloge - 15) < 0.01, "le tirage au sort n'est pas annoncé 15 s avant")
+	-- Période raccourcie pour les essais dans Studio : lue au tour suivant. Avec 100 s, l'annonce
+	-- suivante vient 25 s après la fin de l'événement en cours, soit 85 s après son début.
+	workspace:SetAttribute("EssaiPeriode", 100)
+	workspace:SetAttribute("EssaiEvenement", "tailwind")
+	local suivante = attendre("evenement_annonce", "tailwind", 90)
+	local ecart = suivante.horloge - lance.horloge
+	assert(
+		math.abs(ecart - 85) < 0.01,
+		`période d'essai : annonce {ecart} s après le début précédent, 85 attendues`
+	)
+	workspace:SetAttribute("EssaiPeriode", nil)
+	workspace:SetAttribute("EssaiEvenement", nil)
+end
+verifier("événements : annonce 15 s avant, bonus de revenus borné à la durée, tirage au sort, période d'essai")
+
 -- Départ : le profil est sauvegardé
 moteur:retirerJoueur(joueur)
 moteur:avancer(2)

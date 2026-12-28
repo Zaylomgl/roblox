@@ -83,7 +83,24 @@ Poser l'attribut côté serveur, faire le lancer, observer, puis remettre `works
 | 7.1 | Garder le doigt sur la flèche gauche jusqu'à la fin du vol | au vol suivant, sans rien toucher, l'avion va tout droit | non testé |
 | 7.2 | Écran de 390 px de large | boutons, jauge et panneaux tiennent dans l'écran, rien sous la barre de Roblox | non testé |
 
-## 8. Ce que cette procédure ne couvre pas encore
+## 8. Créatures, finitions, tailles et événements (règles du 28/12/2026)
+
+Rien de cette partie n'a été vu dans le moteur : les contrôles hors Roblox (`essais/bestiaire.luau`, `essais/demarrage.luau`) ne jugent ni l'apparence ni la lisibilité.
+
+Pour voir les événements sans attendre dix minutes : en mode Édition, donner au `Workspace` les attributs `EssaiPeriode` = `90` (nombre) et `EssaiEvenement` = l'identifiant voulu (texte), puis lancer le jeu. L'annonce vient 15 s après le démarrage, l'événement 15 s plus tard, pour 60 s. Ces deux attributs ne sont lus que dans Studio. Les retirer après l'essai.
+
+| N° | Geste | Attendu | Résultat |
+|---|---|---|---|
+| 8.1 | `essais/planche.luau` en mode Édition | 53 créatures toutes différentes (aucun lapin en double), 7 finitions sur le renard, 4 tailles sur le pingouin | non testé |
+| 8.2 | Regarder les huit nouvelles : Sunbloom Kirin, Ancient Moss Guardian, Coral Leviathan, Aurora Mammoth, Cinder Lynx, Sunfire Phoenix, Tempest Roc, Eclipse Peacock | chacune se reconnaît ; les Legendary, Mythic et Secret impressionnent plus que le Cinder Lynx (Rare) | non testé |
+| 8.3 | Renard Speckled, Gingham, Embossed à côté du renard sans finition | différence visible de près, sans lueur ni particules ; moins voyant que Golden | non testé |
+| 8.4 | Mini, Normal, Large, Giant dans l'enclos | les quatre tailles se distinguent ; un Giant ne traverse ni la clôture ni son voisin | non testé |
+| 8.5 | `EssaiEvenement` = `coin_shower` | texte « Coin Shower in 15 s! », puis bandeau « COIN SHOWER! Income x1.25 » avec le décompte ; le revenu affiché monte puis revient | non testé |
+| 8.6 | Refaire 8.5 avec `tailwind`, `lucky_skies`, `pattern_parade`, `giant_breeze`, `golden_hour`, `celestial_eclipse` | un bandeau lisible pour chacun, aucun identifiant brut à l'écran | non testé |
+| 8.7 | Lancer un avion pendant Tailwind, atterrir après la fin du bandeau | la distance garde le bonus du lancer | non testé |
+| 8.8 | Panneau Index | 48 cartes en huit zones et une ligne « Special animals » de 5 cartes ; le titre compte sur 53 | non testé |
+
+## 9. Ce que cette procédure ne couvre pas encore
 
 - Le style des animaux, des décors et des avions : pas choisi (planche `modeles/essais/planche-styles.jpg`).
 - L'interface : à refaire après le choix du style.

@@ -338,10 +338,7 @@ local function majHUD()
 	if evenement then
 		local reste = math.max(0, (Etat.session.finEvenement or 0) - Etat.heureServeur())
 		bandeauEvenement.Visible = true
-		bandeauEvenement.Text = t(if evenement == "tailwind" then "evenement_vent" else "evenement_chance")
-			.. "  "
-			.. reste
-			.. "s"
+		bandeauEvenement.Text = t("evenement_" .. evenement) .. "  " .. reste .. "s"
 	else
 		bandeauEvenement.Visible = (Etat.session.amis or 0) > 0
 		bandeauEvenement.Text = if (Etat.session.amis or 0) > 0
@@ -705,8 +702,9 @@ function PANNEAUX.index()
 			ZIndex = 23,
 			Parent = bloc,
 		})
-		-- Les six espèces de la zone seulement : les deux secrètes ont leur propre ligne,
-		-- sinon l'index montrait 59 cartes pour 50 espèces (relecture D86, important 8).
+		-- Les six espèces de la zone seulement : les créatures en plus et les secrètes ont
+		-- leur propre ligne, sinon une même carte serait montrée dans plusieurs zones
+		-- (relecture D86, important 8).
 		for i = 1, math.min(6, #especes) do
 			carteIndex(bloc, especes[i], i)
 		end
@@ -722,13 +720,10 @@ function PANNEAUX.index()
 		ZIndex = 23,
 		Parent = secrets,
 	})
-	local rang = 0
-	for _, id in { "grue_origami", "dragon_papier" } do
-		local espece = Catalogue.ESPECES[id]
-		if espece then
-			rang += 1
-			carteIndex(secrets, espece, rang)
-		end
+	-- Tout ce qui n'est pas dans les six d'une zone : créatures en plus et secrètes. Sans
+	-- cette ligne, l'index compterait des espèces qu'il ne montre pas.
+	for rang, espece in Bestiaire.horsSerie() do
+		carteIndex(secrets, espece, rang)
 	end
 end
 
@@ -1228,13 +1223,14 @@ function Interface.demarrer()
 				if a then
 					Sons.jouer("evenement")
 					Effets.eclair(C.jaune, 0.3, 0.6)
-					Effets.texte(
-						t(if a == "tailwind" then "evenement_vent" else "evenement_chance"),
-						C.jaune,
-						Vector2.new(0.5, 0.3),
-						56,
-						2.4
-					)
+					Effets.texte(t("evenement_" .. a), C.jaune, Vector2.new(0.5, 0.3), 56, 2.4)
+				end
+			elseif nom == "evenement_annonce" then
+				-- Quinze secondes avant : le joueur a le temps de se placer sur le pas de tir.
+				local fiche = Catalogue.EVENEMENTS.parId[a]
+				if fiche then
+					local reste = math.max(1, math.floor((b or 0) - Etat.heureServeur()))
+					Effets.texte(t("evenement_annonce", fiche.nom, reste), C.jaune, Vector2.new(0.5, 0.22), 40, 2.4)
 				end
 				majHUD()
 			end

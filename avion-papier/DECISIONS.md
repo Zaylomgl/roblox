@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Une finition légère ne brille pas ; les créatures en plus ont leur ligne dans l'index
+Speckled, Gingham et Embossed ne changent que l'habillage d'une partie des pièces : ni lueur, ni particules, ni silhouette, pour qu'une créature commune ne paraisse jamais plus impressionnante qu'une plus rare (règle de Théo). Les espèces hors des six qui complètent une zone (Tempest Roc, Sunfire Phoenix et les trois secrètes) sont montrées sur une ligne à part de l'index : la règle des six par zone, écrite par Astra, ne change pas. Choix réversibles, pris par Claude.
+
 ## 2026-12-28 — Bestiaire à 53 espèces, trois finitions légères, sept événements tirés au sort (proposition d'Astra, contrôlée par Claude)
 Pour répondre à la demande de Théo, on retient la proposition D96 d'Astra, dont Claude a refait tous les calculs : cinq espèces remplacées par plus impressionnant (Sunbloom Kirin à la place du Pony, etc.) et trois ajoutées (Sunfire Phoenix Mythic, Tempest Roc Legendary, Eclipse Peacock Secret) ; trois finitions légères (Speckled ×1,05, Gingham ×1,10, Embossed ×1,20, 20 % à elles trois) en plus de Golden, Rainbow et Origami, sans cumul ; les quatre tailles gardées ; sept événements tirés au sort toutes les dix minutes, chacun avec sa chance, de Tailwind (30 %) à Celestial Eclipse (2 %). Détail et partage du travail : `modeles/reference/astra-D96/CONTROLE-CLAUDE.md`. Tout reste sur une branche en brouillon : Théo peut refuser une créature, un chiffre ou un événement d'un mot.
 

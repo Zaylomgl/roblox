@@ -70,6 +70,16 @@ muter "le vol sans retour n'est plus posé par le serveur" "Serveur/Principal.se
 	's#Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard,#Vol.atterrir(joueur, session.profil, 0, hasard,#' "posé une fois par le serveur"
 muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
 	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
+muter "le bonus de revenus n'est plus borné par les secondes de l'événement" "Serveur/Principal.server.luau" \
+	's/contexte.debutEvenement = debutEvenement/contexte.debutEvenement = nil/' "gain sur la période\|revenu pendant Coin Shower\|ne porte pas l'événement"
+muter "la fin de l'événement n'est plus soldée avant d'être effacée" "Serveur/Principal.server.luau" \
+	's/pcall(Regles.avancer, session.profil, maintenant, contexteDe(session))/local _ = session/' "gain sur la période"
+muter "l'annonce ne précède plus l'événement de quinze secondes" "Serveur/Principal.server.luau" \
+	's/^local ANNONCE_EVENEMENT = 15/local ANNONCE_EVENEMENT = 10/' "15 attendues"
+muter "le tirage forcé d'essai est ignoré" "Serveur/Principal.server.luau" \
+	's/workspace:GetAttribute("EssaiEvenement")/workspace:GetAttribute("EssaiAutre")/' "jamais reçu"
+muter "la période d'essai est ignorée" "Serveur/Principal.server.luau" \
+	's/workspace:GetAttribute("EssaiPeriode")/workspace:GetAttribute("EssaiAutre")/' "jamais reçu"
 
 echo "--- jeu intact (réussite attendue)"
 preparer
@@ -81,7 +91,7 @@ if [ "$code" -ne 0 ]; then
 	defauts=$((defauts + 1))
 fi
 if [ "$defauts" -eq 0 ]; then
-	echo "MUTATIONS : 16 détectées sur 16, jeu intact réussi"
+	echo "MUTATIONS : 21 détectées sur 21, jeu intact réussi"
 	exit 0
 fi
 echo "MUTATIONS : $defauts défaut(s)"
