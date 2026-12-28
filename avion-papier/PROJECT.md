@@ -39,7 +39,7 @@ Pas pu vérifier : rétention et revenus réels des concurrents (non publics) ; 
 - Publication du jeu : décision de Théo.
 
 ## Apparence
-Bas-poly coloré et lisible, lumière chaude, créatures rondes et mignonnes ; les avions et les éléments de décor importants sont modélisés dans Blender.
+Coloré et lisible, lumière chaude. **Animaux en papier découpé en couches** (choix de Théo du 28/12/2026, direction d'Astra, références dans `modeles/reference/astra-D92/`) : chaque touffe, plume ou écaille est une feuille à part, grands yeux brillants, silhouette reconnaissable d'un coup d'œil. Ils sont modélisés en vraie 3D dans Blender, comme les avions et les éléments de décor importants. Le style des décors reste à choisir.
 
 ## Outils
 Luau, Rojo 7.8.1 (construction du fichier de place), lune 0.11.1 (tests), selene 0.31.0, stylua 2.6.0, Blender (modèles), Roblox Studio sur « ofc » par son MCP (essais). Tout est gratuit.

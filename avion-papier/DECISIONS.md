@@ -1,5 +1,10 @@
 # Journal des décisions
 
+## 2026-12-28 — Style des animaux choisi par Théo : papier découpé en couches
+**Ce qu'on pensait** : le style restait à choisir entre rond, cube et papier plié, sur des planches de Claude.
+**Pourquoi on a tourné** : Théo a envoyé une image d'exemple en papier en couches, a demandé l'aide d'Astra, puis a validé les images d'Astra dans ce style : « yes go essaye de les modéliser avec astra etc », « comparer vous et essayer de travailler ensemble ».
+**Ce qui a changé** : les animaux se font en papier découpé en couches (`modeles/reference/astra-D92/`). Claude et Astra modélisent chacun le renard en vraie 3D sur un banc de présentation commun (`modeles/duo-renard/`), se notent l'un l'autre sur la même grille et gardent le meilleur avant les 49 autres espèces. Le style des décors n'est pas encore choisi.
+
 ## 2026-12-28 — Animaux : Astra prend la main sur l'allure, à la demande de Théo
 En voyant le premier renard en papier en couches de Claude, Théo a répondu : « demande à chat gpt astra de t'aider ça sera mieux ». Astra (mission D92) critique ce renard face à l'image d'exemple, propose la voie de fabrication pour 50 espèces en vrais modèles 3D gratuits, et produit ses propres planches d'animaux avec une bible de style. Claude contrôle chaque image et chaque source ; le style de tout le bestiaire reste le choix de Théo.
 
