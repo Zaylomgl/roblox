@@ -1,9 +1,9 @@
 # Travail terminé
 
 ## 2026-12-27 — Contrôles hors Roblox du jeu regroupés et lancés par la validation automatique
-- `sh avion-papier/essais/tout.sh` lance tout, dans l'ordre : règles (44 tests d'Astra), guide (28), pose du pilote (24, quatre orientations) et sa mutation, lint et formatage, construction Rojo, essai de démarrage dans le moteur simulé. Option `--mutations` : six règles cassées une à une sur une copie, toutes détectées.
+- `sh avion-papier/essais/tout.sh` lance tout, dans l'ordre : règles (44 tests d'Astra), guide (28), pose du pilote (24, quatre orientations) et sa mutation, lint et formatage, construction Rojo, essai de démarrage dans le moteur simulé. Option `--mutations` : seize règles cassées une à une sur une copie, toutes détectées (six le 27/12 au soir, seize le 28/12 à 03 h 40).
 - La validation GitHub (`valider`) lance désormais ce script. **Avant ce jour, elle ne contrôlait que la Fabrique de jeux, pas ce jeu** : un « vert » d'avant ne disait rien de l'avion en papier.
-- L'essai de démarrage juge maintenant le résumé reçu par le joueur et la fiche enregistrée (argent, puissance, lancers, collection), plus un second vol posé avec un anneau.
+- L'essai de démarrage juge maintenant le résumé reçu par le joueur et la fiche enregistrée (argent, puissance, lancers, collection) sur trois vols (posé au maximum, posé avec un anneau, sans retour du joueur), trois joueurs (amis présents) et la frontière des 21 actions du serveur.
 - Le serveur annonce les distances (une par nombre d'anneaux) et la durée du vol ; la pose du pilote tient dans `Partage/Pose`. Rien de cela n'est vu dans le moteur réel.
 
 ## 2026-12-27 — Premier essai dans Roblox Studio et relecture d'Astra (D86)
