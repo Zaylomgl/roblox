@@ -1,5 +1,12 @@
 # Travail terminé
 
+## 2026-12-28 — Le renard en vraie 3D, deux versions sur un banc commun (`modeles/duo-renard/`)
+- `commun/presenter.py` (Claude) : même studio, mêmes caméras et mêmes mesures pour tous les animaux. Écrit `heros`, `tour` (huit angles), `petit` (128 px), `visage` (la tête de près) et `comptes.json` (triangles par groupe, feuilles, feuilles non fermées, plus gros maillage face à la limite Roblox de 20 000). Essayé avec Blender 5.2.6 sur le PC de Théo et avec le module `bpy` 5.3.1.
+- `astra/renard_astra.py` (Astra, mission D93) : 59 788 triangles, 195 feuilles fermées, plus gros maillage 1 256. Relancé par Claude avec les mêmes comptes. Noté 78/100 par Claude (`claude/NOTATION-ASTRA.md`), 82 par Astra lui-même (`astra/NOTES.md`). C'est le meilleur des deux : tête, regard, pose.
+- `claude/renard_claude.py` (Claude) : 65 722 triangles, 188 feuilles fermées, plus gros maillage 11 400. Corps lisse fait de volumes fondus, grandes feuilles posées dessus le long de lignes de sens, queue en bandes guidées par une courbe. Points forts : dos, flancs, queue de dos. À noter par Astra (mission D94).
+- Rendus gardés en JPEG dans `*/sortie/` ; les PNG se refont avec les scripts.
+- **Ce sont des versions haute définition** : plus de 200 objets et environ 60 000 triangles chacune. Aucune version de jeu, rien d'importé dans Roblox, rien vu dans le moteur.
+
 ## 2026-12-28 — Direction artistique des animaux proposée par Astra (mission D92)
 - `modeles/reference/astra-D92/` : huit images d'Astra dans le style papier en couches (renard : héros, planche de modelage quatre vues, détails tête et queue, version Legendary avec effets ; hibou, tortue, pingouin, dragon), la planche envoyée à Théo, l'avis d'Astra tel quel et le contrôle de Claude.
 - Astra note le renard de Claude 42/100 face à l'image de Théo, déconseille de produire les 50 animaux avec le générateur actuel, et recommande : un seul renard reconstruit en vraie 3D d'après ses images 1 à 3 (volume modelé, découpes dessinées, couches paramétriques), puis cinq anatomies, puis le reste. Budget de départ proposé : 7 500 triangles par animal, atlas de 1024.
