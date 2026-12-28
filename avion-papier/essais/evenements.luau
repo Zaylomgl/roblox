@@ -342,6 +342,38 @@ do
 	egal("celle qui reste est la seconde", h.liste[1] and h.liste[1].debut, 300)
 end
 
+-- 9. Fenêtre au contexte invalide, instant valide (relecture indépendante du 28/12/2026). Le
+-- serveur ne peut pas en créer : il ne tire que dans le catalogue et vérifie l'identifiant forcé
+-- (essai de démarrage, partie C). Ici on la glisse de force pour fixer ce qui se passerait.
+do
+	local f = Fenetres.nouveau()
+	local p = profil(90)
+	f:ouvrir("fete_inconnue", 100, DUREE)
+	local fin = 100 + DUREE
+	-- les deux contextes, pris séparément
+	local horsFenetre = Fenetres.contexte(0, nil)
+	local dansFenetre = Fenetres.contexte(0, f.liste[1])
+	local temoin = profil(90)
+	local okInstant, gainInstant = Regles.avancer(temoin, fin + 10, horsFenetre)
+	attendre("contexte de l'instant accepté", okInstant == true, gainInstant)
+	egal("gain au contexte de l'instant : tarif de base", gainInstant, (fin + 10 - 90) * BASE)
+	local okFenetre, raisonFenetre = Regles.avancer(profil(90), fin + 10, dansFenetre)
+	attendre(
+		"contexte de la fenêtre refusé par les règles",
+		okFenetre == false and raisonFenetre == "contexte_invalide",
+		raisonFenetre
+	)
+	-- ensemble : le solde est refusé, rien n'est payé, le curseur ne bouge pas
+	local ok, raison = f:avancer(p, 0, fin + 10)
+	attendre("fenêtre invalide : solde refusé", ok == false and raison == "contexte_invalide", raison)
+	egal("fenêtre invalide : rien de payé", p.tirelire, 0)
+	egal("fenêtre invalide : dernier passage intact", p.dernierPassage, 90)
+	-- une fois la fenêtre retirée, tout est payé au tarif de base, sans perte
+	table.clear(f.liste)
+	local _, repris = f:avancer(p, 0, fin + 10)
+	egal("fenêtre invalide retirée : gain au tarif de base", repris, (fin + 10 - 90) * BASE)
+end
+
 if echecs > 0 then
 	print(`événements : {echecs} échec(s) sur {controles} contrôles ({racine})`)
 	process.exit(1)

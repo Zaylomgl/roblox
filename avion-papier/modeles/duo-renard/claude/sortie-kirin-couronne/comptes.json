@@ -1,9 +1,9 @@
 {
- "triangles_total": 51830,
+ "triangles_total": 54074,
  "triangles_par_groupe": {
   "bois": 4152,
   "corps": 6484,
-  "crinière": 10608,
+  "crinière": 12852,
   "fleurs": 8792,
   "museau": 1400,
   "oreilles": 2080,
@@ -13,13 +13,13 @@
   "regard": 2288,
   "tête": 2520
  },
- "objets": 299,
- "feuilles_de_papier": 219,
+ "objets": 310,
+ "feuilles_de_papier": 230,
  "feuilles_non_fermees": 0,
  "plus_gros_maillage": 1196,
  "limite_roblox_par_maillage": 20000,
  "taille": [
-  3.264,
+  3.325,
   6.328,
   6.296
  ],

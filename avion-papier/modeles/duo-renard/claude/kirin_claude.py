@@ -29,11 +29,13 @@ AVANT = (kirin.TETE @ V((0, -1, 0))).normalized()
 CENTRE_Z = 8  # hauteur du centre de la couronne, au niveau des yeux
 
 # Un rang : (nombre de feuilles, premier et dernier angle en degrés (0 = côté, 90 = dessus),
-#            rayon d'attache, longueur, recul de l'attache, recul au milieu, largeur,
+#            rayon d'attache, longueur, recul de l'attache (positif = vers l'arrière du crâne),
+#            recul ajouté au milieu de la feuille, largeur,
 #            teintes en alternance, décalage d'angle du rang, feuilles sautées en jeu).
 RANGS = (
-    (13, -38, 218, 66, 172, -42, 62, 54, ("or", "ambre", "soleil"), 0.0, ()),
-    (12, -28, 208, 60, 124, -22, 40, 46, ("miel", "soleil", "or"), 0.5, (1, 3, 5, 7, 9, 11)),
+    (11, -30, 210, 66, 236, 30, 70, 62, ("ambre", "or", "soleil"), 0.5, (0, 2, 4, 6, 8, 10)),
+    (13, -38, 218, 64, 190, 12, 56, 56, ("or", "ambre", "soleil"), 0.0, ()),
+    (12, -28, 208, 60, 132, -6, 36, 46, ("miel", "soleil", "or"), 0.5, (1, 3, 5, 7, 9, 11)),
 )
 
 
@@ -42,7 +44,7 @@ def _point(rayon, angle, recul):
 
 
 def couronne(k):
-    """Deux rangs de flammes autour de la tête, la pointe enroulée vers le haut."""
+    """Trois rangs de flammes autour de la tête, la pointe enroulée vers le haut."""
     for rang, (nombre, debut, fin, attache, longueur, recul0, recul1, largeur, teintes, decalage, sautees) in enumerate(RANGS):
         for i in range(nombre):
             angle = radians(debut + (fin - debut) * (i + decalage * (i < nombre - 1)) / (nombre - 1))
@@ -50,12 +52,12 @@ def couronne(k):
             hauteur = max(0., sin(angle))
             l = longueur * (.78 + .34 * hauteur) * (1 + .07 * sin(2.3 * i + rang))
             sens = 1 if cos(angle) > 0 else -1  # la pointe s'enroule vers le dessus de la tête
-            tour = .30 * sens * (1 - .55 * hauteur)
+            tour = .52 * sens * (1 - .50 * hauteur)
             trajet = [
                 _point(attache, angle, recul0),
                 _point(attache + .34 * l, angle + .12 * tour, recul0 + .55 * recul1),
-                _point(attache + .70 * l, angle + .42 * tour, recul0 + recul1),
-                _point(attache + l, angle + tour, recul0 + .62 * recul1),
+                _point(attache + .72 * l, angle + .40 * tour, recul0 + recul1),
+                _point(attache + .97 * l, angle + tour, recul0 + .55 * recul1),
             ]
             k.lame("Crinière", "crinière", teintes[i % len(teintes)], trajet, largeur * (.9 + .2 * hauteur),
                    AVANT, secondaire=i in sautees, ep=2.05)

@@ -7,6 +7,7 @@ set -u
 racine=$(mktemp -d)
 trap 'rm -rf "$racine"' EXIT
 defauts=0
+total=0
 
 preparer() {
 	rm -rf "$racine/depot"
@@ -18,6 +19,7 @@ preparer() {
 # $1 = nom ; $2 = fichier (dans avion-papier/src) ; $3 = expression sed ; $4 = message attendu ;
 # $5 = mode de l'essai (« public » : serveur hors Studio), facultatif
 muter() {
+	total=$((total + 1))
 	preparer
 	fichier="$racine/depot/avion-papier/src/$2"
 	cp "$fichier" "$racine/avant"
@@ -103,6 +105,9 @@ muter "la période d'essai est lue hors de Studio" "Serveur/Principal.server.lua
 muter "l'événement forcé est lu hors de Studio" "Serveur/Principal.server.luau" \
 	's/local force = attributEssai("EssaiEvenement")/local force = workspace:GetAttribute("EssaiEvenement")/' \
 	"au lieu de lucky_skies" public
+muter "un identifiant forcé inconnu ouvre un événement" "Serveur/Principal.server.luau" \
+	's/if type(force) == "string" and Catalogue.EVENEMENTS.parId\[force\] then/if type(force) == "string" then/' \
+	"tirage sans résultat"
 muter "le tirage fixé est lu hors de Studio" "Serveur/Principal.server.luau" \
 	's/local valeur = attributEssai("EssaiTirage")$/local valeur = workspace:GetAttribute("EssaiTirage")/' \
 	"au lieu de lucky_skies" public
@@ -120,8 +125,8 @@ if [ "$code" -ne 0 ]; then
 	defauts=$((defauts + 1))
 fi
 if [ "$defauts" -eq 0 ]; then
-	echo "MUTATIONS : 30 détectées sur 30, jeu intact réussi"
+	echo "MUTATIONS : $total détectées sur $total, jeu intact réussi"
 	exit 0
 fi
-echo "MUTATIONS : $defauts défaut(s)"
+echo "MUTATIONS : $defauts défaut(s) sur $total"
 exit 1

@@ -21,3 +21,15 @@ Relecture relayée par Dot à la demande de Théo (fil de la PR 15 de `claude-am
 `sh avion-papier/essais/tout.sh --mutations` sur `9b5bd67` : code de sortie 0. Dix étapes ; règles 50 sur 50 ; événements 185 contrôles ; démarrage en Studio et en serveur public ; client 15 scénarios et 368 contrôles ; bestiaire 15 874 contrôles ; mutations 30 sur 30, 14 sur 14 et 18 sur 18. Contrôle GitHub `valider` réussi sur `9b5bd67`.
 
 Rien n'a été vu dans le moteur Roblox.
+
+## Suite : réponse de la relecture sur `9b5bd67` (fil, 28/12 vers 17 h)
+Note différée par le relecteur. Trois constats, deux demandes d'essais.
+
+| Demande | Ce qui est fait | Preuve |
+|---|---|---|
+| Simuler un lancer accepté par le serveur mais écarté par le client : refus temporaire, libération au délai, réussite du lancer suivant | Essai ajouté au troisième vol de l'essai de démarrage (vol sans retour du joueur) : pendant que ce vol est ouvert, un second lancer est refusé (`deja_en_vol`) et n'est pas compté ; au délai le serveur pose le vol (déjà essayé) ; les lancers suivants de l'essai réussissent (partie D, chaque `voler` vérifie l'accord du serveur). | `lune run avion-papier/essais/demarrage <place>`. **Limite** : c'est le côté serveur ; l'enchaînement client et serveur ensemble n'est essayé nulle part, les deux essais sont séparés. |
+| Isoler une fenêtre de bonus invalide avec un instant valide | Essai ajouté, partie 9 de l'essai des événements : les deux contextes pris séparément (celui de l'instant accepté, gain au tarif de base ; celui de la fenêtre refusé par les règles), puis ensemble : solde refusé, rien de payé, curseur intact ; fenêtre retirée, tout est payé au tarif de base. Côté serveur, un identifiant forcé inconnu est ignoré (partie C de l'essai de démarrage, et une mutation). | `lune run avion-papier/essais/evenements` : 192 contrôles. Mutation « un identifiant forcé inconnu ouvre un événement » détectée. |
+
+Ce que l'essai de la partie 9 fixe aussi : si une fenêtre invalide entrait dans la liste, le solde serait refusé tant qu'elle y reste. Le serveur ne peut pas en créer (tirage dans le catalogue, identifiant forcé vérifié). Code inchangé.
+
+En passant : le script `mutation-demarrage.sh` annonçait son total avec un nombre écrit en dur. Il le compte maintenant, comme les deux autres.

@@ -385,8 +385,18 @@ verifier("deuxième vol : un anneau, distance créditée = distance annoncée, n
 aller(terrain.PasDeTir)
 local okD, infoD = action(joueur, "lancer", 0.5)
 assert(okD, "troisième lancer refusé : " .. tostring(infoD))
+-- Tant que ce vol est ouvert côté serveur, un autre lancer est refusé sans rien changer : c'est
+-- ce que rencontre un joueur dont le client a écarté la réponse du lancer (réapparition). Le vol
+-- est rendu au délai ci-dessous, et les lancers suivants de cet essai réussissent.
+moteur:avancer(5)
+local okDouble, raisonDouble = action(joueur, "lancer", 0.5)
+assert(
+	okDouble == false and raisonDouble == "deja_en_vol",
+	`second lancer pendant un vol ouvert : {tostring(okDouble)} / {tostring(raisonDouble)}`
+)
+assert(etat().lancers == 2, "le lancer refusé a été compté")
 local avantDelai = #moteur.evenementsClient
-moteur:avancer(50)
+moteur:avancer(45)
 local posesDOffice, resultatD = 0, nil
 for rang = avantDelai + 1, #moteur.evenementsClient do
 	local envoi = moteur.evenementsClient[rang]
@@ -785,6 +795,9 @@ do
 
 	-- C. Tirage sans résultat (nombre hors de [0 ; 1[) : le tour passe sans annonce ni événement,
 	-- puis la boucle reprend. Tirage 0 : Tailwind.
+	-- Un identifiant forcé inconnu du catalogue est ignoré en même temps : aucune fenêtre ne
+	-- peut porter un événement que les règles refuseraient (relecture indépendante du 28/12).
+	workspace:SetAttribute("EssaiEvenement", "fete_inconnue")
 	workspace:SetAttribute("EssaiTirage", 2)
 	local avantVide = #annonces
 	moteur:avancer(100) -- jusqu'à 100 s après le début : fin de Lucky Skies comprise
@@ -795,6 +808,7 @@ do
 			"tirage sans résultat : un événement a été annoncé ou lancé"
 		)
 	end
+	workspace:SetAttribute("EssaiEvenement", nil)
 	workspace:SetAttribute("EssaiTirage", 0)
 	local reprise = attendre("evenement_annonce", "tailwind", 100)
 	local ecart = reprise.horloge - lance.horloge
