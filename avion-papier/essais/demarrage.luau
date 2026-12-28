@@ -89,12 +89,21 @@ end)
 -- Deuxième argument « public » : le serveur démarre hors de Studio et l'essai ne contrôle que
 -- ce qui en dépend (les attributs d'essai des événements doivent être ignorés), puis s'arrête.
 local public = process.args[2] == "public"
+-- Événement que le serveur public tire de lui-même avec la graine fixée ci-dessous. Si le serveur
+-- change l'usage de son générateur, cette valeur change : relancer le mode public sans attribut
+-- (troisième argument « temoin ») et la mettre à jour.
+local TIRAGE_NATUREL = "lucky_skies"
 if public then
-	-- Posés avant le démarrage : la boucle des événements lit sa période dès son premier tour.
-	local monde = game:GetService("Workspace")
-	monde:SetAttribute("EssaiPeriode", 100)
-	monde:SetAttribute("EssaiEvenement", "tailwind")
-	monde:SetAttribute("EssaiTirage", 0.999)
+	-- Tirage connu d'avance : sans cela, un attribut lu à tort pourrait passer pour le hasard.
+	require("../../pipeline/lib/rbxenv").graineParDefaut = 20261228
+	if process.args[3] ~= "temoin" then
+		-- Posés avant le démarrage : la boucle des événements lit sa période dès son premier
+		-- tour. Les deux identifiants forcés diffèrent du tirage naturel.
+		local monde = game:GetService("Workspace")
+		monde:SetAttribute("EssaiPeriode", 100)
+		monde:SetAttribute("EssaiEvenement", "tailwind")
+		monde:SetAttribute("EssaiTirage", 0.99) -- Celestial Eclipse
+	end
 end
 local moteur = Moteur.nouveau(game, { studio = not public, debut = 20_000 * 86400 + 36000 })
 pcall(roblox.implementProperty, "Player", "CharacterAdded", function(instance)
@@ -132,6 +141,14 @@ if public then
 		`serveur public : première annonce à {vus[1].horloge} s, {attendue} attendues`
 	)
 	assert(reglage.parId[vus[1].id], "serveur public : événement tiré hors du catalogue : " .. tostring(vus[1].id))
+	if process.args[3] == "temoin" then
+		print("TEMOIN : tirage naturel du serveur public = " .. vus[1].id)
+		process.exit(0)
+	end
+	assert(
+		vus[1].id == TIRAGE_NATUREL,
+		`serveur public : événement {vus[1].id} au lieu de {TIRAGE_NATUREL} : EssaiEvenement ou EssaiTirage est lu hors Studio (ou le générateur du serveur a changé : voir TIRAGE_NATUREL)`
+	)
 	assert(
 		vus[2].nom == "evenement" and vus[2].id == vus[1].id,
 		"serveur public : l'événement lancé n'est pas celui annoncé"
@@ -636,6 +653,9 @@ moteur:avancer(2)
 assert(amisAnnonces() == 0, "l'ami parti est encore compté : " .. tostring(amisAnnonces()))
 verifier("amis présents : paire demandée une fois, panne sans perte, rappel borné, départ")
 
+-- Vols et créatures que le contrôle des événements ajoute au joueur (comptés à la sauvegarde).
+local volsEvenements, creaturesEvenements = 0, 0
+
 -- Événements de serveur (D95) : tirage au sort, annonce quinze secondes avant, bonus de revenus
 -- payé pour les seules secondes de l'événement. Les règles des fenêtres sont essayées à part
 -- (`essais/evenements.luau`) ; ici on vérifie que le serveur les branche bien.
@@ -687,6 +707,7 @@ do
 			annonce = seance.annonce,
 			heureAnnonce = seance.heureAnnonce,
 			horloge = seance.heure,
+			secondes = seance.secondes,
 		}
 	end
 
@@ -783,11 +804,141 @@ do
 	)
 	attendre("evenement", "tailwind", 20)
 	attendre("evenement", nil, reglage.duree + 5)
+
+	-- D. Frontières de temps (relecture D101, deuxième passage). L'horloge du serveur avance d'une
+	-- seconde sans que le battement passe (`moteur.debut += 1`) : une seconde de gains est alors
+	-- due au moment où l'action arrive. La période d'essai de 100 s reste en place.
+	local function secondeSansBattement()
+		moteur.debut += 1
+	end
+	local function jusqua(heure)
+		while moteur:maintenant() < heure do
+			moteur:avancer(1)
+		end
+	end
+	local function voler(qualite)
+		aller(terrain.PasDeTir)
+		local accepte, info = action(joueur, "lancer", qualite)
+		assert(accepte, "lancer refusé pendant le contrôle des événements : " .. tostring(info))
+		volsEvenements += 1
+		return info
+	end
+	local function poser(info)
+		local accepte, resultat = action(joueur, "atterrir", 0, info.numero)
+		assert(accepte, "atterrissage refusé pendant le contrôle des événements : " .. tostring(resultat))
+		creaturesEvenements += 1
+		return resultat
+	end
+
+	-- D1. Récompense qui ajoute une créature (palier de 20 minutes : un géant) avec une seconde
+	-- due : cette seconde est payée à l'ancien taux, avant que l'enclos change.
+	workspace:SetAttribute("EssaiTirage", nil)
+	workspace:SetAttribute("EssaiEvenement", "tailwind") -- sans effet sur le revenu
+	while releve().secondes < 1201 do
+		moteur:avancer(5)
+	end
+	local avantPalier = releve()
+	secondeSansBattement()
+	local heurePalier = moteur:maintenant()
+	assert(heurePalier > avantPalier.heure, "aucune seconde due avant la récompense : contrôle sans objet")
+	local okPalier, lotPalier = action(joueur, "reclamerPalier", 3)
+	assert(okPalier, "palier de 20 minutes refusé : " .. tostring(lotPalier))
+	creaturesEvenements += 1
+	moteur:avancer(2)
+	local apresPalier = releve()
+	assert(
+		apresPalier.revenu > avantPalier.revenu,
+		"le géant du palier n'augmente pas le revenu : contrôle sans objet"
+	)
+	-- Jusqu'à l'heure de la récompense : l'ancien taux. Ensuite : le nouveau.
+	local attenduPalier = (heurePalier - avantPalier.heure) * avantPalier.revenu
+		+ (apresPalier.heure - heurePalier) * apresPalier.revenu
+	assert(
+		apresPalier.fortune - avantPalier.fortune == attenduPalier,
+		`récompense : gain {apresPalier.fortune - avantPalier.fortune}, attendu {attenduPalier} (les secondes dues se paient à l'ancien taux)`
+	)
+
+	-- D2. Lancer à l'heure de fin de Tailwind, avant le battement : distance ordinaire.
+	local vent = attendre("evenement", "tailwind", 220)
+	jusqua(vent.heure - 1)
+	assert(releve().evenement == "tailwind", "Tailwind devrait être actif à sa dernière seconde")
+	secondeSansBattement()
+	assert(moteur:maintenant() == vent.heure, "l'horloge d'essai n'est pas à l'heure de fin")
+	local auBord = voler(0.5)
+	moteur:avancer(8)
+	poser(auBord)
+	assert(releve().evenement == nil, "Tailwind encore actif après sa fin")
+	local temoin = voler(0.5)
+	assert(
+		auBord.cibles[1] == temoin.cibles[1],
+		`lancer à l'heure de fin : distance {auBord.cibles[1]}, ordinaire {temoin.cibles[1]} (le vent expiré ne doit plus compter)`
+	)
+	moteur:avancer(8)
+	poser(temoin)
+
+	-- D3. Atterrissage à l'heure de fin de Coin Shower, avant le battement : la dernière seconde
+	-- est payée au tarif de l'événement, avec l'enclos d'avant l'atterrissage.
+	workspace:SetAttribute("EssaiEvenement", "coin_shower")
+	local pluie = attendre("evenement", "coin_shower", 220)
+	jusqua(pluie.heure - 12)
+	local enVol = voler(0.5)
+	jusqua(pluie.heure - 1)
+	local avantPose = releve()
+	assert(
+		avantPose.evenement == "coin_shower" and avantPose.heure < pluie.heure,
+		"relevé d'avant l'atterrissage mal placé"
+	)
+	secondeSansBattement()
+	assert(moteur:maintenant() == pluie.heure, "l'horloge d'essai n'est pas à l'heure de fin de Coin Shower")
+	poser(enVol)
+	local apresPose = releve()
+	assert(apresPose.heure == pluie.heure, "l'atterrissage n'a pas soldé les gains jusqu'à son heure")
+	local attenduPose = (pluie.heure - avantPose.heure) * avantPose.revenu
+	assert(
+		apresPose.fortune - avantPose.fortune == attenduPose,
+		`atterrissage à l'heure de fin : gain {apresPose.fortune - avantPose.fortune}, attendu {attenduPose} (jusqu'à la fin au tarif de l'événement, avec l'enclos d'avant)`
+	)
+
+	-- D4. Solde refusé (l'heure du serveur est en retard sur le profil) : toute action qui
+	-- change le revenu est refusée, rien n'est perdu, et tout repart quand le solde repasse.
+	workspace:SetAttribute("EssaiEvenement", "tailwind")
+	attendre("evenement", nil, 80)
+	local crochet = game:GetService("ServerStorage"):FindFirstChild("EssaiStudio")
+	assert(crochet, "crochet EssaiStudio introuvable")
+	local _, vivant = moteur:callback(crochet, "OnInvoke")(joueur, "lire")
+	assert(type(vivant) == "table" and vivant.dernierPassage, "profil vivant illisible")
+	moteur:avancer(1)
+	local avantPanne = releve()
+	local enclosAvant, sacAvant = #vivant.enclos, #vivant.sac
+	vivant.dernierPassage = moteur:maintenant() + 3600
+	for _, essai in
+		{ { "meilleurEnclos" }, { "reclamerPalier", 1 }, { "reclamerQuotidien" }, { "vendreTout", "commun" } }
+	do
+		local accepte, raison = action(joueur, table.unpack(essai))
+		assert(
+			accepte == false and raison == "gains_non_calcules",
+			`solde refusé : l'action {essai[1]} devait être refusée, reçu {tostring(accepte)} / {tostring(raison)}`
+		)
+	end
+	moteur:avancer(3) -- trois battements en échec pour ce joueur : le serveur continue
+	assert(
+		#moteur.erreurs == 0,
+		"le battement d'une session en échec a levé une erreur : " .. tostring(moteur.erreurs[1])
+	)
+	assert(#vivant.enclos == enclosAvant and #vivant.sac == sacAvant, "l'enclos a changé pendant un solde refusé")
+	vivant.dernierPassage = avantPanne.heure
+	moteur:avancer(1)
+	local apresPanne = releve()
+	assert(
+		apresPanne.fortune - avantPanne.fortune == (apresPanne.heure - avantPanne.heure) * avantPanne.revenu,
+		`solde refusé puis repris : gain {apresPanne.fortune - avantPanne.fortune} pour {apresPanne.heure - avantPanne.heure} s à {avantPanne.revenu}`
+	)
 	workspace:SetAttribute("EssaiPeriode", nil)
+	workspace:SetAttribute("EssaiEvenement", nil)
 	workspace:SetAttribute("EssaiTirage", nil)
 end
 verifier(
-	"événements : annonce 15 s avant, état des arrivants, bonus borné à la durée, tirage par les chances, tour vide"
+	"événements : annonce, état des arrivants, bonus borné, tirage par les chances, tour vide, frontières de temps, solde refusé"
 )
 
 -- Départ : le profil est sauvegardé
@@ -802,7 +953,7 @@ for nom, magasin in moteur.datastores do
 	-- La fiche enregistrée dit la même chose que ce que le joueur a vécu
 	local fiche = enregistrement.donnees
 	assert(type(fiche) == "table", "fiche enregistrée illisible dans " .. nom)
-	assert(fiche.lancers == 3, "fiche : lancers = " .. tostring(fiche.lancers))
+	assert(fiche.lancers == 3 + volsEvenements, "fiche : lancers = " .. tostring(fiche.lancers))
 	assert(fiche.vol == nil, "fiche : un vol en cours a été enregistré")
 	assert(fiche.puissance >= puissanceGagnee, "fiche : puissance perdue (" .. tostring(fiche.puissance) .. ")")
 	assert(fiche.argentTotal >= argentGagne, "fiche : gains perdus (" .. tostring(fiche.argentTotal) .. ")")
@@ -810,7 +961,7 @@ for nom, magasin in moteur.datastores do
 	assert(fiche.index[resultat.creature.espece] ~= nil, "fiche : la collection a perdu l'espèce obtenue")
 	assert(fiche.index[resultatB.creature.espece] ~= nil, "fiche : la collection a perdu la deuxième espèce")
 	assert(
-		#fiche.enclos + #fiche.sac == 3 and fiche.enclos[1].espece == resultat.creature.espece,
+		#fiche.enclos + #fiche.sac == 3 + creaturesEvenements and fiche.enclos[1].espece == resultat.creature.espece,
 		"fiche : les trois créatures obtenues ne sont pas toutes enregistrées"
 	)
 end

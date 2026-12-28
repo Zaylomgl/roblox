@@ -10,7 +10,7 @@
 	    règles tant que le dernier calcul des gains du profil est antérieur à sa fin. Le bonus
 	    est donc payé pour les seules secondes de l'événement, même si le calcul arrive après
 	    la fin, et un calcul en échec ne fait rien perdre : le suivant repart du même point.
-	On garde la fenêtre précédente et la courante.
+	Une fenêtre est gardée tant qu'un profil présent ne l'a pas dépassée (`elaguer`).
 ]]
 -- selene: allow(undefined_variable)
 local Regles = if script
@@ -40,15 +40,27 @@ function Fenetres:prevue(maintenant: number): { id: string, heure: number }?
 	return nil
 end
 
--- Un événement commence. Efface l'annonce ; ne garde que deux fenêtres.
+-- Un événement commence. Efface l'annonce. Aucune fenêtre n'est oubliée ici : voir `elaguer`.
 function Fenetres:ouvrir(id: string, debut: number, duree: number): Fenetre
 	local fenetre = { id = id, debut = debut, fin = debut + duree, close = false }
 	table.insert(self.liste, fenetre)
-	if #self.liste > 2 then
-		table.remove(self.liste, 1)
-	end
 	self.annonce = nil
 	return fenetre
+end
+
+-- Oublie les fenêtres dont la fin est annoncée et que plus aucun profil présent ne peut
+-- réclamer. `plusAncien` est le plus ancien « dernier passage » des profils présents, ou l'heure
+-- courante s'il n'y en a aucun (un joueur qui arrive est d'abord rattrapé au tarif hors ligne
+-- jusqu'à son heure d'arrivée : il ne doit rien d'antérieur). Tant qu'un profil n'a pas dépassé
+-- la fin d'une fenêtre, elle est gardée, quel que soit le nombre d'événements commencés depuis.
+function Fenetres:elaguer(plusAncien: number)
+	local gardees = {}
+	for _, fenetre in ipairs(self.liste) do
+		if not fenetre.close or fenetre.fin > plusAncien then
+			table.insert(gardees, fenetre)
+		end
+	end
+	self.liste = gardees
 end
 
 -- L'événement qui vaut à l'instant, ou rien.

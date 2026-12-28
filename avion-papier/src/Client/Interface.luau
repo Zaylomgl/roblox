@@ -353,6 +353,14 @@ local function majHUD()
 	end
 end
 
+-- Le bandeau d'un événement ou d'une annonce se met à jour de lui-même à son échéance, sans
+-- attendre un message du serveur (les mises à jour ordinaires arrivent une fois par seconde).
+local function rafraichirBandeauA(secondes: number?)
+	if type(secondes) == "number" and secondes > 0 then
+		task.delay(secondes + 0.1, majHUD)
+	end
+end
+
 -- Panneaux ------------------------------------------------------------------------------
 
 local function ligne(parent: Instance, hauteur: number, ordre: number): Frame
@@ -1222,34 +1230,25 @@ function Interface.demarrer()
 						5
 					)
 				end
-			elseif nom == "evenement" then
-				-- Début (identifiant et heure de fin) ou fin (rien). Un identifiant que ce
-				-- client ne connaît pas est ignoré : ni effet, ni clé brute à l'écran.
-				local connu = Bandeau.connu(a)
-				Etat.session.evenement = if connu then a else nil
-				Etat.session.finEvenement = if connu then b else 0
-				Etat.session.annonce = nil
-				if Bandeau.choisir(Etat.session, Etat.heureServeur()).genre == "evenement" then
+			elseif nom == "evenement" or nom == "evenement_annonce" then
+				-- Début, fin ou annonce d'un événement : Partage/Bandeau met la session à jour
+				-- (identifiant inconnu ignoré, annonce du suivant préservée) et dit s'il y a du
+				-- nouveau à signaler. Le bandeau est redessiné tout de suite, puis à l'échéance.
+				local choix, nouveau = Bandeau.recevoir(Etat.session, nom, a, b, Etat.heureServeur())
+				if nouveau and choix.genre == "evenement" then
 					Sons.jouer("evenement")
 					Effets.eclair(C.jaune, 0.3, 0.6)
-					Effets.texte(t("evenement_" .. a), C.jaune, Vector2.new(0.5, 0.3), 56, 2.4)
+					Effets.texte(t("evenement_" .. choix.id), C.jaune, Vector2.new(0.5, 0.3), 56, 2.4)
+				elseif nouveau and choix.genre == "annonce" then
+					Effets.texte(
+						t("evenement_annonce", Catalogue.EVENEMENTS.parId[choix.id].nom, choix.reste),
+						C.jaune,
+						Vector2.new(0.5, 0.22),
+						40,
+						2.4
+					)
 				end
-			elseif nom == "evenement_annonce" then
-				-- Quinze secondes avant : le joueur a le temps de se placer sur le pas de tir.
-				if Bandeau.connu(a) then
-					Etat.session.annonce = a
-					Etat.session.heureAnnonce = b
-					local choix = Bandeau.choisir(Etat.session, Etat.heureServeur())
-					if choix.genre == "annonce" then
-						Effets.texte(
-							t("evenement_annonce", Catalogue.EVENEMENTS.parId[a].nom, choix.reste),
-							C.jaune,
-							Vector2.new(0.5, 0.22),
-							40,
-							2.4
-						)
-					end
-				end
+				rafraichirBandeauA(choix.reste)
 				majHUD()
 			end
 		end

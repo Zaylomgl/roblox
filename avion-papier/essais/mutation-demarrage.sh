@@ -68,7 +68,7 @@ muter "une action nouvelle sans contrôle de frontière" "Serveur/Principal.serv
 muter "le numéro de vol n'est plus contrôlé" "Serveur/Vol.luau" \
 	's#^\tif numero ~= vol.numero then$#\tif false then#' "numéro de vol périmé a été accepté"
 muter "le vol sans retour n'est plus posé par le serveur" "Serveur/Principal.server.luau" \
-	's#Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard,#Vol.atterrir(joueur, session.profil, 0, hasard,#' "posé une fois par le serveur"
+	'/^\t\tVol.numeroDe(joueur),$/d' "posé une fois par le serveur"
 muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
 	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
 muter "les gains ne passent plus par les fenêtres d'événement" "Serveur/Principal.server.luau" \
@@ -85,6 +85,27 @@ muter "un tirage sans résultat lance quand même un événement" "Serveur/Princ
 	's/local prochain = prochainEvenement()$/local prochain = prochainEvenement() or "tailwind"/' "tirage sans résultat"
 muter "l'état complet ne porte plus l'annonce en attente" "Serveur/Principal.server.luau" \
 	's/annonce = prevu and prevu.id,/annonce = nil,/' "ne porte pas l'annonce en attente"
+muter "une récompense ne solde plus les gains avant d'ajouter sa créature" "Serveur/Principal.server.luau" \
+	'/^function ACTIONS.reclamerPalier/,/^end/s/if not avancer(session, os.time()) then/if false then/' \
+	"récompense : gain"
+muter "le contexte de l'instant garde un événement expiré" "Serveur/Principal.server.luau" \
+	's/return Fenetres.contexte(session.amis, fenetres:active(maintenant or os.time()))/return Fenetres.contexte(session.amis, fenetres.liste[#fenetres.liste])/' \
+	"lancer à l'heure de fin\|ne revient pas à l'ordinaire"
+muter "l'atterrissage ne solde plus les gains avant d'ajouter sa créature" "Serveur/Principal.server.luau" \
+	'/^function ACTIONS.atterrir/,/^end/s/^\tavancer(session, maintenant)$/\tlocal _ = maintenant/' \
+	"atterrissage à l'heure de fin"
+muter "une action passe malgré un solde refusé" "Serveur/Principal.server.luau" \
+	'/^for nom, regle in SIMPLES do/,/^end/s/if not avancer(session, os.time()) then/if avancer(session, os.time()) == nil then/' \
+	"solde refusé : l'action meilleurEnclos"
+muter "la période d'essai est lue hors de Studio" "Serveur/Principal.server.luau" \
+	's/local essai = attributEssai("EssaiPeriode")/local essai = workspace:GetAttribute("EssaiPeriode")/' \
+	"les attributs sont lus hors Studio" public
+muter "l'événement forcé est lu hors de Studio" "Serveur/Principal.server.luau" \
+	's/local force = attributEssai("EssaiEvenement")/local force = workspace:GetAttribute("EssaiEvenement")/' \
+	"au lieu de lucky_skies" public
+muter "le tirage fixé est lu hors de Studio" "Serveur/Principal.server.luau" \
+	's/local valeur = attributEssai("EssaiTirage")$/local valeur = workspace:GetAttribute("EssaiTirage")/' \
+	"au lieu de lucky_skies" public
 muter "les attributs d'essai sont lus hors de Studio" "Serveur/Principal.server.luau" \
 	'/^local function attributEssai/,/^end/s/if DANS_STUDIO then/if true then/' \
 	"les attributs sont lus hors Studio" public
@@ -99,7 +120,7 @@ if [ "$code" -ne 0 ]; then
 	defauts=$((defauts + 1))
 fi
 if [ "$defauts" -eq 0 ]; then
-	echo "MUTATIONS : 23 détectées sur 23, jeu intact réussi"
+	echo "MUTATIONS : 30 détectées sur 30, jeu intact réussi"
 	exit 0
 fi
 echo "MUTATIONS : $defauts défaut(s)"

@@ -61,6 +61,14 @@ verifier(#lignes.zones == #Catalogue.ZONES, `index : {#lignes.zones} lignes de z
 for rangZone, entree in lignes.zones do
 	verifier(entree.zone == Catalogue.ZONES[rangZone], `index : la ligne {rangZone} n'est pas dans l'ordre des zones`)
 	verifier(#entree.especes == 6, `index : {#entree.especes} cartes dans la zone {entree.zone.id}, 6 attendues`)
+	-- les six cartes de la ligne sont les six premières espèces de CETTE zone, dans l'ordre
+	local reference = Catalogue.especesDe(entree.zone.id)
+	for rangCarte, espece in entree.especes do
+		verifier(
+			reference[rangCarte] ~= nil and reference[rangCarte].id == espece.id,
+			`index : la carte {rangCarte} de {entree.zone.id} est {espece.id}, pas une espèce de cette zone à ce rang`
+		)
+	end
 	local profil = Profil.nouveau(0)
 	for _, espece in entree.especes do
 		cartes += 1
@@ -157,7 +165,17 @@ local function sans(recette, champ: string, extra: string?)
 	return copie
 end
 local optionsVerifiees = 0
+-- La liste des recettes est figée d'abord : `construireRecette` ajoute puis retire une clé dans
+-- la table, ce qu'un parcours en cours ne supporte pas.
+local recettes = {}
 for id, recette in Bestiaire.RECETTES do
+	table.insert(recettes, { id = id, recette = recette })
+end
+table.sort(recettes, function(a, b)
+	return a.id < b.id
+end)
+for _, entree in recettes do
+	local id, recette = entree.id, entree.recette
 	local entiere = construireRecette(recette)
 	for _, champ in { "o", "m", "q", "w" } do
 		if recette[champ] ~= nil then
@@ -222,6 +240,25 @@ for id in Catalogue.ESPECES do
 									visibles += 1
 								end
 								verifier(piece.Size == autre.Size, `{id} / {mutation} : la finition change une taille`)
+								verifier(
+									piece.CFrame == autre.CFrame and piece.ClassName == autre.ClassName,
+									`{id} / {mutation} : la finition déplace, tourne ou remplace une pièce`
+								)
+							elseif piece.ClassName ~= (autre and autre.ClassName) then
+								verifier(
+									false,
+									`{id} / {mutation} : la finition change un élément ({piece.ClassName})`
+								)
+							elseif piece:IsA("SpecialMesh") then
+								verifier(
+									piece.MeshType == autre.MeshType and piece.Scale == autre.Scale,
+									`{id} / {mutation} : la finition change la forme d'une pièce`
+								)
+							elseif piece:IsA("ParticleEmitter") then
+								verifier(
+									tostring(piece.Color) == tostring(autre.Color) and piece.Rate == autre.Rate,
+									`{id} / {mutation} : la finition change un effet de l'espèce`
+								)
 							end
 						end
 						verifier(visibles > 0, `{id} / {mutation} : la finition légère ne se voit sur aucune pièce`)

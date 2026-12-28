@@ -5,7 +5,10 @@
 # dossier temporaire à côté de l'essai (Lune n'accepte que des chemins relatifs), retiré à la fin.
 # Usage (depuis la racine du dépôt) : sh avion-papier/essais/mutation-evenements.sh
 set -u
-dossier="avion-papier/essais/.mutation-tmp"
+# Dossier unique, créé ici et seul nettoyé à la fin : deux lancements ne se gênent pas et rien
+# de préexistant n'est effacé. Il reste à côté de l'essai, Lune voulant un chemin relatif.
+dossier=$(mktemp -d avion-papier/essais/.mutation-XXXXXX) || exit 2
+relatif="./${dossier##*/}/src"
 trap 'rm -rf "$dossier"' EXIT
 defauts=0
 total=0
@@ -13,7 +16,7 @@ total=0
 # $1 = nom ; $2 = fichier (dans src) ; $3 = expression sed ; $4 = contrôle attendu en échec
 muter() {
 	total=$((total + 1))
-	rm -rf "$dossier"; mkdir -p "$dossier/src/Serveur"
+	rm -rf "$dossier/src" "$dossier/avant"; mkdir -p "$dossier/src/Serveur"
 	cp -r avion-papier/src/Partage "$dossier/src/Partage"
 	cp avion-papier/src/Serveur/Fenetres.luau "$dossier/src/Serveur/Fenetres.luau"
 	cp "$dossier/src/$2" "$dossier/avant"
@@ -23,7 +26,7 @@ muter() {
 		defauts=$((defauts + 1))
 		return
 	fi
-	sortie=$(lune run avion-papier/essais/evenements ./.mutation-tmp/src 2>&1)
+	sortie=$(lune run avion-papier/essais/evenements "$relatif" 2>&1)
 	code=$?
 	if [ "$code" -ne 0 ] && echo "$sortie" | grep -q "échec(s) sur" && echo "$sortie" | grep -q "ÉCHEC $4"; then
 		echo "DÉTECTÉE       $1 → « $4 »"
@@ -43,8 +46,15 @@ muter "le bonus n'est plus dû après la fin de la fenêtre" "Serveur/Fenetres.l
 muter "la dernière seconde est perdue après un calcul en échec" "Serveur/Fenetres.luau" \
 	's/if profil.dernierPassage < fenetre.fin then/if not fenetre.close then/' \
 	"dernière seconde payée au tarif de l'événement après un échec"
-muter "une seule fenêtre gardée" "Serveur/Fenetres.luau" \
-	's/if #self.liste > 2 then/if #self.liste > 1 then/' "deux fenêtres"
+muter "une fenêtre finie est oubliée alors qu'un profil ne l'a pas dépassée" "Serveur/Fenetres.luau" \
+	's/if not fenetre.close or fenetre.fin > plusAncien then/if not fenetre.close then/' \
+	"quatre fenêtres gardées"
+muter "une fenêtre dont la fin n'est pas annoncée est oubliée" "Serveur/Fenetres.luau" \
+	's/if not fenetre.close or fenetre.fin > plusAncien then/if fenetre.fin > plusAncien then/' \
+	"fenêtre non close gardée"
+muter "l'ouverture ne garde que deux fenêtres" "Serveur/Fenetres.luau" \
+	's/^\tself.annonce = nil$/\tself.annonce = nil\n\tif #self.liste > 2 then table.remove(self.liste, 1) end/' \
+	"quatre fenêtres gardées"
 muter "le saut à la fenêtre suivante est oublié" "Serveur/Fenetres.luau" \
 	's/if suivante and suivante.debut < maintenant then suivante.debut else maintenant/maintenant/' "deux fenêtres"
 muter "la fin est annoncée à chaque battement" "Serveur/Fenetres.luau" \
@@ -60,6 +70,11 @@ muter "le bandeau reste à zéro seconde" "Partage/Bandeau.luau" \
 muter "un identifiant inconnu est affiché" "Partage/Bandeau.luau" \
 	's/return type(id) == "string" and Catalogue.EVENEMENTS.parId\[id\] ~= nil/return type(id) == "string"/' \
 	"identifiant inconnu ignoré"
+muter "la fin d'un événement efface l'annonce du suivant" "Partage/Bandeau.luau" \
+	's/if connu and session.annonce == id then/if true then/' "la fin garde l'annonce du suivant"
+muter "un début périmé est signalé au joueur" "Partage/Bandeau.luau" \
+	's/nouveau = connu and Bandeau.choisir(session, maintenant).genre == "evenement"/nouveau = connu/' \
+	"début déjà échu"
 muter "une annonce périmée reste au bandeau" "Partage/Bandeau.luau" \
 	's/local reste = math.floor(nombre(session.heureAnnonce) - maintenant)/local reste = 1 + 0 * maintenant/' \
 	"annonce périmée masquée"

@@ -47,4 +47,29 @@ function Bandeau.choisir(session: any, maintenant: number): Choix
 	return { genre = "rien" }
 end
 
+-- Applique à la session un message du serveur (« evenement » ou « evenement_annonce ») et rend
+-- le choix du bandeau après ce message, puis « vrai » s'il y a du nouveau à signaler au joueur
+-- (début d'un événement connu, ou annonce encore à venir).
+--   evenement, id, heure de fin   : début ; un identifiant inconnu est ignoré ;
+--   evenement, rien               : fin ; l'annonce du suivant, s'il y en a une, reste en place ;
+--   evenement_annonce, id, heure  : prochain événement et l'heure de son début.
+function Bandeau.recevoir(session: any, message: string, id: any, heure: any, maintenant: number): (Choix, boolean)
+	local nouveau = false
+	if message == "evenement" then
+		local connu = Bandeau.connu(id)
+		session.evenement = if connu then id else nil
+		session.finEvenement = if connu then nombre(heure) else 0
+		-- Seule l'annonce de cet événement est consommée.
+		if connu and session.annonce == id then
+			session.annonce = nil
+		end
+		nouveau = connu and Bandeau.choisir(session, maintenant).genre == "evenement"
+	elseif message == "evenement_annonce" and Bandeau.connu(id) then
+		session.annonce = id
+		session.heureAnnonce = nombre(heure)
+		nouveau = Bandeau.choisir(session, maintenant).genre == "annonce"
+	end
+	return Bandeau.choisir(session, maintenant), nouveau
+end
+
 return Bandeau

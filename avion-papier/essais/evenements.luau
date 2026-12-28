@@ -178,15 +178,15 @@ do
 		partiel,
 		(second + 20 - 90) * BASE + DUREE * (FORT - BASE) + 20 * (dore - BASE)
 	)
-	-- une troisième fenêtre fait oublier la première, pas la deuxième
+	-- une troisième fenêtre ne fait rien oublier : un profil en retard reçoit les trois bonus
 	local troisieme = second + DUREE + 40
 	f:ouvrir("tailwind", troisieme, DUREE)
-	local r = profil(second - 5)
+	local r = profil(90)
 	local _, garde = f:avancer(r, 0, troisieme + DUREE + 5)
 	egal(
-		"la fenêtre précédente reste due",
+		"trois fenêtres : rien n'est oublié",
 		garde,
-		(troisieme + DUREE + 5 - (second - 5)) * BASE + DUREE * (dore - BASE)
+		(troisieme + DUREE + 5 - 90) * BASE + DUREE * (FORT - BASE) + DUREE * (dore - BASE)
 	)
 end
 
@@ -226,6 +226,102 @@ do
 		"connu : identifiant du catalogue",
 		Bandeau.connu("celestial_eclipse") and not Bandeau.connu("x") and not Bandeau.connu(nil)
 	)
+end
+
+-- 7. Messages du serveur appliqués à la session du client (Bandeau.recevoir)
+do
+	local session = { amis = 0 }
+	local choix, nouveau = Bandeau.recevoir(session, "evenement_annonce", "tailwind", 115, 100)
+	attendre(
+		"annonce reçue : bandeau d'annonce",
+		choix.genre == "annonce" and choix.id == "tailwind" and choix.reste == 15,
+		choix.genre
+	)
+	egal("annonce reçue : à signaler", nouveau, true)
+	choix, nouveau = Bandeau.recevoir(session, "evenement", "tailwind", 175, 115)
+	attendre("début reçu : bandeau de l'événement", choix.genre == "evenement" and choix.reste == 60, choix.genre)
+	egal("début reçu : à signaler", nouveau, true)
+	egal("le début consomme son annonce", session.annonce, nil)
+	-- l'annonce du suivant arrive avant la fin : la fin ne l'efface pas
+	Bandeau.recevoir(session, "evenement_annonce", "coin_shower", 715, 170)
+	choix, nouveau = Bandeau.recevoir(session, "evenement", nil, 0, 176)
+	egal("fin reçue : rien à signaler", nouveau, false)
+	attendre("la fin garde l'annonce du suivant", choix.genre == "annonce" and choix.id == "coin_shower", choix.genre)
+	egal("fin reçue : plus d'événement", session.evenement, nil)
+	-- un début pour un autre identifiant ne consomme pas l'annonce en attente
+	choix = Bandeau.recevoir(session, "evenement", "lucky_skies", 300, 240)
+	egal("autre événement : l'annonce en attente reste", session.annonce, "coin_shower")
+	egal("autre événement : il est montré", choix.genre, "evenement")
+	-- identifiant inconnu : ni événement, ni effet, ni clé brute
+	local vide = { amis = 0 }
+	choix, nouveau = Bandeau.recevoir(vide, "evenement", "fete_inconnue", 300, 240)
+	attendre(
+		"début inconnu ignoré",
+		choix.genre == "rien" and nouveau == false and vide.evenement == nil,
+		choix.genre
+	)
+	choix, nouveau = Bandeau.recevoir(vide, "evenement_annonce", "fete_inconnue", 300, 240)
+	attendre(
+		"annonce inconnue ignorée",
+		choix.genre == "rien" and nouveau == false and vide.annonce == nil,
+		choix.genre
+	)
+	-- messages périmés : rien à signaler
+	choix, nouveau = Bandeau.recevoir({ amis = 0 }, "evenement_annonce", "tailwind", 115, 115)
+	attendre("annonce déjà échue : rien à signaler", nouveau == false and choix.genre == "rien", choix.genre)
+	choix, nouveau = Bandeau.recevoir({ amis = 0 }, "evenement", "tailwind", 175, 180)
+	attendre("début déjà échu : rien à signaler", nouveau == false and choix.genre == "rien", choix.genre)
+	-- un autre message ne touche à rien
+	local intacte = { evenement = "tailwind", finEvenement = 175, amis = 0 }
+	choix, nouveau = Bandeau.recevoir(intacte, "encaisse", 12, nil, 120)
+	attendre(
+		"message étranger sans effet",
+		nouveau == false and choix.genre == "evenement" and intacte.evenement == "tailwind"
+	)
+end
+
+-- 8. Fenêtres gardées tant qu'un profil présent ne les a pas dépassées (relecture D101, tour 2)
+do
+	local f = Fenetres.nouveau()
+	local p = profil(150)
+	local fins = {}
+	for rang = 0, 3 do
+		local debut = 200 + rang * 100
+		f:ouvrir("coin_shower", debut, DUREE)
+		table.insert(fins, debut + DUREE)
+		attendre("fin annoncée " .. rang, f:aClore(debut + DUREE))
+		-- le serveur élague à chaque battement : le profil en retard retient les quatre fenêtres
+		f:elaguer(math.min(debut + DUREE, p.dernierPassage))
+	end
+	egal("quatre fenêtres gardées pour un profil en retard", #f.liste, 4)
+	local fin = 600
+	local ok, gain = f:avancer(p, 0, fin)
+	attendre("avance sur quatre fenêtres", ok, gain)
+	egal(
+		"quatre fenêtres : chaque bonus payé pour ses secondes",
+		gain,
+		(fin - 150) * BASE + 4 * DUREE * (FORT - BASE)
+	)
+	f:elaguer(p.dernierPassage)
+	egal("fenêtres oubliées une fois le profil à jour", #f.liste, 0)
+	-- une fenêtre dont la fin n'est pas encore annoncée n'est jamais oubliée
+	local g = Fenetres.nouveau()
+	g:ouvrir("tailwind", 100, DUREE)
+	g:elaguer(100 + DUREE + 50)
+	egal("fenêtre non close gardée", #g.liste, 1)
+	attendre("sa fin reste à annoncer", g:aClore(100 + DUREE + 50))
+	g:elaguer(100 + DUREE + 50)
+	egal("fenêtre close et dépassée oubliée", #g.liste, 0)
+	egal("plus d'événement actif après l'élagage", g:active(100 + DUREE + 50), nil)
+	-- élagage partiel : la plus ancienne due reste, les suivantes aussi
+	local h = Fenetres.nouveau()
+	h:ouvrir("coin_shower", 100, DUREE)
+	h:aClore(100 + DUREE)
+	h:ouvrir("coin_shower", 300, DUREE)
+	h:aClore(300 + DUREE)
+	h:elaguer(200)
+	egal("la fenêtre dépassée par tous est oubliée, l'autre reste", #h.liste, 1)
+	egal("celle qui reste est la seconde", h.liste[1] and h.liste[1].debut, 300)
 end
 
 if echecs > 0 then
