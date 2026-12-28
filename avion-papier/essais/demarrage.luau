@@ -243,10 +243,10 @@ for k = 2, #info.cibles do
 	assert(info.cibles[k] >= info.cibles[k - 1], "les distances annoncées doivent croître avec les anneaux")
 end
 assert(type(info.duree) == "number" and info.duree > 0, "durée de vol annoncée absente")
-local ok2, raison2 = action(joueur, "atterrir", 2)
+local ok2, raison2 = action(joueur, "atterrir", 2, info.numero)
 assert(ok2 == false and raison2 == "trop_tot", "un atterrissage immédiat doit être refusé : " .. tostring(raison2))
 moteur:avancer(6)
-local ok3, resultat = action(joueur, "atterrir", 99)
+local ok3, resultat = action(joueur, "atterrir", 99, info.numero)
 assert(ok3, "atterrissage refusé : " .. tostring(resultat))
 assert(
 	resultat.distance <= info.distanceBase * (1 + 0.025 * info.anneauxMax) + 1,
@@ -273,14 +273,13 @@ print(
 verifier("vol complet, anneaux plafonnés")
 
 -- Deuxième atterrissage sans vol : refusé
-local ok4 = action(joueur, "atterrir", 0)
+local ok4 = action(joueur, "atterrir", 0, info.numero)
 assert(ok4 == false, "un atterrissage sans vol doit être refusé")
 
 -- Le résumé reçu par le joueur dit la même chose que le résultat du vol
 do
 	local e = etat()
 	assert(e.lancers == 1, "le lancer n'est pas compté : " .. tostring(e.lancers))
-	assert(e.vol == nil, "un vol reste ouvert après l'atterrissage")
 	assert(
 		math.abs(e.meilleureDistance - resultat.distance) < 1e-6,
 		"meilleure distance différente du vol : " .. tostring(e.meilleureDistance)
@@ -301,7 +300,15 @@ assert(
 	"un anneau de plus doit allonger le vol"
 )
 moteur:avancer(6)
-local okC, resultatB = action(joueur, "atterrir", 1)
+-- Une demande en retard, partie avec le numéro du premier vol, ne pose pas ce vol-ci.
+assert(type(info.numero) == "number" and type(infoB.numero) == "number", "numéro de vol absent")
+assert(infoB.numero ~= info.numero, "deux vols portent le même numéro")
+local okPerime, raisonPerime = action(joueur, "atterrir", 1, info.numero)
+assert(okPerime == false, "un atterrissage avec un numéro de vol périmé a été accepté")
+assert(raisonPerime == "vol_perime", "refus inattendu pour un numéro périmé : " .. tostring(raisonPerime))
+-- Le vol en cours n'a pas été fermé par la demande périmée : la bonne demande, juste après,
+-- est acceptée (le résumé envoyé au joueur ne contient pas le billet de vol : rien à y lire).
+local okC, resultatB = action(joueur, "atterrir", 1, infoB.numero)
 assert(okC, "deuxième atterrissage refusé : " .. tostring(resultatB))
 assert(
 	math.abs(resultatB.distance - infoB.cibles[2]) < 1e-6,
@@ -311,7 +318,33 @@ assert(
 	)
 )
 assert(etat().lancers == 2, "le deuxième lancer n'est pas compté")
-verifier("deuxième vol : un anneau, distance créditée = distance annoncée")
+verifier("deuxième vol : un anneau, distance créditée = distance annoncée, numéro périmé refusé")
+
+-- Troisième vol, sans aucun retour du joueur : au bout de son délai, le serveur le pose
+-- lui-même, une seule fois, sans anneau, et le crédite. (Le 28/12/2026, l'ajout du numéro de
+-- vol avait cassé ce chemin sans qu'aucun essai ne le voie : d'où ce contrôle.)
+aller(terrain.PasDeTir)
+local okD, infoD = action(joueur, "lancer", 0.5)
+assert(okD, "troisième lancer refusé : " .. tostring(infoD))
+local avantDelai = #moteur.evenementsClient
+moteur:avancer(50)
+local posesDOffice, resultatD = 0, nil
+for rang = avantDelai + 1, #moteur.evenementsClient do
+	local envoi = moteur.evenementsClient[rang]
+	if envoi.joueur == joueur and envoi.args[1] == "atterrissage_force" then
+		posesDOffice += 1
+		resultatD = envoi.args[2]
+	end
+end
+assert(posesDOffice == 1, "le vol sans retour doit être posé une fois par le serveur : " .. posesDOffice)
+assert(
+	type(resultatD) == "table" and math.abs(resultatD.distance - infoD.cibles[1]) < 1e-6,
+	"vol posé d'office : la distance sans anneau était attendue"
+)
+assert(etat().lancers == 3, "le vol posé d'office n'est pas compté : " .. tostring(etat().lancers))
+local okTard, raisonTard = action(joueur, "atterrir", 0, infoD.numero)
+assert(okTard == false and raisonTard == "pas_en_vol", "atterrissage tardif après un vol posé d'office")
+verifier("troisième vol : sans retour du joueur, posé et crédité une fois par le serveur")
 
 -- Le terrain montre la créature
 moteur:avancer(2)
@@ -383,7 +416,7 @@ verifier("demandes fausses refusées sans erreur")
 -- du serveur : nom → nombre d'arguments attendu.
 local FRONTIERE = {
 	lancer = 1,
-	atterrir = 1,
+	atterrir = 2,
 	collecter = 0,
 	synchroniser = 0,
 	acheterAvion = 1,
@@ -498,7 +531,7 @@ refuse("valeur_invalide", "tutoriel", 1.5)
 refuse("valeur_invalide", "tutoriel", 4)
 refuse(nil, "reglage", "inconnu", true)
 refuse(nil, "lancer", 0.5)
-refuse(nil, "atterrir", 1)
+refuse("pas_en_vol", "atterrir", 1, 1)
 assert(photo() == avantFrontiere, "une demande refusée a changé le profil : " .. avantFrontiere .. " → " .. photo())
 verifier("frontière : arguments en trop ou en moins refusés, aucun effet d'une demande refusée")
 
@@ -573,7 +606,7 @@ for nom, magasin in moteur.datastores do
 	-- La fiche enregistrée dit la même chose que ce que le joueur a vécu
 	local fiche = enregistrement.donnees
 	assert(type(fiche) == "table", "fiche enregistrée illisible dans " .. nom)
-	assert(fiche.lancers == 2, "fiche : lancers = " .. tostring(fiche.lancers))
+	assert(fiche.lancers == 3, "fiche : lancers = " .. tostring(fiche.lancers))
 	assert(fiche.vol == nil, "fiche : un vol en cours a été enregistré")
 	assert(fiche.puissance >= puissanceGagnee, "fiche : puissance perdue (" .. tostring(fiche.puissance) .. ")")
 	assert(fiche.argentTotal >= argentGagne, "fiche : gains perdus (" .. tostring(fiche.argentTotal) .. ")")
@@ -581,8 +614,8 @@ for nom, magasin in moteur.datastores do
 	assert(fiche.index[resultat.creature.espece] ~= nil, "fiche : la collection a perdu l'espèce obtenue")
 	assert(fiche.index[resultatB.creature.espece] ~= nil, "fiche : la collection a perdu la deuxième espèce")
 	assert(
-		#fiche.enclos + #fiche.sac == 2 and fiche.enclos[1].espece == resultat.creature.espece,
-		"fiche : les deux créatures obtenues ne sont pas toutes enregistrées"
+		#fiche.enclos + #fiche.sac == 3 and fiche.enclos[1].espece == resultat.creature.espece,
+		"fiche : les trois créatures obtenues ne sont pas toutes enregistrées"
 	)
 end
 assert(magasins > 0, "aucun DataStore utilisé")

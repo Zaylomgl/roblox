@@ -385,8 +385,8 @@ function ACTIONS.lancer(joueur, session, qualite)
 	return Vol.lancer(joueur, session.profil, qualite, contexteDe(session))
 end
 
-function ACTIONS.atterrir(joueur, session, anneaux)
-	local ok, resultat = Vol.atterrir(joueur, session.profil, anneaux, hasard, os.time(), contexteDe(session))
+function ACTIONS.atterrir(joueur, session, anneaux, numero)
+	local ok, resultat = Vol.atterrir(joueur, session.profil, anneaux, numero, hasard, os.time(), contexteDe(session))
 	if ok then
 		annoncerRare(joueur, resultat)
 		-- Aucun contrôle de la jauge côté serveur (voir REPONSE-CLAUDE.md, B1) : on note seulement
@@ -396,7 +396,7 @@ function ACTIONS.atterrir(joueur, session, anneaux)
 			session.suspect = true
 			warn(string.format("[Triche ?] %s : %d lancers parfaits sur %d", joueur.Name, p.perfects, p.lancers))
 		end
-	elseif resultat ~= "pas_en_vol" and resultat ~= "trop_tot" and session.profil.vol then
+	elseif resultat ~= "pas_en_vol" and resultat ~= "trop_tot" and resultat ~= "vol_perime" and session.profil.vol then
 		Regles.annulerLancer(session.profil)
 	end
 	return ok, resultat
@@ -475,7 +475,7 @@ end
 
 local ARITES = {
 	lancer = 1,
-	atterrir = 1,
+	atterrir = 2,
 	acheterAvion = 1,
 	equiperAvion = 1,
 	placer = 1,
@@ -531,7 +531,8 @@ Vol.surDelai = function(joueur: Player)
 		Vol.abandonner(joueur)
 		return
 	end
-	local ok, resultat = Vol.atterrir(joueur, session.profil, 0, hasard, os.time(), contexteDe(session))
+	local ok, resultat =
+		Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard, os.time(), contexteDe(session))
 	if ok then
 		envoyerEtat(joueur)
 		Annonce:FireClient(joueur, "atterrissage_force", resultat)

@@ -421,7 +421,7 @@ local function voler(info, qualite: number)
 	)
 	Effets.onde(Vector3.new(position.X, 0, position.Z), Color3.new(1, 1, 1), 14, 0.5)
 	Effets.secouer(1.4, 0.4)
-	local ok, resultat = Etat.action("atterrir", pris)
+	local ok, resultat = Etat.action("atterrir", pris, info.numero)
 	if ok and type(resultat) == "table" then
 		local z = if type(resultat.distance) == "number" then resultat.distance else position.Z
 		finirVol(resultat, Vector3.new(position.X, 0, z))

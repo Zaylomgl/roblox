@@ -64,6 +64,10 @@ muter "la réserve de demandes ne freine plus" "Serveur/Principal.server.luau" \
 	's#^\tif session.jetons < 1 then$#\tif session.jetons < -1e9 then#' "rafale de 40 demandes"
 muter "une action nouvelle sans contrôle de frontière" "Serveur/Principal.server.luau" \
 	's#^local ARITES = {$#function ACTIONS.cadeauGratuit()\n\treturn true\nend\nlocal ARITES = {#' "action du serveur sans contrôle de frontière"
+muter "le numéro de vol n'est plus contrôlé" "Serveur/Vol.luau" \
+	's#^\tif numero ~= vol.numero then$#\tif false then#' "numéro de vol périmé a été accepté"
+muter "le vol sans retour n'est plus posé par le serveur" "Serveur/Principal.server.luau" \
+	's#Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard,#Vol.atterrir(joueur, session.profil, 0, hasard,#' "posé une fois par le serveur"
 muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
 	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
 
@@ -77,7 +81,7 @@ if [ "$code" -ne 0 ]; then
 	defauts=$((defauts + 1))
 fi
 if [ "$defauts" -eq 0 ]; then
-	echo "MUTATIONS : 14 détectées sur 14, jeu intact réussi"
+	echo "MUTATIONS : 16 détectées sur 16, jeu intact réussi"
 	exit 0
 fi
 echo "MUTATIONS : $defauts défaut(s)"

@@ -21,10 +21,21 @@ local PART_MIN = 0.6 -- un atterrissage avant 60 % de la durée normale du vol e
 local DUREE_MAX = 45 -- au-delà, le serveur pose l'avion lui-même
 Vol.DUREE_MAX = DUREE_MAX
 
-local vols = {} -- Player → { debut, lancer, avion, saut }
+local vols = {} -- Player → { debut, lancer, avion, saut, numero }
+
+-- Numéro public de chaque vol, donné au joueur au départ et redemandé à l'atterrissage : une
+-- demande d'atterrissage en retard, partie pour un vol déjà clos, ne peut plus poser le vol
+-- suivant (relecture D86, important 1).
+local dernierNumero = 0
 
 function Vol.enCours(joueur: Player): boolean
 	return vols[joueur] ~= nil
+end
+
+-- Numéro du vol en cours, pour le serveur lui-même (vol posé d'office au bout du délai).
+function Vol.numeroDe(joueur: Player): number?
+	local vol = vols[joueur]
+	return vol and vol.numero
 end
 
 local function humanoideDe(joueur: Player): Humanoid?
@@ -97,7 +108,9 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 
 	-- Le vol est inscrit dès la réservation du billet : si la pose de l'avion échoue,
 	-- la tentative est annulée et le joueur peut relancer (relecture D86, bloquant 2).
+	dernierNumero += 1
 	local vol = {
+		numero = dernierNumero,
 		debut = os.clock(),
 		lancer = lancer,
 		avion = nil :: Model?,
@@ -200,13 +213,17 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 			avion = vol.avion,
 			cibles = cibles,
 			duree = vol.duree,
+			numero = vol.numero,
 		}
 end
 
-function Vol.atterrir(joueur: Player, profil, anneaux: any, hasard, maintenant: number, contexte)
+function Vol.atterrir(joueur: Player, profil, anneaux: any, numero: any, hasard, maintenant: number, contexte)
 	local vol = vols[joueur]
 	if not vol then
 		return false, "pas_en_vol"
+	end
+	if numero ~= vol.numero then
+		return false, "vol_perime" -- demande d'un autre vol : le vol en cours n'est pas touché
 	end
 	-- même durée que celle annoncée au joueur (avant : une autre formule, plus courte)
 	if os.clock() - vol.debut < PART_MIN * (vol.duree or Ambiances.dureeVol(vol.lancer.distanceBase * 0.6)) then
