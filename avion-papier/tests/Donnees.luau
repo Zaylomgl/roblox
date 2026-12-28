@@ -13,7 +13,7 @@ test("Catalogue complet, prix croissants, mutations et tailles normalisées", fu
 		assert(fiche.revenu > 0 and fiche.poids > 0, "Revenu et poids strictement positifs")
 		n += 1
 	end
-	egal(n, 50)
+	egal(n, 53)
 	for i, avion in ipairs(C.AVIONS) do
 		egal(C.AVION_PAR_ID[avion.id], avion)
 		if i > 1 then
@@ -50,22 +50,51 @@ test("Prix croissants des places et extensions avant le premier enclos plein", f
 		"Ordre des extensions et des avions"
 	)
 end)
-test("Bornes des huit zones et disponibilité des deux secrètes", function()
+test("Bornes des huit zones et répartition des trois secrètes et des ajouts", function()
 	for i, zone in ipairs(C.ZONES) do
 		egal(C.zoneDe(zone.debut), zone)
 		egal(C.zoneDe(zone.fin - 1), zone)
 		local liste = C.especesDe(zone.id)
-		egal(#liste, if i < 6 then 7 else 8)
+		egal(#liste, if i < 6 then 7 else 9)
 		for j = 1, 6 do
 			egal(liste[j].zone, zone.id)
 		end
-		egal(liste[7].id, "grue_origami")
-		if i >= 6 then
+		if i < 6 then
+			egal(liste[7].id, "grue_origami")
+		elseif i == 6 or i == 7 then
+			egal(liste[7].id, if i == 6 then "phenix_solaire" else "roc_tempete")
+			egal(liste[8].id, "grue_origami")
+			egal(liste[9].id, "dragon_papier")
+		else
+			egal(liste[7].id, "grue_origami")
 			egal(liste[8].id, "dragon_papier")
+			egal(liste[9].id, "paon_eclipse")
 		end
 	end
 	egal(C.zoneDe(6400).id, "espace")
 	egal(C.especesDe("ailleurs"), nil)
+end)
+test("Espèces remplacées et ajoutées, raretés, poids et revenus", function()
+	local fiches = {
+		{ "poney", "kirin_fleuri", "Sunbloom Kirin", 1, 6, "legendaire", 500, 30 },
+		{ "esprit_bois", "gardien_mousse", "Ancient Moss Guardian", 2, 6, "legendaire", 500, 48 },
+		{ "kraken", "leviathan_corail", "Coral Leviathan", 3, 6, "legendaire", 500, 72 },
+		{ "mammouth", "mammouth_aurore", "Aurora Mammoth", 5, 6, "legendaire", 500, 162 },
+		{ "phenix", "lynx_braise", "Cinder Lynx", 6, 4, "rare", 9000, 122 },
+		{ "", "phenix_solaire", "Sunfire Phoenix", 6, 7, "mythique", 50, 405 },
+		{ "", "roc_tempete", "Tempest Roc", 7, 7, "legendaire", 500, 300 },
+		{ "", "paon_eclipse", "Eclipse Peacock", 8, 9, "secret", 2, 1500 },
+	}
+	for _, ligne in ipairs(fiches) do
+		local ancien, id, nom, zone, place, rarete, poids, revenu = table.unpack(ligne)
+		egal(C.ESPECES[ancien], nil)
+		local fiche = C.ESPECES[id]
+		egal(C.especesDe(C.ZONES[zone].id)[place], fiche)
+		egal(fiche.nom, nom)
+		egal(fiche.rarete, rarete)
+		egal(fiche.poids, poids)
+		egal(fiche.revenu, revenu)
+	end
 end)
 test("Distance, précision, anneaux, vent et limites avant et après trois renaissances", function()
 	local a = C.AVIONS[1]
@@ -146,9 +175,9 @@ test("100 000 éclosions, chaque fréquence à six écarts types + 1 observation
 		local ecart = math.abs((compte[id] or 0) - essais * proba)
 		assert(ecart <= 6 * math.sqrt(essais * proba * (1 - proba)) + 1, id)
 	end
-	-- Poids de base 100 000 + 15, dont 12 015 doublés.
+	-- Poids de base 100 065, dont 12 065 doublés par la chance de l'avion.
 	for i, fiche in ipairs(C.especesDe("volcan")) do
-		verifier(fiche.id, fiche.poids * (if i >= 4 then 2 else 1) / 112030)
+		verifier(fiche.id, fiche.poids * (if i >= 4 then 2 else 1) / 112130)
 	end
 	for _, liste in ipairs({ C.TAILLES, C.MUTATIONS }) do
 		for id, fiche in pairs(liste) do
@@ -227,7 +256,7 @@ test("PERFECT gagne au moins 15 % à anneaux égaux et chaque anneau aide avant 
 	end
 	egal(C.zoneDe(F.distance(1e6, "fleche", 1000, 0, 0)).id, "prairie")
 end)
-test("Chacune des 50 espèces, quatre tailles et quatre mutations possède une plage de tirage", function()
+test("Chacune des 53 espèces, quatre tailles et sept finitions possède une plage de tirage", function()
 	local vus = {}
 	local function tirer(zone, a, b, c)
 		local valeurs = { a, b, c }
@@ -252,15 +281,34 @@ test("Chacune des 50 espèces, quatre tailles et quatre mutations possède une p
 	for id in pairs(C.ESPECES) do
 		assert(vus[id], id)
 	end
-	local taille, mutation = 0, 0
-	for i = 1, 4 do
-		local a, b = C.ORDRE_TAILLES[i], C.ORDRE_MUTATIONS[i]
-		local x, y = C.TAILLES[a].chance, C.MUTATIONS[b].chance
-		local c = tirer("prairie", 0, taille + x / 2, mutation + y / 2)
-		egal(c.taille, a)
-		egal(c.mutation, b)
-		taille += x
-		mutation += y
+	local function verifierVariantes(evenement)
+		local fiche = C.EVENEMENTS.parId[evenement]
+		for _, options in ipairs({
+			{ "taille", C.ORDRE_TAILLES, C.TAILLES, fiche and fiche.tailles },
+			{ "mutation", C.ORDRE_MUTATIONS, C.MUTATIONS, fiche and fiche.mutations },
+		}) do
+			local champ, ordre, dictionnaire, ajustements = table.unpack(options, 1, 4)
+			local cumul = 0
+			for _, id in ipairs(ordre) do
+				local chance = (ajustements and ajustements[id]) or dictionnaire[id].chance
+				local milieu = cumul + chance / 2
+				local valeurs =
+					{ 0, if champ == "taille" then milieu else 0, if champ == "mutation" then milieu else 0 }
+				local c = F.tirerCreature("prairie", 1, function()
+					return table.remove(valeurs, 1)
+				end, evenement)
+				egal(c[champ], id)
+				egal(#valeurs, 0)
+				cumul += chance
+			end
+			assert(math.abs(cumul - 1) < 1e-10, (evenement or "sans événement") .. " " .. champ)
+		end
+	end
+	egal(#C.ORDRE_TAILLES, 4)
+	egal(#C.ORDRE_MUTATIONS, 7)
+	verifierVariantes(nil)
+	for _, evenement in ipairs(C.EVENEMENTS.ordre) do
+		verifierVariantes(evenement)
 	end
 end)
 return true

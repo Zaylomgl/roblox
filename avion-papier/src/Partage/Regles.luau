@@ -17,7 +17,14 @@ local function identifiant(id)
 	return type(id) == "string" and #id <= 48
 end
 -- On ne parcourt jamais un tableau arbitraire transmis comme contexte.
-local clesContexte = { amis = true, evenement = true, pass = true, horsLigne = true }
+local clesContexte = {
+	amis = true,
+	evenement = true,
+	pass = true,
+	horsLigne = true,
+	debutEvenement = true,
+	finEvenement = true,
+}
 local function contexteValide(c)
 	if type(c) == "table" then
 		for cle in pairs(c) do
@@ -41,9 +48,37 @@ local function contexteValide(c)
 			type(c) == "table"
 			and (c.amis == nil or entier(c.amis))
 			and (c.horsLigne == nil or type(c.horsLigne) == "boolean")
-			and (c.evenement == nil or c.evenement == "tailwind" or c.evenement == "lucky_skies")
+			and (c.evenement == nil or (type(c.evenement) == "string" and Catalogue.EVENEMENTS.parId[c.evenement] ~= nil))
+			and (
+				(c.debutEvenement == nil and c.finEvenement == nil)
+				or (
+					c.evenement ~= nil
+					and entier(c.debutEvenement)
+					and entier(c.finEvenement)
+					and c.debutEvenement < c.finEvenement
+				)
+			)
 		)
 end
+function Regles.tirerEvenement(rng)
+	if type(rng) ~= "function" then
+		return nil
+	end
+	local tirage = rng()
+	if not Formules.fini(tirage) or tirage < 0 or tirage >= 1 then
+		return nil
+	end
+	local ordre = Catalogue.EVENEMENTS.ordre
+	local cumul = 0
+	for _, id in ipairs(ordre) do
+		cumul += Catalogue.EVENEMENTS.parId[id].chance
+		if tirage < cumul then
+			return id
+		end
+	end
+	return ordre[#ordre]
+end
+
 local function progresser(p, genre, n)
 	for _, q in ipairs(p.quetes.liste) do
 		local modele = Catalogue.QUETE_PAR_ID[q.id]
@@ -72,7 +107,17 @@ function Regles.avancer(p, maintenant, contexte)
 		duree = math.min(duree, 3600 * Catalogue.HORS_LIGNE_HEURES_MAX)
 		contexte = nil
 	end
-	local gain = math.min(Catalogue.ARGENT_MAX - p.tirelire, duree * Formules.revenuTotal(p, contexte))
+	local revenu = Formules.revenuTotal(p, contexte, true)
+	local gain = duree * revenu
+	if contexte and contexte.debutEvenement then
+		-- Intersection de deux intervalles semi-ouverts : [dernier passage, maintenant[ et [début, fin[.
+		local debut = math.max(p.dernierPassage, contexte.debutEvenement)
+		local fin = math.min(maintenant, contexte.finEvenement)
+		if fin > debut then
+			gain += (fin - debut) * (Formules.revenuTotal(p, contexte) - revenu)
+		end
+	end
+	gain = math.min(Catalogue.ARGENT_MAX - p.tirelire, gain)
 	p.tirelire += gain
 	p.dernierPassage = maintenant
 	return true, gain
@@ -138,7 +183,7 @@ function Regles.preparerLancer(p, qualite, contexte)
 	local base = Formules.distanceBase(p.puissance, avion, p.renaissances)
 	local ticket = table.freeze({ distanceBase = base, anneauxMax = Formules.anneauxMax(base) })
 	local evenement = if contexte then contexte.evenement else nil
-	local chance = avion.chance * (if evenement == "lucky_skies" then Catalogue.EVENEMENTS.lucky_skies else 1)
+	local chance = avion.chance
 	local boost = p.volsChance > 0
 	p.vol = {
 		ticket = ticket,
@@ -179,7 +224,7 @@ function Regles.atterrir(p, lancer, anneaux, rng, maintenant, contexte)
 		return false, "lancer_invalide"
 	end
 	local zone = Catalogue.zoneDe(distance)
-	local creature = Formules.tirerCreature(zone.id, vol.chance, rng)
+	local creature = Formules.tirerCreature(zone.id, vol.chance, rng, vol.evenement)
 	if not creature then
 		return false, "hasard_invalide"
 	end
