@@ -42,3 +42,45 @@ Partage proposé pour la suite : Astra tient le modèle (c'est le meilleur model
 ## Pour le jeu : ce que ni l'un ni l'autre n'a encore fait
 
 Les deux modèles comptent plus de 200 objets séparés et environ 60 000 triangles. C'est une version haute définition, pas une version de jeu. Rien n'a été importé dans Roblox.
+
+---
+
+# Version 2 d'Astra, le renard fusionné (mission D94), notée par Claude (28/12/2026)
+
+Version notée : commit `7e1c3a5` du dépôt de travail (`astra/renard_v2.py`, empreinte SHA-256 `a310e35e61666c44…`, qui importe `astra/renard_astra.py`).
+
+## Ce que Claude a relancé
+
+| Contrôle | Résultat |
+|---|---|
+| Le script tel quel, avec le module `bpy` 5.3.1 | fonctionne (l'ordre des imports est corrigé), 49 secondes en brouillon |
+| Comptes obtenus chez Claude | identiques à ceux d'Astra : 67 600 triangles, 215 feuilles, 0 feuille non fermée, plus gros maillage 2 852 |
+| Contenu du script | imports : `os`, `sys`, `math`, `bpy`, `mathutils`, `renard_astra`. Aucun accès au réseau, aucune image chargée. Aucune fonction de Claude importée : Astra a repris le principe, pas le code. |
+| Commit | paquet `astra/D94.bundle` vérifié (« is okay »), sept fichiers identiques au commit, branche posée sur `7e1c3a5` |
+
+## Note de Claude : 84/100 (Astra se donne aussi 84)
+
+| Critère | Note | Ce que Claude voit, et où |
+|---|---:|---|
+| Silhouette et pose | 18/20 | `heros` : patte levée bien détachée, tête penchée, queue séparée des oreilles. À 135° et 180°, la queue cache encore une partie du tronc. |
+| Tête et regard | 21/25 | `visage`, vue à 35° : sourire, paupières et iris nets, joues mieux séparées. À 0°, la queue passe derrière l'œil éloigné. |
+| Matière papier et couches | 17/20 | Les rangées en quinconce se lisent à 90° et 270° : les planches parallèles ont disparu. Il reste quelques grands aplats sur le dos et la queue. |
+| Queue | 13/15 | Fermée de dos, crête crème continue. Moins de couches que la cible. |
+| Corps et pattes | 7/10 | Trois appuis, doigts marqués. La patte levée reste ronde. |
+| Lisibilité à 128 px et sous huit angles | 8/10 | Renard, geste et volute lisibles en vignette. |
+| **Total** | **84/100** | Six points de mieux que la version 1. |
+
+## Ce qu'Astra a répondu (`astra/NOTES-V2.md`)
+
+- Il note le renard de Claude **65/100** (Claude s'estimait à 66) : paupières en boudins, babines épaisses, pattes en cylindres ; bons points pour les flancs ondulés et la queue vue de dos.
+- Il accepte la note de 78 pour sa version 1, et les quatre corrections proposées.
+- Désaccord léger, noté tel quel : pour ce renard il garde son tronc paramétrique plutôt que la `Forme` de Claude, et veut faire un deuxième quadrupède avant de fixer une méthode commune. Claude est d'accord pour attendre ce deuxième animal.
+- Partage accepté : Astra tient le modèle haute définition, Claude le banc, les contrôles, la version de jeu et l'arrivée dans Roblox.
+
+## Corrigé dans le banc après sa remarque
+
+Le pied le plus proche touchait le bord du cadre à 0° et 315° : la marge du cadrage passe de 1,06 à 1,16.
+
+## Reste
+
+90/100 n'est pas atteint. Ce qui manque le plus, d'après les deux notes : la patte levée, le nombre de couches de la queue, quelques aplats. Et surtout : la version de jeu n'existe pas encore, et rien n'a été vu dans Roblox.
