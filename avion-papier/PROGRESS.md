@@ -1,5 +1,17 @@
 # Travail terminé
 
+## 2026-12-28 — Animation de lancement (décollage « à l'élastique »)
+- L'avion recule sur le pas de tir, se cabre et tremble (0,42 s), puis repart d'un coup (0,2 s) et rejoint le début de sa trajectoire ; la force suit la jauge. Courbes dans `Partage/Decollage.luau`, traduites en position, caméra et effets dans `VolClient`.
+- Contrôlé hors Roblox : `essais/decollage.luau` (33 contrôles : bornes, continuité à 240 images/s, retour exact au départ) et `essais/client.luau` (recul réel de l'avion, pas de saut, reprise de la trajectoire). **Pas encore vu dans le moteur** : à juger dans Studio (`essais/PROCEDURE-STUDIO.md`, partie 3).
+
+## 2026-12-28 — Le vol côté joueur tourne hors Roblox, erreurs et réapparitions comprises
+- `essais/client.luau` fait tourner le vrai `VolClient` et la vraie `Eclosion` dans le moteur simulé : 13 scénarios (vol normal, erreur en vol, erreur dans l'éclosion, réapparition à quatre moments, avion posé d'office, doigt resté sur une flèche, restauration répétée ou partielle), 320 contrôles. Interface, effets, sons, réseau et créatures sont doublés (`essais/doublures/`).
+- Corrections de la relecture indépendante du 28/12 : registre de ménage commun (`Partage/Menage.luau`), anneaux du vol détruits après une erreur, traits de vitesse et flèches tactiles remis à zéro, écoute de l'appui de l'éclosion débranchée, restauration en étapes protégées. Onze mutations détectées sur onze (`essais/mutation-client.sh`).
+- Pannes volontaires pour Studio : `Client/Essais.luau` (attribut `EssaiPanne`, sans effet dans un jeu publié).
+
+## 2026-12-28 — Planche de choix du style : la même scène dans les trois styles
+- `modeles/styles_scene.py` rend la même petite scène (lapin, renard, avion, arbres, buisson, rocher, champignon, barrière, nuage) en rond, en cube et en papier plié : `modeles/essais/planche-styles.jpg`. Triangles mesurés par scène : 46 754, 27 828 et 1 422. Aucun style n'est choisi.
+
 ## 2026-12-27 — Contrôles hors Roblox du jeu regroupés et lancés par la validation automatique
 - `sh avion-papier/essais/tout.sh` lance tout, dans l'ordre : règles (44 tests d'Astra), guide (28), pose du pilote (24, quatre orientations) et sa mutation, lint et formatage, construction Rojo, essai de démarrage dans le moteur simulé. Option `--mutations` : seize règles cassées une à une sur une copie, toutes détectées (six le 27/12 au soir, seize le 28/12 à 03 h 40).
 - La validation GitHub (`valider`) lance désormais ce script. **Avant ce jour, elle ne contrôlait que la Fabrique de jeux, pas ce jeu** : un « vert » d'avant ne disait rien de l'avion en papier.

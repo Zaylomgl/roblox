@@ -1,6 +1,7 @@
 """Planche d'essai des décors : arbre, sapin, buisson, rocher, champignon, nuage et barrière,
 dans les trois styles des essais d'animaux. Formes originales, faites à la main dans ce script.
-Usage : python3 styles_decors.py <dossier de sortie>"""
+Usage : python3 styles_decors.py <dossier de sortie>
+Les fabriques (rond, cube, papier) sont aussi importées par styles_scene.py."""
 import sys, os, math, json
 import bpy
 from mathutils import Vector
@@ -128,32 +129,37 @@ def papier(p):
         tube((x, 0, z), 0.07, 2.2, mat("Cbo", BOIS, 0.85), 3, False, rot=(0, math.pi / 2, 0))
     facette((-3.2, 3.5, 6.0), (1.4, 0.8, 0.6), mat("Cn", BLANC, 0.85), 1, rot=(0.2, 0.1, 0.4)); facette((-2.3, 3.5, 6.2), (0.8, 0.6, 0.45), mat("Cn", BLANC, 0.85), 1, rot=(0.5, 0.3, 0.1))
 
-sortie = sys.argv[-1]; os.makedirs(sortie, exist_ok=True)
-comptes = {}
-for nom, f in (("rond", rond), ("cube", cube), ("papier", papier)):
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    f(None)
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get(); total = 0
-    for o in bpy.data.objects:
-        m = o.evaluated_get(dg).to_mesh(); m.calc_loop_triangles(); total += len(m.loop_triangles); o.evaluated_get(dg).to_mesh_clear()
-    comptes[nom] = {"triangles": total, "pieces": len(bpy.data.objects)}
-    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, 0)); fini(bpy.context.object, mat("sol", (0.3, 0.62, 0.3), 0.9), False)
-    monde = bpy.data.worlds.get("m") or bpy.data.worlds.new("m"); monde.use_nodes = True
-    monde.node_tree.nodes["Background"].inputs[0].default_value = (0.7, 0.85, 1.0, 1)
-    monde.node_tree.nodes["Background"].inputs[1].default_value = 0.45
-    scene.world = monde
-    bpy.ops.object.light_add(type="SUN", location=(4, -6, 10)); so = bpy.context.object
-    so.data.energy = 2.2; so.data.angle = 0.3; so.rotation_euler = (0.85, 0.1, 0.5)
-    bpy.ops.object.camera_add(location=(-0.8, -22.5, 7.4)); cam = bpy.context.object
-    d = Vector((-0.8, 0, 2.9)) - cam.location
-    cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 40
-    scene.camera = cam
-    scene.render.engine = "CYCLES"; scene.cycles.samples = 36; scene.cycles.use_denoising = True
-    scene.render.resolution_x, scene.render.resolution_y = 1100, 520
-    scene.view_settings.view_transform = "Standard"
-    scene.render.filepath = os.path.join(sortie, nom + ".png")
-    bpy.ops.render.render(write_still=True)
-json.dump(comptes, open(os.path.join(sortie, "comptes.json"), "w"), indent=1)
-print(json.dumps(comptes))
+def principal(sortie):
+    os.makedirs(sortie, exist_ok=True)
+    comptes = {}
+    for nom, f in (("rond", rond), ("cube", cube), ("papier", papier)):
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        f(None)
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get(); total = 0
+        for o in bpy.data.objects:
+            m = o.evaluated_get(dg).to_mesh(); m.calc_loop_triangles(); total += len(m.loop_triangles); o.evaluated_get(dg).to_mesh_clear()
+        comptes[nom] = {"triangles": total, "pieces": len(bpy.data.objects)}
+        bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 0, 0)); fini(bpy.context.object, mat("sol", (0.3, 0.62, 0.3), 0.9), False)
+        monde = bpy.data.worlds.get("m") or bpy.data.worlds.new("m"); monde.use_nodes = True
+        monde.node_tree.nodes["Background"].inputs[0].default_value = (0.7, 0.85, 1.0, 1)
+        monde.node_tree.nodes["Background"].inputs[1].default_value = 0.45
+        scene.world = monde
+        bpy.ops.object.light_add(type="SUN", location=(4, -6, 10)); so = bpy.context.object
+        so.data.energy = 2.2; so.data.angle = 0.3; so.rotation_euler = (0.85, 0.1, 0.5)
+        bpy.ops.object.camera_add(location=(-0.8, -22.5, 7.4)); cam = bpy.context.object
+        d = Vector((-0.8, 0, 2.9)) - cam.location
+        cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 40
+        scene.camera = cam
+        scene.render.engine = "CYCLES"; scene.cycles.samples = 36; scene.cycles.use_denoising = True
+        scene.render.resolution_x, scene.render.resolution_y = 1100, 520
+        scene.view_settings.view_transform = "Standard"
+        scene.render.filepath = os.path.join(sortie, nom + ".png")
+        bpy.ops.render.render(write_still=True)
+    json.dump(comptes, open(os.path.join(sortie, "comptes.json"), "w"), indent=1)
+    print(json.dumps(comptes))
+
+
+if __name__ == "__main__":
+    principal(sys.argv[-1])

@@ -1,5 +1,6 @@
 """Planche d'essai : le même lapin et le même renard dans trois styles, pour que Théo choisisse.
-Usage : python3 styles_animaux.py <dossier de sortie>"""
+Usage : python3 styles_animaux.py <dossier de sortie>
+Les fabriques (rond, cube, papier) sont aussi importées par styles_scene.py."""
 import sys, math
 import bpy
 from mathutils import Vector
@@ -139,49 +140,53 @@ def papier(x, espece):
 
 FAB = [("rond", rond), ("cube", cube), ("papier", papier)]
 import json, os
-sortie = sys.argv[-1]
-os.makedirs(sortie, exist_ok=True)
-comptes = {}
+def principal(sortie):
+    os.makedirs(sortie, exist_ok=True)
+    comptes = {}
 
-def triangles(objets):
-    dg = bpy.context.evaluated_depsgraph_get()
-    total = 0
-    for o in objets:
-        m = o.evaluated_get(dg).to_mesh()
-        m.calc_loop_triangles()
-        total += len(m.loop_triangles)
-        o.evaluated_get(dg).to_mesh_clear()
-    return total
+    def triangles(objets):
+        dg = bpy.context.evaluated_depsgraph_get()
+        total = 0
+        for o in objets:
+            m = o.evaluated_get(dg).to_mesh()
+            m.calc_loop_triangles()
+            total += len(m.loop_triangles)
+            o.evaluated_get(dg).to_mesh_clear()
+        return total
 
-for nom, f in FAB:
-    for o in list(bpy.data.objects):
-        bpy.data.objects.remove(o, do_unlink=True)
-    comptes[nom] = {}
-    for espece, dx in (("lapin", -1.75), ("renard", 1.75)):
-        debut = set(bpy.data.objects)
-        f(0, espece)
-        nouveaux = list(set(bpy.data.objects) - debut)
-        for o in nouveaux:
-            o.location.x += dx
-        bpy.context.view_layer.update()
-        comptes[nom][espece] = {"triangles": triangles(nouveaux), "pieces": len(nouveaux)}
-    bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
-    fini(bpy.context.object, mat("sol", (0.3, 0.62, 0.3), 0.9))
-    monde = bpy.data.worlds.get("m") or bpy.data.worlds.new("m")
-    monde.use_nodes = True
-    monde.node_tree.nodes["Background"].inputs[0].default_value = (0.7, 0.85, 1.0, 1)
-    monde.node_tree.nodes["Background"].inputs[1].default_value = 0.45
-    scene.world = monde
-    bpy.ops.object.light_add(type="SUN", location=(4, -6, 10)); soleil = bpy.context.object
-    soleil.data.energy = 2.2; soleil.data.angle = 0.3; soleil.rotation_euler = (0.85, 0.1, 0.5)
-    bpy.ops.object.camera_add(location=(0, -11.5, 4.6)); cam = bpy.context.object
-    cible = Vector((0, 0, 1.6)); d = cible - cam.location
-    cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 50
-    scene.camera = cam
-    scene.render.engine = "CYCLES"; scene.cycles.samples = 40; scene.cycles.use_denoising = True
-    scene.render.resolution_x, scene.render.resolution_y = 760, 560
-    scene.view_settings.view_transform = "Standard"
-    scene.render.filepath = os.path.join(sortie, nom + ".png")
-    bpy.ops.render.render(write_still=True)
-json.dump(comptes, open(os.path.join(sortie, "comptes.json"), "w"), indent=1)
-print(json.dumps(comptes))
+    for nom, f in FAB:
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        comptes[nom] = {}
+        for espece, dx in (("lapin", -1.75), ("renard", 1.75)):
+            debut = set(bpy.data.objects)
+            f(0, espece)
+            nouveaux = list(set(bpy.data.objects) - debut)
+            for o in nouveaux:
+                o.location.x += dx
+            bpy.context.view_layer.update()
+            comptes[nom][espece] = {"triangles": triangles(nouveaux), "pieces": len(nouveaux)}
+        bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
+        fini(bpy.context.object, mat("sol", (0.3, 0.62, 0.3), 0.9))
+        monde = bpy.data.worlds.get("m") or bpy.data.worlds.new("m")
+        monde.use_nodes = True
+        monde.node_tree.nodes["Background"].inputs[0].default_value = (0.7, 0.85, 1.0, 1)
+        monde.node_tree.nodes["Background"].inputs[1].default_value = 0.45
+        scene.world = monde
+        bpy.ops.object.light_add(type="SUN", location=(4, -6, 10)); soleil = bpy.context.object
+        soleil.data.energy = 2.2; soleil.data.angle = 0.3; soleil.rotation_euler = (0.85, 0.1, 0.5)
+        bpy.ops.object.camera_add(location=(0, -11.5, 4.6)); cam = bpy.context.object
+        cible = Vector((0, 0, 1.6)); d = cible - cam.location
+        cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); cam.data.lens = 50
+        scene.camera = cam
+        scene.render.engine = "CYCLES"; scene.cycles.samples = 40; scene.cycles.use_denoising = True
+        scene.render.resolution_x, scene.render.resolution_y = 760, 560
+        scene.view_settings.view_transform = "Standard"
+        scene.render.filepath = os.path.join(sortie, nom + ".png")
+        bpy.ops.render.render(write_still=True)
+    json.dump(comptes, open(os.path.join(sortie, "comptes.json"), "w"), indent=1)
+    print(json.dumps(comptes))
+
+
+if __name__ == "__main__":
+    principal(sys.argv[-1])

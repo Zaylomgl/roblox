@@ -2,6 +2,16 @@
 
 Préparé dans la nuit du 27 au 28/12/2026 pour Théo. **Aucun style n'est choisi ici** : c'est à Théo de décider. Planche : `comparaison-styles-animaux.jpg` (le même lapin et le même renard dans chaque style, plus leur vignette à 96 px, la taille d'une carte du jeu). Script : `../styles_animaux.py`. Mesures : `comptes-styles.json`.
 
+## Planche unique du 28/12/2026 : la même scène dans les trois styles
+
+`planche-styles.jpg` montre la même petite scène du jeu (lapin, renard, avion en papier, arbre, sapin, buisson, rocher, champignon, barrière, nuage) dans les trois styles, avec la même caméra et la même lumière. Script : `../styles_scene.py`. Les animaux et les décors sont ceux des deux planches de la nuit, sans retouche ; seul l'avion est nouveau (une version simple par style).
+
+| | A — Rond et lisse | B — Cube | C — Papier plié |
+|---|---|---|---|
+| Triangles de la scène entière (mesurés, `comptes-scene.json`) | 46 754 | 27 828 | 1 422 |
+
+Ce sont des rendus Blender : rien n'est dans le jeu, et rien ne dit encore comment chaque style se comportera dans Roblox (non vérifié). **Aucun style n'est choisi ici.**
+
 ## Ce qui est mesuré
 
 | | A — Rond et lisse | B — Cube | C — Papier plié |

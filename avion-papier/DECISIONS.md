@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Ordre de la refonte visuelle fixé par Théo
+Théo demande de reprendre la refonte visuelle complète, dans cet ordre : animaux en vrais modèles cohérents, titres, animation de lancement, décors et arbres, avions, interface, nouveaux animaux. Le style (rond, cube ou papier plié) n'est pas choisi : tant qu'il ne l'est pas, on n'avance que ce qui n'en dépend pas. Ni mise en ligne d'images ou de modèles, ni publication, ni fusion sans son accord.
+
 ## 2026-12-27 — Critère de fin du projet fixé par Théo : 90/100 à la revue indépendante
 Le projet n'est déclaré terminé qu'avec au moins 90/100 à la revue indépendante (ChatGPT) de la version livrée, sans défaut bloquant. 95 doit rester atteignable, sans gonfler les notes. Une étape réussie n'est pas la fin du projet : chaque demande de revue dit « étape » ou « projet ».
 
