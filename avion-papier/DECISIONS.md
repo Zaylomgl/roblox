@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Direction donnée par Théo pour les animaux : une image d'exemple en papier en couches
+Théo demande des animaux « extraordinaires, avec des effets, des détails » et envoie une image d'exemple : un renard fait de bandes de papier superposées, très détaillé, sur un socle (`modeles/reference/exemple-theo-renard-papier.png`). On s'en inspire sans la recopier : même technique, autre pose, autre décor. Le style n'est pas encore confirmé pour tout le jeu : la question lui est posée.
+
 ## 2026-12-28 — Ordre de la refonte visuelle fixé par Théo
 Théo demande de reprendre la refonte visuelle complète, dans cet ordre : animaux en vrais modèles cohérents, titres, animation de lancement, décors et arbres, avions, interface, nouveaux animaux. Le style (rond, cube ou papier plié) n'est pas choisi : tant qu'il ne l'est pas, on n'avance que ce qui n'en dépend pas. Ni mise en ligne d'images ou de modèles, ni publication, ni fusion sans son accord.
 

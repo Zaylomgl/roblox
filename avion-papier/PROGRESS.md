@@ -1,5 +1,9 @@
 # Travail terminé
 
+## 2026-12-28 — Premier renard en papier en couches (rendu seulement)
+- `modeles/renard_papier_couches.py` : un renard assis fait de pétales de papier posés en couches sur des volumes (corps, jabot, visage, oreilles, grande queue en volute doublée d'or), sur un socle avec herbe, feuilles et fleurs. Image : `modeles/essais/renard-papier-couches.jpg`. Mesuré : 558 pièces, 52 668 triangles pour la scène entière.
+- C'est de la vraie 3D, pas une image générée, mais c'est un rendu Blender : rien n'est dans le jeu. Le visage et la pose restent en dessous de l'image d'exemple de Théo.
+
 ## 2026-12-28 — Renard poussé dans les trois styles (détails et effets), en rendu seulement
 - `modeles/animaux_pousses.py` : le renard refait dans chaque style, en version détaillée et en version légendaire avec effets ; planche `modeles/essais/animaux-pousses.jpg` (essai de la veille, détaillé, légendaire). Triangles mesurés dans `modeles/essais/comptes-pousses.json`.
 - Rendus Blender uniquement : rien n'est dans le jeu, un seul animal est fait, aucun style n'est choisi.

@@ -24,6 +24,10 @@ Ce sont des rendus Blender : rien n'est dans le jeu, et rien ne dit encore comme
 
 Limites : un seul animal est fait (le renard). Ce sont des rendus Blender sur fond sombre ; la lueur autour des parties lumineuses est ajoutée à l'image. Dans le jeu, ces effets seraient à refaire avec les effets de Roblox (particules, lumières), ce qui n'est pas essayé. Tels quels, A et B sont très lourds ; rien n'est allégé ni importé. **Aucun style n'est choisi ici.**
 
+## Papier en couches (28/12/2026, d'après l'image d'exemple de Théo)
+
+Théo a envoyé une image d'exemple (`../reference/exemple-theo-renard-papier.png`) : un renard en bandes de papier superposées. `renard-papier-couches.jpg` est un premier essai dans cette direction, en vraie 3D (`../renard_papier_couches.py`) : 558 pièces et 52 668 triangles pour le renard, son socle et son petit décor (`renard-papier-couches.json`). La pose et la composition sont différentes de l'exemple, exprès. Limites : visage et pose moins aboutis que l'exemple ; rendu Blender avec fond flou ; rien dans le jeu ; poids non allégé ; un seul animal.
+
 ## Ce qui est mesuré
 
 | | A — Rond et lisse | B — Cube | C — Papier plié |
