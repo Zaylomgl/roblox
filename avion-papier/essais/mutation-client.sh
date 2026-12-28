@@ -106,6 +106,16 @@ muter "une ancienne coroutine de vol poursuit après sa boucle" client "Client/V
 	's#^\t\treturn -- ancien tour : rien ici ne lui appartient plus$#\t\ttour = tour#' \
 	"elle n'a pas demandé d'atterrissage"
 
+muter "le vol reprend pendant l'éclosion après la réplication" client "Client/VolClient.luau" \
+	's#if tour ~= monTour or VolClient.phase ~= "vol" then#if tour ~= monTour then#' \
+	"l'affichage du vol reste caché"
+muter "le vol reprend au tour suivant après la réplication" client "Client/VolClient.luau" \
+	's#if tour ~= monTour or VolClient.phase ~= "vol" then#if VolClient.phase ~= "vol" then#' \
+	"seul le nouveau vol coupe les commandes"
+muter "une erreur tardive interrompt le vol suivant" client "Client/VolClient.luau" \
+	's#^\t\t\t\tif tour == monTour then$#\t\t\t\tif true then#' \
+	"la panne laisse le second vol actif"
+
 echo "--- jeu intact (réussite attendue pour les trois essais)"
 preparer
 for essai in menage decollage client; do

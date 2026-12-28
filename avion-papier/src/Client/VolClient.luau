@@ -263,6 +263,10 @@ local function voler(info, qualite: number)
 	if typeof(avion) ~= "Instance" or not avion.Parent then
 		avion = workspace:WaitForChild("Avion_" .. joueur.UserId, 3)
 	end
+	-- Pendant la réplication, le personnage a pu réapparaître ou le serveur poser l'avion.
+	if tour ~= monTour or VolClient.phase ~= "vol" then
+		return
+	end
 	local racine = avion and (avion :: Model).PrimaryPart
 	local camera = workspace.CurrentCamera
 	local indice = indiceTerrain() or 1
@@ -602,7 +606,9 @@ local function lancer()
 			local reussi, erreur = pcall(voler, info, qualite)
 			if not reussi then
 				warn("[avion-papier] vol interrompu : " .. tostring(erreur))
-				restaurer()
+				if tour == monTour then
+					restaurer()
+				end
 			end
 		else
 			VolClient.phase = "repos"

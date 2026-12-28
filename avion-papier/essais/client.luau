@@ -184,8 +184,9 @@ local function branchees(signal): number
 	end
 	return nombre
 end
-local function journalContient(texte: string): boolean
-	for _, ligne in moteur.journal do
+local function journalContient(texte: string, apres: number?): boolean
+	for i = (apres or 0) + 1, #moteur.journal do
+		local ligne = moteur.journal[i]
 		if string.find(ligne, texte, 1, true) then
 			return true
 		end
@@ -260,7 +261,7 @@ local numeroVol = 0
 local coque
 -- Lance un vol : deux appuis sur THROW (jauge, puis lancer). Le « serveur » répond aussitôt,
 -- ou après une attente si options.attenteAtterrir ou options.attenteLancer est donné.
-local function lancerVol(options: { attenteAtterrir: number?, attenteLancer: number? }?)
+local function lancerVol(options: { attenteAtterrir: number?, attenteLancer: number?, avionNonReplique: boolean? }?)
 	local attente = options and options.attenteAtterrir
 	local attenteLancer = options and options.attenteLancer
 	numeroVol += 1
@@ -276,7 +277,9 @@ local function lancerVol(options: { attenteAtterrir: number?, attenteLancer: num
 	coque.CFrame = CFrame.new(depart)
 	coque.Parent = avion
 	avion.PrimaryPart = coque
-	avion.Parent = workspace
+	if not (options and options.avionNonReplique) then
+		avion.Parent = workspace
+	end
 	Etat.repondre = function(nom)
 		if nom == "lancer" then
 			if attenteLancer then
@@ -632,12 +635,87 @@ do
 	lancerVol()
 	avancer(DECOLLAGE + 1)
 	local demandes = #Etat.demandes
+	local lignes = #moteur.journal
 	nouveauPersonnage() -- main rendue : le tour change
 	VolClient.phase = "vol" -- le tour suivant est déjà en vol quand l'ancienne boucle se réveille (simulé)
 	avancer(DUREE_VOL + 2)
+	attendre("aucune erreur de vol après la réapparition", not journalContient("vol interrompu", lignes))
 	attendre("elle n'a pas demandé d'atterrissage", #Etat.demandes == demandes, #Etat.demandes)
 	attendre("elle n'a pas touché à la phase du tour suivant", VolClient.phase == "vol", VolClient.phase)
 	VolClient.phase = "repos"
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "19. avion posé d'office avant sa réplication"
+do
+	local numero = lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	local avion = coque.Parent
+	attendre("en attente de l'avion", VolClient.phase == "vol" and dossier("AnneauxLocaux") == nil)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numero)
+	avion.Parent = workspace
+	avancer(0.4)
+	attendre("l'éclosion se joue", VolClient.phase == "eclosion", VolClient.phase)
+	attendre("aucun anneau créé pendant l'éclosion", dossier("AnneauxLocaux") == nil)
+	attendre("l'affichage du vol reste caché", UI.trouver("Vol").Visible == false)
+	avancer(4)
+	attendre("aucune demande d'atterrissage", derniereDemande().nom == "lancer")
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "20. réapparition avant la réplication de l'avion"
+do
+	lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	local avion = coque.Parent
+	attendre("en attente de l'avion", VolClient.phase == "vol" and dossier("AnneauxLocaux") == nil)
+	nouveauPersonnage()
+	propre()
+	avion.Parent = workspace
+	avancer(0.4)
+	propre()
+	avancer(4)
+	attendre("aucune demande d'atterrissage", derniereDemande().nom == "lancer")
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "21. la réplication du nouvel avion réveille aussi le vol précédent"
+do
+	lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	nouveauPersonnage()
+	propre()
+	lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	local appels = #commandes.appels
+	local avion = coque.Parent
+	avion.Parent = workspace
+	avancer(0.4)
+	attendre("seul le nouveau vol coupe les commandes", #commandes.appels == appels + 1 and not commandes.actives)
+	avancer(DECOLLAGE + DUREE_VOL + 5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "22. une erreur tardive de l'ancien vol ne rend pas la main pendant le suivant"
+do
+	lancerVol()
+	avancer(0.2)
+	Etat.repondre = function()
+		moteur:wait(2)
+		error("panne tardive de l'ancien vol")
+	end
+	avancer(DECOLLAGE + DUREE_VOL)
+	attendre("le premier vol attend sa réponse", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	lancerVol()
+	avancer(2)
+	attendre("la panne tardive est signalée", journalContient("panne tardive de l'ancien vol"))
+	attendre("la panne laisse le second vol actif", VolClient.phase == "vol" and Etat.enVol, VolClient.phase)
+	avancer(DECOLLAGE + DUREE_VOL + 5)
 	propre()
 end
 
@@ -656,4 +734,4 @@ if echecs > 0 then
 	print("client : " .. echecs .. " échec(s) sur " .. controles .. " contrôles")
 	process.exit(1)
 end
-print("client : 18 scénarios, " .. controles .. " contrôles réussis")
+print("client : 22 scénarios, " .. controles .. " contrôles réussis")
