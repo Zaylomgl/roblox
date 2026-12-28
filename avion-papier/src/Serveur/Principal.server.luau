@@ -594,18 +594,14 @@ Vol.surDelai = function(joueur: Player)
 	end
 	local maintenant = os.time()
 	avancer(session, maintenant)
-	local ok, resultat = Vol.atterrir(
-		joueur,
-		session.profil,
-		0,
-		Vol.numeroDe(joueur),
-		hasard,
-		maintenant,
-		contexteDe(session, maintenant)
-	)
+	-- Le numéro est lu avant l'atterrissage, qui efface le vol. Il part avec l'annonce : le
+	-- client ne finit que ce vol-là, même si l'annonce arrive en retard (relecture du 28/12/2026).
+	local numero = Vol.numeroDe(joueur)
+	local ok, resultat =
+		Vol.atterrir(joueur, session.profil, 0, numero, hasard, maintenant, contexteDe(session, maintenant))
 	if ok then
 		envoyerEtat(joueur)
-		Annonce:FireClient(joueur, "atterrissage_force", resultat)
+		Annonce:FireClient(joueur, "atterrissage_force", resultat, numero)
 	else
 		abandonnerVol(joueur)
 	end

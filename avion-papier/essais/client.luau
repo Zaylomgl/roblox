@@ -457,9 +457,9 @@ end
 --------------------------------------------------------------------------------
 scenario = "10. avion posé d'office par le serveur en plein vol"
 do
-	lancerVol()
+	local numeroPose = lancerVol()
 	avancer(DECOLLAGE + 1)
-	Etat.prevenir("annonce", "atterrissage_force", resultatVol())
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numeroPose)
 	avancer(0.3)
 	attendre("l'éclosion se joue", VolClient.phase == "eclosion", VolClient.phase)
 	attendre("les anneaux sont détruits", dossier("AnneauxLocaux") == nil)
@@ -574,6 +574,73 @@ do
 	propre()
 end
 
+--------------------------------------------------------------------------------
+scenario = "16. annonce de pose d'office d'un ancien vol, reçue en retard pendant un nouveau vol"
+do
+	-- Relecture indépendante du 28/12/2026 : l'annonce (RemoteEvent) ne portait pas de numéro de
+	-- vol ; arrivée en retard, elle finissait le vol du moment.
+	local ancien = lancerVol()
+	avancer(DECOLLAGE + 1)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre("la main est rendue", VolClient.phase == "repos", VolClient.phase)
+	local nouveau = lancerVol()
+	avancer(DECOLLAGE + 1)
+	attendre("le second vol est en cours", VolClient.phase == "vol" and nouveau ~= ancien, VolClient.phase)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), ancien) -- l'annonce en retard
+	avancer(0.3)
+	attendre("l'annonce de l'ancien vol ne finit pas le nouveau", VolClient.phase == "vol", VolClient.phase)
+	attendre("les anneaux du nouveau vol sont toujours là", dossier("AnneauxLocaux") ~= nil)
+	attendre("aucune éclosion de l'ancien vol", dossier("Eclosion") == nil)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol()) -- sans numéro
+	avancer(0.3)
+	attendre("une annonce sans numéro ne finit rien", VolClient.phase == "vol", VolClient.phase)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), nouveau) -- celle du vol en cours
+	avancer(0.3)
+	attendre("l'annonce du vol en cours le finit", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "17. réapparition entre la réception de l'annonce et sa suite différée"
+do
+	local numero = lancerVol()
+	avancer(DECOLLAGE + 1)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numero)
+	nouveauPersonnage() -- avant que la suite différée ne tourne
+	VolClient.phase = "jauge" -- le joueur est déjà occupé à autre chose (simulé)
+	avancer(0.3)
+	attendre("la suite différée n'agit pas sur un joueur occupé", VolClient.phase == "jauge", VolClient.phase)
+	attendre("aucune éclosion par-dessus", dossier("Eclosion") == nil)
+	VolClient.phase = "repos"
+	propre()
+	-- Au repos, l'éclosion de l'ancien vol se joue quand même : même choix que le scénario 9.
+	numero = lancerVol()
+	avancer(DECOLLAGE + 1)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numero)
+	nouveauPersonnage()
+	avancer(0.3)
+	attendre("au repos, l'éclosion se joue quand même", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "18. une ancienne boucle de vol ne continue pas dans le tour suivant"
+do
+	lancerVol()
+	avancer(DECOLLAGE + 1)
+	local demandes = #Etat.demandes
+	nouveauPersonnage() -- main rendue : le tour change
+	VolClient.phase = "vol" -- le tour suivant est déjà en vol quand l'ancienne boucle se réveille (simulé)
+	avancer(DUREE_VOL + 2)
+	attendre("elle n'a pas demandé d'atterrissage", #Etat.demandes == demandes, #Etat.demandes)
+	attendre("elle n'a pas touché à la phase du tour suivant", VolClient.phase == "vol", VolClient.phase)
+	VolClient.phase = "repos"
+	propre()
+end
+
 if echecs > 0 then
 	-- pour comprendre un échec : ce que le jeu a écrit dans sa console (sans doublons)
 	local vues = {}
@@ -589,4 +656,4 @@ if echecs > 0 then
 	print("client : " .. echecs .. " échec(s) sur " .. controles .. " contrôles")
 	process.exit(1)
 end
-print("client : 15 scénarios, " .. controles .. " contrôles réussis")
+print("client : 18 scénarios, " .. controles .. " contrôles réussis")

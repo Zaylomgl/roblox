@@ -401,6 +401,10 @@ local posesDOffice, resultatD = 0, nil
 for rang = avantDelai + 1, #moteur.evenementsClient do
 	local envoi = moteur.evenementsClient[rang]
 	if envoi.joueur == joueur and envoi.args[1] == "atterrissage_force" then
+		assert(
+			envoi.args[3] == infoD.numero,
+			`l'annonce de pose d'office ne porte pas le numéro du vol : {tostring(envoi.args[3])}`
+		)
 		posesDOffice += 1
 		resultatD = envoi.args[2]
 	end

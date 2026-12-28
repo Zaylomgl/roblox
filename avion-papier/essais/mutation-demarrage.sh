@@ -70,7 +70,7 @@ muter "une action nouvelle sans contrôle de frontière" "Serveur/Principal.serv
 muter "le numéro de vol n'est plus contrôlé" "Serveur/Vol.luau" \
 	's#^\tif numero ~= vol.numero then$#\tif false then#' "numéro de vol périmé a été accepté"
 muter "le vol sans retour n'est plus posé par le serveur" "Serveur/Principal.server.luau" \
-	'/^\t\tVol.numeroDe(joueur),$/d' "posé une fois par le serveur"
+	's/^\tlocal numero = Vol.numeroDe(joueur)$/\tlocal numero = nil/' "posé une fois par le serveur"
 muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
 	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
 muter "les gains ne passent plus par les fenêtres d'événement" "Serveur/Principal.server.luau" \
@@ -105,6 +105,9 @@ muter "la période d'essai est lue hors de Studio" "Serveur/Principal.server.lua
 muter "l'événement forcé est lu hors de Studio" "Serveur/Principal.server.luau" \
 	's/local force = attributEssai("EssaiEvenement")/local force = workspace:GetAttribute("EssaiEvenement")/' \
 	"au lieu de lucky_skies" public
+muter "l'annonce de pose d'office part sans numéro de vol" "Serveur/Principal.server.luau" \
+	's/Annonce:FireClient(joueur, "atterrissage_force", resultat, numero)/Annonce:FireClient(joueur, "atterrissage_force", resultat)/' \
+	"ne porte pas le numéro du vol"
 muter "un identifiant forcé inconnu ouvre un événement" "Serveur/Principal.server.luau" \
 	's/if type(force) == "string" and Catalogue.EVENEMENTS.parId\[force\] then/if type(force) == "string" then/' \
 	"tirage sans résultat"

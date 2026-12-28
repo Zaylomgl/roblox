@@ -2,6 +2,7 @@
 
 ## 2026-12-28 — Une réponse tardive du serveur n'agit plus sur ce que le joueur fait maintenant
 Après une réapparition, le joueur reprend la main tout de suite et peut relancer. La réponse d'un ancien lancer ou d'un ancien atterrissage, arrivée ensuite, est écartée s'il est occupé (jauge, envoi, vol, éclosion) : le client garde un numéro de tour qui change chaque fois que la main est rendue. S'il est au repos, l'éclosion de l'ancien vol se joue quand même (choix déjà fait, scénario 9). Si le serveur a ouvert un vol que le client a écarté, il le pose seul au bout de son délai et le compte : pas de nouveau message entre client et serveur pour ce cas rare.
+Complément du soir : l'annonce de pose d'office du serveur porte maintenant le numéro du vol, et le client n'agit que si c'est celui qu'il joue ; une annonce arrivée en retard ne peut plus finir un autre vol.
 
 ## 2026-12-28 — Deuxième animal en papier découpé : le Sunbloom Kirin, avec sa version de jeu dès le départ
 Le renard a montré qu'une version haute définition faite seule (67 600 triangles) oblige à tout réduire après coup, et que la réduction s'arrête vers 14 600 triangles. Pour le Kirin (mission D102 d'Astra), le même script produit les deux versions, avec 12 000 triangles au plus pour celle du jeu. Le Kirin est choisi parce qu'il fait partie des créatures demandées par Théo le 28/12, qu'il est Legendary dès la première zone, et que c'est un quadrupède (les fonctions du renard resservent). Choix réversible, pris par Claude.

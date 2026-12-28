@@ -33,3 +33,20 @@ Note différée par le relecteur. Trois constats, deux demandes d'essais.
 Ce que l'essai de la partie 9 fixe aussi : si une fenêtre invalide entrait dans la liste, le solde serait refusé tant qu'elle y reste. Le serveur ne peut pas en créer (tirage dans le catalogue, identifiant forcé vérifié). Code inchangé.
 
 En passant : le script `mutation-demarrage.sh` annonçait son total avec un nombre écrit en dur. Il le compte maintenant, comme les deux autres.
+
+## Suite 2 : relecture de `fa295c0` (relais du 28/12 au soir) — annonce de pose d'office sans numéro de vol
+Lot local, **non envoyé** (consigne : aucun push). Commit local au-dessus de `fa295c0`.
+
+| Point relevé | Se reproduisait ? | Ce qui est fait | Preuve |
+|---|---|---|---|
+| Le serveur annonce l'atterrissage forcé sans numéro de vol ; le client ne vérifie que la phase « vol » : une annonce arrivée en retard (RemoteEvent) finit un nouveau vol | **Oui.** Les trois scénarios nouveaux, lancés sur le client d'avant (`VolClient.luau` de `fa295c0`) : 10 contrôles en échec sur 446 (scénario 16 : éclosion de l'ancien vol en plein nouveau vol, anneaux détruits ; une annonce sans numéro finissait aussi le vol). | Serveur : le numéro est lu avant l'atterrissage (qui efface le vol) et part avec l'annonce. Client : il garde le numéro du vol qu'il joue ; une annonce n'agit que si elle porte ce numéro et que la phase est « vol ». | `lune run avion-papier/essais/client <place>` : 18 scénarios, 445 contrôles (scénario 16). Essai de démarrage : l'annonce de pose d'office porte le numéro du vol. Mutations « l'annonce de pose d'office d'un autre vol finit le vol en cours » (client) et « l'annonce de pose d'office part sans numéro de vol » (serveur) détectées. |
+| La suite de l'annonce est différée (`task.defer`) : la main peut être rendue entre la réception et la suite | **Oui** (scénario 17 sur l'ancien client : éclosion lancée sur un joueur occupé, écoutes restées branchées). | La suite différée revérifie le tour. Même règle que pour une réponse tardive : joueur occupé, on écarte ; joueur au repos, l'éclosion de l'ancien vol se joue. | Scénario 17, les deux cas. Mutation « la suite différée de l'annonce agit sur un joueur occupé » détectée. |
+| Une ancienne coroutine de vol peut nettoyer ou continuer dans une nouvelle génération | **Oui en simulation** (scénario 18 sur l'ancien client : la phase du tour suivant est remise à « repos »). Dans le jeu, il faudrait une réapparition et un nouveau vol entre deux images : je ne sais pas le produire autrement qu'en forçant la phase dans l'essai. | Le vol retient son tour : ses deux boucles s'arrêtent si le tour a changé, et il sort sans rien nettoyer (la remise au repos l'a déjà fait). | Scénario 18. Mutations « une ancienne boucle de vol continue dans le tour suivant » et « une ancienne coroutine de vol poursuit après sa boucle » détectées. |
+
+`sh avion-papier/essais/tout.sh --mutations` sur l'arbre du commit local : code de sortie 0. Règles 50 sur 50 ; événements 192 contrôles ; démarrage en Studio et en serveur public ; client 18 scénarios et 445 contrôles ; bestiaire 15 874 ; mutations 32 sur 32 (serveur), 18 sur 18 (client), 18 sur 18 (événements).
+
+### Limites
+- Le scénario 18 et le premier cas du scénario 17 forcent la phase à la main pour simuler un joueur déjà reparti : ce n'est pas un enchaînement joué de bout en bout.
+- Le RemoteEvent « en retard » est simulé par l'ordre des appels dans l'essai, avec la doublure d'`Etat` ; le vrai `Etat.luau` (qui relaie l'annonce par `task.spawn`) n'est pas modifié et n'est pas exécuté par cet essai.
+- Deux mutations existantes ont été réécrites parce que leurs lignes ont changé (« le vol sans retour n'est plus posé », « le décollage touche à la caméra après une réapparition ») ; un contrôle que j'avais écrit et qui ne pouvait pas échouer a été retiré (446 → 445).
+- Résultats de l'auteur, sans contrôle GitHub puisque rien n'est envoyé. Rien n'a été vu dans le moteur Roblox.
