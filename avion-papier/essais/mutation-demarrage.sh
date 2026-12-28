@@ -15,7 +15,8 @@ preparer() {
 	cp -r avion-papier/src avion-papier/essais avion-papier/default.project.json "$racine/depot/avion-papier/"
 }
 
-# $1 = nom ; $2 = fichier (dans avion-papier/src) ; $3 = expression sed ; $4 = message attendu
+# $1 = nom ; $2 = fichier (dans avion-papier/src) ; $3 = expression sed ; $4 = message attendu ;
+# $5 = mode de l'essai (« public » : serveur hors Studio), facultatif
 muter() {
 	preparer
 	fichier="$racine/depot/avion-papier/src/$2"
@@ -27,7 +28,7 @@ muter() {
 		return
 	fi
 	sortie=$(cd "$racine/depot" && rojo build avion-papier -o "$racine/mutant.rbxl" 2>&1 \
-		&& lune run avion-papier/essais/demarrage "$racine/mutant.rbxl" 2>&1)
+		&& lune run avion-papier/essais/demarrage "$racine/mutant.rbxl" ${5:-} 2>&1)
 	code=$?
 	if [ "$code" -ne 0 ] && echo "$sortie" | grep -q "$4"; then
 		echo "DÉTECTÉE       $1 → « $4 »"
@@ -70,16 +71,23 @@ muter "le vol sans retour n'est plus posé par le serveur" "Serveur/Principal.se
 	's#Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard,#Vol.atterrir(joueur, session.profil, 0, hasard,#' "posé une fois par le serveur"
 muter "l'action synchroniser disparaît" "Serveur/Principal.server.luau" \
 	's#^function ACTIONS.synchroniser()#function ACTIONS.synchroniserAbsente()#' "l'action synchroniser est refusée"
-muter "le bonus de revenus n'est plus borné par les secondes de l'événement" "Serveur/Principal.server.luau" \
-	's/contexte.debutEvenement = debutEvenement/contexte.debutEvenement = nil/' "gain sur la période\|revenu pendant Coin Shower\|ne porte pas l'événement"
-muter "la fin de l'événement n'est plus soldée avant d'être effacée" "Serveur/Principal.server.luau" \
-	's/pcall(Regles.avancer, session.profil, maintenant, contexteDe(session))/local _ = session/' "gain sur la période"
+muter "les gains ne passent plus par les fenêtres d'événement" "Serveur/Principal.server.luau" \
+	's/return fenetres:avancer(session.profil, session.amis, maintenant)/return Regles.avancer(session.profil, maintenant, contexteDe(session))/' \
+	"gain sur la période"
 muter "l'annonce ne précède plus l'événement de quinze secondes" "Serveur/Principal.server.luau" \
 	's/^local ANNONCE_EVENEMENT = 15/local ANNONCE_EVENEMENT = 10/' "15 attendues"
-muter "le tirage forcé d'essai est ignoré" "Serveur/Principal.server.luau" \
-	's/workspace:GetAttribute("EssaiEvenement")/workspace:GetAttribute("EssaiAutre")/' "jamais reçu"
-muter "la période d'essai est ignorée" "Serveur/Principal.server.luau" \
-	's/workspace:GetAttribute("EssaiPeriode")/workspace:GetAttribute("EssaiAutre")/' "jamais reçu"
+muter "les attributs d'essai sont ignorés dans Studio" "Serveur/Principal.server.luau" \
+	's/return workspace:GetAttribute(nom)/return workspace:GetAttribute("Autre" .. nom)/' \
+	"jamais reçu\|tirage sans résultat\|période d'essai"
+muter "le tirage rend toujours le même événement" "Serveur/Principal.server.luau" \
+	's/local valeur = attributEssai("EssaiTirage")$/local valeur = attributEssai("EssaiTirage") and 0/' "jamais reçu"
+muter "un tirage sans résultat lance quand même un événement" "Serveur/Principal.server.luau" \
+	's/local prochain = prochainEvenement()$/local prochain = prochainEvenement() or "tailwind"/' "tirage sans résultat"
+muter "l'état complet ne porte plus l'annonce en attente" "Serveur/Principal.server.luau" \
+	's/annonce = prevu and prevu.id,/annonce = nil,/' "ne porte pas l'annonce en attente"
+muter "les attributs d'essai sont lus hors de Studio" "Serveur/Principal.server.luau" \
+	'/^local function attributEssai/,/^end/s/if DANS_STUDIO then/if true then/' \
+	"les attributs sont lus hors Studio" public
 
 echo "--- jeu intact (réussite attendue)"
 preparer
@@ -91,7 +99,7 @@ if [ "$code" -ne 0 ]; then
 	defauts=$((defauts + 1))
 fi
 if [ "$defauts" -eq 0 ]; then
-	echo "MUTATIONS : 21 détectées sur 21, jeu intact réussi"
+	echo "MUTATIONS : 23 détectées sur 23, jeu intact réussi"
 	exit 0
 fi
 echo "MUTATIONS : $defauts défaut(s)"

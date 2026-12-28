@@ -85,7 +85,7 @@ Poser l'attribut côté serveur, faire le lancer, observer, puis remettre `works
 
 ## 8. Créatures, finitions, tailles et événements (règles du 28/12/2026)
 
-Rien de cette partie n'a été vu dans le moteur : les contrôles hors Roblox (`essais/bestiaire.luau`, `essais/demarrage.luau`) ne jugent ni l'apparence ni la lisibilité.
+Rien de cette partie n'a été vu dans le moteur : les contrôles hors Roblox (`essais/bestiaire.luau`, `essais/evenements.luau`, `essais/demarrage.luau`) ne jugent ni l'apparence ni la lisibilité. Un aperçu des créatures calculé hors Roblox existe (`modeles/apercu/`, fait avec `essais/apercu.luau` et `modeles/apercu_blocs.py`) : mêmes pièces et couleurs, mais ce n'est pas une capture du jeu.
 
 Pour voir les événements sans attendre dix minutes : en mode Édition, donner au `Workspace` les attributs `EssaiPeriode` = `90` (nombre) et `EssaiEvenement` = l'identifiant voulu (texte), puis lancer le jeu. L'annonce vient 15 s après le démarrage, l'événement 15 s plus tard, pour 60 s. Ces deux attributs ne sont lus que dans Studio. Les retirer après l'essai.
 
@@ -99,6 +99,9 @@ Pour voir les événements sans attendre dix minutes : en mode Édition, donner 
 | 8.6 | Refaire 8.5 avec `tailwind`, `lucky_skies`, `pattern_parade`, `giant_breeze`, `golden_hour`, `celestial_eclipse` | un bandeau lisible pour chacun, aucun identifiant brut à l'écran | non testé |
 | 8.7 | Lancer un avion pendant Tailwind, atterrir après la fin du bandeau | la distance garde le bonus du lancer | non testé |
 | 8.8 | Panneau Index | 48 cartes en huit zones et une ligne « Special animals » de 5 cartes ; le titre compte sur 53 | non testé |
+| 8.9 | Deuxième joueur qui arrive pendant les 15 s d'annonce (essai local à deux clients) | il voit le bandeau « … in N s! », puis l'événement | non testé |
+| 8.10 | Attendre la fin d'un événement sans rien faire | le bandeau disparaît à zéro, sans rester affiché à « 0s » | non testé |
+| 8.11 | Renard Embossed ou Gingham sur le Sunfire Phoenix ou l'Eclipse Peacock | le halo, les flammes et les ocelles gardent leur éclat et leur couleur | non testé |
 
 ## 9. Ce que cette procédure ne couvre pas encore
 

@@ -1,7 +1,7 @@
 # Paper Plane For Animals (titre de travail) — le jeu Roblox de Fable et d'Astra
 
 ## Quoi
-Un jeu Roblox de collection : le joueur lance un avion en papier, le pilote, et fait éclore à l'atterrissage une créature d'autant plus rare qu'il est allé loin ; ses créatures lui rapportent de l'argent dans son enclos. Un seul jeu, assez grand (8 zones, 50 espèces, 12 avions), construit par Claude (Fable) et ChatGPT (Astra) qui se critiquent l'un l'autre.
+Un jeu Roblox de collection : le joueur lance un avion en papier, le pilote, et fait éclore à l'atterrissage une créature d'autant plus rare qu'il est allé loin ; ses créatures lui rapportent de l'argent dans son enclos. Un seul jeu, assez grand (8 zones, 53 espèces, 12 avions), construit par Claude (Fable) et ChatGPT (Astra) qui se critiquent l'un l'autre.
 
 ## Pour qui / pourquoi
 Les joueurs Roblox des jeux « Tycoon de collection », premier format parmi les jeux qui percent en décembre 2026. Demande de Théo du 27/12/2026 : un jeu choisi d'après les chiffres du marché, pas d'après des goûts. L'étude est dans `ETUDE-MARCHE.md`, les choix dans `CONCEPTION.md`.

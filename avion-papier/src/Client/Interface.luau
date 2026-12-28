@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Ambiances = require(Partage.Ambiances)
 local Bestiaire = require(Partage.Bestiaire)
+local Bandeau = require(Partage.Bandeau)
 local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
 local Hangar = require(Partage.Hangar)
@@ -334,16 +335,21 @@ local function majHUD()
 	pastilles.renaissance.Visible = (p.argent or 0) >= cout.argent and (p.distanceCycle or 0) >= cout.distance
 	pastilles.animaux.Visible = #(p.sac or {}) > 0 and #(p.enclos or {}) < (p.emplacements or 0)
 
-	local evenement = Etat.session.evenement
-	if evenement then
-		local reste = math.max(0, (Etat.session.finEvenement or 0) - Etat.heureServeur())
+	-- Événement en cours, sinon annonce du prochain, sinon bonus d'amis. Le choix est fait par
+	-- Partage/Bandeau : identifiant inconnu ignoré, bandeau masqué dès l'heure atteinte.
+	local choix = Bandeau.choisir(Etat.session, Etat.heureServeur())
+	if choix.genre == "evenement" then
 		bandeauEvenement.Visible = true
-		bandeauEvenement.Text = t("evenement_" .. evenement) .. "  " .. reste .. "s"
+		bandeauEvenement.Text = t("evenement_" .. choix.id) .. "  " .. choix.reste .. "s"
+	elseif choix.genre == "annonce" then
+		bandeauEvenement.Visible = true
+		bandeauEvenement.Text = t("evenement_annonce", Catalogue.EVENEMENTS.parId[choix.id].nom, choix.reste)
+	elseif choix.genre == "amis" then
+		bandeauEvenement.Visible = true
+		bandeauEvenement.Text = t("amis", math.min(5, Etat.session.amis) * 10)
 	else
-		bandeauEvenement.Visible = (Etat.session.amis or 0) > 0
-		bandeauEvenement.Text = if (Etat.session.amis or 0) > 0
-			then t("amis", math.min(5, Etat.session.amis) * 10)
-			else ""
+		bandeauEvenement.Visible = false
+		bandeauEvenement.Text = ""
 	end
 end
 
@@ -683,18 +689,22 @@ function PANNEAUX.index()
 			Parent = bloc,
 		})
 	end
-	for ordre, zone in Catalogue.ZONES do
-		local especes = Catalogue.especesDe(zone.id)
+	-- Les lignes viennent de Bestiaire.lignesIndex : les six espèces qui complètent chaque zone,
+	-- puis une ligne pour tout le reste (créatures en plus et secrètes). L'essai « bestiaire »
+	-- vérifie que chaque espèce y figure une fois (relecture D86, important 8).
+	local lignes = Bestiaire.lignesIndex()
+	for ordre, entree in lignes.zones do
 		local vues = 0
-		for i = 1, 6 do
-			if p.index[especes[i].id] then
+		for _, espece in entree.especes do
+			if p.index[espece.id] then
 				vues += 1
 			end
 		end
+		local complet = #entree.especes
 		local bloc = ligne(liste, 168, ordre)
 		UI.texte({
-			Text = t("index_zone", zone.nom, vues, 6) .. (if vues == 6 then "  ✔" else ""),
-			TextColor3 = Ambiances.de(zone.id).accent,
+			Text = t("index_zone", entree.zone.nom, vues, complet) .. (if vues == complet then "  ✔" else ""),
+			TextColor3 = Ambiances.de(entree.zone.id).accent,
 			TextSize = 24,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(12, 4),
@@ -702,14 +712,11 @@ function PANNEAUX.index()
 			ZIndex = 23,
 			Parent = bloc,
 		})
-		-- Les six espèces de la zone seulement : les créatures en plus et les secrètes ont
-		-- leur propre ligne, sinon une même carte serait montrée dans plusieurs zones
-		-- (relecture D86, important 8).
-		for i = 1, math.min(6, #especes) do
-			carteIndex(bloc, especes[i], i)
+		for i, espece in entree.especes do
+			carteIndex(bloc, espece, i)
 		end
 	end
-	local secrets = ligne(liste, 168, #Catalogue.ZONES + 1)
+	local secrets = ligne(liste, 168, #lignes.zones + 1)
 	UI.texte({
 		Text = t("index_secrets"),
 		TextColor3 = C.jaune,
@@ -720,9 +727,7 @@ function PANNEAUX.index()
 		ZIndex = 23,
 		Parent = secrets,
 	})
-	-- Tout ce qui n'est pas dans les six d'une zone : créatures en plus et secrètes. Sans
-	-- cette ligne, l'index compterait des espèces qu'il ne montre pas.
-	for rang, espece in Bestiaire.horsSerie() do
+	for rang, espece in lignes.aPart do
 		carteIndex(secrets, espece, rang)
 	end
 end
@@ -1218,19 +1223,32 @@ function Interface.demarrer()
 					)
 				end
 			elseif nom == "evenement" then
-				Etat.session.evenement = a
-				Etat.session.finEvenement = b
-				if a then
+				-- Début (identifiant et heure de fin) ou fin (rien). Un identifiant que ce
+				-- client ne connaît pas est ignoré : ni effet, ni clé brute à l'écran.
+				local connu = Bandeau.connu(a)
+				Etat.session.evenement = if connu then a else nil
+				Etat.session.finEvenement = if connu then b else 0
+				Etat.session.annonce = nil
+				if Bandeau.choisir(Etat.session, Etat.heureServeur()).genre == "evenement" then
 					Sons.jouer("evenement")
 					Effets.eclair(C.jaune, 0.3, 0.6)
 					Effets.texte(t("evenement_" .. a), C.jaune, Vector2.new(0.5, 0.3), 56, 2.4)
 				end
 			elseif nom == "evenement_annonce" then
 				-- Quinze secondes avant : le joueur a le temps de se placer sur le pas de tir.
-				local fiche = Catalogue.EVENEMENTS.parId[a]
-				if fiche then
-					local reste = math.max(1, math.floor((b or 0) - Etat.heureServeur()))
-					Effets.texte(t("evenement_annonce", fiche.nom, reste), C.jaune, Vector2.new(0.5, 0.22), 40, 2.4)
+				if Bandeau.connu(a) then
+					Etat.session.annonce = a
+					Etat.session.heureAnnonce = b
+					local choix = Bandeau.choisir(Etat.session, Etat.heureServeur())
+					if choix.genre == "annonce" then
+						Effets.texte(
+							t("evenement_annonce", Catalogue.EVENEMENTS.parId[a].nom, choix.reste),
+							C.jaune,
+							Vector2.new(0.5, 0.22),
+							40,
+							2.4
+						)
+					end
 				end
 				majHUD()
 			end

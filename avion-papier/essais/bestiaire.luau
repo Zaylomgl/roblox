@@ -5,11 +5,13 @@
 	    rojo build avion-papier -o build/avion-papier.rbxl
 	    lune run avion-papier/essais/bestiaire build/avion-papier.rbxl
 
-	Ce qui est vérifié : l'index montre chaque espèce une seule fois ; chaque espèce du catalogue
-	a sa propre recette (aucune ne retombe en silence sur celle du lapin) ; aucune recette n'est
-	orpheline ; chaque recette n'emploie que des options que le bestiaire sait dessiner ; chaque
-	créature se construit dans toutes les finitions et toutes les tailles ; les finitions légères
-	ne posent ni lueur ni particules.
+	Ce qui est vérifié : les lignes de l'index montrent chaque espèce une seule fois et les six
+	d'une zone sont celles qui la complètent pour les règles ; chaque espèce du catalogue a sa
+	propre recette (aucune ne retombe en silence sur celle du lapin) ; aucune recette n'est
+	orpheline ; chaque option d'une recette change vraiment le modèle ; chaque créature se
+	construit dans toutes les finitions et toutes les tailles ; les finitions légères ne posent
+	ni lueur ni particules, ne touchent pas aux pièces lumineuses et se voient quand même.
+	Le panneau de l'index lui-même n'est pas ouvert par cet essai : il suit ces lignes.
 	Ce qui ne l'est pas : l'apparence elle-même, qui ne se juge que dans Roblox Studio.
 ]]
 local fs = require("@lune/fs")
@@ -49,26 +51,43 @@ for id in Bestiaire.RECETTES do
 	verifier(Catalogue.ESPECES[id] ~= nil, `la recette {id} ne correspond à aucune espèce du catalogue`)
 end
 
--- 1 bis. L'index montre chaque espèce une fois : les six de chaque zone, puis la ligne à part
+-- 1 bis. Lignes de l'index (Bestiaire.lignesIndex, que le panneau suit telles quelles) : chaque
+-- espèce une fois ; les six d'une zone sont exactement celles qui la complètent pour les règles.
+local Formules = moteur:requerir(Partage.Formules)
+local Profil = moteur:requerir(Partage.Profil)
+local lignes = Bestiaire.lignesIndex()
 local montrees, cartes = {}, 0
-for _, zone in Catalogue.ZONES do
-	local liste = Catalogue.especesDe(zone.id)
-	for i = 1, 6 do
+verifier(#lignes.zones == #Catalogue.ZONES, `index : {#lignes.zones} lignes de zone pour {#Catalogue.ZONES} zones`)
+for rangZone, entree in lignes.zones do
+	verifier(entree.zone == Catalogue.ZONES[rangZone], `index : la ligne {rangZone} n'est pas dans l'ordre des zones`)
+	verifier(#entree.especes == 6, `index : {#entree.especes} cartes dans la zone {entree.zone.id}, 6 attendues`)
+	local profil = Profil.nouveau(0)
+	for _, espece in entree.especes do
 		cartes += 1
-		verifier(montrees[liste[i].id] == nil, `index : {liste[i].id} montrée deux fois`)
-		montrees[liste[i].id] = true
+		verifier(montrees[espece.id] == nil, `index : {espece.id} montrée deux fois`)
+		montrees[espece.id] = true
+		profil.index[espece.id] = { vues = 1 }
 	end
+	verifier(
+		Formules.zonesCompletes(profil) == 1,
+		`index : les six cartes de {entree.zone.id} ne complètent pas la zone pour les règles`
+	)
+	-- une carte en moins : la zone n'est plus complète (les six comptent toutes)
+	profil.index[entree.especes[#entree.especes].id] = nil
+	verifier(Formules.zonesCompletes(profil) == 0, `index : {entree.zone.id} complète avec cinq espèces`)
 end
-local aPart = Bestiaire.horsSerie()
+local aPart = lignes.aPart
 local rangDe = {}
 for _, rarete in Catalogue.RARETES do
 	rangDe[rarete.id] = rarete.rang
 end
 verifier(#aPart <= 8, `index : {#aPart} cartes sur la ligne à part, 8 au plus tiennent dans le panneau`)
+local horsZones = Profil.nouveau(0)
 for rang, espece in aPart do
 	cartes += 1
 	verifier(montrees[espece.id] == nil, `index : {espece.id} montrée deux fois`)
 	montrees[espece.id] = true
+	horsZones.index[espece.id] = { vues = 1 }
 	if rang > 1 then
 		verifier(
 			rangDe[aPart[rang - 1].rarete] <= rangDe[espece.rarete],
@@ -76,27 +95,85 @@ for rang, espece in aPart do
 		)
 	end
 end
+verifier(Formules.zonesCompletes(horsZones) == 0, "index : la ligne à part complète une zone")
 verifier(cartes == especes, `index : {cartes} cartes pour {especes} espèces`)
 
--- 2. Chaque recette n'emploie que des options que le code sait dessiner (garde contre une faute
--- de frappe, qui serait ignorée en silence : l'option doit apparaître dans le code qui dessine)
-local source = Partage.Bestiaire.Source
-local _, finRecettes = string.find(source, "Bestiaire.RECETTES = R", 1, true)
-assert(finRecettes, "repère « Bestiaire.RECETTES = R » introuvable dans le bestiaire")
-local dessin = string.sub(source, finRecettes + 1)
-local function connue(option: string): boolean
-	return string.find(dessin, '"' .. option .. '"', 1, true) ~= nil
-		or string.find(dessin, "%." .. option .. "%f[^%w_]") ~= nil
+-- 2. Chaque option d'une recette change vraiment le modèle. Une option mal écrite, mise dans
+-- le mauvais champ, ou que le plan de l'animal ignore, serait sans effet en silence : on
+-- construit la créature avec et sans elle, et les deux modèles doivent différer.
+local function signature(modele): string
+	local lignes = {}
+	for _, d in modele:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p, t = d.CFrame.Position, d.Size
+			table.insert(
+				lignes,
+				string.format(
+					"%s %.3f %.3f %.3f | %.3f %.3f %.3f | %s | %s",
+					d.ClassName,
+					t.X,
+					t.Y,
+					t.Z,
+					p.X,
+					p.Y,
+					p.Z,
+					tostring(d.Color),
+					d.Material.Name
+				)
+			)
+		elseif d:IsA("ParticleEmitter") then
+			table.insert(lignes, string.format("particules %s debit %.2f", tostring(d.Color), d.Rate))
+		elseif d:IsA("PointLight") then
+			table.insert(lignes, string.format("lampe %s portee %.2f", tostring(d.Color), d.Range))
+		else
+			table.insert(lignes, d.ClassName)
+		end
+	end
+	return table.concat(lignes, "\n")
 end
+local function construireRecette(recette): string
+	Bestiaire.RECETTES.__essai = recette
+	local ok, modele = pcall(Bestiaire.creer, "__essai", "normal", "aucune", true)
+	Bestiaire.RECETTES.__essai = nil
+	if not ok then
+		return "erreur : " .. tostring(modele)
+	end
+	local resultat = signature(modele)
+	modele:Destroy()
+	return resultat
+end
+local function sans(recette, champ: string, extra: string?)
+	local copie = table.clone(recette)
+	if extra then
+		copie.x = {}
+		for _, nom in recette.x do
+			if nom ~= extra then
+				table.insert(copie.x, nom)
+			end
+		end
+	else
+		copie[champ] = nil
+	end
+	return copie
+end
+local optionsVerifiees = 0
 for id, recette in Bestiaire.RECETTES do
-	for _, champ in { "f", "o", "m", "q", "w" } do
-		local valeur = recette[champ]
-		if valeur ~= nil then
-			verifier(connue(valeur), `recette {id} : option {champ} = « {valeur} » inconnue du dessin`)
+	local entiere = construireRecette(recette)
+	for _, champ in { "o", "m", "q", "w" } do
+		if recette[champ] ~= nil then
+			optionsVerifiees += 1
+			verifier(
+				construireRecette(sans(recette, champ)) ~= entiere,
+				`recette {id} : l'option {champ} = « {recette[champ]} » ne change rien au modèle`
+			)
 		end
 	end
 	for _, extra in recette.x or {} do
-		verifier(connue(extra), `recette {id} : extra « {extra} » inconnu du dessin`)
+		optionsVerifiees += 1
+		verifier(
+			construireRecette(sans(recette, "x", extra)) ~= entiere,
+			`recette {id} : l'extra « {extra} » ne change rien au modèle`
+		)
 	end
 end
 
@@ -125,6 +202,31 @@ for id in Catalogue.ESPECES do
 						effets == sansFinition[id],
 						`{id} / {mutation} : une finition légère ajoute {effets - sansFinition[id]} effet(s)`
 					)
+					if taille == "normal" then
+						-- Pièce par pièce, face au modèle sans finition : ce qui brille ne change
+						-- ni de matière ni de couleur, et le reste change bien quelque part.
+						local reference = Bestiaire.creer(id, "normal", "aucune", true)
+						local avant, apres = reference:GetDescendants(), modele:GetDescendants()
+						verifier(
+							#avant == #apres,
+							`{id} / {mutation} : la finition légère change le nombre de pièces`
+						)
+						local visibles = 0
+						for rang, piece in avant do
+							local autre = apres[rang]
+							if piece:IsA("BasePart") and autre and autre:IsA("BasePart") then
+								local memeTeinte = piece.Color == autre.Color and piece.Material == autre.Material
+								if piece.Material.Name == "Neon" or piece.Material.Name == "ForceField" then
+									verifier(memeTeinte, `{id} / {mutation} : une pièce lumineuse est modifiée`)
+								elseif not memeTeinte then
+									visibles += 1
+								end
+								verifier(piece.Size == autre.Size, `{id} / {mutation} : la finition change une taille`)
+							end
+						end
+						verifier(visibles > 0, `{id} / {mutation} : la finition légère ne se voit sur aucune pièce`)
+						reference:Destroy()
+					end
 				elseif mutation == "aucune" then
 					sansFinition[id] = effets
 				else
@@ -142,7 +244,7 @@ for id in Catalogue.ESPECES do
 		end
 	end
 end
-print(`bestiaire : {especes} espèces, {construites} créatures construites`)
+print(`bestiaire : {especes} espèces, {optionsVerifiees} options de recette, {construites} créatures construites`)
 if echecs > 0 then
 	print(`bestiaire : {echecs} échec(s) sur {controles} contrôles`)
 	process.exit(1)

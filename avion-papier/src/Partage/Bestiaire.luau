@@ -87,7 +87,7 @@ local R = {
 		v = 0xBFF2E6,
 		a = 0xFF7A5C,
 		q = "longue",
-		x = { "aileron", "cretes", "cornes", "gros", "lueur" },
+		x = { "aileron", "cretes", "cornes", "haut", "lueur" },
 	},
 	-- canyon
 	lezard = { f = "reptile", c = 0x9BCB4A, v = 0xE4F0A8, a = 0x5F8F2A, q = "longue" },
@@ -161,7 +161,7 @@ local R = {
 		a = 0x7CF2C8,
 		o = "grandes",
 		m = "trompe",
-		x = { "defenses", "laine", "gros", "lueur", "etoiles" },
+		x = { "defenses", "laine", "gros", "etoiles" },
 	},
 	-- volcan
 	salamandre = { f = "reptile", c = 0xF2622E, v = 0xFFD23C, a = 0x2E2A30, q = "longue", x = { "taches" } },
@@ -205,7 +205,7 @@ local R = {
 		m = "bec",
 		w = "grandes",
 		q = "plumes_feu",
-		x = { "houppe", "flammes", "halo", "haut", "lueur" },
+		x = { "houppe", "flammes", "halo", "gros" },
 	},
 	golem = { f = "bipede", c = 0x4A4248, v = 0xF27A2E, a = 0xFFB03C, x = { "gros", "roches", "braises" } },
 	dragon = {
@@ -263,7 +263,7 @@ local R = {
 		q = "pompon",
 		x = { "casque" },
 	},
-	meduse = { f = "blob", c = 0xC46BF2, v = 0xF2B8FA, a = 0x6BE8F2, x = { "tentacules", "lueur", "flotte" } },
+	meduse = { f = "blob", c = 0xC46BF2, v = 0xF2B8FA, a = 0x6BE8F2, x = { "tentacules", "lueur" } },
 	renard_comete = { f = "quad", c = 0x3A3F7A, v = 0x8AE8F2, a = 0xFFF06B, o = "pointues", m = "museau", q = "comete" },
 	ours_etoile = {
 		f = "bipede",
@@ -294,7 +294,7 @@ local R = {
 		m = "grand_bec",
 		w = "grandes",
 		q = "panache",
-		x = { "gros", "nuage", "eclairs", "coiffe" },
+		x = { "gros", "nuage", "eclairs", "houppe" },
 	},
 	-- Secret de la zone « espace » : le paon à la roue étoilée (D95).
 	paon_eclipse = {
@@ -304,8 +304,8 @@ local R = {
 		a = 0xF2C23C,
 		m = "bec",
 		w = "plumes",
-		q = "panache",
-		x = { "coiffe", "etoiles", "halo", "haut", "lueur", "flotte" },
+		q = "roue",
+		x = { "houppe", "etoiles", "halo" },
 	},
 	grue_origami = {
 		f = "bipede",
@@ -314,7 +314,7 @@ local R = {
 		a = 0xE8413C,
 		m = "grand_bec",
 		w = "grandes",
-		x = { "papier", "fin" },
+		x = { "fin" },
 	},
 	dragon_papier = {
 		f = "reptile",
@@ -323,7 +323,7 @@ local R = {
 		a = 0xE8413C,
 		q = "dragon",
 		w = "membrane",
-		x = { "cornes", "cretes", "haut", "papier", "halo" },
+		x = { "cornes", "cretes", "haut", "halo" },
 	},
 }
 Bestiaire.RECETTES = R
@@ -580,6 +580,20 @@ local function queue(ctx: Ctx, genre: string?, arriere: Vector3, e: number)
 				CFrame.new(arriere + Vector3.new(0, -e * 0.3, -e * 3.1)),
 				ctx.a
 			)
+		end
+	elseif genre == "roue" then
+		-- Roue du paon : neuf grandes plumes dressées en éventail derrière le corps, bien plus
+		-- hautes que lui, un ocelle lumineux près de chaque pointe.
+		for i = -4, 4 do
+			local pivot = CFrame.new(arriere + Vector3.new(0, -e * 0.6, -e * 0.7))
+				* CFrame.Angles(math.rad(-16), 0, math.rad(i * 20))
+			boule(
+				ctx,
+				Vector3.new(e * 1.25, e * 7.6, e * 0.22),
+				pivot * CFrame.new(0, e * 3.9, 0),
+				if i % 2 == 0 then ctx.c else ctx.v
+			)
+			boule(ctx, Vector3.one * e * 0.62, pivot * CFrame.new(0, e * 6.6, e * 0.12), ctx.a, Enum.Material.Neon)
 		end
 	elseif genre == "plumes_feu" then
 		for i = -1, 1 do
@@ -1214,6 +1228,11 @@ local function teinter(modele: Model, mutation: string)
 	local i = 0
 	for _, d in modele:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Racine" and d.Color ~= NOIR then
+			if legere and (d.Material == Enum.Material.Neon or d.Material == Enum.Material.ForceField) then
+				-- Halo, flammes, étoiles : ce qui brille appartient à l'espèce, une finition
+				-- légère n'y touche pas (relecture D101).
+				continue
+			end
 			i += 1
 			if legere then
 				if info and info.couleur and i % legere.pas == 0 then
@@ -1299,16 +1318,19 @@ function Bestiaire.creer(espece: string, taille: string?, mutation: string?, det
 end
 
 -- Œuf d'éclosion, teinté par la rareté.
--- Espèces qui ne font pas partie des six de leur zone (celles qui complètent une zone, voir
--- Formules.zonesCompletes) : les créatures en plus et les secrètes. L'index leur donne une
--- ligne à part. Ordre stable : de la moins rare à la plus rare, puis par revenu.
-function Bestiaire.horsSerie(): { any }
-	local enSerie = {}
+-- Lignes de l'index : pour chaque zone, les six espèces qui la complètent (les mêmes que
+-- Formules.zonesCompletes) ; puis tout le reste sur une ligne à part (créatures en plus et
+-- secrètes), de la moins rare à la plus rare, puis par revenu. Chaque espèce y figure une fois.
+function Bestiaire.lignesIndex(): { zones: { { zone: any, especes: { any } } }, aPart: { any } }
+	local zones, enSerie = {}, {}
 	for _, zone in Catalogue.ZONES do
 		local liste = Catalogue.especesDe(zone.id)
+		local six = {}
 		for i = 1, math.min(6, #liste) do
+			table.insert(six, liste[i])
 			enSerie[liste[i].id] = true
 		end
+		table.insert(zones, { zone = zone, especes = six })
 	end
 	local rang = {}
 	for _, rarete in Catalogue.RARETES do
@@ -1328,7 +1350,7 @@ function Bestiaire.horsSerie(): { any }
 		end
 		return a.id < b.id
 	end)
-	return reste
+	return { zones = zones, aPart = reste }
 end
 
 function Bestiaire.oeuf(teinte: Color3): Model
