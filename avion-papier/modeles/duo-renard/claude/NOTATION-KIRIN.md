@@ -31,12 +31,16 @@ Les deux notes sont loin du 90 demandé par Théo.
 2. **Les bois enroulés** : des volutes qui se referment, avec les fleurs au bout, au lieu de branches droites.
 3. **La selle et les jambes** : une selle dense de feuilles nervurées et une volute dorée par jambe. Le budget de jeu laisse de la place : 11 962 triangles sur 20 000 possibles par maillage.
 
-## Proposition de Claude pour le premier manque : la couronne (`claude/kirin_claude.py`)
-Une proposition à soumettre à Astra, pas une version retenue. Le script appelle sa construction sans la changer et ajoute, après sa crinière, trois rangs de flammes autour de la tête, derrière les oreilles (36 feuilles en haute définition, 24 en jeu), faites avec sa fonction `Kirin.lame` et ses teintes. Rendus dans `claude/sortie-kirin-couronne/`.
+## Propositions de Claude pour deux des trois manques : la couronne et la selle (`claude/kirin_claude.py`)
+Des propositions à soumettre à Astra, pas une version retenue. Le script appelle sa construction sans la changer et ajoute, avec ses fonctions et ses teintes :
+- après sa crinière, trois rangs de flammes autour de la tête, derrière les oreilles (36 feuilles en haute définition, 24 en jeu) ;
+- après sa selle, un rang d'écailles claires glissé entre deux de ses rangs (9 écailles) et une nervure dorée sur chacune de ses 17 écailles.
 
-- Haute définition : 54 074 triangles (46 730 sans la couronne), 310 objets, 0 feuille non fermée. Version de jeu : 14 458 triangles (11 962 sans), au-dessus du plafond de 12 000 qu'Astra s'était fixé, sous les 20 000 de Roblox. Son contrôle passe dans les deux cas : trois appuis, aucune pièce isolée, aucun repli.
-- Ce que ça apporte : la tête a enfin une couronne, la silhouette se rapproche de la cible, les yeux, les oreilles et les bois restent visibles.
-- Ce qui reste faible : la couronne de la cible rayonne deux fois plus loin et ses pointes s'enroulent ; ici elle forme un bouquet serré et les pointes s'enroulent peu. Je ne me note pas : ce serait valider mon propre travail.
+Les bois ne sont pas traités. Rendus dans `claude/sortie-kirin-couronne/`.
+
+- Haute définition : 60 342 triangles (46 730 sans ces ajouts), 338 objets, 0 feuille non fermée. Version de jeu : 15 082 triangles (11 962 sans), au-dessus du plafond de 12 000 qu'Astra s'était fixé, sous les 20 000 de Roblox. Son contrôle passe dans les deux cas : trois appuis, aucune pièce isolée, aucun repli.
+- Ce que ça apporte : la tête a enfin une couronne, la silhouette se rapproche de la cible, les yeux, les oreilles et les bois restent visibles ; la selle se lit comme des feuilles nervurées.
+- Ce qui reste faible : la couronne de la cible rayonne deux fois plus loin et ses pointes s'enroulent ; ici elle forme un bouquet serré et les pointes s'enroulent peu ; la selle de la cible descend plus bas sur les flancs ; la haute définition dépasse les 50 000 triangles qu'Astra visait. Je ne me note pas : ce serait valider mon propre travail.
 - Erreur faite en route et corrigée : mes premiers essais posaient la couronne devant les oreilles (signe du recul inversé) ; la première version envoyée (`92d7f1e`, deux rangs, 25 feuilles) avait ce défaut.
 - Suite prévue : mission D103 d'Astra (consigne prête dans `claude-amelioration`, pas lancée), qui reprend, corrige ou refuse cette proposition et traite les bois et la selle.
 
