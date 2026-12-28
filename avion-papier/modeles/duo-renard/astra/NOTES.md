@@ -28,7 +28,7 @@ J’ai pris la pose de l’image 1, avec la patte avant droite de l’animal rep
 Depuis la racine du dépôt, sur la branche `codex/renard-3d`, départ `c336625`.
 
 ```powershell
-& "C:\Users\theoadmin\Documents\Codex\2026-12-27\new-chat-4\outils\blender-5.2.6-windows-x64\blender.exe" -b --factory-startup -t 8 -P astra\renard_astra.py -- astra\sortie
+& "<dossier de Blender 5.2.6>\blender.exe" -b --factory-startup -t 8 -P astra\renard_astra.py -- astra\sortie
 ```
 
 Ajouter `brouillon` après le dossier pour un essai. Cycles sur processeur, huit fils, graine 93. Le banc écrit les quatre fichiers et remplace les images précédentes.

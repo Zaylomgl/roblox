@@ -2,7 +2,7 @@
 
 Commande, depuis la racine de ce dossier, sur DESKTOP-IVCOBID :
 
-    & "C:\Users\theoadmin\Documents\Codex\2026-12-27\new-chat-4\outils\blender-5.2.6-windows-x64\blender.exe" -b --factory-startup -t 8 -P commun\essai_banc.py -- sortie-essai brouillon
+    & "<dossier de Blender 5.2.6>\blender.exe" -b --factory-startup -t 8 -P commun\essai_banc.py -- sortie-essai brouillon
 
 Résultat : 8,3 secondes, quatre fichiers écrits dans `sortie-essai` (`heros.png`, `tour.png`, `petit.png`, `comptes.json`), et cette ligne :
 

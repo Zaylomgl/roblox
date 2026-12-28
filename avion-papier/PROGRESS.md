@@ -1,5 +1,12 @@
 # Travail terminé
 
+## 2026-12-28 — Le Sunbloom Kirin en papier découpé, haute définition et version de jeu (`modeles/duo-renard/`)
+- `astra/kirin.py` (Astra, mission D102) : un seul script pour les deux versions. Haute définition : 46 730 triangles, 274 objets, 194 feuilles fermées. Version de jeu (argument `jeu`) : 11 962 triangles, 156 objets. Son contrôle passe : trois appuis au sol, aucune pièce isolée, aucun repli. Relancé par Claude sous `bpy` 5.3.1 : mêmes comptes que chez lui sous Blender 5.2.6.
+- `claude/kirin_jeu.py` (Claude) : appelle la construction d'Astra sans la changer, puis soude tout en **un maillage de 11 962 triangles** (aucune arête ouverte, 156 pièces fermées), couleurs de sommets et coordonnées de texture vers `palette.png` (256 × 96 px, 24 teintes). Sorties dans `claude/sortie-kirin-jeu/` : `kirin-jeu.fbx`, `kirin-jeu.glb`, `palette.png`, `jeu.json`, rendus du banc. FBX et GLB relus dans une scène vide.
+- Notes face à l'image cible (`reference/astra-D96/05-kirin-legendary.jpg`) : Astra se donne 82/100 en haute définition et 77 en jeu ; Claude lui donne **73 et 69** (`claude/NOTATION-KIRIN.md`). Il manque surtout la crinière en soleil, les bois enroulés et la selle dense. Loin du 90 demandé.
+- Rendus d'Astra gardés en JPEG dans `astra/sortie-kirin/` et `astra/sortie-kirin-jeu/` ; ses notes renvoient à des PNG qui se refont avec le script.
+- **Rien n'est importé dans Roblox** : échelle à l'import, rendu des couleurs et coût sur téléphone non vérifiés.
+
 ## 2026-12-28 — Version de jeu du renard en papier découpé (`modeles/duo-renard/claude/renard_jeu.py`)
 - Reconstruit le renard fusionné d'Astra (67 600 triangles, 251 objets) sans toucher à ses fichiers : mêmes patrons avec moins de segments, familles de feuilles éclaircies, le tout soudé en **un maillage de 14 638 triangles** (limite de Roblox : 20 000 par maillage), 193 pièces fermées, aucune arête ouverte.
 - Couleurs portées de deux façons : couleurs de sommets, et coordonnées de texture vers `palette.png` (256 × 128 px, 19 teintes). L'iris et la pupille sont des aplats lus dans la rampe de l'œil d'Astra.

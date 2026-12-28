@@ -1,0 +1,43 @@
+{
+ "triangles": 11962,
+ "sommets": 6293,
+ "aretes_ouvertes": 0,
+ "pieces_fermees": 156,
+ "attributs": {
+  "couleurs": [
+   "Col"
+  ],
+  "uv": [
+   "Palette"
+  ]
+ },
+ "fichiers": {
+  "kirin-jeu.fbx": 420588,
+  "kirin-jeu.glb": 724808
+ },
+ "palette_px": [
+  256,
+  96
+ ],
+ "couleurs": 24,
+ "teintes_utilisees": 23,
+ "avant_soudure": {
+  "triangles": 11962,
+  "objets": 156
+ },
+ "controle_astra": {
+  "triangles": 11962,
+  "isoles": 0,
+  "replis": 0,
+  "sol": 0.0,
+  "appuis": 3
+ },
+ "haute_definition": {
+  "triangles": 46730,
+  "objets": 274,
+  "source": "astra/sortie-kirin/comptes.json"
+ },
+ "limite_roblox_par_maillage": 20000,
+ "brouillon": false,
+ "blender": "5.3.1"
+}

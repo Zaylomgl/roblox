@@ -52,7 +52,7 @@ La queue possède un volume fermé qui se prolonge jusque sous la crête crème.
 Base `4b18a7e`, branche `codex/renard-3d`. Commande depuis la racine.
 
 ```powershell
-& "C:\Users\theoadmin\Documents\Codex\2026-12-27\new-chat-4\outils\blender-5.2.6-windows-x64\blender.exe" -b --factory-startup -t 8 -P astra\renard_v2.py -- astra\sortie-v2
+& "<dossier de Blender 5.2.6>\blender.exe" -b --factory-startup -t 8 -P astra\renard_v2.py -- astra\sortie-v2
 ```
 
 Ajouter `brouillon` après le dossier pour le rendu de contrôle. Trois brouillons complets et trois tentatives arrêtées avant rendu. Un seul rendu final, en 131,96 secondes. Les empreintes SHA-256 des cinq fichiers concordent entre les deux derniers brouillons successifs de la même version. Le refus d'écriture du cache des extensions Windows n'a pas interrompu Blender.
