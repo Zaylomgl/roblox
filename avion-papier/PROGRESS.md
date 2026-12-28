@@ -1,7 +1,13 @@
 # Travail terminé
 
+## 2026-12-28 — Direction artistique des animaux proposée par Astra (mission D92)
+- `modeles/reference/astra-D92/` : huit images d'Astra dans le style papier en couches (renard : héros, planche de modelage quatre vues, détails tête et queue, version Legendary avec effets ; hibou, tortue, pingouin, dragon), la planche envoyée à Théo, l'avis d'Astra tel quel et le contrôle de Claude.
+- Astra note le renard de Claude 42/100 face à l'image de Théo, déconseille de produire les 50 animaux avec le générateur actuel, et recommande : un seul renard reconstruit en vraie 3D d'après ses images 1 à 3 (volume modelé, découpes dessinées, couches paramétriques), puis cinq anatomies, puis le reste. Budget de départ proposé : 7 500 triangles par animal, atlas de 1024.
+- Contrôlé par Claude : chaque image regardée ; limite Roblox de 20 000 triangles par maillage, maillages fermés et épais, TripoSR (MIT, environ 6 Go) et licence de Blender vérifiés sur les pages officielles. Non vérifié : tout ce qui touche au moteur Roblox, rien n'y a été importé.
+- **Ce sont des images, pas des modèles** : le style n'est pas encore choisi par Théo, et sa reproduction en 3D dans Roblox reste à démontrer.
+
 ## 2026-12-28 — Premier renard en papier en couches (rendu seulement)
-- `modeles/renard_papier_couches.py` : un renard assis fait de pétales de papier posés en couches sur des volumes (corps, jabot, visage, oreilles, grande queue en volute doublée d'or), sur un socle avec herbe, feuilles et fleurs. Image : `modeles/essais/renard-papier-couches.jpg`. Mesuré : 558 pièces, 52 668 triangles pour la scène entière.
+- `modeles/renard_papier_couches.py` : un renard assis fait de pétales de papier posés en couches sur des volumes (corps, jabot, visage, oreilles, grande queue en volute doublée d'or), sur un socle avec herbe, feuilles et fleurs. Image : `modeles/essais/renard-papier-couches.jpg`. Mesuré : 558 objets maillés (feuilles de papier, mais aussi volumes internes, yeux, socle et accessoires : ce ne sont pas 558 feuilles) et 52 668 triangles pour la scène entière.
 - C'est de la vraie 3D, pas une image générée, mais c'est un rendu Blender : rien n'est dans le jeu. Le visage et la pose restent en dessous de l'image d'exemple de Théo.
 
 ## 2026-12-28 — Renard poussé dans les trois styles (détails et effets), en rendu seulement

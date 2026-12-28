@@ -26,7 +26,7 @@ Limites : un seul animal est fait (le renard). Ce sont des rendus Blender sur fo
 
 ## Papier en couches (28/12/2026, d'après l'image d'exemple de Théo)
 
-Théo a envoyé une image d'exemple (`../reference/exemple-theo-renard-papier.png`) : un renard en bandes de papier superposées. `renard-papier-couches.jpg` est un premier essai dans cette direction, en vraie 3D (`../renard_papier_couches.py`) : 558 pièces et 52 668 triangles pour le renard, son socle et son petit décor (`renard-papier-couches.json`). La pose et la composition sont différentes de l'exemple, exprès. Limites : visage et pose moins aboutis que l'exemple ; rendu Blender avec fond flou ; rien dans le jeu ; poids non allégé ; un seul animal.
+Théo a envoyé une image d'exemple (`../reference/exemple-theo-renard-papier.png`) : un renard en bandes de papier superposées. `renard-papier-couches.jpg` est un premier essai dans cette direction, en vraie 3D (`../renard_papier_couches.py`) : 558 objets maillés (feuilles, volumes internes, yeux, socle et accessoires compris : ce ne sont pas 558 feuilles) et 52 668 triangles pour le renard, son socle et son petit décor (`renard-papier-couches.json`). La pose et la composition sont différentes de l'exemple, exprès. Limites : visage et pose moins aboutis que l'exemple ; rendu Blender avec fond flou ; rien dans le jeu ; poids non allégé ; un seul animal.
 
 ## Ce qui est mesuré
 
@@ -61,3 +61,6 @@ La dernière ligne est une lecture de la planche par Claude, pas une mesure : à
 1. Refaire le lapin et le renard au propre dans le style retenu, avec leurs variantes de taille et de mutation.
 2. Les importer dans Studio et les regarder dans le jeu avant d'en faire cinquante.
 3. Décliner les 50 espèces, zone par zone.
+
+## Suite du 28/12 : Astra prend la main
+Théo a demandé l'aide d'Astra. Ses images dans ce style, sa critique (42/100 pour le renard ci-dessus) et le contrôle de Claude sont dans `../reference/astra-D92/`. Le style reste à choisir par Théo.
