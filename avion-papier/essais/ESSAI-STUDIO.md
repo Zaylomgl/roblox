@@ -1,5 +1,7 @@
 # Essai dans Roblox Studio — marche à suivre
 
+> Procédure à jour, ligne par ligne, avec un résultat à remplir : `PROCEDURE-STUDIO.md` (28/12/2026). Ce fichier reste pour les étapes de mise en ligne (images, modèles, sons), qui demandent l'accord de Théo.
+
 À faire sur « ofc » par la session qui a le MCP Roblox Studio, quand le PC est libre. Chaque étape nourrit une ligne de `../GRILLE-CRITIQUE.md`.
 
 1. Mettre le dépôt à jour puis ouvrir `avion-papier/place/PaperPlaneForAnimals.rbxl` (outil `open_place`, chemin du fichier).

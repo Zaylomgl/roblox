@@ -15,35 +15,29 @@ local Ambiances = require(Partage.Ambiances)
 local Bestiaire = require(Partage.Bestiaire)
 local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
+local Menage = require(Partage.Menage)
 local Textes = require(Partage.Textes)
 local Effets = require(script.Parent.Effets)
+local Essais = require(script.Parent.Essais)
 local Etat = require(script.Parent.Etat)
 local Sons = require(script.Parent.Sons)
 local UI = require(script.Parent.UI)
 
 local Eclosion = {}
 
--- Ce que l'éclosion en cours a créé ou branché (scène, voile d'écran, suivi de caméra).
--- Eclosion.nettoyer() rend tout, même si la séquence s'est arrêtée sur une erreur : sans
--- cela, le voile resterait sur l'écran et la caméra resterait prise (relecture D86,
--- important 1). Peut être appelée plusieurs fois.
-local aRendre: { any } = {}
-local function suivre<T>(objet: T): T
-	table.insert(aRendre, objet)
-	return objet
+-- Ce que l'éclosion en cours a créé ou branché : la scène, le voile d'écran, le suivi de
+-- caméra et l'écoute de l'appui qui passe la scène. Eclosion.nettoyer() rend tout, même si
+-- la séquence s'est arrêtée sur une erreur : sans cela le voile resterait sur l'écran, la
+-- caméra resterait prise et l'écoute de l'appui resterait branchée (relecture D86,
+-- important 1 ; relecture indépendante du 28/12/2026 pour l'écoute de l'appui).
+-- Peut être appelée plusieurs fois.
+local menage = Menage.nouveau()
+local function suivre<T>(chose: T): T
+	return menage:suivre(chose)
 end
 
 function Eclosion.nettoyer()
-	for _, objet in aRendre do
-		pcall(function()
-			if typeof(objet) == "RBXScriptConnection" then
-				objet:Disconnect()
-			else
-				objet:Destroy()
-			end
-		end)
-	end
-	table.clear(aRendre)
+	menage:nettoyer()
 end
 
 local function rareteDe(id: string?)
@@ -82,13 +76,13 @@ function Eclosion.jouer(resultat, position: Vector3)
 	local camera = workspace.CurrentCamera
 	local sol = Vector3.new(position.X, 0.3, position.Z)
 
-	local scene = Instance.new("Folder")
+	Eclosion.nettoyer() -- par prudence : rien ne doit rester d'une éclosion précédente
+	local scene = suivre(Instance.new("Folder"))
 	scene.Name = "Eclosion"
 	scene.Parent = workspace
-	suivre(scene)
 
 	local passe = false
-	local connexionSaut = UserInputService.InputBegan:Connect(function(entree, traite)
+	suivre(UserInputService.InputBegan:Connect(function(entree, traite)
 		if traite then
 			return
 		end
@@ -102,13 +96,13 @@ function Eclosion.jouer(resultat, position: Vector3)
 		then
 			passe = true
 		end
-	end)
+	end))
 
 	-- Caméra qui tourne autour du point d'atterrissage
 	local angle = 0
 	local recul = 20
 	local cible = sol + Vector3.new(0, 3, 0)
-	local connexionCamera = suivre(RunService.RenderStepped:Connect(function(dt)
+	suivre(RunService.RenderStepped:Connect(function(dt)
 		angle += dt * 0.5
 		local secousse, zoom = Effets.camera()
 		camera.CFrame = CFrame.lookAt(cible + Vector3.new(math.sin(angle) * recul, 7, -math.cos(angle) * recul), cible)
@@ -283,6 +277,7 @@ function Eclosion.jouer(resultat, position: Vector3)
 		end,
 	})
 	continuer.Visible = false
+	Essais.panne("eclosion") -- Studio uniquement, voir Essais.luau
 
 	-- Apparition : la créature grossit puis tourne. Un seul appui passe toute la scène :
 	-- « passe » n'est plus remis à faux ici (relecture D86, important 6).
@@ -306,12 +301,8 @@ function Eclosion.jouer(resultat, position: Vector3)
 		end
 	end
 
-	connexionSaut:Disconnect()
-	connexionCamera:Disconnect()
 	camera.FieldOfView = 70
-	voile:Destroy()
-	scene:Destroy()
-	Eclosion.nettoyer()
+	Eclosion.nettoyer() -- débranche l'appui et la caméra, détruit le voile et la scène
 end
 
 return Eclosion

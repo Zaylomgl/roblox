@@ -46,3 +46,16 @@ J'accepte les deux remarques sur la barre : B3 ne peut pas se prouver au plafond
 - Mort provoquée 0,8 s après le décollage : avion détruit en moins de 0,3 s, billet annulé, aucun gain (2 lancers, 2 créatures avant et après), personnage réapparu avec son saut, caméra et interface revenues à la normale. Le lancer suivant réussit (3 lancers, 3 créatures).
 - Console : aucune erreur. Monde côté serveur : 4 349 pièces.
 - Attention à la méthode : une valeur lue par `EssaiStudio` est une copie ; il faut la relire après chaque étape.
+
+## Relecture indépendante du 28/12/2026 (vol côté joueur, version `96c1ffa`)
+Trois points relus sur la version citée, puis corrigés en local (rien d'envoyé sur GitHub).
+
+| Point relevé | Constat sur `96c1ffa` | Correction | Preuve |
+|---|---|---|---|
+| `restaurer` ne détruit pas `AnneauxLocaux` après une erreur, ne remet ni `Effets.vitesse(0)` ni les touches tactiles | **Confirmé.** Le dossier des anneaux n'était détruit qu'en fin de vol normale ; après une erreur il restait dans le monde, les traits de vitesse gardaient leur dernière valeur, et une flèche tactile encore enfoncée restait vraie pour le vol suivant. | Registre de ménage (`Partage/Menage`) : le dossier des anneaux y est inscrit ; `restaurer` le rend, remet les deux touches à faux et la vitesse à zéro, chaque étape protégée. | `essais/client.luau`, scénarios 2, 3, 11, 12 et 13 ; mutations « anneaux », « flèches », « traits de vitesse », « étape en échec » détectées. |
+| `Eclosion` : `connexionSaut` non suivie, fuite possible avant son débranchement | **Confirmé.** Une erreur entre sa création et la fin de l'éclosion la laissait branchée. | Elle est inscrite au ménage de l'éclosion comme la scène, le voile et la caméra ; `Eclosion.nettoyer()` rend tout, à la fin comme après une erreur. | Scénarios 4 et 5 (aucune écoute ne reste branchée) ; mutation « écoute de l'appui » détectée. |
+| `CharacterAdded` ignore la phase d'éclosion | **Vérifié, pas un défaut.** L'éclosion ne se sert pas du personnage et se termine toujours par `restaurer`, qui lit le personnage du moment. La rendre au milieu laisserait la caméra à moitié reprise. | Aucune ; le choix est écrit dans le code. | Scénario 8 ; mutation « une réapparition coupe l'éclosion en deux » détectée. |
+
+Trouvé en plus en écrivant ces essais : la boucle du décollage (nouvelle, 28/12) touchait encore à la caméra une image après une réapparition ; corrigé avant tout envoi (scénario 6, mutation détectée).
+
+Limites : ces essais tournent dans le moteur simulé, avec l'interface, les effets, les sons, le réseau et les créatures doublés. Ils ne disent rien du rendu ni du comportement réel de Roblox. Au repos, le rattachement de la caméra au nouveau personnage est laissé à Roblox et n'est pas jugé ici. Procédure à suivre dans Studio : `essais/PROCEDURE-STUDIO.md` (rien d'exécuté à ce jour).
