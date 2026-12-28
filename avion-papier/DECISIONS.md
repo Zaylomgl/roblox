@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Animaux : Astra prend la main sur l'allure, à la demande de Théo
+En voyant le premier renard en papier en couches de Claude, Théo a répondu : « demande à chat gpt astra de t'aider ça sera mieux ». Astra (mission D92) critique ce renard face à l'image d'exemple, propose la voie de fabrication pour 50 espèces en vrais modèles 3D gratuits, et produit ses propres planches d'animaux avec une bible de style. Claude contrôle chaque image et chaque source ; le style de tout le bestiaire reste le choix de Théo.
+
 ## 2026-12-28 — Direction donnée par Théo pour les animaux : une image d'exemple en papier en couches
 Théo demande des animaux « extraordinaires, avec des effets, des détails » et envoie une image d'exemple : un renard fait de bandes de papier superposées, très détaillé, sur un socle (`modeles/reference/exemple-theo-renard-papier.png`). On s'en inspire sans la recopier : même technique, autre pose, autre décor. Le style n'est pas encore confirmé pour tout le jeu : la question lui est posée.
 
