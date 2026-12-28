@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Bestiaire à 53 espèces, trois finitions légères, sept événements tirés au sort (proposition d'Astra, contrôlée par Claude)
+Pour répondre à la demande de Théo, on retient la proposition D96 d'Astra, dont Claude a refait tous les calculs : cinq espèces remplacées par plus impressionnant (Sunbloom Kirin à la place du Pony, etc.) et trois ajoutées (Sunfire Phoenix Mythic, Tempest Roc Legendary, Eclipse Peacock Secret) ; trois finitions légères (Speckled ×1,05, Gingham ×1,10, Embossed ×1,20, 20 % à elles trois) en plus de Golden, Rainbow et Origami, sans cumul ; les quatre tailles gardées ; sept événements tirés au sort toutes les dix minutes, chacun avec sa chance, de Tailwind (30 %) à Celestial Eclipse (2 %). Détail et partage du travail : `modeles/reference/astra-D96/CONTROLE-CLAUDE.md`. Tout reste sur une branche en brouillon : Théo peut refuser une créature, un chiffre ou un événement d'un mot.
+
 ## 2026-12-28 — Créatures : variantes, « plus wow = plus rare », tailles et événements au hasard
 Demande de Théo : de nouvelles créatures par Astra ; des variantes qui augmentent un peu le rendement ; une créature plus impressionnante doit être un animal plus rare ; des tailles différentes ; des événements spéciaux avec un taux de chance. Le jeu a déjà quatre tailles, trois mutations rares (Golden, Rainbow, Origami) et deux événements qui alternent toutes les dix minutes : on part de là. À faire : des variantes légères et fréquentes en plus des mutations rares, l'échelle des espèces revue pour que la rareté se voie, les tailles visibles sur les nouveaux modèles, et des événements tirés au sort avec leurs chances. Les règles sont à Astra (`Catalogue`, `Formules`, `Regles`), le serveur et l'affichage à Claude.
 
