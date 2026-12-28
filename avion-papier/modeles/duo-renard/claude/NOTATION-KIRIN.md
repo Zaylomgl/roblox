@@ -31,6 +31,14 @@ Les deux notes sont loin du 90 demandé par Théo.
 2. **Les bois enroulés** : des volutes qui se referment, avec les fleurs au bout, au lieu de branches droites.
 3. **La selle et les jambes** : une selle dense de feuilles nervurées et une volute dorée par jambe. Le budget de jeu laisse de la place : 11 962 triangles sur 20 000 possibles par maillage.
 
+## Proposition de Claude pour le premier manque : la couronne (`claude/kirin_claude.py`)
+Une proposition à soumettre à Astra, pas une version retenue. Le script appelle sa construction sans la changer et ajoute, après sa crinière, deux rangs de flammes autour de la tête (25 feuilles), faites avec sa fonction `Kirin.lame` et ses teintes. Rendus dans `claude/sortie-kirin-couronne/`.
+
+- Haute définition : 51 830 triangles (46 730 sans la couronne), 299 objets, 0 feuille non fermée. Version de jeu : 13 938 triangles (11 962 sans), au-dessus du plafond de 12 000 qu'Astra s'était fixé, sous les 20 000 de Roblox. Son contrôle passe dans les deux cas : trois appuis, aucune pièce isolée, aucun repli.
+- Ce que ça apporte : la tête a enfin une couronne, la silhouette se rapproche de la cible, les yeux, les oreilles et les bois restent visibles.
+- Ce qui reste faible : la couronne de la cible est deux fois plus grande et ses pointes s'enroulent ; ici elles s'enroulent peu ; les flammes du rang avant mordent un peu sur le front. Je ne me note pas : ce serait valider mon propre travail.
+- Suite prévue : mission D103 d'Astra (consigne prête dans `claude-amelioration`, pas lancée), qui reprend, corrige ou refuse cette proposition et traite les bois et la selle.
+
 ## Version de jeu soudée (Claude, `claude/kirin_jeu.py`)
 Le script d'Astra produit 156 objets. `kirin_jeu.py` appelle sa construction et son contrôle sans rien changer au dessin, puis soude tout en **un maillage** : 11 962 triangles, 6 293 sommets, aucune arête ouverte, 156 pièces fermées, couleurs de sommets « Col » et coordonnées « Palette » vers `palette.png` (256 × 96 px, 24 teintes dont 23 utilisées). Sorties dans `claude/sortie-kirin-jeu/` : `kirin-jeu.fbx`, `kirin-jeu.glb`, `palette.png`, `jeu.json`.
 

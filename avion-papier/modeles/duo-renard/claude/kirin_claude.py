@@ -1,0 +1,89 @@
+"""Proposition de Claude pour le Sunbloom Kirin : la crinière en soleil (28/12/2026).
+
+Le Kirin est d'Astra (`astra/kirin.py`, mission D102). Face à l'image cible, ce qui manque le
+plus est la couronne de flammes autour de la tête (`claude/NOTATION-KIRIN.md`). Ce script ne
+touche pas à son fichier : il appelle sa construction telle quelle et ajoute, après sa crinière,
+une couronne de feuilles faites avec SON constructeur (`Kirin.lame`), dans SES teintes.
+
+C'est une proposition à lui soumettre, pas une version retenue.
+
+Lancer (module bpy, ou Blender sans fenêtre) :
+    python3 claude/kirin_claude.py <dossier de sortie> [jeu] [brouillon]
+"""
+
+import os
+import sys
+from math import cos, pi, radians, sin
+
+import bpy  # noqa: F401  (avant bmesh : dans le module Python, bmesh n'existe qu'après bpy)
+
+sys.dont_write_bytecode = True
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ICI, "..", "astra"))
+import kirin  # noqa: E402
+
+V = kirin.V
+presenter = kirin.presenter
+# Dans le repère de la tête d'Astra : x de côté, d vers l'avant du visage, z vers le haut.
+AVANT = (kirin.TETE @ V((0, -1, 0))).normalized()
+CENTRE_Z = 8  # hauteur du centre de la couronne, au niveau des yeux
+
+# Un rang : (nombre de feuilles, premier et dernier angle en degrés (0 = côté, 90 = dessus),
+#            rayon d'attache, longueur, recul de l'attache, recul au milieu, largeur,
+#            teintes en alternance, décalage d'angle du rang, feuilles sautées en jeu).
+RANGS = (
+    (13, -38, 218, 66, 172, -42, 62, 54, ("or", "ambre", "soleil"), 0.0, ()),
+    (12, -28, 208, 60, 124, -22, 40, 46, ("miel", "soleil", "or"), 0.5, (1, 3, 5, 7, 9, 11)),
+)
+
+
+def _point(rayon, angle, recul):
+    return kirin.tete(rayon * cos(angle), -recul, CENTRE_Z + rayon * sin(angle))
+
+
+def couronne(k):
+    """Deux rangs de flammes autour de la tête, la pointe enroulée vers le haut."""
+    for rang, (nombre, debut, fin, attache, longueur, recul0, recul1, largeur, teintes, decalage, sautees) in enumerate(RANGS):
+        for i in range(nombre):
+            angle = radians(debut + (fin - debut) * (i + decalage * (i < nombre - 1)) / (nombre - 1))
+            # Les flammes du dessus sont plus longues, celles du bas plus courtes (le cou est là).
+            hauteur = max(0., sin(angle))
+            l = longueur * (.78 + .34 * hauteur) * (1 + .07 * sin(2.3 * i + rang))
+            sens = 1 if cos(angle) > 0 else -1  # la pointe s'enroule vers le dessus de la tête
+            tour = .30 * sens * (1 - .55 * hauteur)
+            trajet = [
+                _point(attache, angle, recul0),
+                _point(attache + .34 * l, angle + .12 * tour, recul0 + .55 * recul1),
+                _point(attache + .70 * l, angle + .42 * tour, recul0 + recul1),
+                _point(attache + l, angle + tour, recul0 + .62 * recul1),
+            ]
+            k.lame("Crinière", "crinière", teintes[i % len(teintes)], trajet, largeur * (.9 + .2 * hauteur),
+                   AVANT, secondaire=i in sautees, ep=2.05)
+
+
+_criniere_astra = kirin.criniere
+
+
+def _criniere(k):
+    _criniere_astra(k)
+    couronne(k)
+
+
+def construire(jeu):
+    """Le Kirin d'Astra, avec la couronne ajoutée après sa crinière."""
+    kirin.criniere = _criniere
+    try:
+        return kirin.construire(jeu)
+    finally:
+        kirin.criniere = _criniere_astra
+
+
+if __name__ == "__main__":
+    sortie, brouillon = presenter.arguments()
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    jeu = "jeu" in args[1:]
+    os.makedirs(sortie, exist_ok=True)
+    construire(jeu)
+    triangles, isoles, replis, sol, appuis = kirin.controle()
+    print("COURONNE", {"jeu": jeu, "triangles": triangles, "isoles": len(isoles), "replis": len(replis), "sol": sol, "appuis": appuis})
+    presenter.tout(sortie, brouillon)
