@@ -1,5 +1,8 @@
 # Journal des décisions
 
+## 2026-12-28 — Deuxième animal en papier découpé : le Sunbloom Kirin, avec sa version de jeu dès le départ
+Le renard a montré qu'une version haute définition faite seule (67 600 triangles) oblige à tout réduire après coup, et que la réduction s'arrête vers 14 600 triangles. Pour le Kirin (mission D102 d'Astra), le même script produit les deux versions, avec 12 000 triangles au plus pour celle du jeu. Le Kirin est choisi parce qu'il fait partie des créatures demandées par Théo le 28/12, qu'il est Legendary dès la première zone, et que c'est un quadrupède (les fonctions du renard resservent). Choix réversible, pris par Claude.
+
 ## 2026-12-28 — Une finition légère ne brille pas ; les créatures en plus ont leur ligne dans l'index
 Speckled, Gingham et Embossed ne changent que l'habillage d'une partie des pièces : ni lueur, ni particules, ni silhouette, pour qu'une créature commune ne paraisse jamais plus impressionnante qu'une plus rare (règle de Théo). Les espèces hors des six qui complètent une zone (Tempest Roc, Sunfire Phoenix et les trois secrètes) sont montrées sur une ligne à part de l'index : la règle des six par zone, écrite par Astra, ne change pas. Choix réversibles, pris par Claude.
 
