@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Catalogue = require(Partage.Catalogue)
+local Guide = require(Partage.Guide)
 local Textes = require(Partage.Textes)
 local Etat = require(script.Parent.Etat)
 local UI = require(script.Parent.UI)
@@ -102,8 +103,13 @@ local function actualiser()
 	else
 		viser(nil)
 	end
-	local visible = consigne ~= nil and VolClient.phase ~= "eclosion" and not UI.panneauOuvert()
-	bandeau.Visible = visible
+	-- Règle commune (Partage/Guide) : rien au milieu de l'écran pendant un vol.
+	local phase = VolClient.phase
+	bandeau.Visible = Guide.visible(etape, phase, consigne ~= nil, UI.panneauOuvert() ~= nil)
+	bandeau.Position = if Guide.enBas(phase) then UDim2.new(0.5, 0, 1, -20) else UDim2.new(0.5, 0, 1, -228)
+	if not Guide.fleche(phase) then
+		fleche.Enabled = false
+	end
 	if consigne then
 		texte.Text = consigne
 	end
@@ -148,7 +154,13 @@ function Tutoriel.demarrer()
 	signe.TextStrokeTransparency = 0
 	signe.Parent = fleche
 	fleche.Parent = joueur:WaitForChild("PlayerGui")
+	local dernierePhase = VolClient.phase
 	RunService.RenderStepped:Connect(function()
+		-- la consigne suit le changement de phase à l'image près (jauge, vol, éclosion)
+		if VolClient.phase ~= dernierePhase then
+			dernierePhase = VolClient.phase
+			actualiser()
+		end
 		if fleche.Enabled then
 			fleche.StudsOffsetWorldSpace = Vector3.new(0, 12 + math.sin(os.clock() * 4) * 1.5, 0)
 		end

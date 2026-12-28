@@ -1,5 +1,28 @@
 # Journal des décisions
 
+## 2026-12-28 — Bestiaire à 53 espèces, trois finitions légères, sept événements tirés au sort (proposition d'Astra, contrôlée par Claude)
+Pour répondre à la demande de Théo, on retient la proposition D96 d'Astra, dont Claude a refait tous les calculs : cinq espèces remplacées par plus impressionnant (Sunbloom Kirin à la place du Pony, etc.) et trois ajoutées (Sunfire Phoenix Mythic, Tempest Roc Legendary, Eclipse Peacock Secret) ; trois finitions légères (Speckled ×1,05, Gingham ×1,10, Embossed ×1,20, 20 % à elles trois) en plus de Golden, Rainbow et Origami, sans cumul ; les quatre tailles gardées ; sept événements tirés au sort toutes les dix minutes, chacun avec sa chance, de Tailwind (30 %) à Celestial Eclipse (2 %). Détail et partage du travail : `modeles/reference/astra-D96/CONTROLE-CLAUDE.md`. Tout reste sur une branche en brouillon : Théo peut refuser une créature, un chiffre ou un événement d'un mot.
+
+## 2026-12-28 — Créatures : variantes, « plus wow = plus rare », tailles et événements au hasard
+Demande de Théo : de nouvelles créatures par Astra ; des variantes qui augmentent un peu le rendement ; une créature plus impressionnante doit être un animal plus rare ; des tailles différentes ; des événements spéciaux avec un taux de chance. Le jeu a déjà quatre tailles, trois mutations rares (Golden, Rainbow, Origami) et deux événements qui alternent toutes les dix minutes : on part de là. À faire : des variantes légères et fréquentes en plus des mutations rares, l'échelle des espèces revue pour que la rareté se voie, les tailles visibles sur les nouveaux modèles, et des événements tirés au sort avec leurs chances. Les règles sont à Astra (`Catalogue`, `Formules`, `Regles`), le serveur et l'affichage à Claude.
+
+## 2026-12-28 — Style des animaux choisi par Théo : papier découpé en couches
+**Ce qu'on pensait** : le style restait à choisir entre rond, cube et papier plié, sur des planches de Claude.
+**Pourquoi on a tourné** : Théo a envoyé une image d'exemple en papier en couches, a demandé l'aide d'Astra, puis a validé les images d'Astra dans ce style : « yes go essaye de les modéliser avec astra etc », « comparer vous et essayer de travailler ensemble ».
+**Ce qui a changé** : les animaux se font en papier découpé en couches (`modeles/reference/astra-D92/`). Claude et Astra modélisent chacun le renard en vraie 3D sur un banc de présentation commun (`modeles/duo-renard/`), se notent l'un l'autre sur la même grille et gardent le meilleur avant les 49 autres espèces. Le style des décors n'est pas encore choisi.
+
+## 2026-12-28 — Animaux : Astra prend la main sur l'allure, à la demande de Théo
+En voyant le premier renard en papier en couches de Claude, Théo a répondu : « demande à chat gpt astra de t'aider ça sera mieux ». Astra (mission D92) critique ce renard face à l'image d'exemple, propose la voie de fabrication pour 50 espèces en vrais modèles 3D gratuits, et produit ses propres planches d'animaux avec une bible de style. Claude contrôle chaque image et chaque source ; le style de tout le bestiaire reste le choix de Théo.
+
+## 2026-12-28 — Direction donnée par Théo pour les animaux : une image d'exemple en papier en couches
+Théo demande des animaux « extraordinaires, avec des effets, des détails » et envoie une image d'exemple : un renard fait de bandes de papier superposées, très détaillé, sur un socle (`modeles/reference/exemple-theo-renard-papier.png`). On s'en inspire sans la recopier : même technique, autre pose, autre décor. Le style n'est pas encore confirmé pour tout le jeu : la question lui est posée.
+
+## 2026-12-28 — Ordre de la refonte visuelle fixé par Théo
+Théo demande de reprendre la refonte visuelle complète, dans cet ordre : animaux en vrais modèles cohérents, titres, animation de lancement, décors et arbres, avions, interface, nouveaux animaux. Le style (rond, cube ou papier plié) n'est pas choisi : tant qu'il ne l'est pas, on n'avance que ce qui n'en dépend pas. Ni mise en ligne d'images ou de modèles, ni publication, ni fusion sans son accord.
+
+## 2026-12-27 — Critère de fin du projet fixé par Théo : 90/100 à la revue indépendante
+Le projet n'est déclaré terminé qu'avec au moins 90/100 à la revue indépendante (ChatGPT) de la version livrée, sans défaut bloquant. 95 doit rester atteignable, sans gonfler les notes. Une étape réussie n'est pas la fin du projet : chaque demande de revue dit « étape » ou « projet ».
+
 ## 2026-12-27 — Refonte visuelle demandée par Théo, à reprendre le 28/12
 Théo a vu le jeu dans Studio et demande de tout reprendre côté visuel. Ses mots : l'interface est « horrible, à retravailler tout » ; les animaux sont « horribles », c'est la priorité ; « les titres sont dans le sol » ; les décors et les arbres sont « nuls » ; les avions ne sont « pas ouf » ; il faut une animation au lancement ; de nouveaux animaux viendront ensuite. Il a demandé d'arrêter pour ce soir et de reprendre demain.
 Constat de Claude sur deux captures du jeu en vol : tout est fait de pièces de base (arbres en boîtes empilées, avion plat), le personnage est debout sur l'avion, la consigne du guide reste au milieu de l'écran pendant le vol. Un premier essai de trois styles d'animaux (rond, cube, papier plié) est rendu dans `modeles/essais/styles-animaux-2026-12-27.jpg` : Théo ne l'a pas encore vu, et Claude ne l'a pas encore contrôlé.

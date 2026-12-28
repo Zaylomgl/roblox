@@ -872,8 +872,9 @@ local function construireZone(dossier: Folder, zone, suivante, hasard: Random)
 				couleur = Color3.fromRGB(30, 30, 40),
 				transparence = 0.25,
 			})
-			panneau(pancarte, Enum.NormalId.Front, zone.nom, ambiance.accent, 10)
-			panneau(pancarte, Enum.NormalId.Back, zone.nom, ambiance.accent, 10)
+			-- seuls les noms des zones proches s'affichent : de loin ils s'empilaient à l'écran
+			panneau(pancarte, Enum.NormalId.Front, zone.nom, ambiance.accent, 10).MaxDistance = 1400
+			panneau(pancarte, Enum.NormalId.Back, zone.nom, ambiance.accent, 10).MaxDistance = 1400
 			pylone.CastShadow = false
 		end
 		piece(dossier, {
@@ -886,17 +887,44 @@ local function construireZone(dossier: Folder, zone, suivante, hasard: Random)
 		})
 	end
 
-	-- Bornes de distance tous les 100 studs
+	-- Bornes de distance : une ligne fine au sol tous les 100 studs, et des panneaux dressés
+	-- au bord de chaque couloir (tous les 100 studs jusqu'à 1 000, puis tous les 500).
+	-- Avant, le nombre était peint à plat sur le sol, au centre de la carte : à hauteur de
+	-- joueur, à 60 studs, il occupait environ 22 pixels de haut, écrasé, et il était hors de
+	-- vue depuis les terrains éloignés du centre. Théo, le 27/12/2026 : « les titres sont
+	-- dans le sol ». Rendu des nouveaux panneaux non vérifié dans le moteur.
 	local premiere = math.ceil(math.max(debut, 100) / 100) * 100
 	for zBorne = premiere, fin - 1, 100 do
-		local borne = piece(dossier, {
-			nom = "Borne",
-			taille = Vector3.new(46, 0.2, 18),
+		piece(dossier, {
+			nom = "LigneBorne",
+			taille = Vector3.new(M.demiLargeur * 2 - 40, 0.2, 1.2),
 			cf = CFrame.new(0, 0.15, zBorne),
-			couleur = ambiance.sol:Lerp(Color3.new(0, 0, 0), 0.18),
+			couleur = ambiance.sol:Lerp(Color3.new(1, 1, 1), 0.35),
 			matiere = Enum.Material.SmoothPlastic,
 		})
-		panneau(borne, Enum.NormalId.Top, tostring(zBorne), Color3.new(1, 1, 1), 8)
+		if zBorne <= 1000 or zBorne % 500 == 0 then
+			for indice = 1, M.terrains do
+				local x = Ambiances.xTerrain(indice) + 14
+				piece(dossier, {
+					nom = "Poteau",
+					taille = Vector3.new(0.6, 6.4, 0.6),
+					cf = CFrame.new(x, 3.2, zBorne),
+					couleur = Color3.fromRGB(120, 86, 58),
+					matiere = Enum.Material.Wood,
+				})
+				local plaque = piece(dossier, {
+					nom = "Borne",
+					taille = Vector3.new(9, 3.6, 0.4),
+					cf = CFrame.new(x, 8, zBorne),
+					couleur = Color3.fromRGB(30, 30, 40),
+					matiere = Enum.Material.SmoothPlastic,
+				})
+				for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+					-- lisible de face comme de dos ; invisible au loin pour ne pas charger l'écran
+					panneau(plaque, face, tostring(zBorne), Color3.new(1, 1, 1), 20).MaxDistance = 450
+				end
+			end
+		end
 	end
 
 	-- Décor semé

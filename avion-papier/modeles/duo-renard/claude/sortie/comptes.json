@@ -1,0 +1,30 @@
+{
+ "triangles_total": 65722,
+ "triangles_par_groupe": {
+  "corps": 11400,
+  "criniere": 1050,
+  "cuisses": 1500,
+  "dos": 3772,
+  "epaules": 1200,
+  "manchettes": 2440,
+  "oreilles": 2328,
+  "pattes": 10048,
+  "poitrail": 2400,
+  "queue": 8856,
+  "tete": 17432,
+  "ventre": 732,
+  "yeux": 2564
+ },
+ "objets": 213,
+ "feuilles_de_papier": 188,
+ "feuilles_non_fermees": 0,
+ "plus_gros_maillage": 11400,
+ "limite_roblox_par_maillage": 20000,
+ "taille": [
+  1.467,
+  3.675,
+  2.668
+ ],
+ "brouillon": false,
+ "blender": "5.3.1"
+}

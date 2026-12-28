@@ -64,8 +64,18 @@ end)
 implementer("HttpService", "JSONDecode", function(_, texte)
 	return serde.decode("json", texte)
 end)
-implementer("Player", "IsFriendsWith", function()
-	return false
+-- Amitiés de la doublure : paires "petit:grand" amies, compteur d'appels, panne simulée.
+-- Seul IsFriendsWithAsync existe ici : IsFriendsWith est déprécié dans Roblox.
+local amitiesEssai: { [string]: boolean } = {}
+local appelsAmitie = 0
+local amitieEnPanne = false
+implementer("Player", "IsFriendsWithAsync", function(self, autreId)
+	appelsAmitie += 1
+	if amitieEnPanne then
+		error("HTTP 500 (panne simulée)")
+	end
+	local a, b = math.min(self.UserId, autreId), math.max(self.UserId, autreId)
+	return amitiesEssai[a .. ":" .. b] == true
 end)
 implementer("Player", "Kick", function(self, message)
 	error("Kick : " .. tostring(message))
@@ -158,14 +168,25 @@ verifier("arrivée d'un joueur")
 local canaux = game:GetService("ReplicatedStorage"):FindFirstChild("Reseau")
 local action = moteur:callback(canaux.Action, "OnServerInvoke")
 assert(action, "OnServerInvoke absent")
-local function etat()
-	local dernier
-	for _, evenement in moteur.evenementsClient do
-		if evenement.remote == canaux.Etat or evenement[1] == canaux.Etat then
-			dernier = evenement
+-- Le dernier résumé envoyé au joueur (copie du profil faite par les règles) et le nombre
+-- d'envois : c'est ce que le joueur voit. Avant le 28/12/2026 cette lecture ne trouvait
+-- jamais rien et l'essai ne jugeait ni l'argent ni la puissance (relecture D86, important 10).
+-- Rend le résumé, la session (amis, heure…) et le rang de l'envoi. Les envois sont
+-- reconnus à leur forme : un résumé (table avec « lancers ») suivi d'une table de session.
+local function dernierEnvoi(pour)
+	for rang = #moteur.evenementsClient, 1, -1 do
+		local envoi = moteur.evenementsClient[rang]
+		local resume, seance = envoi.args[1], envoi.args[2]
+		if envoi.joueur == pour and type(resume) == "table" and resume.lancers ~= nil and type(seance) == "table" then
+			return resume, seance, rang
 		end
 	end
-	return dernier
+	return nil, nil, 0
+end
+local function etat()
+	local resume = dernierEnvoi(joueur)
+	assert(type(resume) == "table", "aucun état reçu par le joueur")
+	return resume
 end
 
 local terrain
@@ -216,14 +237,29 @@ if not ok1 then
 end
 assert(ok1, "lancer refusé : " .. tostring(info))
 assert(type(info.distanceBase) == "number" and info.distanceBase > 0, "distance de base absente")
-local ok2, raison2 = action(joueur, "atterrir", 2)
+-- Les distances annoncées : une par nombre d'anneaux, croissantes, et une durée de vol.
+assert(type(info.cibles) == "table" and #info.cibles == info.anneauxMax + 1, "distances annoncées absentes")
+for k = 2, #info.cibles do
+	assert(info.cibles[k] >= info.cibles[k - 1], "les distances annoncées doivent croître avec les anneaux")
+end
+assert(type(info.duree) == "number" and info.duree > 0, "durée de vol annoncée absente")
+local ok2, raison2 = action(joueur, "atterrir", 2, info.numero)
 assert(ok2 == false and raison2 == "trop_tot", "un atterrissage immédiat doit être refusé : " .. tostring(raison2))
 moteur:avancer(6)
-local ok3, resultat = action(joueur, "atterrir", 99)
+local ok3, resultat = action(joueur, "atterrir", 99, info.numero)
 assert(ok3, "atterrissage refusé : " .. tostring(resultat))
 assert(
 	resultat.distance <= info.distanceBase * (1 + 0.025 * info.anneauxMax) + 1,
 	"les anneaux déclarés ne sont pas plafonnés"
+)
+-- Ce que le joueur a vu à l'écran est ce qu'il gagne : 99 anneaux déclarés sont ramenés au
+-- maximum, et la distance créditée est exactement la distance annoncée pour ce maximum.
+assert(
+	math.abs(resultat.distance - info.cibles[info.anneauxMax + 1]) < 1e-6,
+	("distance créditée %s différente de la distance annoncée %s"):format(
+		tostring(resultat.distance),
+		tostring(info.cibles[info.anneauxMax + 1])
+	)
 )
 print(
 	("     vol : %d studs, zone %s, créature %s (%s), destination %s"):format(
@@ -237,8 +273,78 @@ print(
 verifier("vol complet, anneaux plafonnés")
 
 -- Deuxième atterrissage sans vol : refusé
-local ok4 = action(joueur, "atterrir", 0)
+local ok4 = action(joueur, "atterrir", 0, info.numero)
 assert(ok4 == false, "un atterrissage sans vol doit être refusé")
+
+-- Le résumé reçu par le joueur dit la même chose que le résultat du vol
+do
+	local e = etat()
+	assert(e.lancers == 1, "le lancer n'est pas compté : " .. tostring(e.lancers))
+	assert(
+		math.abs(e.meilleureDistance - resultat.distance) < 1e-6,
+		"meilleure distance différente du vol : " .. tostring(e.meilleureDistance)
+	)
+	assert(e.index[resultat.creature.espece] ~= nil, "l'espèce obtenue n'est pas dans la collection")
+end
+verifier("résumé du joueur conforme au vol")
+
+-- Deuxième vol, posé avec UN anneau : la distance créditée est celle annoncée pour un
+-- anneau, ni celle de zéro ni celle de deux. (Le premier vol, posé au maximum, ne voit pas
+-- une liste décalée d'un cran : l'essai de mutation l'a montré le 27/12/2026.)
+aller(terrain.PasDeTir)
+local okB, infoB = action(joueur, "lancer", 0.5)
+assert(okB, "deuxième lancer refusé : " .. tostring(infoB))
+assert(infoB.anneauxMax >= 2, "ce vol devait proposer au moins deux anneaux")
+assert(
+	infoB.cibles[1] < infoB.cibles[2] and infoB.cibles[2] < infoB.cibles[3],
+	"un anneau de plus doit allonger le vol"
+)
+moteur:avancer(6)
+-- Une demande en retard, partie avec le numéro du premier vol, ne pose pas ce vol-ci.
+assert(type(info.numero) == "number" and type(infoB.numero) == "number", "numéro de vol absent")
+assert(infoB.numero ~= info.numero, "deux vols portent le même numéro")
+local okPerime, raisonPerime = action(joueur, "atterrir", 1, info.numero)
+assert(okPerime == false, "un atterrissage avec un numéro de vol périmé a été accepté")
+assert(raisonPerime == "vol_perime", "refus inattendu pour un numéro périmé : " .. tostring(raisonPerime))
+-- Le vol en cours n'a pas été fermé par la demande périmée : la bonne demande, juste après,
+-- est acceptée (le résumé envoyé au joueur ne contient pas le billet de vol : rien à y lire).
+local okC, resultatB = action(joueur, "atterrir", 1, infoB.numero)
+assert(okC, "deuxième atterrissage refusé : " .. tostring(resultatB))
+assert(
+	math.abs(resultatB.distance - infoB.cibles[2]) < 1e-6,
+	("distance créditée %s différente de la distance annoncée pour un anneau %s"):format(
+		tostring(resultatB.distance),
+		tostring(infoB.cibles[2])
+	)
+)
+assert(etat().lancers == 2, "le deuxième lancer n'est pas compté")
+verifier("deuxième vol : un anneau, distance créditée = distance annoncée, numéro périmé refusé")
+
+-- Troisième vol, sans aucun retour du joueur : au bout de son délai, le serveur le pose
+-- lui-même, une seule fois, sans anneau, et le crédite. (Le 28/12/2026, l'ajout du numéro de
+-- vol avait cassé ce chemin sans qu'aucun essai ne le voie : d'où ce contrôle.)
+aller(terrain.PasDeTir)
+local okD, infoD = action(joueur, "lancer", 0.5)
+assert(okD, "troisième lancer refusé : " .. tostring(infoD))
+local avantDelai = #moteur.evenementsClient
+moteur:avancer(50)
+local posesDOffice, resultatD = 0, nil
+for rang = avantDelai + 1, #moteur.evenementsClient do
+	local envoi = moteur.evenementsClient[rang]
+	if envoi.joueur == joueur and envoi.args[1] == "atterrissage_force" then
+		posesDOffice += 1
+		resultatD = envoi.args[2]
+	end
+end
+assert(posesDOffice == 1, "le vol sans retour doit être posé une fois par le serveur : " .. posesDOffice)
+assert(
+	type(resultatD) == "table" and math.abs(resultatD.distance - infoD.cibles[1]) < 1e-6,
+	"vol posé d'office : la distance sans anneau était attendue"
+)
+assert(etat().lancers == 3, "le vol posé d'office n'est pas compté : " .. tostring(etat().lancers))
+local okTard, raisonTard = action(joueur, "atterrir", 0, infoD.numero)
+assert(okTard == false and raisonTard == "pas_en_vol", "atterrissage tardif après un vol posé d'office")
+verifier("troisième vol : sans retour du joueur, posé et crédité une fois par le serveur")
 
 -- Le terrain montre la créature
 moteur:avancer(2)
@@ -247,12 +353,45 @@ assert(
 	"la créature n'apparaît pas sur le terrain"
 )
 
--- Soufflerie puis encaissement
+-- Soufflerie puis encaissement : la puissance puis l'argent doivent réellement monter.
+-- « synchroniser » redemande le résumé complet (et prouve au passage que l'action existe).
+local function resumeFrais()
+	local avant = #moteur.evenementsClient
+	local okSync = action(joueur, "synchroniser")
+	assert(okSync == true, "l'action synchroniser est refusée")
+	local resume, _, rang = dernierEnvoi(joueur)
+	assert(rang > avant, "synchroniser n'a renvoyé aucun état")
+	return resume
+end
+local puissanceAvant = resumeFrais().puissance
 aller(terrain.Soufflerie)
 moteur:avancer(5)
+local apresSoufflerie = resumeFrais()
+assert(
+	apresSoufflerie.puissance > puissanceAvant,
+	("la soufflerie n'a pas augmenté la puissance : %s → %s"):format(
+		tostring(puissanceAvant),
+		tostring(apresSoufflerie.puissance)
+	)
+)
+local argentAvant = apresSoufflerie.argent
 aller(terrain.Encaissement)
 moteur:avancer(30)
-verifier("soufflerie et encaissement")
+local apresEncaissement = resumeFrais()
+assert(
+	apresEncaissement.argent > argentAvant,
+	("l'encaissement n'a rien rapporté : %s → %s"):format(tostring(argentAvant), tostring(apresEncaissement.argent))
+)
+print(
+	("     puissance %s → %s, argent %s → %s"):format(
+		tostring(puissanceAvant),
+		tostring(apresSoufflerie.puissance),
+		tostring(argentAvant),
+		tostring(apresEncaissement.argent)
+	)
+)
+verifier("soufflerie et encaissement : puissance et argent en hausse")
+local puissanceGagnee, argentGagne = apresSoufflerie.puissance, apresEncaissement.argent
 
 -- Actions inconnues ou fausses
 for _, essai in
@@ -273,9 +412,187 @@ do
 end
 verifier("demandes fausses refusées sans erreur")
 
+-- Frontière de chaque action (relecture D86, important 3). La liste est écrite ici, à part
+-- du serveur : nom → nombre d'arguments attendu.
+local FRONTIERE = {
+	lancer = 1,
+	atterrir = 2,
+	collecter = 0,
+	synchroniser = 0,
+	acheterAvion = 1,
+	equiperAvion = 1,
+	ameliorerSalle = 0,
+	acheterEmplacement = 0,
+	placer = 1,
+	ranger = 1,
+	vendre = 1,
+	vendreTout = 1,
+	meilleurEnclos = 0,
+	renaitre = 0,
+	reclamerQuete = 1,
+	utiliserCode = 1,
+	reclamerQuotidien = 0,
+	reclamerPalier = 1,
+	quetesDuJour = 0,
+	tutoriel = 1,
+	reglage = 2,
+}
+-- Toute action déclarée par le serveur doit figurer dans la liste (lecture du source).
+do
+	local lu, source = pcall(fs.readFile, "avion-papier/src/Serveur/Principal.server.luau")
+	assert(lu, "source du serveur introuvable : lancer l'essai depuis la racine du dépôt")
+	local declarees = {}
+	for nom in string.gmatch(source, "function ACTIONS%.([%a_]+)") do
+		declarees[nom] = true
+	end
+	local simples = string.match(source, "local SIMPLES = (%b{})")
+	assert(simples, "table SIMPLES introuvable dans le serveur")
+	for nom in string.gmatch(simples, "([%a_]+) = Regles%.") do
+		declarees[nom] = true
+	end
+	local nombre = 0
+	for nom in declarees do
+		nombre += 1
+		assert(FRONTIERE[nom] ~= nil, "action du serveur sans contrôle de frontière : " .. nom)
+	end
+	for nom in FRONTIERE do
+		assert(declarees[nom], "action contrôlée mais absente du serveur : " .. nom)
+	end
+	print("     frontière : " .. nombre .. " actions déclarées, toutes contrôlées")
+end
+-- Hors des dalles : le temps peut avancer (pour la réserve de demandes) sans encaissement.
+placer(roblox.Vector3.new(0, 3, -60))
+moteur:avancer(3)
+local function photo()
+	local e = resumeFrais()
+	local avions = 0
+	for _ in e.avions do
+		avions += 1
+	end
+	return table.concat({
+		e.argent,
+		e.emplacements,
+		e.avion,
+		avions,
+		#e.enclos,
+		#e.sac,
+		e.puissance,
+		e.renaissances,
+		e.niveauSalle,
+		e.lancers,
+	}, "|")
+end
+local avantFrontiere = photo()
+local demandes = 0
+local function refuse(raisonAttendue: string?, ...)
+	demandes += 1
+	if demandes % 6 == 0 then
+		moteur:avancer(1) -- la réserve de demandes se recharge
+	end
+	local reussi, raison = action(joueur, ...)
+	local nom = tostring((...))
+	assert(reussi == false, "demande acceptée à tort : " .. nom)
+	if raisonAttendue then
+		assert(
+			raison == raisonAttendue,
+			("%s : refus « %s » au lieu de « %s »"):format(nom, tostring(raison), raisonAttendue)
+		)
+	end
+end
+for nom, arite in FRONTIERE do
+	-- un argument de trop
+	local trop = { nom }
+	for k = 1, arite + 1 do
+		trop[k + 1] = 1
+	end
+	refuse("arguments_invalides", table.unpack(trop))
+	-- un argument de moins
+	if arite >= 1 then
+		local moins = { nom }
+		for k = 1, arite - 1 do
+			moins[k + 1] = 1
+		end
+		refuse("arguments_invalides", table.unpack(moins))
+	end
+end
+refuse("hors_encaissement", "collecter")
+refuse("filtre_invalide", "vendreTout", "tout")
+refuse(nil, "equiperAvion", "inconnu")
+refuse(nil, "equiperAvion", "cahier") -- avion réel, non possédé
+refuse(nil, "acheterAvion", "inconnu")
+refuse(nil, "acheterAvion", "legende") -- avion réel, hors de prix à ce stade
+refuse(nil, "placer", 999)
+refuse(nil, "ranger", 999)
+refuse(nil, "vendre", 999)
+refuse(nil, "renaitre")
+refuse(nil, "reclamerQuete", "inconnue")
+refuse(nil, "reclamerPalier", 0)
+refuse("valeur_invalide", "tutoriel", 1.5)
+refuse("valeur_invalide", "tutoriel", 4)
+refuse(nil, "reglage", "inconnu", true)
+refuse(nil, "lancer", 0.5)
+refuse("pas_en_vol", "atterrir", 1, 1)
+assert(photo() == avantFrontiere, "une demande refusée a changé le profil : " .. avantFrontiere .. " → " .. photo())
+verifier("frontière : arguments en trop ou en moins refusés, aucun effet d'une demande refusée")
+
+-- Réserve de demandes : une rafale est freinée, puis le joueur est de nouveau servi.
+moteur:avancer(5)
+local freinees = 0
+for _ = 1, 40 do
+	local _, raison = action(joueur, "synchroniser")
+	if raison == "trop_de_demandes" then
+		freinees += 1
+	end
+end
+assert(freinees >= 15 and freinees <= 20, "rafale de 40 demandes : " .. freinees .. " freinées (20 attendues)")
+moteur:avancer(5)
+assert(action(joueur, "synchroniser") == true, "le joueur n'est plus servi après une rafale")
+verifier("réserve de demandes : rafale freinée (" .. freinees .. " sur 40), service rétabli ensuite")
+
 -- Achat d'un emplacement quand l'argent suffit
 local okPlace, placeOuRaison = action(joueur, "acheterEmplacement")
 print("     achat d'un emplacement : " .. tostring(okPlace) .. " (" .. tostring(placeOuRaison) .. ")")
+-- Un achat réussi coûte vraiment de l'argent et ajoute vraiment une place
+local emplacementsFinaux = etat().emplacements
+if okPlace then
+	assert(etat().argent < apresEncaissement.argent, "l'emplacement acheté n'a rien coûté")
+	assert(emplacementsFinaux == apresEncaissement.emplacements + 1, "l'emplacement acheté n'a pas été ajouté")
+else
+	assert(emplacementsFinaux == apresEncaissement.emplacements, "un achat refusé a changé les emplacements")
+end
+
+-- Amis présents (relecture D86, important 5)
+local function amisAnnonces(): number
+	local _, seance = dernierEnvoi(joueur)
+	return seance.amis
+end
+assert(amisAnnonces() == 0, "aucun ami ne devrait être compté pour un joueur seul")
+local revenuSeul = resumeFrais().revenu
+amitiesEssai["1001:1002"] = true
+local ami = ajouterJoueur("Ami", 1002)
+moteur:avancer(2)
+assert(amisAnnonces() == 1, "l'ami présent n'est pas compté : " .. tostring(amisAnnonces()))
+assert(appelsAmitie == 1, "une paire de joueurs doit être demandée une seule fois : " .. appelsAmitie)
+assert(etat().revenu > revenuSeul, "le revenu n'augmente pas avec un ami présent")
+-- Panne passagère à l'arrivée d'un troisième joueur : l'amitié connue n'est pas perdue.
+amitieEnPanne = true
+ajouterJoueur("Inconnu", 1003)
+moteur:avancer(2)
+assert(amisAnnonces() == 1, "une panne passagère a fait perdre l'ami présent : " .. tostring(amisAnnonces()))
+-- Tant que la panne dure, les deux paires restées inconnues (1001-1003 et 1002-1003) sont
+-- redemandées, mais trois fois au plus : pas de boucle sans fin.
+local appelsPendantPanne = appelsAmitie
+moteur:avancer(300)
+local rappels = appelsAmitie - appelsPendantPanne
+assert(rappels > 0, "les paires inconnues ne sont jamais redemandées")
+assert(rappels <= 6, "le rappel d'amitié ne s'arrête jamais : " .. rappels .. " appels")
+assert(amisAnnonces() == 1, "les rappels ont changé le décompte à tort")
+amitieEnPanne = false
+-- L'ami s'en va : le décompte retombe.
+moteur:retirerJoueur(ami)
+moteur:avancer(2)
+assert(amisAnnonces() == 0, "l'ami parti est encore compté : " .. tostring(amisAnnonces()))
+verifier("amis présents : paire demandée une fois, panne sans perte, rappel borné, départ")
 
 -- Départ : le profil est sauvegardé
 moteur:retirerJoueur(joueur)
@@ -286,6 +603,20 @@ for nom, magasin in moteur.datastores do
 	magasins += 1
 	local enregistrement = magasin.donnees["joueur_1001"]
 	assert(enregistrement, "profil non sauvegardé dans " .. nom)
+	-- La fiche enregistrée dit la même chose que ce que le joueur a vécu
+	local fiche = enregistrement.donnees
+	assert(type(fiche) == "table", "fiche enregistrée illisible dans " .. nom)
+	assert(fiche.lancers == 3, "fiche : lancers = " .. tostring(fiche.lancers))
+	assert(fiche.vol == nil, "fiche : un vol en cours a été enregistré")
+	assert(fiche.puissance >= puissanceGagnee, "fiche : puissance perdue (" .. tostring(fiche.puissance) .. ")")
+	assert(fiche.argentTotal >= argentGagne, "fiche : gains perdus (" .. tostring(fiche.argentTotal) .. ")")
+	assert(fiche.emplacements == emplacementsFinaux, "fiche : emplacements = " .. tostring(fiche.emplacements))
+	assert(fiche.index[resultat.creature.espece] ~= nil, "fiche : la collection a perdu l'espèce obtenue")
+	assert(fiche.index[resultatB.creature.espece] ~= nil, "fiche : la collection a perdu la deuxième espèce")
+	assert(
+		#fiche.enclos + #fiche.sac == 3 and fiche.enclos[1].espece == resultat.creature.espece,
+		"fiche : les trois créatures obtenues ne sont pas toutes enregistrées"
+	)
 end
 assert(magasins > 0, "aucun DataStore utilisé")
 moteur:fermer()

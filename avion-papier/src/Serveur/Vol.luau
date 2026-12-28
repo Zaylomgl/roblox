@@ -11,6 +11,8 @@ local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Ambiances = require(Partage.Ambiances)
 local Regles = require(Partage.Regles)
 local Hangar = require(Partage.Hangar)
+local Pose = require(Partage.Pose)
+local Formules = require(Partage.Formules)
 local Terrains = require(script.Parent.Terrains)
 
 local Vol = {}
@@ -19,10 +21,21 @@ local PART_MIN = 0.6 -- un atterrissage avant 60 % de la durée normale du vol e
 local DUREE_MAX = 45 -- au-delà, le serveur pose l'avion lui-même
 Vol.DUREE_MAX = DUREE_MAX
 
-local vols = {} -- Player → { debut, lancer, avion, saut }
+local vols = {} -- Player → { debut, lancer, avion, saut, numero }
+
+-- Numéro public de chaque vol, donné au joueur au départ et redemandé à l'atterrissage : une
+-- demande d'atterrissage en retard, partie pour un vol déjà clos, ne peut plus poser le vol
+-- suivant (relecture D86, important 1).
+local dernierNumero = 0
 
 function Vol.enCours(joueur: Player): boolean
 	return vols[joueur] ~= nil
+end
+
+-- Numéro du vol en cours, pour le serveur lui-même (vol posé d'office au bout du délai).
+function Vol.numeroDe(joueur: Player): number?
+	local vol = vols[joueur]
+	return vol and vol.numero
 end
 
 local function humanoideDe(joueur: Player): Humanoid?
@@ -95,7 +108,9 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 
 	-- Le vol est inscrit dès la réservation du billet : si la pose de l'avion échoue,
 	-- la tentative est annulée et le joueur peut relancer (relecture D86, bloquant 2).
+	dernierNumero += 1
 	local vol = {
+		numero = dernierNumero,
 		debut = os.clock(),
 		lancer = lancer,
 		avion = nil :: Model?,
@@ -118,7 +133,11 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 		siege.CanCollide = false
 		siege.CanTouch = false
 		siege.Massless = true
-		siege.CFrame = racine.CFrame * CFrame.new(0, 0.5, 1)
+		-- Le pilote est allongé à plat ventre sur l'avion, tête vers l'avant. La formule est
+		-- dans Partage/Pose (une seule source, contrôlée par essais/pilote.luau). Avant le
+		-- 27/12/2026, le siège était à plat et le personnage restait dressé sur l'avion.
+		-- Position et rendu à régler dans Studio : non vérifiés dans le moteur.
+		siege.CFrame = Pose.siegePilote(racine.CFrame, CFrame)
 		local soudure = Instance.new("WeldConstraint")
 		soudure.Part0 = racine
 		soudure.Part1 = siege
@@ -161,6 +180,25 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 	end
 
 	vol.debut = os.clock()
+	-- Les distances annoncées au joueur sont calculées ici, une fois, à partir du billet
+	-- figé (puissance, avion, qualité, événement du départ) : une par nombre d'anneaux, de
+	-- 0 au maximum. Le joueur affiche ces valeurs au lieu de les recalculer : avant, si
+	-- l'événement de vent s'arrêtait en plein vol, l'écran et le gain divergeaient
+	-- (relecture D86 d'Astra, important 2).
+	local billet = profil.vol
+	local cibles = {}
+	for anneaux = 0, lancer.anneauxMax do
+		cibles[anneaux + 1] = Formules.distance(
+			billet.puissance,
+			billet.avion,
+			profil.renaissances,
+			billet.qualite,
+			anneaux,
+			billet.evenement
+		) or 0
+	end
+	vol.cibles = cibles
+	vol.duree = Ambiances.dureeVol(cibles[1])
 	-- Filet de sécurité : un vol jamais terminé est posé par le serveur.
 	task.delay(DUREE_MAX, function()
 		if vols[joueur] == vol and Vol.surDelai then
@@ -168,15 +206,27 @@ function Vol.lancer(joueur: Player, profil, qualite: any, contexte)
 		end
 	end)
 	return true,
-		{ distanceBase = lancer.distanceBase, anneauxMax = lancer.anneauxMax, depart = depart, avion = vol.avion }
+		{
+			distanceBase = lancer.distanceBase,
+			anneauxMax = lancer.anneauxMax,
+			depart = depart,
+			avion = vol.avion,
+			cibles = cibles,
+			duree = vol.duree,
+			numero = vol.numero,
+		}
 end
 
-function Vol.atterrir(joueur: Player, profil, anneaux: any, hasard, maintenant: number, contexte)
+function Vol.atterrir(joueur: Player, profil, anneaux: any, numero: any, hasard, maintenant: number, contexte)
 	local vol = vols[joueur]
 	if not vol then
 		return false, "pas_en_vol"
 	end
-	if os.clock() - vol.debut < PART_MIN * Ambiances.dureeVol(vol.lancer.distanceBase * 0.6) then
+	if numero ~= vol.numero then
+		return false, "vol_perime" -- demande d'un autre vol : le vol en cours n'est pas touché
+	end
+	-- même durée que celle annoncée au joueur (avant : une autre formule, plus courte)
+	if os.clock() - vol.debut < PART_MIN * (vol.duree or Ambiances.dureeVol(vol.lancer.distanceBase * 0.6)) then
 		return false, "trop_tot"
 	end
 	local ok, resultat = Regles.atterrir(profil, vol.lancer, anneaux, hasard, maintenant, contexte)

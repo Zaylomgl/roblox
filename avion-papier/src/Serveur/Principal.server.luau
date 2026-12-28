@@ -185,23 +185,85 @@ function envoyerEtat(joueur: Player)
 	end
 end
 
-local function compterAmis()
-	for joueur, session in sessions do
-		local n = 0
-		for autre in sessions do
-			if autre ~= joueur then
-				local ok, ami = pcall(function()
-					return joueur:IsFriendsWith(autre.UserId)
+-- Amis présents sur le serveur (bonus de revenu, plafonné par les règles).
+-- Relecture D86, important 5 :
+--  • IsFriendsWith est déprécié ; la référence Player donne IsFriendsWithAsync
+--    (create.roblox.com/docs/reference/engine/classes/Player, consultée le 27/12/2026) ;
+--  • une paire de joueurs n'est demandée qu'une fois tant que les deux sont là ;
+--  • une erreur passagère ne vaut ni oui ni non : la paire reste « inconnue » et sera
+--    redemandée (trois rappels au plus), une amitié déjà connue n'est pas perdue ;
+--  • les appels peuvent rendre la main : un décompte dépassé par un plus récent s'arrête ;
+--  • les secondes déjà écoulées sont payées à l'ancien taux avant de changer le nombre.
+local amities: { [string]: boolean } = {}
+local generationAmis = 0
+local RAPPELS_AMIS_MAX = 3
+local DELAI_RAPPEL_AMIS = 30
+
+local function clePaire(a: number, b: number): string
+	return if a < b then a .. ":" .. b else b .. ":" .. a
+end
+
+local function oublierAmities(userId: number)
+	local prefixe, suffixe = userId .. ":", ":" .. userId
+	for cle in amities do
+		if string.sub(cle, 1, #prefixe) == prefixe or string.sub(cle, -#suffixe) == suffixe then
+			amities[cle] = nil
+		end
+	end
+end
+
+local function compterAmis(rappel: number?)
+	generationAmis += 1
+	local generation = generationAmis
+	local presents = {}
+	for joueur in sessions do
+		table.insert(presents, joueur)
+	end
+	local comptes = {}
+	local inconnues = 0
+	for _, joueur in presents do
+		comptes[joueur] = 0
+	end
+	for i = 1, #presents do
+		for k = i + 1, #presents do
+			local a, b = presents[i], presents[k]
+			local cle = clePaire(a.UserId, b.UserId)
+			local ami = amities[cle]
+			if ami == nil then
+				local ok, reponse = pcall(function()
+					return (a :: any):IsFriendsWithAsync(b.UserId)
 				end)
-				if ok and ami then
-					n += 1
+				if generation ~= generationAmis then
+					return -- un décompte plus récent a pris le relais
+				end
+				if ok and type(reponse) == "boolean" then
+					ami = reponse
+					amities[cle] = reponse
+				else
+					inconnues += 1
 				end
 			end
+			if ami then
+				comptes[a] += 1
+				comptes[b] += 1
+			end
 		end
-		if session.amis ~= n then
+	end
+	for joueur, n in comptes do
+		local session = sessions[joueur]
+		if session and session.amis ~= n then
+			Regles.avancer(session.profil, os.time(), contexteDe(session))
 			session.amis = n
 			envoyerEtat(joueur)
 		end
+	end
+	local suivant = (rappel or 0) + 1
+	if inconnues > 0 and suivant <= RAPPELS_AMIS_MAX then
+		task.delay(DELAI_RAPPEL_AMIS, function()
+			if generation == generationAmis then
+				compterAmis(suivant)
+			end
+		end)
 	end
 end
 
@@ -287,6 +349,7 @@ local function depart(joueur: Player)
 	sessions[joueur] = nil
 	Regles.avancer(session.profil, os.time(), contexteDe(session))
 	sauvegarde:sauvegarder(cleDe(joueur), session.profil, true)
+	oublierAmities(joueur.UserId)
 	task.spawn(compterAmis)
 end
 
@@ -322,8 +385,8 @@ function ACTIONS.lancer(joueur, session, qualite)
 	return Vol.lancer(joueur, session.profil, qualite, contexteDe(session))
 end
 
-function ACTIONS.atterrir(joueur, session, anneaux)
-	local ok, resultat = Vol.atterrir(joueur, session.profil, anneaux, hasard, os.time(), contexteDe(session))
+function ACTIONS.atterrir(joueur, session, anneaux, numero)
+	local ok, resultat = Vol.atterrir(joueur, session.profil, anneaux, numero, hasard, os.time(), contexteDe(session))
 	if ok then
 		annoncerRare(joueur, resultat)
 		-- Aucun contrôle de la jauge côté serveur (voir REPONSE-CLAUDE.md, B1) : on note seulement
@@ -333,13 +396,18 @@ function ACTIONS.atterrir(joueur, session, anneaux)
 			session.suspect = true
 			warn(string.format("[Triche ?] %s : %d lancers parfaits sur %d", joueur.Name, p.perfects, p.lancers))
 		end
-	elseif resultat ~= "pas_en_vol" and resultat ~= "trop_tot" and session.profil.vol then
+	elseif resultat ~= "pas_en_vol" and resultat ~= "trop_tot" and resultat ~= "vol_perime" and session.profil.vol then
 		Regles.annulerLancer(session.profil)
 	end
 	return ok, resultat
 end
 
-function ACTIONS.collecter(_, session)
+-- Même condition que l'encaissement automatique du battement : être sur la dalle, hors vol
+-- (relecture D86, important 3 : l'action publique ne demandait pas la dalle).
+function ACTIONS.collecter(joueur, session)
+	if Vol.enCours(joueur) or not Terrains.surEncaissement(joueur) then
+		return false, "hors_encaissement"
+	end
 	Regles.avancer(session.profil, os.time(), contexteDe(session))
 	return Regles.collecter(session.profil)
 end
@@ -398,9 +466,16 @@ function ACTIONS.reglage(_, session, nom, valeur)
 	return false, "valeur_invalide"
 end
 
+-- Demande du résumé complet, sans argument : le succès suffit, l'état part après toute
+-- action réussie. Sert au joueur dont le premier état se serait perdu au démarrage
+-- (relecture D86, « initialisation à vérifier »). Limitée par les jetons comme les autres.
+function ACTIONS.synchroniser()
+	return true, true
+end
+
 local ARITES = {
 	lancer = 1,
-	atterrir = 1,
+	atterrir = 2,
 	acheterAvion = 1,
 	equiperAvion = 1,
 	placer = 1,
@@ -456,7 +531,8 @@ Vol.surDelai = function(joueur: Player)
 		Vol.abandonner(joueur)
 		return
 	end
-	local ok, resultat = Vol.atterrir(joueur, session.profil, 0, hasard, os.time(), contexteDe(session))
+	local ok, resultat =
+		Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard, os.time(), contexteDe(session))
 	if ok then
 		envoyerEtat(joueur)
 		Annonce:FireClient(joueur, "atterrissage_force", resultat)

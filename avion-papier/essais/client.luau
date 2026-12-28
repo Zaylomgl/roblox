@@ -1,0 +1,541 @@
+--[[
+	Essai hors Roblox du vol CÔTÉ JOUEUR : le vrai code de Client/VolClient.luau et de
+	Client/Eclosion.luau tourne dans le moteur simulé du dépôt (pipeline/lib/moteur.luau),
+	du lancer jusqu'au retour au repos, y compris quand ça se passe mal : erreur en plein vol,
+	erreur dans l'éclosion, réapparition du personnage à chaque moment, avion posé d'office.
+
+	Ce qui est vrai ici : VolClient, Eclosion, Essais, et tout Partage sauf Bestiaire.
+	Ce qui est doublé (essais/doublures/) : l'interface, les effets, les sons, l'état du
+	joueur (pas de réseau), la fabrique de créatures et les commandes du personnage.
+
+	Ce que cet essai attrape : erreurs d'exécution, choses laissées derrière soi (anneaux,
+	voile, écoutes), caméra ou commandes non rendues, boutons tactiles restés enfoncés.
+	Ce qu'il n'attrape pas : le rendu, la physique, le réseau, la sensation de jeu. Une
+	réussite ici ne dit pas que c'est beau ni que Roblox se comporte pareil.
+
+	Depuis la racine du dépôt :
+	  rojo build avion-papier -o /tmp/avion-papier.rbxl
+	  lune run avion-papier/essais/client /tmp/avion-papier.rbxl
+]]
+
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+local Moteur = require("../../pipeline/lib/moteur")
+
+local Vector3, CFrame, Enum, Instance = roblox.Vector3, roblox.CFrame, roblox.Enum, roblox.Instance
+
+local chemin = process.args[1] or "/tmp/avion-papier.rbxl"
+local game = roblox.deserializePlace(fs.readFile(chemin))
+
+--------------------------------------------------------------------------------
+-- Ce que Lune n'a pas : coquilles minimales
+--------------------------------------------------------------------------------
+local function methode(classe, nom, f)
+	pcall(roblox.implementMethod, classe, nom, f)
+end
+local function propriete(classe, nom, lire, ecrire)
+	pcall(roblox.implementProperty, classe, nom, lire, ecrire)
+end
+for _, classe in { "Model", "Part" } do
+	methode(classe, "PivotTo", function(self, cf)
+		if self.ClassName ~= "Model" then
+			self.CFrame = cf
+		elseif self.PrimaryPart then
+			self.PrimaryPart.CFrame = cf
+		end
+	end)
+end
+local touchesClavier: { [string]: boolean } = {}
+methode("UserInputService", "IsKeyDown", function(_, code)
+	return touchesClavier[code.Name] == true
+end)
+methode("UserInputService", "GetGamepadState", function()
+	return {}
+end)
+local moteur = Moteur.nouveau(game, { studio = true })
+propriete("Player", "CharacterAdded", function(instance)
+	return moteur:signal(instance, "CharacterAdded")
+end)
+propriete("UserInputService", "InputBegan", function(instance)
+	return moteur:signal(instance, "InputBegan")
+end)
+
+local workspace = game:GetService("Workspace")
+local players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+UserInputService.TouchEnabled = true -- écran tactile : les flèches de pilotage s'affichent
+local Client = game:GetService("StarterPlayer").StarterPlayerScripts.Client
+local Partage = game:GetService("ReplicatedStorage").Partage
+
+--------------------------------------------------------------------------------
+-- Doublures : on remplace le source de cinq modules, le reste est celui du jeu
+--------------------------------------------------------------------------------
+local function lire(fichier: string): string
+	local reussi, texte = pcall(fs.readFile, "avion-papier/essais/doublures/" .. fichier .. ".luau")
+	assert(reussi, "doublure introuvable (" .. fichier .. ") : lancer l'essai depuis la racine du dépôt")
+	return texte
+end
+Client.UI.Source = lire("UI")
+Client.Effets.Source = lire("Effets")
+Client.Sons.Source = lire("Sons")
+Client.Etat.Source = lire("Etat")
+Partage.Bestiaire.Source = lire("Bestiaire")
+
+--------------------------------------------------------------------------------
+-- Le joueur, son personnage, sa caméra, son terrain
+--------------------------------------------------------------------------------
+local ID = 1001
+local joueur = Instance.new("Player")
+joueur.Name = "Essai"
+joueur.UserId = ID
+local scripts = Instance.new("Folder")
+scripts.Name = "PlayerScripts"
+scripts.Parent = joueur
+local moduleCommandes = Instance.new("ModuleScript")
+moduleCommandes.Name = "PlayerModule"
+moduleCommandes.Source = lire("PlayerModule")
+moduleCommandes.Parent = scripts
+joueur.Parent = players
+players.LocalPlayer = joueur
+
+local camera = Instance.new("Camera")
+camera.Parent = workspace
+workspace.CurrentCamera = camera
+
+local terrains = Instance.new("Folder")
+terrains.Name = "Terrains"
+terrains.Parent = workspace
+local terrain = Instance.new("Folder")
+terrain.Name = "Terrain1"
+terrain:SetAttribute("Proprietaire", ID)
+terrain:SetAttribute("Indice", 1)
+terrain.Parent = terrains
+
+local Ambiances = moteur:requerir(Partage.Ambiances)
+local Catalogue = moteur:requerir(Partage.Catalogue)
+local Decollage = moteur:requerir(Partage.Decollage)
+local M = Ambiances.MONDE
+local cx = Ambiances.xTerrain(1)
+local pasDeTir = Vector3.new(cx, M.hauteurPasDeTir, M.zPasDeTir)
+local depart = Vector3.new(cx, 7, M.zPasDeTir + 5)
+
+local humanoide
+local function nouveauPersonnage()
+	local ancien = joueur.Character
+	local perso = Instance.new("Model")
+	perso.Name = "Essai"
+	local racine = Instance.new("Part")
+	racine.Name = "HumanoidRootPart"
+	racine.Position = pasDeTir
+	racine.Parent = perso
+	perso.PrimaryPart = racine
+	humanoide = Instance.new("Humanoid")
+	humanoide.Parent = perso
+	perso.Parent = workspace
+	joueur.Character = perso
+	if ancien then
+		ancien:Destroy()
+		moteur:signal(joueur, "CharacterAdded"):Fire(perso) -- réapparition
+	end
+end
+nouveauPersonnage()
+
+local UI = moteur:requerir(Client.UI)
+local Effets = moteur:requerir(Client.Effets)
+local Etat = moteur:requerir(Client.Etat)
+local Bestiaire = moteur:requerir(Partage.Bestiaire)
+local commandes = moteur:requerir(moduleCommandes).journal
+local VolClient = moteur:requerir(Client.VolClient)
+
+--------------------------------------------------------------------------------
+-- Outils de l'essai
+--------------------------------------------------------------------------------
+local echecs, controles = 0, 0
+local scenario = ""
+local function attendre(nom: string, condition: boolean, detail: any?)
+	controles += 1
+	if not condition then
+		echecs += 1
+		print("ÉCHEC [" .. scenario .. "] " .. nom .. (if detail ~= nil then " (" .. tostring(detail) .. ")" else ""))
+	end
+end
+
+local PAS = 1 / 30
+local signalImage = moteur:signal(RunService, "RenderStepped")
+local signalAppui = moteur:signal(UserInputService, "InputBegan")
+local function avancer(secondes: number, aChaqueImage: (() -> ())?)
+	for _ = 1, math.floor(secondes / PAS + 0.5) do
+		moteur:avancer(PAS, PAS)
+		signalImage:Fire(PAS)
+		if aChaqueImage then
+			aChaqueImage()
+		end
+	end
+end
+local function branchees(signal): number
+	local nombre = 0
+	for _, connexion in signal._connexions do
+		if connexion.Connected then
+			nombre += 1
+		end
+	end
+	return nombre
+end
+local function journalContient(texte: string): boolean
+	for _, ligne in moteur.journal do
+		if string.find(ligne, texte, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+local function dossier(nom: string)
+	return workspace:FindFirstChild(nom)
+end
+
+moteur:spawn(VolClient.demarrer)
+avancer(0.5)
+scenario = "mise en place"
+attendre("le client démarre sans erreur", #moteur.erreurs == 0, moteur.erreurs[1])
+attendre("le joueur est vu sur son pas de tir", VolClient.surPasDeTir == true)
+local baseImage, baseAppui = branchees(signalImage), branchees(signalAppui)
+
+-- Une espèce de la rareté la plus courante : l'éclosion la plus courte (environ 3,7 s).
+local especes = {}
+for id, espece in Catalogue.ESPECES do
+	if espece.rarete == Catalogue.RARETES[1].id then
+		table.insert(especes, id)
+	end
+end
+table.sort(especes)
+assert(#especes > 0, "aucune espèce de la rareté la plus courante dans le catalogue")
+local function resultatVol()
+	return {
+		distance = 410,
+		creature = { espece = especes[1], taille = "normal", mutation = "aucune" },
+		destination = "enclos",
+	}
+end
+
+-- L'état « au repos, tout rendu » : ce que le joueur doit retrouver après CHAQUE sortie.
+local function propre(sauf: { [string]: boolean }?)
+	sauf = sauf or {}
+	attendre("phase au repos", VolClient.phase == "repos", VolClient.phase)
+	attendre("plus « en vol »", Etat.enVol == false)
+	attendre("anneaux du vol détruits (plus de dossier AnneauxLocaux)", dossier("AnneauxLocaux") == nil)
+	attendre("scène d'éclosion détruite (plus de dossier Eclosion)", dossier("Eclosion") == nil)
+	local voile = UI.trouver("Eclosion")
+	attendre("voile d'écran de l'éclosion détruit", voile == nil or voile.Detruit == true)
+	attendre("caméra rendue au joueur", camera.CameraType == Enum.CameraType.Custom, camera.CameraType)
+	attendre("champ de vision normal", camera.FieldOfView == 70, camera.FieldOfView)
+	if not sauf.sujet then
+		attendre("la caméra suit le personnage du moment", camera.CameraSubject == humanoide)
+	end
+	if not sauf.commandes then
+		attendre("commandes du personnage rendues", commandes.actives == true)
+	end
+	attendre("traits de vitesse remis à zéro", Effets.derniereVitesse == 0, Effets.derniereVitesse)
+	attendre("affichage du vol caché", UI.trouver("Vol").Visible == false)
+	attendre(
+		"flèches tactiles cachées",
+		UI.trouver("Gauche").Visible == false and UI.trouver("Droite").Visible == false
+	)
+	attendre(
+		"écoute de l'appui débranchée (rien ne reste branché)",
+		branchees(signalAppui) == baseAppui,
+		branchees(signalAppui)
+	)
+	attendre(
+		"suivi de caméra débranché (rien ne reste branché)",
+		branchees(signalImage) == baseImage,
+		branchees(signalImage)
+	)
+	attendre("aucune erreur non rattrapée", #moteur.erreurs == 0, moteur.erreurs[1])
+end
+
+local numeroVol = 0
+local coque
+-- Lance un vol : deux appuis sur THROW (jauge, puis lancer). Le « serveur » répond aussitôt,
+-- ou après une attente si options.attenteAtterrir est donné.
+local function lancerVol(options: { attenteAtterrir: number? }?)
+	local attente = options and options.attenteAtterrir
+	numeroVol += 1
+	local numero = numeroVol
+	local ancien = dossier("Avion_" .. ID)
+	if ancien then
+		ancien:Destroy()
+	end
+	local avion = Instance.new("Model")
+	avion.Name = "Avion_" .. ID
+	coque = Instance.new("Part")
+	coque.Name = "Coque"
+	coque.CFrame = CFrame.new(depart)
+	coque.Parent = avion
+	avion.PrimaryPart = coque
+	avion.Parent = workspace
+	Etat.repondre = function(nom)
+		if nom == "lancer" then
+			return true,
+				{
+					avion = avion,
+					depart = depart,
+					distanceBase = 400,
+					anneauxMax = 3,
+					cibles = { 400, 410, 420, 430 },
+					duree = 3,
+					numero = numero,
+				}
+		elseif nom == "atterrir" then
+			if attente then
+				moteur:wait(attente)
+			end
+			return true, resultatVol()
+		end
+		return false, "non_prevu"
+	end
+	local bouton = UI.trouver("Lancer")
+	moteur:spawn(bouton.Action)
+	avancer(0.3)
+	attendre("la jauge s'ouvre", VolClient.phase == "jauge", VolClient.phase)
+	moteur:spawn(bouton.Action)
+	return numero
+end
+local function derniereDemande()
+	return Etat.demandes[#Etat.demandes]
+end
+
+local DUREE_VOL = 3
+local DECOLLAGE = Decollage.DUREE
+
+--------------------------------------------------------------------------------
+scenario = "1. vol normal, décollage compris, puis éclosion"
+do
+	local numero = lancerVol()
+	-- Décollage : l'avion recule, ne saute pas, et se retrouve sur son point de départ.
+	local zMin, sautMax, precedente = depart.Z, 0, coque.CFrame.Position
+	avancer(DECOLLAGE - PAS, function()
+		local p = coque.CFrame.Position
+		zMin = math.min(zMin, p.Z)
+		sautMax = math.max(sautMax, (p - precedente).Magnitude)
+		precedente = p
+	end)
+	attendre("décollage : l'avion recule d'au moins 2 studs", depart.Z - zMin >= 2, depart.Z - zMin)
+	attendre("décollage : le recul reste sous sa borne", depart.Z - zMin <= Decollage.RECUL + 0.5, depart.Z - zMin)
+	attendre("décollage : aucun saut de plus de 3,5 studs par image", sautMax <= 3.5, sautMax)
+	avancer(3 * PAS)
+	attendre("après le décollage l'avion a repris sa trajectoire", coque.CFrame.Position.Z > depart.Z)
+	attendre("en vol : phase « vol »", VolClient.phase == "vol", VolClient.phase)
+	local anneaux = dossier("AnneauxLocaux")
+	attendre("en vol : trois anneaux dans le monde", anneaux ~= nil and #anneaux:GetChildren() == 3)
+	attendre("en vol : caméra prise par le jeu", camera.CameraType == Enum.CameraType.Scriptable)
+	attendre("en vol : commandes du personnage coupées", commandes.actives == false)
+	attendre("en vol : affichage du vol visible", UI.trouver("Vol").Visible == true)
+	avancer(DUREE_VOL + 0.3)
+	attendre("après le vol : éclosion en cours", VolClient.phase == "eclosion", VolClient.phase)
+	attendre("après le vol : anneaux déjà détruits", dossier("AnneauxLocaux") == nil)
+	attendre("éclosion : sa scène existe", dossier("Eclosion") ~= nil)
+	attendre("éclosion : l'appui est écouté", branchees(signalAppui) == baseAppui + 1, branchees(signalAppui))
+	attendre("éclosion : la caméra est suivie", branchees(signalImage) == baseImage + 1, branchees(signalImage))
+	local demande = derniereDemande()
+	attendre("le joueur a demandé l'atterrissage", demande.nom == "atterrir", demande.nom)
+	attendre("avec le numéro du vol", demande.args[2] == numero, demande.args[2])
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "2. erreur au milieu du vol (panne d'essai « vol »)"
+do
+	workspace:SetAttribute("EssaiPanne", "vol")
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL * 0.3 + 0.3)
+	workspace:SetAttribute("EssaiPanne", nil)
+	attendre("l'erreur est signalée dans la console", journalContient("vol interrompu"))
+	attendre("aucune demande d'atterrissage n'est partie", derniereDemande().nom == "lancer", derniereDemande().nom)
+	propre()
+	avancer(2)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "3. erreur d'un effet au milieu du vol"
+do
+	Effets.pannes.camera = (Effets.appels.camera or 0) + 45
+	lancerVol()
+	avancer(DECOLLAGE + 1.5)
+	attendre("la panne a bien eu lieu", Effets.pannes.camera == nil)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "4. erreur au milieu de l'éclosion (panne d'essai « eclosion »)"
+do
+	workspace:SetAttribute("EssaiPanne", "eclosion")
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL + 1.6)
+	workspace:SetAttribute("EssaiPanne", nil)
+	attendre("l'erreur est signalée dans la console", journalContient("éclosion interrompue"))
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "5. erreur au début de l'éclosion (la créature ne se fabrique pas)"
+do
+	Bestiaire.panne = "creer"
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL + 1.6)
+	Bestiaire.panne = nil
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "6. réapparition du personnage pendant le décollage"
+do
+	lancerVol()
+	avancer(DECOLLAGE * 0.5)
+	nouveauPersonnage()
+	avancer(0.2)
+	propre()
+	avancer(DUREE_VOL + 2)
+	attendre("aucune éclosion ne démarre ensuite", derniereDemande().nom == "lancer", derniereDemande().nom)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "7. réapparition du personnage en plein vol"
+do
+	lancerVol()
+	avancer(DECOLLAGE + 1)
+	nouveauPersonnage()
+	avancer(0.2)
+	propre()
+	avancer(DUREE_VOL + 2)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "8. réapparition du personnage pendant l'éclosion"
+do
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL + 1.2)
+	attendre("l'éclosion est en cours", VolClient.phase == "eclosion", VolClient.phase)
+	nouveauPersonnage()
+	avancer(0.2)
+	-- Choix voulu : l'éclosion va à son terme, rien n'est rendu à moitié.
+	attendre("pendant l'éclosion : la phase ne change pas", VolClient.phase == "eclosion", VolClient.phase)
+	attendre("pendant l'éclosion : la caméra reste au jeu", camera.CameraType == Enum.CameraType.Scriptable)
+	attendre("pendant l'éclosion : sa scène est toujours là", dossier("Eclosion") ~= nil)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "9. réapparition pendant l'attente de la réponse d'atterrissage"
+do
+	lancerVol({ attenteAtterrir = 1.5 })
+	avancer(DECOLLAGE + DUREE_VOL + 0.4)
+	attendre("le joueur attend le serveur", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre(
+		"la main est rendue tout de suite",
+		VolClient.phase == "repos" and camera.CameraType == Enum.CameraType.Custom
+	)
+	avancer(1.5)
+	attendre("la réponse arrivée, l'éclosion se joue quand même", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "10. avion posé d'office par le serveur en plein vol"
+do
+	lancerVol()
+	avancer(DECOLLAGE + 1)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol())
+	avancer(0.3)
+	attendre("l'éclosion se joue", VolClient.phase == "eclosion", VolClient.phase)
+	attendre("les anneaux sont détruits", dossier("AnneauxLocaux") == nil)
+	attendre("aucune demande d'atterrissage n'est partie", derniereDemande().nom == "lancer", derniereDemande().nom)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "11. doigt resté sur la flèche gauche à la fin du vol"
+do
+	lancerVol()
+	avancer(DECOLLAGE + 0.3)
+	UI.trouver("Gauche").MouseButton1Down:Fire() -- le doigt se pose et ne se relève jamais
+	local ecartPendant = 0
+	avancer(1.5, function()
+		ecartPendant = math.max(ecartPendant, math.abs(coque.CFrame.Position.X - cx))
+	end)
+	attendre("la flèche pilote bien l'avion pendant ce vol", ecartPendant > 3, ecartPendant)
+	avancer(DUREE_VOL + 6)
+	propre()
+	-- vol suivant, sans toucher à rien : l'avion doit aller tout droit
+	lancerVol()
+	avancer(DECOLLAGE + 0.2)
+	local derive = 0
+	avancer(DUREE_VOL - 0.5, function()
+		derive = math.max(derive, math.abs(coque.CFrame.Position.X - cx))
+	end)
+	attendre("au vol suivant l'avion ne dérive pas tout seul", derive < 0.01, derive)
+	avancer(6)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "12. erreur en vol, puis deux réapparitions (restaurations répétées)"
+do
+	workspace:SetAttribute("EssaiPanne", "vol")
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL * 0.3 + 0.3)
+	workspace:SetAttribute("EssaiPanne", nil)
+	nouveauPersonnage()
+	avancer(0.2)
+	nouveauPersonnage()
+	avancer(0.2)
+	-- Au repos, notre code ne touche pas à la caméra quand le personnage réapparaît : la
+	-- rattacher au nouveau personnage est laissé à Roblox (non vérifié ici, à voir dans
+	-- Studio : essais/PROCEDURE-STUDIO.md). On ne juge donc pas le sujet de la caméra.
+	propre({ sujet = true })
+end
+
+--------------------------------------------------------------------------------
+scenario = "13. une étape de la restauration échoue : les autres sont faites quand même"
+do
+	workspace:SetAttribute("EssaiPanne", "vol")
+	commandes.panne = true -- le PlayerModule lèvera une erreur au prochain Enable
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL * 0.3 + 0.3)
+	workspace:SetAttribute("EssaiPanne", nil)
+	attendre("la panne des commandes a bien eu lieu", commandes.panne == false)
+	attendre("l'étape en échec est signalée", journalContient("restauration, étape « commandes »"))
+	propre({ commandes = true })
+	-- un vol complet remet les commandes d'aplomb
+	lancerVol()
+	avancer(DECOLLAGE + DUREE_VOL + 6)
+	propre()
+end
+
+if echecs > 0 then
+	-- pour comprendre un échec : ce que le jeu a écrit dans sa console (sans doublons)
+	local vues = {}
+	for _, ligne in moteur.journal do
+		if not vues[ligne] then
+			vues[ligne] = true
+			print("console : " .. ligne)
+		end
+	end
+	for _, erreur in moteur.erreurs do
+		print("erreur non rattrapée : " .. tostring(erreur))
+	end
+	print("client : " .. echecs .. " échec(s) sur " .. controles .. " contrôles")
+	process.exit(1)
+end
+print("client : 13 scénarios, " .. controles .. " contrôles réussis")

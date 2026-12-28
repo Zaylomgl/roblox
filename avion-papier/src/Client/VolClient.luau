@@ -16,13 +16,20 @@ local UserInputService = game:GetService("UserInputService")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Ambiances = require(Partage.Ambiances)
 local Catalogue = require(Partage.Catalogue)
+local Decollage = require(Partage.Decollage)
 local Formules = require(Partage.Formules)
+local Menage = require(Partage.Menage)
 local Textes = require(Partage.Textes)
 local Eclosion = require(script.Parent.Eclosion)
 local Effets = require(script.Parent.Effets)
+local Essais = require(script.Parent.Essais)
 local Etat = require(script.Parent.Etat)
 local Sons = require(script.Parent.Sons)
 local UI = require(script.Parent.UI)
+
+-- Seuil du lancer parfait : strictement plus de 0,95, comme les règles du serveur
+-- (Regles.atterrir). Avant, l'écran félicitait à 0,95 pile alors que le serveur non.
+local PARFAIT = 0.95
 
 local VolClient = {}
 
@@ -46,6 +53,10 @@ local flecheG: TextButton
 local flecheD: TextButton
 local toucheG, toucheD = false, false
 local debutJauge = 0
+
+-- Ce que le vol en cours a créé dans le monde (le dossier des anneaux) : rendu par
+-- restaurer() quelle que soit la sortie du vol (relecture indépendante du 28/12/2026).
+local menageVol = Menage.nouveau()
 
 local function indiceTerrain(): number?
 	local terrains = workspace:FindFirstChild("Terrains")
@@ -126,24 +137,110 @@ local function avancement(tau: number): number
 	return 1 - (1 - tau) ^ 1.45
 end
 
+-- Pose du pilote pendant le vol : allongé (le siège basculé s'en charge côté serveur),
+-- jambes tendues (on arrête l'animation « assis ») et bras vers l'avant. Purement visuel :
+-- tout est protégé, une erreur ici ne gêne pas le vol. Non vérifié dans le moteur.
+local EPAULES = { "RightShoulder", "LeftShoulder" }
+local epaulesDuVol: { Motor6D } = {}
+local poseActive = false
+
+local function poserPilote(actif: boolean)
+	pcall(function()
+		if actif and not poseActive then
+			-- une seule recherche par vol : animations arrêtées, épaules retenues
+			poseActive = true
+			table.clear(epaulesDuVol)
+			local personnage = joueur.Character
+			local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
+			local animateur = humanoide and humanoide:FindFirstChildOfClass("Animator")
+			if personnage and animateur then
+				for _, piste in animateur:GetPlayingAnimationTracks() do
+					piste:Stop(0.1)
+				end
+				for _, nom in EPAULES do
+					local joint = personnage:FindFirstChild(nom, true)
+					if joint and joint:IsA("Motor6D") then
+						table.insert(epaulesDuVol, joint)
+					end
+				end
+			end
+		elseif not actif then
+			poseActive = false
+		end
+		for _, joint in epaulesDuVol do
+			if joint.Parent then
+				joint.Transform = if actif then CFrame.Angles(math.rad(170), 0, 0) else CFrame.identity
+			end
+		end
+		if not actif then
+			table.clear(epaulesDuVol)
+		end
+	end)
+end
+
+-- Sortie unique du vol côté joueur : rend le monde, l'affichage, la caméra et les commandes,
+-- quoi qu'il se soit passé avant (fin normale, erreur en vol ou pendant l'éclosion,
+-- réapparition). Peut être appelée plusieurs fois. Chaque étape est protégée : une étape qui
+-- échoue n'empêche pas les suivantes, et l'état « au repos » est toujours rétabli.
+-- (Relecture D86, important 1 ; relecture indépendante du 28/12/2026 : les anneaux du vol,
+-- les traits de vitesse et les boutons tactiles restaient en l'état après une erreur.)
+local function etapeSure(nom: string, etape: () -> ())
+	local reussi, erreur = pcall(etape)
+	if not reussi then
+		warn("[avion-papier] restauration, étape « " .. nom .. " » : " .. tostring(erreur))
+	end
+end
+
+local function restaurer()
+	etapeSure("anneaux du vol", function()
+		menageVol:nettoyer()
+	end)
+	-- un doigt encore posé quand les flèches disparaissent ne doit pas piloter le vol suivant
+	toucheG, toucheD = false, false
+	etapeSure("traits de vitesse", function()
+		Effets.vitesse(0)
+	end)
+	etapeSure("pose du pilote", function()
+		poserPilote(false)
+	end)
+	etapeSure("affichage du vol", function()
+		cadreVol.Visible = false
+		flecheG.Visible = false
+		flecheD.Visible = false
+	end)
+	etapeSure("caméra", function()
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera.CameraType = Enum.CameraType.Custom
+			camera.FieldOfView = 70
+			local humanoide = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+			if humanoide then
+				camera.CameraSubject = humanoide
+			end
+		end
+	end)
+	etapeSure("commandes", function()
+		commandes(true)
+	end)
+	Etat.enVol = false
+	VolClient.phase = "repos"
+end
+
 local function finirVol(resultat, position: Vector3)
+	poserPilote(false)
 	cadreVol.Visible = false
 	flecheG.Visible = false
 	flecheD.Visible = false
 	VolClient.phase = "eclosion"
 	if resultat then
-		Eclosion.jouer(resultat, position)
+		-- Une erreur dans l'éclosion ne doit pas laisser le joueur sans caméra ni commandes.
+		local reussi, erreur = pcall(Eclosion.jouer, resultat, position)
+		if not reussi then
+			warn("[avion-papier] éclosion interrompue : " .. tostring(erreur))
+			Eclosion.nettoyer()
+		end
 	end
-	local camera = workspace.CurrentCamera
-	camera.CameraType = Enum.CameraType.Custom
-	camera.FieldOfView = 70
-	local humanoide = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
-	if humanoide then
-		camera.CameraSubject = humanoide
-	end
-	commandes(true)
-	Etat.enVol = false
-	VolClient.phase = "repos"
+	restaurer()
 end
 
 local function voler(info, qualite: number)
@@ -163,10 +260,18 @@ local function voler(info, qualite: number)
 	-- distanceBase est le lancer parfait sans anneau ; la jauge décide de la distance réelle.
 	local base = info.distanceBase
 	local nombreAnneaux = math.clamp(info.anneauxMax or 0, 0, 20)
-	local cible = distancePrevue(base, qualite, 0)
+	-- Distances et durée annoncées par le serveur (une distance par nombre d'anneaux) ;
+	-- l'ancien calcul local ne sert plus que de secours.
+	local cibles: { number }? = if type(info.cibles) == "table" then info.cibles else nil
+	local function cibleAvec(anneaux: number): number
+		local annoncee = cibles and cibles[anneaux + 1]
+		return if type(annoncee) == "number" then annoncee else distancePrevue(base, qualite, anneaux)
+	end
+	local cible = cibleAvec(0)
 	local affichee = cible
-	local duree = Ambiances.dureeVol(cible)
-	local scene = Instance.new("Folder")
+	local duree = if type(info.duree) == "number" and info.duree > 0 then info.duree else Ambiances.dureeVol(cible)
+	menageVol:nettoyer() -- par prudence : rien ne doit rester d'un vol précédent
+	local scene = menageVol:suivre(Instance.new("Folder"))
 	scene.Name = "AnneauxLocaux"
 	scene.Parent = workspace
 
@@ -193,15 +298,9 @@ local function voler(info, qualite: number)
 	flecheG.Visible = tactile
 	flecheD.Visible = tactile
 	texteAnneaux.Text = if nombreAnneaux > 0 then "0/" .. nombreAnneaux else ""
-	Sons.jouer("lancer")
-	if qualite >= 0.95 then
-		Sons.jouer("parfait")
-	end
 
 	local lateral, vitesseLaterale = 0, 0
 	local zoneSurvolee: string? = nil
-	Effets.eclat(depart, Color3.new(1, 1, 1), 22, 34)
-	Effets.coupDeZoom(12, 0.5)
 	local tau, precedent = 0, 0
 	local debut = os.clock()
 	local position = depart
@@ -216,6 +315,77 @@ local function voler(info, qualite: number)
 		return Vector3.new(x, y, z)
 	end
 
+	-- Décollage (demande de Théo du 27/12/2026 : « une animation lors du lancement ») :
+	-- l'avion recule sur le pas de tir, se cabre et tremble, puis repart d'un coup et rejoint
+	-- le début de sa trajectoire. Les courbes viennent de Partage/Decollage ; ici on les
+	-- traduit en position, en angle, en cadrage et en effets. La trajectoire et son
+	-- chronomètre ne commencent qu'ensuite. Non vérifié dans le moteur.
+	local force = Decollage.force(qualite)
+	local elan = point(0.01, cible, 0) - depart -- première direction de la trajectoire
+	if elan.Magnitude < 0.01 then
+		elan = Vector3.new(0, 0.2, 1)
+	end
+	local aPlat = Vector3.new(elan.X, 0, elan.Z)
+	aPlat = if aPlat.Magnitude > 0.01 then aPlat.Unit else Vector3.new(0, 0, 1)
+	local cabreDuVol = math.asin(math.clamp(elan.Unit.Y, -1, 1))
+	local champDuVol = math.clamp(((cible / duree) * 1.45) / 14, 0, 22)
+	local solDepart = Vector3.new(depart.X, 0, depart.Z)
+	local debutDecollage = os.clock()
+	local detendu = false
+	Effets.onde(solDepart, Color3.fromRGB(255, 214, 80), 7, Decollage.ARMEMENT)
+	Effets.secouer(0.35 * force, Decollage.ARMEMENT)
+	while racine and racine.Parent do
+		-- on attend d'abord : après une réapparition, restaurer() a déjà tout rendu et rien
+		-- ne doit plus toucher à la caméra ni aux effets
+		local dtDecollage = RunService.Heartbeat:Wait()
+		if VolClient.phase ~= "vol" then
+			break
+		end
+		local ecoule = os.clock() - debutDecollage
+		local pose = Decollage.pose(ecoule)
+		if pose.finie then
+			break
+		end
+		if pose.detente > 0 and not detendu then
+			-- l'instant où l'avion part : son, éclat, onde au sol, poussière, coup de zoom
+			detendu = true
+			Sons.jouer("lancer")
+			if qualite > PARFAIT then
+				Sons.jouer("parfait")
+			end
+			Effets.eclat(depart, Color3.new(1, 1, 1), 22, 34)
+			Effets.onde(solDepart, Color3.new(1, 1, 1), 16 * force, 0.45)
+			Effets.poussiere(solDepart, Color3.new(1, 1, 1))
+			Effets.secouer(1.1 * force, 0.3)
+			Effets.coupDeZoom(12, 0.5)
+		end
+		local tremble = pose.tremblement * 0.18 * force
+		local cabre = Decollage.CABRE * force * pose.cabre + cabreDuVol * pose.detente
+		local nez = aPlat * math.cos(cabre) + Vector3.new(0, math.sin(cabre), 0)
+		local ici = depart
+			- aPlat * (Decollage.RECUL * force * pose.recul)
+			+ Vector3.new(0, math.sin(ecoule * 70) * tremble, 0)
+		racine.CFrame = CFrame.lookAt(ici, ici + nez) * CFrame.Angles(0, 0, math.sin(ecoule * 61) * tremble * 0.25)
+		racine.AssemblyLinearVelocity = Vector3.zero
+		racine.AssemblyAngularVelocity = Vector3.zero
+		poserPilote(true)
+		-- la caméra se resserre derrière l'avion pendant l'armement, puis s'ouvre à la détente
+		local voulue = CFrame.lookAt(
+			ici - aPlat * (24 - 7 * pose.serrage) + Vector3.new(0, 8 - 2.5 * pose.serrage, 0),
+			ici + aPlat * 16 + Vector3.new(0, 2, 0)
+		)
+		cameraCF = cameraCF:Lerp(voulue, math.clamp(dtDecollage * 10, 0, 1))
+		local secousse, zoom = Effets.camera()
+		camera.CFrame = cameraCF * secousse
+		camera.FieldOfView = 70 - 9 * force * pose.serrage + champDuVol * pose.detente + zoom
+		Effets.vitesse(pose.detente)
+	end
+	if not detendu and VolClient.phase == "vol" then
+		-- décollage écourté (avion introuvable) : le son du lancer part quand même
+		Sons.jouer("lancer")
+	end
+	debut = os.clock() -- le chronomètre de la trajectoire démarre après le décollage
+
 	while tau < 1 do
 		local dt = RunService.Heartbeat:Wait()
 		if VolClient.phase ~= "vol" then
@@ -226,6 +396,10 @@ local function voler(info, qualite: number)
 		end
 		precedent = tau
 		tau = math.min(1, (os.clock() - debut) / duree)
+		if tau >= 0.3 then
+			Essais.panne("vol") -- Studio uniquement, voir Essais.luau
+		end
+		poserPilote(true)
 		affichee += (cible - affichee) * math.clamp(dt * 5, 0, 1)
 
 		-- Pilotage : clavier, manette, boutons tactiles
@@ -258,7 +432,7 @@ local function voler(info, qualite: number)
 					if math.abs(lateral - anneau.decalage) <= RAYON_ANNEAU + 1.5 then
 						anneau.etat = "pris"
 						pris += 1
-						cible = distancePrevue(base, qualite, pris)
+						cible = cibleAvec(pris)
 						texteAnneaux.Text = pris .. "/" .. nombreAnneaux
 						Sons.jouer("anneau", 1 + pris * 0.06)
 						Effets.eclat(centre, Color3.fromRGB(255, 214, 80), 18, 30)
@@ -337,8 +511,7 @@ local function voler(info, qualite: number)
 		end
 	end
 	Effets.vitesse(0)
-
-	scene:Destroy()
+	menageVol:nettoyer() -- détruit les anneaux du vol
 	if VolClient.phase ~= "vol" then
 		return -- le serveur a déjà posé l'avion ; l'annonce se charge de la suite
 	end
@@ -350,7 +523,7 @@ local function voler(info, qualite: number)
 	)
 	Effets.onde(Vector3.new(position.X, 0, position.Z), Color3.new(1, 1, 1), 14, 0.5)
 	Effets.secouer(1.4, 0.4)
-	local ok, resultat = Etat.action("atterrir", pris)
+	local ok, resultat = Etat.action("atterrir", pris, info.numero)
 	if ok and type(resultat) == "table" then
 		local z = if type(resultat.distance) == "number" then resultat.distance else position.Z
 		finirVol(resultat, Vector3.new(position.X, 0, z))
@@ -374,7 +547,7 @@ local function lancer()
 		VolClient.phase = "envoi"
 		cadreJauge.Visible = false
 		boutonLancer.Visible = false
-		local verdict = if qualite >= 0.95
+		local verdict = if qualite > PARFAIT
 			then "parfait"
 			elseif qualite >= 0.8 then "super"
 			elseif qualite >= 0.5 then "bien"
@@ -383,10 +556,10 @@ local function lancer()
 			Textes.t(verdict),
 			if qualite >= 0.8 then UI.C.vert elseif qualite >= 0.5 then UI.C.jaune else UI.C.rouge,
 			Vector2.new(0.5, 0.4),
-			if qualite >= 0.95 then 86 else 60,
+			if qualite > PARFAIT then 86 else 60,
 			1.1
 		)
-		if qualite >= 0.95 then
+		if qualite > PARFAIT then
 			Effets.eclair(UI.C.jaune, 0.35, 0.5)
 			Effets.secouer(1.2, 0.35)
 		end
@@ -394,7 +567,13 @@ local function lancer()
 		if ok and type(info) == "table" then
 			Etat.enVol = true
 			VolClient.phase = "vol"
-			voler(info, qualite)
+			-- Une erreur pendant le vol rend quand même la main au joueur ; le serveur pose
+			-- l'avion tout seul au bout de son délai et crédite le vol.
+			local reussi, erreur = pcall(voler, info, qualite)
+			if not reussi then
+				warn("[avion-papier] vol interrompu : " .. tostring(erreur))
+				restaurer()
+			end
 		else
 			VolClient.phase = "repos"
 			UI.message(Textes.t("erreur_generique"), UI.C.rouge)
@@ -603,13 +782,14 @@ function VolClient.demarrer()
 		end
 	end)
 
+	-- Réapparition du personnage. En vol ou en attente du serveur : on rend tout de suite la
+	-- main. Pendant l'éclosion : on ne fait rien, exprès. L'éclosion ne se sert pas du
+	-- personnage, elle se termine seule (ou d'un appui), et finirVol appelle alors restaurer(),
+	-- qui lit le personnage du moment. La restaurer ici laisserait l'éclosion tourner avec une
+	-- caméra à moitié rendue. (Vérifié hors Roblox : essais/client.luau, scénario 5.)
 	joueur.CharacterAdded:Connect(function()
 		if VolClient.phase == "vol" or VolClient.phase == "envoi" then
-			VolClient.phase = "repos"
-			Etat.enVol = false
-			cadreVol.Visible = false
-			commandes(true)
-			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+			restaurer()
 		end
 	end)
 end

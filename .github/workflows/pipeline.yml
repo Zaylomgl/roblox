@@ -34,6 +34,19 @@ jobs:
       - name: Lancer le pipeline
         run: ./pipeline/run.sh
 
+      # Jeu « avion en papier » : règles, guide, pose du pilote, lint, construction Rojo et
+      # essai de démarrage dans le moteur simulé. Rojo vient de la publication officielle,
+      # version figée, empreinte SHA-256 vérifiée avant usage. Aucune publication Roblox.
+      - name: Installer Rojo 7.8.1 (empreinte vérifiée)
+        run: |
+          curl -sSL -o /tmp/rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          echo "4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863  /tmp/rojo.zip" | sha256sum -c -
+          mkdir -p "$HOME/outils-rojo" && unzip -o -q /tmp/rojo.zip -d "$HOME/outils-rojo"
+          echo "$HOME/outils-rojo" >> "$GITHUB_PATH"
+
+      - name: Contrôles du jeu avion en papier
+        run: sh avion-papier/essais/tout.sh
+
       - name: Publier les rapports
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,0 +1,6 @@
+# Les rendus sont gardés en JPEG ; les PNG se refont avec les scripts (comptes.json donne les mesures).
+# La vignette petit.png (128 px) reste suivie.
+**/sortie*/heros.png
+**/sortie*/tour.png
+**/sortie*/visage.png
+__pycache__/

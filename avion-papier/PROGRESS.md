@@ -1,5 +1,44 @@
 # Travail terminé
 
+## 2026-12-28 — Le renard en vraie 3D, deux versions sur un banc commun (`modeles/duo-renard/`)
+- `commun/presenter.py` (Claude) : même studio, mêmes caméras et mêmes mesures pour tous les animaux. Écrit `heros`, `tour` (huit angles), `petit` (128 px), `visage` (la tête de près) et `comptes.json` (triangles par groupe, feuilles, feuilles non fermées, plus gros maillage face à la limite Roblox de 20 000). Essayé avec Blender 5.2.6 sur le PC de Théo et avec le module `bpy` 5.3.1.
+- `astra/renard_astra.py` (Astra, mission D93) : 59 788 triangles, 195 feuilles fermées, plus gros maillage 1 256. Relancé par Claude avec les mêmes comptes. Noté 78/100 par Claude (`claude/NOTATION-ASTRA.md`), 82 par Astra lui-même (`astra/NOTES.md`). C'est le meilleur des deux : tête, regard, pose.
+- `claude/renard_claude.py` (Claude) : 65 722 triangles, 188 feuilles fermées, plus gros maillage 11 400. Corps lisse fait de volumes fondus, grandes feuilles posées dessus le long de lignes de sens, queue en bandes guidées par une courbe. Points forts : dos, flancs, queue de dos. À noter par Astra (mission D94).
+- Rendus gardés en JPEG dans `*/sortie/` ; les PNG se refont avec les scripts.
+- **Ce sont des versions haute définition** : plus de 200 objets et environ 60 000 triangles chacune. Aucune version de jeu, rien d'importé dans Roblox, rien vu dans le moteur.
+
+## 2026-12-28 — Direction artistique des animaux proposée par Astra (mission D92)
+- `modeles/reference/astra-D92/` : huit images d'Astra dans le style papier en couches (renard : héros, planche de modelage quatre vues, détails tête et queue, version Legendary avec effets ; hibou, tortue, pingouin, dragon), la planche envoyée à Théo, l'avis d'Astra tel quel et le contrôle de Claude.
+- Astra note le renard de Claude 42/100 face à l'image de Théo, déconseille de produire les 50 animaux avec le générateur actuel, et recommande : un seul renard reconstruit en vraie 3D d'après ses images 1 à 3 (volume modelé, découpes dessinées, couches paramétriques), puis cinq anatomies, puis le reste. Budget de départ proposé : 7 500 triangles par animal, atlas de 1024.
+- Contrôlé par Claude : chaque image regardée ; limite Roblox de 20 000 triangles par maillage, maillages fermés et épais, TripoSR (MIT, environ 6 Go) et licence de Blender vérifiés sur les pages officielles. Non vérifié : tout ce qui touche au moteur Roblox, rien n'y a été importé.
+- **Ce sont des images, pas des modèles** : le style n'est pas encore choisi par Théo, et sa reproduction en 3D dans Roblox reste à démontrer.
+
+## 2026-12-28 — Premier renard en papier en couches (rendu seulement)
+- `modeles/renard_papier_couches.py` : un renard assis fait de pétales de papier posés en couches sur des volumes (corps, jabot, visage, oreilles, grande queue en volute doublée d'or), sur un socle avec herbe, feuilles et fleurs. Image : `modeles/essais/renard-papier-couches.jpg`. Mesuré : 558 objets maillés (feuilles de papier, mais aussi volumes internes, yeux, socle et accessoires : ce ne sont pas 558 feuilles) et 52 668 triangles pour la scène entière.
+- C'est de la vraie 3D, pas une image générée, mais c'est un rendu Blender : rien n'est dans le jeu. Le visage et la pose restent en dessous de l'image d'exemple de Théo.
+
+## 2026-12-28 — Renard poussé dans les trois styles (détails et effets), en rendu seulement
+- `modeles/animaux_pousses.py` : le renard refait dans chaque style, en version détaillée et en version légendaire avec effets ; planche `modeles/essais/animaux-pousses.jpg` (essai de la veille, détaillé, légendaire). Triangles mesurés dans `modeles/essais/comptes-pousses.json`.
+- Rendus Blender uniquement : rien n'est dans le jeu, un seul animal est fait, aucun style n'est choisi.
+
+## 2026-12-28 — Animation de lancement (décollage « à l'élastique »)
+- L'avion recule sur le pas de tir, se cabre et tremble (0,42 s), puis repart d'un coup (0,2 s) et rejoint le début de sa trajectoire ; la force suit la jauge. Courbes dans `Partage/Decollage.luau`, traduites en position, caméra et effets dans `VolClient`.
+- Contrôlé hors Roblox : `essais/decollage.luau` (33 contrôles : bornes, continuité à 240 images/s, retour exact au départ) et `essais/client.luau` (recul réel de l'avion, pas de saut, reprise de la trajectoire). **Pas encore vu dans le moteur** : à juger dans Studio (`essais/PROCEDURE-STUDIO.md`, partie 3).
+
+## 2026-12-28 — Le vol côté joueur tourne hors Roblox, erreurs et réapparitions comprises
+- `essais/client.luau` fait tourner le vrai `VolClient` et la vraie `Eclosion` dans le moteur simulé : 13 scénarios (vol normal, erreur en vol, erreur dans l'éclosion, réapparition à quatre moments, avion posé d'office, doigt resté sur une flèche, restauration répétée ou partielle), 320 contrôles. Interface, effets, sons, réseau et créatures sont doublés (`essais/doublures/`).
+- Corrections de la relecture indépendante du 28/12 : registre de ménage commun (`Partage/Menage.luau`), anneaux du vol détruits après une erreur, traits de vitesse et flèches tactiles remis à zéro, écoute de l'appui de l'éclosion débranchée, restauration en étapes protégées. Onze mutations détectées sur onze (`essais/mutation-client.sh`).
+- Pannes volontaires pour Studio : `Client/Essais.luau` (attribut `EssaiPanne`, sans effet dans un jeu publié).
+
+## 2026-12-28 — Planche de choix du style : la même scène dans les trois styles
+- `modeles/styles_scene.py` rend la même petite scène (lapin, renard, avion, arbres, buisson, rocher, champignon, barrière, nuage) en rond, en cube et en papier plié : `modeles/essais/planche-styles.jpg`. Triangles mesurés par scène : 46 754, 27 828 et 1 422. Aucun style n'est choisi.
+
+## 2026-12-27 — Contrôles hors Roblox du jeu regroupés et lancés par la validation automatique
+- `sh avion-papier/essais/tout.sh` lance tout, dans l'ordre : règles (44 tests d'Astra), guide (28), pose du pilote (24, quatre orientations) et sa mutation, lint et formatage, construction Rojo, essai de démarrage dans le moteur simulé. Option `--mutations` : seize règles cassées une à une sur une copie, toutes détectées (six le 27/12 au soir, seize le 28/12 à 03 h 40).
+- La validation GitHub (`valider`) lance désormais ce script. **Avant ce jour, elle ne contrôlait que la Fabrique de jeux, pas ce jeu** : un « vert » d'avant ne disait rien de l'avion en papier.
+- L'essai de démarrage juge maintenant le résumé reçu par le joueur et la fiche enregistrée (argent, puissance, lancers, collection) sur trois vols (posé au maximum, posé avec un anneau, sans retour du joueur), trois joueurs (amis présents) et la frontière des 21 actions du serveur.
+- Le serveur annonce les distances (une par nombre d'anneaux) et la durée du vol ; la pose du pilote tient dans `Partage/Pose`. Rien de cela n'est vu dans le moteur réel.
+
 ## 2026-12-27 — Premier essai dans Roblox Studio et relecture d'Astra (D86)
 - Le jeu tourne dans Studio sur « ofc » : boucle complète sans erreur de console (vol de 63 puis de 2 009 studs, éclosion, enclos, encaissement, entraînement, cadeaux, sept panneaux). Fenêtre réduite : rien de ce qui se voit en 3D n'est encore vérifié.
 - Corrections tirées de l'essai : interface sous la barre de Roblox, tableau des joueurs masqué quand un panneau est ouvert, objectif et guide revus, panneaux redessinés seulement si leur contenu change, essais muets (`EssaiMuet`), crochet d'essai réservé à Studio (`ServerStorage.EssaiStudio`).
