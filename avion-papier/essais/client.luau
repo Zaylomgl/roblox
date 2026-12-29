@@ -184,8 +184,9 @@ local function branchees(signal): number
 	end
 	return nombre
 end
-local function journalContient(texte: string): boolean
-	for _, ligne in moteur.journal do
+local function journalContient(texte: string, apres: number?): boolean
+	for i = (apres or 0) + 1, #moteur.journal do
+		local ligne = moteur.journal[i]
 		if string.find(ligne, texte, 1, true) then
 			return true
 		end
@@ -259,9 +260,10 @@ end
 local numeroVol = 0
 local coque
 -- Lance un vol : deux appuis sur THROW (jauge, puis lancer). Le « serveur » répond aussitôt,
--- ou après une attente si options.attenteAtterrir est donné.
-local function lancerVol(options: { attenteAtterrir: number? }?)
+-- ou après une attente si options.attenteAtterrir ou options.attenteLancer est donné.
+local function lancerVol(options: { attenteAtterrir: number?, attenteLancer: number?, avionNonReplique: boolean? }?)
 	local attente = options and options.attenteAtterrir
+	local attenteLancer = options and options.attenteLancer
 	numeroVol += 1
 	local numero = numeroVol
 	local ancien = dossier("Avion_" .. ID)
@@ -275,9 +277,14 @@ local function lancerVol(options: { attenteAtterrir: number? }?)
 	coque.CFrame = CFrame.new(depart)
 	coque.Parent = avion
 	avion.PrimaryPart = coque
-	avion.Parent = workspace
+	if not (options and options.avionNonReplique) then
+		avion.Parent = workspace
+	end
 	Etat.repondre = function(nom)
 		if nom == "lancer" then
+			if attenteLancer then
+				moteur:wait(attenteLancer)
+			end
 			return true,
 				{
 					avion = avion,
@@ -453,9 +460,9 @@ end
 --------------------------------------------------------------------------------
 scenario = "10. avion posé d'office par le serveur en plein vol"
 do
-	lancerVol()
+	local numeroPose = lancerVol()
 	avancer(DECOLLAGE + 1)
-	Etat.prevenir("annonce", "atterrissage_force", resultatVol())
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numeroPose)
 	avancer(0.3)
 	attendre("l'éclosion se joue", VolClient.phase == "eclosion", VolClient.phase)
 	attendre("les anneaux sont détruits", dossier("AnneauxLocaux") == nil)
@@ -523,6 +530,195 @@ do
 	propre()
 end
 
+--------------------------------------------------------------------------------
+scenario = "14. réapparition pendant l'attente de l'atterrissage, puis nouveau lancer avant l'ancienne réponse"
+do
+	-- Relecture indépendante du 28/12/2026 : la réponse tardive du premier vol finissait le second.
+	lancerVol({ attenteAtterrir = 3 })
+	avancer(DECOLLAGE + DUREE_VOL + 0.4)
+	attendre("le joueur attend le serveur", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre("la main est rendue", VolClient.phase == "repos", VolClient.phase)
+	lancerVol() -- second vol, pendant que la réponse du premier est encore en route
+	avancer(2.6) -- la réponse du premier vol est arrivée entre-temps
+	attendre("l'ancienne réponse ne touche pas au vol en cours", VolClient.phase == "vol", VolClient.phase)
+	attendre("le second vol est toujours « en vol »", Etat.enVol == true)
+	attendre("les anneaux du second vol sont toujours là", dossier("AnneauxLocaux") ~= nil)
+	attendre("la caméra reste au vol en cours", camera.CameraType == Enum.CameraType.Scriptable, camera.CameraType)
+	attendre("aucune éclosion de l'ancien vol par-dessus", dossier("Eclosion") == nil)
+	avancer(DECOLLAGE + DUREE_VOL - 2.6 + 0.2)
+	attendre("le second vol finit par sa propre éclosion", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "15. réapparition pendant l'attente du lancer, puis nouvelle jauge avant l'ancienne réponse"
+do
+	lancerVol({ attenteLancer = 1.5 })
+	avancer(0.3)
+	attendre("le joueur attend la réponse du lancer", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre("la main est rendue", VolClient.phase == "repos", VolClient.phase)
+	local bouton = UI.trouver("Lancer")
+	moteur:spawn(bouton.Action)
+	avancer(0.3)
+	attendre("une nouvelle jauge est ouverte", VolClient.phase == "jauge", VolClient.phase)
+	avancer(1.2) -- la réponse de l'ancien lancer est arrivée entre-temps
+	attendre("l'ancienne réponse ne démarre pas un vol dans la jauge", VolClient.phase == "jauge", VolClient.phase)
+	attendre("toujours pas « en vol »", Etat.enVol == false)
+	attendre("la caméra reste au joueur", camera.CameraType == Enum.CameraType.Custom, camera.CameraType)
+	moteur:spawn(bouton.Action) -- le nouveau lancer part ; sa réponse met encore 1,5 s
+	avancer(1.7)
+	attendre("le nouveau lancer démarre bien son vol", VolClient.phase == "vol", VolClient.phase)
+	avancer(DECOLLAGE + DUREE_VOL + 0.4 + 5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "16. annonce de pose d'office d'un ancien vol, reçue en retard pendant un nouveau vol"
+do
+	-- Relecture indépendante du 28/12/2026 : l'annonce (RemoteEvent) ne portait pas de numéro de
+	-- vol ; arrivée en retard, elle finissait le vol du moment.
+	local ancien = lancerVol()
+	avancer(DECOLLAGE + 1)
+	nouveauPersonnage()
+	avancer(0.2)
+	attendre("la main est rendue", VolClient.phase == "repos", VolClient.phase)
+	local nouveau = lancerVol()
+	avancer(DECOLLAGE + 1)
+	attendre("le second vol est en cours", VolClient.phase == "vol" and nouveau ~= ancien, VolClient.phase)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), ancien) -- l'annonce en retard
+	avancer(0.3)
+	attendre("l'annonce de l'ancien vol ne finit pas le nouveau", VolClient.phase == "vol", VolClient.phase)
+	attendre("les anneaux du nouveau vol sont toujours là", dossier("AnneauxLocaux") ~= nil)
+	attendre("aucune éclosion de l'ancien vol", dossier("Eclosion") == nil)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol()) -- sans numéro
+	avancer(0.3)
+	attendre("une annonce sans numéro ne finit rien", VolClient.phase == "vol", VolClient.phase)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), nouveau) -- celle du vol en cours
+	avancer(0.3)
+	attendre("l'annonce du vol en cours le finit", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "17. réapparition entre la réception de l'annonce et sa suite différée"
+do
+	local numero = lancerVol()
+	avancer(DECOLLAGE + 1)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numero)
+	nouveauPersonnage() -- avant que la suite différée ne tourne
+	VolClient.phase = "jauge" -- le joueur est déjà occupé à autre chose (simulé)
+	avancer(0.3)
+	attendre("la suite différée n'agit pas sur un joueur occupé", VolClient.phase == "jauge", VolClient.phase)
+	attendre("aucune éclosion par-dessus", dossier("Eclosion") == nil)
+	VolClient.phase = "repos"
+	propre()
+	-- Au repos, l'éclosion de l'ancien vol se joue quand même : même choix que le scénario 9.
+	numero = lancerVol()
+	avancer(DECOLLAGE + 1)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numero)
+	nouveauPersonnage()
+	avancer(0.3)
+	attendre("au repos, l'éclosion se joue quand même", VolClient.phase == "eclosion", VolClient.phase)
+	avancer(5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "18. une ancienne boucle de vol ne continue pas dans le tour suivant"
+do
+	lancerVol()
+	avancer(DECOLLAGE + 1)
+	local demandes = #Etat.demandes
+	local lignes = #moteur.journal
+	nouveauPersonnage() -- main rendue : le tour change
+	VolClient.phase = "vol" -- le tour suivant est déjà en vol quand l'ancienne boucle se réveille (simulé)
+	avancer(DUREE_VOL + 2)
+	attendre("aucune erreur de vol après la réapparition", not journalContient("vol interrompu", lignes))
+	attendre("elle n'a pas demandé d'atterrissage", #Etat.demandes == demandes, #Etat.demandes)
+	attendre("elle n'a pas touché à la phase du tour suivant", VolClient.phase == "vol", VolClient.phase)
+	VolClient.phase = "repos"
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "19. avion posé d'office avant sa réplication"
+do
+	local numero = lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	local avion = coque.Parent
+	attendre("en attente de l'avion", VolClient.phase == "vol" and dossier("AnneauxLocaux") == nil)
+	Etat.prevenir("annonce", "atterrissage_force", resultatVol(), numero)
+	avion.Parent = workspace
+	avancer(0.4)
+	attendre("l'éclosion se joue", VolClient.phase == "eclosion", VolClient.phase)
+	attendre("aucun anneau créé pendant l'éclosion", dossier("AnneauxLocaux") == nil)
+	attendre("l'affichage du vol reste caché", UI.trouver("Vol").Visible == false)
+	avancer(4)
+	attendre("aucune demande d'atterrissage", derniereDemande().nom == "lancer")
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "20. réapparition avant la réplication de l'avion"
+do
+	lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	local avion = coque.Parent
+	attendre("en attente de l'avion", VolClient.phase == "vol" and dossier("AnneauxLocaux") == nil)
+	nouveauPersonnage()
+	propre()
+	avion.Parent = workspace
+	avancer(0.4)
+	propre()
+	avancer(4)
+	attendre("aucune demande d'atterrissage", derniereDemande().nom == "lancer")
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "21. la réplication du nouvel avion réveille aussi le vol précédent"
+do
+	lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	nouveauPersonnage()
+	propre()
+	lancerVol({ avionNonReplique = true })
+	avancer(0.2)
+	local appels = #commandes.appels
+	local avion = coque.Parent
+	avion.Parent = workspace
+	avancer(0.4)
+	attendre("seul le nouveau vol coupe les commandes", #commandes.appels == appels + 1 and not commandes.actives)
+	avancer(DECOLLAGE + DUREE_VOL + 5)
+	propre()
+end
+
+--------------------------------------------------------------------------------
+scenario = "22. une erreur tardive de l'ancien vol ne rend pas la main pendant le suivant"
+do
+	lancerVol()
+	avancer(0.2)
+	Etat.repondre = function()
+		moteur:wait(2)
+		error("panne tardive de l'ancien vol")
+	end
+	avancer(DECOLLAGE + DUREE_VOL)
+	attendre("le premier vol attend sa réponse", VolClient.phase == "envoi", VolClient.phase)
+	nouveauPersonnage()
+	lancerVol()
+	avancer(2)
+	attendre("la panne tardive est signalée", journalContient("panne tardive de l'ancien vol"))
+	attendre("la panne laisse le second vol actif", VolClient.phase == "vol" and Etat.enVol, VolClient.phase)
+	avancer(DECOLLAGE + DUREE_VOL + 5)
+	propre()
+end
+
 if echecs > 0 then
 	-- pour comprendre un échec : ce que le jeu a écrit dans sa console (sans doublons)
 	local vues = {}
@@ -538,4 +734,4 @@ if echecs > 0 then
 	print("client : " .. echecs .. " échec(s) sur " .. controles .. " contrôles")
 	process.exit(1)
 end
-print("client : 13 scénarios, " .. controles .. " contrôles réussis")
+print("client : 22 scénarios, " .. controles .. " contrôles réussis")

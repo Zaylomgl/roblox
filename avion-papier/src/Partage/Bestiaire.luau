@@ -29,15 +29,16 @@ local R = {
 	mouton = { f = "quad", c = 0xFAF7F0, v = 0x4A4250, a = 0x4A4250, o = "tombantes", x = { "laine" } },
 	cochon = { f = "quad", c = 0xF7A8B8, v = 0xFBC4CF, a = 0xE77C93, o = "pointues", m = "groin", q = "tire_bouchon" },
 	renard = { f = "quad", c = 0xF08A3C, v = 0xFFF3E4, a = 0x3A2E2A, o = "pointues", m = "museau", q = "touffue" },
-	poney = {
+	-- Legendary : bois fleuris, crinière solaire, grande queue. Remplace le Pony (D95).
+	kirin_fleuri = {
 		f = "quad",
-		c = 0xC98F5A,
-		v = 0xE9C9A0,
-		a = 0x6B3F22,
+		c = 0xF6EBD0,
+		v = 0xFFF6E0,
+		a = 0xE9B93C,
 		o = "pointues",
 		m = "long",
-		q = "crin",
-		x = { "criniere", "haut" },
+		q = "panache",
+		x = { "bois", "criniere", "feuilles", "haut", "lueur" },
 	},
 	-- forêt
 	ecureuil = { f = "bipede", c = 0xB5653A, v = 0xF3DEC4, a = 0x7A3F22, o = "pointues", m = "truffe", q = "panache" },
@@ -63,14 +64,31 @@ local R = {
 		x = { "bois", "haut" },
 	},
 	ours = { f = "bipede", c = 0x7A5236, v = 0xC9A27A, a = 0x4A3020, o = "rondes", m = "museau", x = { "gros" } },
-	esprit_bois = { f = "blob", c = 0x7BD88F, v = 0xC9F5C4, a = 0x3E9B5A, x = { "bois", "feuilles", "lueur" } },
+	-- Legendary : gardien massif, une petite forêt sur le dos. Remplace le Forest Spirit (D95).
+	gardien_mousse = {
+		f = "quad",
+		c = 0x5E8A4A,
+		v = 0xA9D38A,
+		a = 0x3E6B34,
+		o = "rondes",
+		m = "museau",
+		x = { "gros", "bois", "feuilles", "bosses", "lueur" },
+	},
 	-- lagon
 	crabe = { f = "blob", c = 0xF0523C, v = 0xF78A6B, a = 0xC2341F, x = { "pinces", "yeux_tiges" } },
 	tortue = { f = "quad", c = 0x7CCB7A, v = 0xCDEBB0, a = 0x3F8F5A, x = { "carapace", "bas" } },
 	pelican = { f = "bipede", c = 0xFAFAFA, v = 0xFFFFFF, a = 0xF7A83A, m = "grand_bec", w = "plumes" },
 	dauphin = { f = "poisson", c = 0x6BB6E8, v = 0xDFF2FC, a = 0x3F86C2, m = "rostre", x = { "aileron" } },
 	requin = { f = "poisson", c = 0x7C8A9C, v = 0xF0F4F8, a = 0x4E5A6B, x = { "aileron", "dents" } },
-	kraken = { f = "blob", c = 0xA05CD6, v = 0xD9B5F2, a = 0x6B34A8, x = { "tentacules", "grands_yeux" } },
+	-- Legendary : long serpent marin à couronne de corail. Remplace le Baby Kraken (D95).
+	leviathan_corail = {
+		f = "reptile",
+		c = 0x2FA7A0,
+		v = 0xBFF2E6,
+		a = 0xFF7A5C,
+		q = "longue",
+		x = { "aileron", "cretes", "cornes", "haut", "lueur" },
+	},
 	-- canyon
 	lezard = { f = "reptile", c = 0x9BCB4A, v = 0xE4F0A8, a = 0x5F8F2A, q = "longue" },
 	suricate = {
@@ -135,14 +153,15 @@ local R = {
 		m = "museau",
 		x = { "gros", "laine", "cornes" },
 	},
-	mammouth = {
+	-- Legendary : défenses claires et manteau d'aurore. Remplace le Mammoth (D95).
+	mammouth_aurore = {
 		f = "quad",
-		c = 0x8A5A3C,
-		v = 0xB98A64,
-		a = 0x5A3620,
+		c = 0x5A7FB8,
+		v = 0xBFE6F2,
+		a = 0x7CF2C8,
 		o = "grandes",
 		m = "trompe",
-		x = { "defenses", "laine", "gros" },
+		x = { "defenses", "laine", "gros", "etoiles" },
 	},
 	-- volcan
 	salamandre = { f = "reptile", c = 0xF2622E, v = 0xFFD23C, a = 0x2E2A30, q = "longue", x = { "taches" } },
@@ -166,7 +185,19 @@ local R = {
 		q = "longue",
 		x = { "carapace", "bas", "braises" },
 	},
-	phenix = {
+	-- Rare : petit félin roux, sobre. Prend la place du Phoenix, qui devient Mythic (D95).
+	lynx_braise = {
+		f = "quad",
+		c = 0xD9652A,
+		v = 0xF6D2A0,
+		a = 0x5A2A1A,
+		o = "aigrettes",
+		m = "museau",
+		q = "touffue",
+		x = { "moustaches", "taches" },
+	},
+	-- Mythic : le grand oiseau solaire (D95).
+	phenix_solaire = {
 		f = "bipede",
 		c = 0xF2622E,
 		v = 0xFFD23C,
@@ -174,7 +205,7 @@ local R = {
 		m = "bec",
 		w = "grandes",
 		q = "plumes_feu",
-		x = { "houppe", "flammes" },
+		x = { "houppe", "flammes", "halo", "gros" },
 	},
 	golem = { f = "bipede", c = 0x4A4248, v = 0xF27A2E, a = 0xFFB03C, x = { "gros", "roches", "braises" } },
 	dragon = {
@@ -232,7 +263,7 @@ local R = {
 		q = "pompon",
 		x = { "casque" },
 	},
-	meduse = { f = "blob", c = 0xC46BF2, v = 0xF2B8FA, a = 0x6BE8F2, x = { "tentacules", "lueur", "flotte" } },
+	meduse = { f = "blob", c = 0xC46BF2, v = 0xF2B8FA, a = 0x6BE8F2, x = { "tentacules", "lueur" } },
 	renard_comete = { f = "quad", c = 0x3A3F7A, v = 0x8AE8F2, a = 0xFFF06B, o = "pointues", m = "museau", q = "comete" },
 	ours_etoile = {
 		f = "bipede",
@@ -254,6 +285,28 @@ local R = {
 		x = { "cornes", "cretes", "haut", "etoiles", "halo" },
 	},
 	-- secrètes
+	-- Legendary de la zone « nuages » : rapace monumental aux plumes de nuage (D95).
+	roc_tempete = {
+		f = "bipede",
+		c = 0x6E7FA8,
+		v = 0xE6ECF5,
+		a = 0xF2C23C,
+		m = "grand_bec",
+		w = "grandes",
+		q = "panache",
+		x = { "gros", "nuage", "eclairs", "houppe" },
+	},
+	-- Secret de la zone « espace » : le paon à la roue étoilée (D95).
+	paon_eclipse = {
+		f = "bipede",
+		c = 0x2B3FB8,
+		v = 0x7A4FD6,
+		a = 0xF2C23C,
+		m = "bec",
+		w = "plumes",
+		q = "roue",
+		x = { "houppe", "etoiles", "halo" },
+	},
 	grue_origami = {
 		f = "bipede",
 		c = 0xFFFFFF,
@@ -261,7 +314,7 @@ local R = {
 		a = 0xE8413C,
 		m = "grand_bec",
 		w = "grandes",
-		x = { "papier", "fin" },
+		x = { "fin" },
 	},
 	dragon_papier = {
 		f = "reptile",
@@ -270,7 +323,7 @@ local R = {
 		a = 0xE8413C,
 		q = "dragon",
 		w = "membrane",
-		x = { "cornes", "cretes", "haut", "papier", "halo" },
+		x = { "cornes", "cretes", "haut", "halo" },
 	},
 }
 Bestiaire.RECETTES = R
@@ -527,6 +580,20 @@ local function queue(ctx: Ctx, genre: string?, arriere: Vector3, e: number)
 				CFrame.new(arriere + Vector3.new(0, -e * 0.3, -e * 3.1)),
 				ctx.a
 			)
+		end
+	elseif genre == "roue" then
+		-- Roue du paon : neuf grandes plumes dressées en éventail derrière le corps, bien plus
+		-- hautes que lui, un ocelle lumineux près de chaque pointe.
+		for i = -4, 4 do
+			local pivot = CFrame.new(arriere + Vector3.new(0, -e * 0.6, -e * 0.7))
+				* CFrame.Angles(math.rad(-16), 0, math.rad(i * 20))
+			boule(
+				ctx,
+				Vector3.new(e * 1.25, e * 7.6, e * 0.22),
+				pivot * CFrame.new(0, e * 3.9, 0),
+				if i % 2 == 0 then ctx.c else ctx.v
+			)
+			boule(ctx, Vector3.one * e * 0.62, pivot * CFrame.new(0, e * 6.6, e * 0.12), ctx.a, Enum.Material.Neon)
 		end
 	elseif genre == "plumes_feu" then
 		for i = -1, 1 do
@@ -1141,16 +1208,41 @@ function PLANS.blob(ctx: Ctx)
 	}
 end
 
+-- Mélange de deux couleurs, composante par composante.
+local function melanger(a: Color3, b: Color3, part: number): Color3
+	return Color3.new(a.R + (b.R - a.R) * part, a.G + (b.G - a.G) * part, a.B + (b.B - a.B) * part)
+end
+
+-- Finitions légères (D95) : elles ne changent que l'habillage d'une partie des pièces, jamais la
+-- silhouette, et n'ont ni lueur ni particules : une créature commune ne doit pas paraître plus
+-- impressionnante qu'une plus rare.
+local LEGERES =
+	{ a_pois = { pas = 4, part = 0.55 }, vichy = { pas = 3, part = 0.5 }, gaufree = { pas = 1, part = 0.22 } }
+
 local function teinter(modele: Model, mutation: string)
 	if mutation == "aucune" or mutation == nil then
 		return
 	end
 	local info = Catalogue.MUTATIONS and Catalogue.MUTATIONS[mutation]
+	local legere = LEGERES[mutation]
 	local i = 0
 	for _, d in modele:GetDescendants() do
 		if d:IsA("BasePart") and d.Name ~= "Racine" and d.Color ~= NOIR then
+			if legere and (d.Material == Enum.Material.Neon or d.Material == Enum.Material.ForceField) then
+				-- Halo, flammes, étoiles : ce qui brille appartient à l'espèce, une finition
+				-- légère n'y touche pas (relecture D101).
+				continue
+			end
 			i += 1
-			if mutation == "doree" then
+			if legere then
+				if info and info.couleur and i % legere.pas == 0 then
+					local motif = Color3.fromRGB(info.couleur[1], info.couleur[2], info.couleur[3])
+					d.Color = melanger(d.Color, motif, legere.part)
+				end
+				if mutation == "gaufree" then
+					d.Material = Enum.Material.Fabric
+				end
+			elseif mutation == "doree" then
 				d.Color = if i % 3 == 0 then Color3.fromRGB(255, 236, 150) else Color3.fromRGB(255, 200, 40)
 				d.Material = Enum.Material.Metal
 				d.Reflectance = 0.25
@@ -1166,7 +1258,7 @@ local function teinter(modele: Model, mutation: string)
 		end
 	end
 	local racine = modele.PrimaryPart
-	if racine then
+	if racine and not legere then
 		local teinte = if mutation == "doree"
 			then Color3.fromRGB(255, 220, 90)
 			elseif mutation == "origami" then Color3.fromRGB(255, 255, 255)
@@ -1215,6 +1307,24 @@ function Bestiaire.creer(espece: string, taille: string?, mutation: string?, det
 	queue(ctx :: any, recette.q, rep.arriere, rep.e)
 	ailes(ctx :: any, recette.w, rep.dos, rep.e * 1.6)
 	extras(ctx :: any, rep)
+	-- Enclos visité : quatre plis pour reconnaître ces deux espèces de loin.
+	if not ctx.detail and espece == "renard" then
+		for _, cote in { -1, 1 } do
+			local base = rep.tete + Vector3.new(cote * 0.72, 1.08, 0)
+			coin(ctx, Vector3.new(0.4, 1.15, 0.8), CFrame.new(base) * CFrame.Angles(0, cote * math.pi / 2, 0), ctx.c)
+		end
+		local pli = CFrame.new(rep.corps + Vector3.new(0, 0.42, -2.08)) * CFrame.Angles(0.52, 0, 0)
+		coin(ctx, Vector3.new(0.85, 1.18, 2.1), pli * CFrame.Angles(0, math.pi, 0), ctx.c)
+		coin(ctx, Vector3.new(0.82, 1.16, 1.15), pli * CFrame.new(0, 0, -1.57), ctx.v)
+	elseif not ctx.detail and espece == "kirin_fleuri" then
+		for _, cote in { -1, 1 } do
+			local bois = CFrame.new(rep.tete + Vector3.new(cote * 0.95, 1.4, 0))
+				* CFrame.Angles(0, 0, -cote * 0.45)
+			coin(ctx, Vector3.new(0.28, 2, 0.46), bois, ctx.a)
+			coin(ctx, Vector3.new(0.23, 1.04, 0.35), bois * CFrame.new(-cote * 0.25, 0.36, 0)
+				* CFrame.Angles(0, 0, cote * 0.76), ctx.a)
+		end
+	end
 	teinter(modele, mutation or "aucune")
 
 	local info = Catalogue.TAILLES and Catalogue.TAILLES[taille or "normal"]
@@ -1226,6 +1336,41 @@ function Bestiaire.creer(espece: string, taille: string?, mutation: string?, det
 end
 
 -- Œuf d'éclosion, teinté par la rareté.
+-- Lignes de l'index : pour chaque zone, les six espèces qui la complètent (les mêmes que
+-- Formules.zonesCompletes) ; puis tout le reste sur une ligne à part (créatures en plus et
+-- secrètes), de la moins rare à la plus rare, puis par revenu. Chaque espèce y figure une fois.
+function Bestiaire.lignesIndex(): { zones: { { zone: any, especes: { any } } }, aPart: { any } }
+	local zones, enSerie = {}, {}
+	for _, zone in Catalogue.ZONES do
+		local liste = Catalogue.especesDe(zone.id)
+		local six = {}
+		for i = 1, math.min(6, #liste) do
+			table.insert(six, liste[i])
+			enSerie[liste[i].id] = true
+		end
+		table.insert(zones, { zone = zone, especes = six })
+	end
+	local rang = {}
+	for _, rarete in Catalogue.RARETES do
+		rang[rarete.id] = rarete.rang
+	end
+	local reste = {}
+	for id, espece in Catalogue.ESPECES do
+		if not enSerie[id] then
+			table.insert(reste, espece)
+		end
+	end
+	table.sort(reste, function(a, b)
+		if rang[a.rarete] ~= rang[b.rarete] then
+			return rang[a.rarete] < rang[b.rarete]
+		elseif a.revenu ~= b.revenu then
+			return a.revenu < b.revenu
+		end
+		return a.id < b.id
+	end)
+	return { zones = zones, aPart = reste }
+end
+
 function Bestiaire.oeuf(teinte: Color3): Model
 	local modele = Instance.new("Model")
 	modele.Name = "Oeuf"

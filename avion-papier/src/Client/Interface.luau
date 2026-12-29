@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Partage = ReplicatedStorage:WaitForChild("Partage")
 local Ambiances = require(Partage.Ambiances)
 local Bestiaire = require(Partage.Bestiaire)
+local Bandeau = require(Partage.Bandeau)
 local Catalogue = require(Partage.Catalogue)
 local Formules = require(Partage.Formules)
 local Hangar = require(Partage.Hangar)
@@ -334,19 +335,29 @@ local function majHUD()
 	pastilles.renaissance.Visible = (p.argent or 0) >= cout.argent and (p.distanceCycle or 0) >= cout.distance
 	pastilles.animaux.Visible = #(p.sac or {}) > 0 and #(p.enclos or {}) < (p.emplacements or 0)
 
-	local evenement = Etat.session.evenement
-	if evenement then
-		local reste = math.max(0, (Etat.session.finEvenement or 0) - Etat.heureServeur())
+	-- Événement en cours, sinon annonce du prochain, sinon bonus d'amis. Le choix est fait par
+	-- Partage/Bandeau : identifiant inconnu ignoré, bandeau masqué dès l'heure atteinte.
+	local choix = Bandeau.choisir(Etat.session, Etat.heureServeur())
+	if choix.genre == "evenement" then
 		bandeauEvenement.Visible = true
-		bandeauEvenement.Text = t(if evenement == "tailwind" then "evenement_vent" else "evenement_chance")
-			.. "  "
-			.. reste
-			.. "s"
+		bandeauEvenement.Text = t("evenement_" .. choix.id) .. "  " .. choix.reste .. "s"
+	elseif choix.genre == "annonce" then
+		bandeauEvenement.Visible = true
+		bandeauEvenement.Text = t("evenement_annonce", Catalogue.EVENEMENTS.parId[choix.id].nom, choix.reste)
+	elseif choix.genre == "amis" then
+		bandeauEvenement.Visible = true
+		bandeauEvenement.Text = t("amis", math.min(5, Etat.session.amis) * 10)
 	else
-		bandeauEvenement.Visible = (Etat.session.amis or 0) > 0
-		bandeauEvenement.Text = if (Etat.session.amis or 0) > 0
-			then t("amis", math.min(5, Etat.session.amis) * 10)
-			else ""
+		bandeauEvenement.Visible = false
+		bandeauEvenement.Text = ""
+	end
+end
+
+-- Le bandeau d'un événement ou d'une annonce se met à jour de lui-même à son échéance, sans
+-- attendre un message du serveur (les mises à jour ordinaires arrivent une fois par seconde).
+local function rafraichirBandeauA(secondes: number?)
+	if type(secondes) == "number" and secondes > 0 then
+		task.delay(secondes + 0.1, majHUD)
 	end
 end
 
@@ -686,18 +697,22 @@ function PANNEAUX.index()
 			Parent = bloc,
 		})
 	end
-	for ordre, zone in Catalogue.ZONES do
-		local especes = Catalogue.especesDe(zone.id)
+	-- Les lignes viennent de Bestiaire.lignesIndex : les six espèces qui complètent chaque zone,
+	-- puis une ligne pour tout le reste (créatures en plus et secrètes). L'essai « bestiaire »
+	-- vérifie que chaque espèce y figure une fois (relecture D86, important 8).
+	local lignes = Bestiaire.lignesIndex()
+	for ordre, entree in lignes.zones do
 		local vues = 0
-		for i = 1, 6 do
-			if p.index[especes[i].id] then
+		for _, espece in entree.especes do
+			if p.index[espece.id] then
 				vues += 1
 			end
 		end
+		local complet = #entree.especes
 		local bloc = ligne(liste, 168, ordre)
 		UI.texte({
-			Text = t("index_zone", zone.nom, vues, 6) .. (if vues == 6 then "  ✔" else ""),
-			TextColor3 = Ambiances.de(zone.id).accent,
+			Text = t("index_zone", entree.zone.nom, vues, complet) .. (if vues == complet then "  ✔" else ""),
+			TextColor3 = Ambiances.de(entree.zone.id).accent,
 			TextSize = 24,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Position = UDim2.fromOffset(12, 4),
@@ -705,13 +720,11 @@ function PANNEAUX.index()
 			ZIndex = 23,
 			Parent = bloc,
 		})
-		-- Les six espèces de la zone seulement : les deux secrètes ont leur propre ligne,
-		-- sinon l'index montrait 59 cartes pour 50 espèces (relecture D86, important 8).
-		for i = 1, math.min(6, #especes) do
-			carteIndex(bloc, especes[i], i)
+		for i, espece in entree.especes do
+			carteIndex(bloc, espece, i)
 		end
 	end
-	local secrets = ligne(liste, 168, #Catalogue.ZONES + 1)
+	local secrets = ligne(liste, 168, #lignes.zones + 1)
 	UI.texte({
 		Text = t("index_secrets"),
 		TextColor3 = C.jaune,
@@ -722,13 +735,8 @@ function PANNEAUX.index()
 		ZIndex = 23,
 		Parent = secrets,
 	})
-	local rang = 0
-	for _, id in { "grue_origami", "dragon_papier" } do
-		local espece = Catalogue.ESPECES[id]
-		if espece then
-			rang += 1
-			carteIndex(secrets, espece, rang)
-		end
+	for rang, espece in lignes.aPart do
+		carteIndex(secrets, espece, rang)
 	end
 end
 
@@ -1222,20 +1230,25 @@ function Interface.demarrer()
 						5
 					)
 				end
-			elseif nom == "evenement" then
-				Etat.session.evenement = a
-				Etat.session.finEvenement = b
-				if a then
+			elseif nom == "evenement" or nom == "evenement_annonce" then
+				-- Début, fin ou annonce d'un événement : Partage/Bandeau met la session à jour
+				-- (identifiant inconnu ignoré, annonce du suivant préservée) et dit s'il y a du
+				-- nouveau à signaler. Le bandeau est redessiné tout de suite, puis à l'échéance.
+				local choix, nouveau = Bandeau.recevoir(Etat.session, nom, a, b, Etat.heureServeur())
+				if nouveau and choix.genre == "evenement" then
 					Sons.jouer("evenement")
 					Effets.eclair(C.jaune, 0.3, 0.6)
+					Effets.texte(t("evenement_" .. choix.id), C.jaune, Vector2.new(0.5, 0.3), 56, 2.4)
+				elseif nouveau and choix.genre == "annonce" then
 					Effets.texte(
-						t(if a == "tailwind" then "evenement_vent" else "evenement_chance"),
+						t("evenement_annonce", Catalogue.EVENEMENTS.parId[choix.id].nom, choix.reste),
 						C.jaune,
-						Vector2.new(0.5, 0.3),
-						56,
+						Vector2.new(0.5, 0.22),
+						40,
 						2.4
 					)
 				end
+				rafraichirBandeauA(choix.reste)
 				majHUD()
 			end
 		end

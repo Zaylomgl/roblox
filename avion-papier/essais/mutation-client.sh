@@ -68,7 +68,7 @@ muter "une étape en échec arrête la restauration" client "Client/VolClient.lu
 	's#^\tlocal reussi, erreur = pcall(etape)$#\tlocal reussi, erreur = true, etape()#' \
 	"phase au repos"
 muter "le décollage touche à la caméra après une réapparition" client "Client/VolClient.luau" \
-	's#^\t\tif VolClient.phase ~= "vol" then$#\t\tif false then#' \
+	's#^\t\tif VolClient.phase ~= "vol" or tour ~= monTour then$#\t\tif false then#' \
 	"6. réapparition du personnage pendant le décollage"
 muter "le registre de ménage n'est plus vidé" menage "Partage/Menage.luau" \
 	's#^\tself._aRendre = {}$#\t-- retiré pour la mutation#' \
@@ -82,6 +82,39 @@ muter "le décollage ne ramène pas l'avion à son point de départ" decollage "
 muter "la détente du décollage fait un saut" decollage "Partage/Decollage.luau" \
 	's#^\tlocal parti = k \* k \* k$#\tlocal parti = if k > 0.5 then 1 else 0#' \
 	"aucun saut"
+
+muter "la réponse tardive d'un ancien atterrissage finit le vol en cours" client "Client/VolClient.luau" \
+	's#if tour ~= monTour and VolClient.phase ~= "repos" then#if false then#' \
+	"l'ancienne réponse ne touche pas au vol en cours"
+muter "la réponse tardive d'un ancien lancer démarre un vol" client "Client/VolClient.luau" \
+	's#^\t\tif tour ~= monTour then$#\t\tif false then#' \
+	"l'ancienne réponse ne démarre pas un vol dans la jauge"
+muter "rendre la main ne change plus de tour" client "Client/VolClient.luau" \
+	's#^\ttour += 1$#\t-- retiré pour la mutation#' \
+	"l'ancienne réponse ne"
+
+muter "l'annonce de pose d'office d'un autre vol finit le vol en cours" client "Client/VolClient.luau" \
+	's#if VolClient.phase ~= "vol" or numero == nil or numero ~= volEnCours then#if VolClient.phase ~= "vol" then#' \
+	"l'annonce de l'ancien vol ne finit pas le nouveau"
+muter "la suite différée de l'annonce agit sur un joueur occupé" client "Client/VolClient.luau" \
+	's#if VolClient.phase ~= "repos" and tour ~= monTour then#if false then#' \
+	"la suite différée n'agit pas sur un joueur occupé"
+muter "une ancienne boucle de vol continue dans le tour suivant" client "Client/VolClient.luau" \
+	's#if VolClient.phase ~= "vol" or tour ~= monTour then#if VolClient.phase ~= "vol" then#' \
+	"18. une ancienne boucle de vol ne continue pas dans le tour suivant"
+muter "une ancienne coroutine de vol poursuit après sa boucle" client "Client/VolClient.luau" \
+	's#^\t\treturn -- ancien tour : rien ici ne lui appartient plus$#\t\ttour = tour#' \
+	"elle n'a pas demandé d'atterrissage"
+
+muter "le vol reprend pendant l'éclosion après la réplication" client "Client/VolClient.luau" \
+	's#if tour ~= monTour or VolClient.phase ~= "vol" then#if tour ~= monTour then#' \
+	"l'affichage du vol reste caché"
+muter "le vol reprend au tour suivant après la réplication" client "Client/VolClient.luau" \
+	's#if tour ~= monTour or VolClient.phase ~= "vol" then#if VolClient.phase ~= "vol" then#' \
+	"seul le nouveau vol coupe les commandes"
+muter "une erreur tardive interrompt le vol suivant" client "Client/VolClient.luau" \
+	's#^\t\t\t\tif tour == monTour then$#\t\t\t\tif true then#' \
+	"la panne laisse le second vol actif"
 
 echo "--- jeu intact (réussite attendue pour les trois essais)"
 preparer

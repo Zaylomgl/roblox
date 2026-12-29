@@ -57,6 +57,13 @@ local debutJauge = 0
 -- Ce que le vol en cours a créé dans le monde (le dossier des anneaux) : rendu par
 -- restaurer() quelle que soit la sortie du vol (relecture indépendante du 28/12/2026).
 local menageVol = Menage.nouveau()
+-- Numéro du tour en cours : il change chaque fois que la main est rendue au joueur. Une réponse
+-- du serveur demandée pendant un tour et arrivée pendant un autre n'est plus la sienne.
+-- (Relecture indépendante du 28/12/2026 : après une réapparition suivie d'un nouveau lancer, la
+-- réponse tardive de l'ancien vol finissait ou démarrait le vol du moment.)
+local tour = 0
+-- Numéro (donné par le serveur) du vol que ce client est en train de jouer, ou nil.
+local volEnCours: number? = nil
 
 local function indiceTerrain(): number?
 	local terrains = workspace:FindFirstChild("Terrains")
@@ -224,6 +231,8 @@ local function restaurer()
 	end)
 	Etat.enVol = false
 	VolClient.phase = "repos"
+	volEnCours = nil
+	tour += 1
 end
 
 local function finirVol(resultat, position: Vector3)
@@ -244,10 +253,19 @@ local function finirVol(resultat, position: Vector3)
 end
 
 local function voler(info, qualite: number)
+	-- Ce vol appartient au tour en cours. Si la main est rendue pendant qu'il attend une image
+	-- (réapparition), cette coroutine s'arrête sans rien nettoyer : restaurer() l'a déjà fait,
+	-- et ce qui existe ensuite appartient au tour suivant.
+	local monTour = tour
+	volEnCours = info.numero
 	local profil = Etat.profil
 	local avion = info.avion
 	if typeof(avion) ~= "Instance" or not avion.Parent then
 		avion = workspace:WaitForChild("Avion_" .. joueur.UserId, 3)
+	end
+	-- Pendant la réplication, le personnage a pu réapparaître ou le serveur poser l'avion.
+	if tour ~= monTour or VolClient.phase ~= "vol" then
+		return
 	end
 	local racine = avion and (avion :: Model).PrimaryPart
 	local camera = workspace.CurrentCamera
@@ -338,7 +356,7 @@ local function voler(info, qualite: number)
 		-- on attend d'abord : après une réapparition, restaurer() a déjà tout rendu et rien
 		-- ne doit plus toucher à la caméra ni aux effets
 		local dtDecollage = RunService.Heartbeat:Wait()
-		if VolClient.phase ~= "vol" then
+		if VolClient.phase ~= "vol" or tour ~= monTour then
 			break
 		end
 		local ecoule = os.clock() - debutDecollage
@@ -380,7 +398,7 @@ local function voler(info, qualite: number)
 		camera.FieldOfView = 70 - 9 * force * pose.serrage + champDuVol * pose.detente + zoom
 		Effets.vitesse(pose.detente)
 	end
-	if not detendu and VolClient.phase == "vol" then
+	if not detendu and VolClient.phase == "vol" and tour == monTour then
 		-- décollage écourté (avion introuvable) : le son du lancer part quand même
 		Sons.jouer("lancer")
 	end
@@ -388,8 +406,8 @@ local function voler(info, qualite: number)
 
 	while tau < 1 do
 		local dt = RunService.Heartbeat:Wait()
-		if VolClient.phase ~= "vol" then
-			break -- atterrissage forcé par le serveur
+		if VolClient.phase ~= "vol" or tour ~= monTour then
+			break -- atterrissage forcé par le serveur, ou main rendue entre-temps
 		end
 		if not racine or not racine.Parent then
 			break
@@ -510,6 +528,9 @@ local function voler(info, qualite: number)
 			zoneSurvolee = zone.id
 		end
 	end
+	if tour ~= monTour then
+		return -- ancien tour : rien ici ne lui appartient plus
+	end
 	Effets.vitesse(0)
 	menageVol:nettoyer() -- détruit les anneaux du vol
 	if VolClient.phase ~= "vol" then
@@ -524,6 +545,12 @@ local function voler(info, qualite: number)
 	Effets.onde(Vector3.new(position.X, 0, position.Z), Color3.new(1, 1, 1), 14, 0.5)
 	Effets.secouer(1.4, 0.4)
 	local ok, resultat = Etat.action("atterrir", pris, info.numero)
+	if tour ~= monTour and VolClient.phase ~= "repos" then
+		-- La main a été rendue pendant l'attente (réapparition) et le joueur a déjà recommencé :
+		-- cette réponse ne doit ni finir ni animer ce qu'il fait maintenant. Le serveur a compté
+		-- le vol ; la créature arrive avec l'état. Au repos, l'éclosion se joue quand même.
+		return
+	end
 	if ok and type(resultat) == "table" then
 		local z = if type(resultat.distance) == "number" then resultat.distance else position.Z
 		finirVol(resultat, Vector3.new(position.X, 0, z))
@@ -563,7 +590,14 @@ local function lancer()
 			Effets.eclair(UI.C.jaune, 0.35, 0.5)
 			Effets.secouer(1.2, 0.35)
 		end
+		local monTour = tour
 		local ok, info = Etat.action("lancer", qualite)
+		if tour ~= monTour then
+			-- La main a été rendue pendant l'attente (réapparition) : cette réponse n'est plus
+			-- celle du tour en cours. Si le serveur a quand même ouvert un vol, il le pose seul
+			-- au bout de son délai et le compte.
+			return
+		end
 		if ok and type(info) == "table" then
 			Etat.enVol = true
 			VolClient.phase = "vol"
@@ -572,7 +606,9 @@ local function lancer()
 			local reussi, erreur = pcall(voler, info, qualite)
 			if not reussi then
 				warn("[avion-papier] vol interrompu : " .. tostring(erreur))
-				restaurer()
+				if tour == monTour then
+					restaurer()
+				end
 			end
 		else
 			VolClient.phase = "repos"
@@ -774,12 +810,27 @@ function VolClient.demarrer()
 	end)
 
 	-- Le serveur a posé l'avion lui-même (vol trop long) : montrer quand même l'éclosion.
-	Etat.ecouter(function(genre, nom, resultat)
-		if genre == "annonce" and nom == "atterrissage_force" and VolClient.phase == "vol" then
-			VolClient.phase = "envoi"
-			local z = if type(resultat) == "table" and type(resultat.distance) == "number" then resultat.distance else 0
-			task.defer(finirVol, resultat, Vector3.new(Ambiances.xTerrain(indiceTerrain() or 1), 0, z))
+	-- L'annonce porte le numéro du vol posé. Elle peut arriver en retard, après une réapparition
+	-- et un nouveau lancer : elle ne finit que le vol qu'elle nomme (relecture du 28/12/2026).
+	Etat.ecouter(function(genre, nom, resultat, numero)
+		if genre ~= "annonce" or nom ~= "atterrissage_force" then
+			return
 		end
+		if VolClient.phase ~= "vol" or numero == nil or numero ~= volEnCours then
+			return
+		end
+		local monTour = tour
+		VolClient.phase = "envoi"
+		local z = if type(resultat) == "table" and type(resultat.distance) == "number" then resultat.distance else 0
+		local position = Vector3.new(Ambiances.xTerrain(indiceTerrain() or 1), 0, z)
+		task.defer(function()
+			-- Entre la réception et cette suite, la main a pu être rendue. Même règle que pour une
+			-- réponse tardive : occupé à autre chose, on écarte ; au repos, l'éclosion se joue.
+			if VolClient.phase ~= "repos" and tour ~= monTour then
+				return
+			end
+			finirVol(resultat, position)
+		end)
 	end)
 
 	-- Réapparition du personnage. En vol ou en attente du serveur : on rend tout de suite la

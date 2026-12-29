@@ -21,8 +21,10 @@ local M = {}
 local RandomShim = {}
 RandomShim.__index = RandomShim
 
+-- Sans graine, Random.new() part de l'heure réelle, comme dans Roblox : deux lancements ne se
+-- ressemblent pas. Un essai qui doit connaître le tirage d'avance fixe `M.graineParDefaut`.
 function RandomShim.new(seed: number?)
-	local s = math.floor(seed or os.time()) % 2147483646
+	local s = math.floor(seed or M.graineParDefaut or os.time()) % 2147483646
 	if s < 0 then
 		s += 2147483646
 	end

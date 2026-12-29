@@ -19,6 +19,7 @@ local Profil = require(Partage.Profil)
 local Regles = require(Partage.Regles)
 local Reseau = require(Partage.Reseau)
 
+local Fenetres = require(script.Parent.Fenetres)
 local Monde = require(script.Parent.Monde)
 local Sauvegarde = require(script.Parent.Noyau.Sauvegarde)
 local Terrains = require(script.Parent.Terrains)
@@ -26,7 +27,7 @@ local Vol = require(script.Parent.Vol)
 
 local PERIODE_EVENEMENT = Catalogue.EVENEMENTS.intervalle
 local DUREE_EVENEMENT = Catalogue.EVENEMENTS.duree
-local EVENEMENTS = { "lucky_skies", "tailwind" }
+local ANNONCE_EVENEMENT = 15 -- secondes entre l'annonce et le début
 
 -- Monde -----------------------------------------------------------------------
 
@@ -111,7 +112,16 @@ local sauvegarde = Sauvegarde.nouveau(magasin, {
 
 -- Sessions ----------------------------------------------------------------------
 
-type Session = { profil: any, debut: number, amis: number, jetons: number, dernierJeton: number, suspect: boolean }
+type Session = {
+	profil: any,
+	debut: number,
+	amis: number,
+	jetons: number,
+	dernierJeton: number,
+	suspect: boolean,
+	alerteGains: boolean?,
+	amisEnAttente: number?,
+}
 
 local sessions: { [Player]: Session } = {}
 local generateur = Random.new()
@@ -120,13 +130,23 @@ local function hasard(): number
 	return generateur:NextInteger(0, 16777215) / 16777216
 end
 
-local evenement: string? = nil
-local finEvenement = 0
+-- Événements de serveur : fenêtres actives sur [debut, fin[ et bonus de revenu dû à chaque
+-- profil. Toute la logique est dans Serveur/Fenetres (module pur, essayé hors Roblox).
+local fenetres = Fenetres.nouveau()
 
 local abandonnerVol
 
-local function contexteDe(session: Session)
-	return { amis = session.amis, evenement = evenement, pass = {} }
+-- Contexte de ce qui se décide à l'instant : billet d'un vol, revenu affiché. Un événement dont
+-- l'heure de fin est atteinte n'y figure plus, même si le battement ne l'a pas encore annoncé.
+-- Une opération ne lit l'heure qu'une fois et la passe ici : sinon le calcul des gains et le
+-- contexte pourraient tomber de part et d'autre de la fin d'un événement (relecture D101).
+local function contexteDe(session: Session, maintenant: number?)
+	return Fenetres.contexte(session.amis, fenetres:active(maintenant or os.time()))
+end
+
+-- Avance la tirelire d'un profil ; le bonus d'un événement est payé pour ses seules secondes.
+local function avancer(session: Session, maintenant: number): (boolean, any)
+	return fenetres:avancer(session.profil, session.amis, maintenant)
 end
 
 local function secondesDe(session: Session): number
@@ -165,18 +185,23 @@ function envoyerEtat(joueur: Player)
 	if not session then
 		return
 	end
-	local ok, resume = Regles.resume(session.profil, contexteDe(session))
+	local maintenant = os.time()
+	local ok, resume = Regles.resume(session.profil, contexteDe(session, maintenant))
 	if not ok then
 		warn("[Etat] résumé refusé : " .. tostring(resume))
 		return
 	end
 	Terrains.maj(joueur, session.profil, resume.revenu or 0)
+	local actif = fenetres:active(maintenant)
+	local prevu = fenetres:prevue(maintenant)
 	Etat:FireClient(joueur, resume, {
 		secondes = secondesDe(session),
-		evenement = evenement,
-		finEvenement = finEvenement,
+		evenement = actif and actif.id,
+		finEvenement = if actif then actif.fin else 0,
+		annonce = prevu and prevu.id,
+		heureAnnonce = if prevu then prevu.heure else 0,
 		amis = session.amis,
-		heure = os.time(),
+		heure = maintenant,
 	})
 	local stats = joueur:FindFirstChild("leaderstats")
 	if stats then
@@ -252,9 +277,16 @@ local function compterAmis(rappel: number?)
 	for joueur, n in comptes do
 		local session = sessions[joueur]
 		if session and session.amis ~= n then
-			Regles.avancer(session.profil, os.time(), contexteDe(session))
-			session.amis = n
-			envoyerEtat(joueur)
+			-- Le nouveau nombre d'amis ne vaut que pour la suite : les gains déjà dus sont
+			-- soldés à l'ancien taux d'abord. Si ce solde échoue, le changement attend le
+			-- prochain battement réussi.
+			if avancer(session, os.time()) then
+				session.amis = n
+				session.amisEnAttente = nil
+				envoyerEtat(joueur)
+			else
+				session.amisEnAttente = n
+			end
 		end
 	end
 	local suivant = (rappel or 0) + 1
@@ -347,7 +379,12 @@ local function depart(joueur: Player)
 		return
 	end
 	sessions[joueur] = nil
-	Regles.avancer(session.profil, os.time(), contexteDe(session))
+	local solde, raison = avancer(session, os.time())
+	if not solde then
+		-- Le profil part avec son dernier passage inchangé : ces secondes seront rattrapées au
+		-- tarif hors ligne à la prochaine arrivée, sans bonus d'événement.
+		warn("[Départ] gains non soldés pour " .. joueur.Name .. " : " .. tostring(raison))
+	end
 	sauvegarde:sauvegarder(cleDe(joueur), session.profil, true)
 	oublierAmities(joueur.UserId)
 	task.spawn(compterAmis)
@@ -381,12 +418,21 @@ end
 local ACTIONS = {}
 
 function ACTIONS.lancer(joueur, session, qualite)
-	Regles.avancer(session.profil, os.time(), contexteDe(session))
-	return Vol.lancer(joueur, session.profil, qualite, contexteDe(session))
+	local maintenant = os.time()
+	-- Un lancer ne change pas le revenu : un solde en échec ne l'empêche pas.
+	avancer(session, maintenant)
+	return Vol.lancer(joueur, session.profil, qualite, contexteDe(session, maintenant))
 end
 
 function ACTIONS.atterrir(joueur, session, anneaux, numero)
-	local ok, resultat = Vol.atterrir(joueur, session.profil, anneaux, numero, hasard, os.time(), contexteDe(session))
+	-- La tirelire avance d'abord, avec la fenêtre d'événement due : l'atterrissage ajoute une
+	-- créature à l'enclos et les règles n'y voient que le contexte de l'instant. Une seule heure
+	-- pour le solde, le contexte et l'atterrissage. Si le solde échoue (heure en retard sur le
+	-- profil), les règles refusent l'atterrissage pour la même raison : rien n'est ajouté.
+	local maintenant = os.time()
+	avancer(session, maintenant)
+	local ok, resultat =
+		Vol.atterrir(joueur, session.profil, anneaux, numero, hasard, maintenant, contexteDe(session, maintenant))
 	if ok then
 		annoncerRare(joueur, resultat)
 		-- Aucun contrôle de la jauge côté serveur (voir REPONSE-CLAUDE.md, B1) : on note seulement
@@ -408,7 +454,9 @@ function ACTIONS.collecter(joueur, session)
 	if Vol.enCours(joueur) or not Terrains.surEncaissement(joueur) then
 		return false, "hors_encaissement"
 	end
-	Regles.avancer(session.profil, os.time(), contexteDe(session))
+	if not avancer(session, os.time()) then
+		return false, "gains_non_calcules"
+	end
 	return Regles.collecter(session.profil)
 end
 
@@ -431,16 +479,29 @@ for nom, regle in SIMPLES do
 		if nom == "renaitre" and Vol.enCours(joueur) then
 			return false, "en_vol"
 		end
-		Regles.avancer(session.profil, os.time(), contexteDe(session))
+		-- Ces actions changent le revenu ou l'argent : tant que les gains dus ne sont pas
+		-- soldés, elles sont refusées (le joueur réessaie, rien n'est perdu).
+		if not avancer(session, os.time()) then
+			return false, "gains_non_calcules"
+		end
 		return regle(session.profil, argument)
 	end
 end
 
+-- Ces deux récompenses peuvent ajouter une créature : la tirelire avance d'abord avec l'ancien
+-- enclos, comme pour les autres actions qui changent le revenu (relecture D101, important 2).
 function ACTIONS.reclamerQuotidien(_, session)
-	return Regles.reclamerQuotidien(session.profil, os.time(), hasard)
+	local maintenant = os.time()
+	if not avancer(session, maintenant) then
+		return false, "gains_non_calcules"
+	end
+	return Regles.reclamerQuotidien(session.profil, maintenant, hasard)
 end
 
 function ACTIONS.reclamerPalier(_, session, indice)
+	if not avancer(session, os.time()) then
+		return false, "gains_non_calcules"
+	end
 	return Regles.reclamerPalier(session.profil, indice, secondesDe(session), hasard)
 end
 
@@ -531,11 +592,16 @@ Vol.surDelai = function(joueur: Player)
 		Vol.abandonner(joueur)
 		return
 	end
+	local maintenant = os.time()
+	avancer(session, maintenant)
+	-- Le numéro est lu avant l'atterrissage, qui efface le vol. Il part avec l'annonce : le
+	-- client ne finit que ce vol-là, même si l'annonce arrive en retard (relecture du 28/12/2026).
+	local numero = Vol.numeroDe(joueur)
 	local ok, resultat =
-		Vol.atterrir(joueur, session.profil, 0, Vol.numeroDe(joueur), hasard, os.time(), contexteDe(session))
+		Vol.atterrir(joueur, session.profil, 0, numero, hasard, maintenant, contexteDe(session, maintenant))
 	if ok then
 		envoyerEtat(joueur)
-		Annonce:FireClient(joueur, "atterrissage_force", resultat)
+		Annonce:FireClient(joueur, "atterrissage_force", resultat, numero)
 	else
 		abandonnerVol(joueur)
 	end
@@ -543,47 +609,71 @@ end
 
 -- Boucle du jeu : une fois par seconde ------------------------------------------------
 
+local function battreSession(joueur: Player, session: Session, maintenant: number)
+	local profil = session.profil
+	local contexte = contexteDe(session, maintenant)
+	local avance, raison = avancer(session, maintenant)
+	if avance then
+		session.alerteGains = nil
+		if session.amisEnAttente then
+			session.amis = session.amisEnAttente
+			session.amisEnAttente = nil
+			contexte = contexteDe(session, maintenant)
+		end
+	elseif not session.alerteGains then
+		-- Rien n'est perdu : le prochain battement repart du même dernier passage.
+		session.alerteGains = true
+		warn("[Battement] gains non calculés pour " .. joueur.Name .. " : " .. tostring(raison))
+	end
+	local change = false
+	-- Passage de minuit UTC sans reconnexion : les quêtes du jour sont renouvelées par
+	-- le serveur (relecture D86, important 4).
+	if profil.quetes and profil.quetes.jour ~= math.floor(maintenant / 86400) then
+		Regles.quetesDuJour(profil, maintenant, hasard)
+		change = true
+	end
+	if not Vol.enCours(joueur) then
+		if Terrains.surSoufflerie(joueur) then
+			Regles.entrainer(profil, 1, contexte)
+			change = true
+		end
+		if avance and (profil.tirelire or 0) >= 1 and Terrains.surEncaissement(joueur) then
+			local ok, montant = Regles.collecter(profil)
+			if ok and montant and montant > 0 then
+				Annonce:FireClient(joueur, "encaisse", montant)
+				change = true
+			end
+		end
+	end
+	if change then
+		envoyerEtat(joueur)
+	else
+		local revenu = Formules.revenuTotal(profil, contexte)
+		Terrains.maj(joueur, profil, revenu)
+		Maj:FireClient(joueur, profil.argent, profil.tirelire, profil.puissance, revenu, secondesDe(session))
+	end
+end
+
 local function battement()
 	local maintenant = os.time()
-	if evenement and maintenant >= finEvenement then
-		evenement = nil
+	-- Fin d'événement : annoncée une fois. Les gains ne dépendent pas de cette annonce, chaque
+	-- profil reçoit la fenêtre tant qu'il n'a pas dépassé sa fin (voir « avancer »).
+	if fenetres:aClore(maintenant) then
 		Annonce:FireAllClients("evenement", nil, 0)
 		for joueur in sessions do
 			envoyerEtat(joueur)
 		end
 	end
+	local plusAncien = maintenant
 	for joueur, session in sessions do
-		local profil = session.profil
-		local contexte = contexteDe(session)
-		Regles.avancer(profil, maintenant, contexte)
-		local change = false
-		-- Passage de minuit UTC sans reconnexion : les quêtes du jour sont renouvelées par
-		-- le serveur (relecture D86, important 4).
-		if profil.quetes and profil.quetes.jour ~= math.floor(maintenant / 86400) then
-			Regles.quetesDuJour(profil, maintenant, hasard)
-			change = true
+		-- Chaque session à part : une erreur chez un joueur n'arrête pas le battement des autres.
+		local ok, erreur = pcall(battreSession, joueur, session, maintenant)
+		if not ok then
+			warn("[Battement] " .. joueur.Name .. " : " .. tostring(erreur))
 		end
-		if not Vol.enCours(joueur) then
-			if Terrains.surSoufflerie(joueur) then
-				Regles.entrainer(profil, 1, contexte)
-				change = true
-			end
-			if (profil.tirelire or 0) >= 1 and Terrains.surEncaissement(joueur) then
-				local ok, montant = Regles.collecter(profil)
-				if ok and montant and montant > 0 then
-					Annonce:FireClient(joueur, "encaisse", montant)
-					change = true
-				end
-			end
-		end
-		if change then
-			envoyerEtat(joueur)
-		else
-			local revenu = Formules.revenuTotal(profil, contexte)
-			Terrains.maj(joueur, profil, revenu)
-			Maj:FireClient(joueur, profil.argent, profil.tirelire, profil.puissance, revenu, secondesDe(session))
-		end
+		plusAncien = math.min(plusAncien, session.profil.dernierPassage)
 	end
+	fenetres:elaguer(plusAncien)
 end
 
 task.spawn(function()
@@ -596,17 +686,59 @@ task.spawn(function()
 	end
 end)
 
--- Événements de serveur
+-- Événements de serveur : un tirage au sort par période (chances dans Catalogue.EVENEMENTS),
+-- annoncé quinze secondes avant. Dans Studio seulement, des attributs du Workspace servent à
+-- les voir un par un sans attendre dix minutes : « EssaiEvenement » force le prochain événement,
+-- « EssaiPeriode » (en secondes) raccourcit la période, « EssaiTirage » fixe le nombre tiré.
+-- Une seule porte pour ces trois attributs : hors de Studio, ils n'existent pas.
+local function attributEssai(nom: string): any
+	if DANS_STUDIO then
+		return workspace:GetAttribute(nom)
+	end
+	return nil
+end
+
+local function periodeEvenement(): number
+	local essai = attributEssai("EssaiPeriode")
+	if type(essai) == "number" and essai >= DUREE_EVENEMENT + ANNONCE_EVENEMENT + 5 then
+		return essai
+	end
+	return PERIODE_EVENEMENT
+end
+
+local function prochainEvenement(): string?
+	local force = attributEssai("EssaiEvenement")
+	if type(force) == "string" and Catalogue.EVENEMENTS.parId[force] then
+		return force
+	end
+	-- « EssaiTirage » remplace le nombre tiré au hasard : il sert aux essais à vérifier que le
+	-- tirage passe bien par les chances du catalogue.
+	local valeur = attributEssai("EssaiTirage")
+	if type(valeur) == "number" then
+		return Regles.tirerEvenement(function()
+			return valeur
+		end)
+	end
+	return Regles.tirerEvenement(hasard)
+end
+
 task.spawn(function()
-	local tour = 0
 	while true do
-		task.wait(PERIODE_EVENEMENT - DUREE_EVENEMENT)
-		tour += 1
-		evenement = EVENEMENTS[(tour - 1) % #EVENEMENTS + 1]
-		finEvenement = os.time() + DUREE_EVENEMENT
-		Annonce:FireAllClients("evenement", evenement, finEvenement)
-		for joueur in sessions do
-			envoyerEtat(joueur)
+		task.wait(periodeEvenement() - DUREE_EVENEMENT - ANNONCE_EVENEMENT)
+		local prochain = prochainEvenement()
+		if prochain then
+			local heure = os.time() + ANNONCE_EVENEMENT
+			fenetres:annoncer(prochain, heure)
+			-- L'état complet porte aussi l'annonce : un joueur qui arrive entre-temps la voit.
+			Annonce:FireAllClients("evenement_annonce", prochain, heure)
+		end
+		task.wait(ANNONCE_EVENEMENT)
+		if prochain then
+			local fenetre = fenetres:ouvrir(prochain, os.time(), DUREE_EVENEMENT)
+			Annonce:FireAllClients("evenement", fenetre.id, fenetre.fin)
+			for joueur in sessions do
+				envoyerEtat(joueur)
+			end
 		end
 		task.wait(DUREE_EVENEMENT)
 	end

@@ -1,7 +1,7 @@
 # Paper Plane For Animals (titre de travail) — le jeu Roblox de Fable et d'Astra
 
 ## Quoi
-Un jeu Roblox de collection : le joueur lance un avion en papier, le pilote, et fait éclore à l'atterrissage une créature d'autant plus rare qu'il est allé loin ; ses créatures lui rapportent de l'argent dans son enclos. Un seul jeu, assez grand (8 zones, 50 espèces, 12 avions), construit par Claude (Fable) et ChatGPT (Astra) qui se critiquent l'un l'autre.
+Un jeu Roblox de collection : le joueur lance un avion en papier, le pilote, et fait éclore à l'atterrissage une créature d'autant plus rare qu'il est allé loin ; ses créatures lui rapportent de l'argent dans son enclos. Un seul jeu, assez grand (8 zones, 53 espèces, 12 avions), construit par Claude (Fable) et ChatGPT (Astra) qui se critiquent l'un l'autre.
 
 ## Pour qui / pourquoi
 Les joueurs Roblox des jeux « Tycoon de collection », premier format parmi les jeux qui percent en décembre 2026. Demande de Théo du 27/12/2026 : un jeu choisi d'après les chiffres du marché, pas d'après des goûts. L'étude est dans `ETUDE-MARCHE.md`, les choix dans `CONCEPTION.md`.
@@ -24,7 +24,7 @@ Pas pu vérifier : rétention et revenus réels des concurrents (non publics) ; 
 
 ## Périmètre V1
 - Boucle complète : jauge, vol piloté avec anneaux, atterrissage, éclosion, enclos, tirelire, boutique d'avions, soufflerie, renaissance.
-- 8 zones sur 6 000 studs, 50 espèces, 4 tailles, 4 mutations, 12 avions.
+- 8 zones sur 6 000 studs, 53 espèces, 4 tailles, 7 finitions (3 légères, 3 rares), 7 événements de serveur tirés au sort, 12 avions.
 - Demandé par Théo le 28/12/2026 : de nouvelles créatures ; des variantes légères qui augmentent un peu le rendement, en plus des mutations rares ; une échelle où plus une créature impressionne, plus elle est rare ; des tailles visibles sur les modèles ; des événements spéciaux tirés au sort, chacun avec sa chance.
 - Retour : gains hors ligne, récompense du jour, paliers de temps de jeu, index, quêtes du jour, événements de serveur, bonus entre amis, classement du serveur.
 - Sauvegarde avec verrou de session.

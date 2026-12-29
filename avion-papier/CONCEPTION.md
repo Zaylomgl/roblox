@@ -50,24 +50,33 @@ Le joueur lance un avion en papier depuis son terrain, monte dessus et le pilote
 
 Au-delà de 6 000 : la zone 8 continue (distance plafonnée à 6 400).
 
-### Espèces (48 + 2 secrètes)
+### Espèces (50 + 3 secrètes)
 
 Raretés : `commun` Common, `peu_commun` Uncommon, `rare` Rare, `epique` Epic, `legendaire` Legendary, `mythique` Mythic, `secret` Secret.
+Règle fixée le 28/12/2026 : plus une créature impressionne, plus elle est rare. Une espèce d'allure spectaculaire n'est jamais Rare ou moins.
 
 | Zone | commun | commun | peu commun | rare | épique | légendaire |
 |---|---|---|---|---|---|---|
-| prairie | `lapin` Bunny | `poussin` Chick | `mouton` Sheep | `cochon` Piglet | `renard` Fox | `poney` Pony |
-| foret | `ecureuil` Squirrel | `herisson` Hedgehog | `hibou` Owl | `cerf` Deer | `ours` Bear | `esprit_bois` Forest Spirit |
-| lagon | `crabe` Crab | `tortue` Turtle | `pelican` Pelican | `dauphin` Dolphin | `requin` Shark | `kraken` Baby Kraken |
+| prairie | `lapin` Bunny | `poussin` Chick | `mouton` Sheep | `cochon` Piglet | `renard` Fox | `kirin_fleuri` Sunbloom Kirin |
+| foret | `ecureuil` Squirrel | `herisson` Hedgehog | `hibou` Owl | `cerf` Deer | `ours` Bear | `gardien_mousse` Ancient Moss Guardian |
+| lagon | `crabe` Crab | `tortue` Turtle | `pelican` Pelican | `dauphin` Dolphin | `requin` Shark | `leviathan_corail` Coral Leviathan |
 | canyon | `lezard` Lizard | `suricate` Meerkat | `chameau` Camel | `scorpion` Scorpion | `condor` Condor | `sphinx` Sand Sphinx |
-| glacier | `pingouin` Penguin | `phoque` Seal | `renard_polaire` Arctic Fox | `morse` Walrus | `yeti` Yeti | `mammouth` Mammoth |
-| volcan | `salamandre` Salamander | `chauve_souris` Ember Bat | `tatou` Magma Armadillo | `phenix` Phoenix | `golem` Lava Golem | `dragon` Dragon |
+| glacier | `pingouin` Penguin | `phoque` Seal | `renard_polaire` Arctic Fox | `morse` Walrus | `yeti` Yeti | `mammouth_aurore` Aurora Mammoth |
+| volcan | `salamandre` Salamander | `chauve_souris` Ember Bat | `tatou` Magma Armadillo | `lynx_braise` Cinder Lynx | `golem` Lava Golem | `dragon` Dragon |
 | nuages | `colombe` Dove | `mouton_nuage` Cloud Sheep | `pegase` Pegasus | `griffon` Griffin | `baleine_ciel` Sky Whale | `dragon_foudre` Storm Dragon (mythique) |
 | espace | `lapin_lune` Moon Bunny | `meduse` Cosmic Jelly | `renard_comete` Comet Fox | `ours_etoile` Star Bear | `baleine_galaxie` Galaxy Whale | `dragon_celeste` Celestial Dragon (mythique) |
 
-Secrètes : `grue_origami` Origami Crane (toutes zones), `dragon_papier` Golden Paper Dragon (zones 6 à 8).
+Ce tableau donne les six espèces qui complètent chaque zone (`Formules.zonesCompletes`, ligne de la zone dans l'index).
 
-**Tailles** : `mini`, `normal`, `grand`, `geant`. **Mutations** : `aucune`, `doree` Golden, `arc_en_ciel` Rainbow, `origami` Origami.
+En plus, hors des six de leur zone (ligne « Special animals » de l'index, avec les secrètes) : `roc_tempete` Tempest Roc (nuages, légendaire), `phenix_solaire` Sunfire Phoenix (volcan, mythique).
+
+Secrètes : `grue_origami` Origami Crane (toutes zones), `dragon_papier` Golden Paper Dragon (zones 6 à 8), `paon_eclipse` Eclipse Peacock (zone 8 seulement).
+
+Remplacées le 28/12/2026 (les fiches enregistrées qui les portaient sont nettoyées par `Profil.migrer`) : `poney`, `esprit_bois`, `kraken`, `mammouth`, `phenix`.
+
+**Tailles** (chance, revenu, échelle du modèle) : `mini` 10 %, × 0,9, × 0,7 ; `normal` 82 %, × 1, × 1 ; `grand` Large 7,5 %, × 1,4, × 1,35 ; `geant` Giant 0,5 %, × 2,5, × 1,8.
+
+**Finitions** (chance, revenu) : `aucune` 75 % × 1 ; légères `a_pois` Speckled 10 % × 1,05, `vichy` Gingham 7 % × 1,10, `gaufree` Embossed 3 % × 1,20 ; rares `doree` Golden 4 % × 1,6, `arc_en_ciel` Rainbow 0,9 % × 2,5, `origami` Origami 0,1 % × 4. Une finition légère ne change que l'habillage : ni lueur, ni particules, ni silhouette.
 
 ### Avions (12)
 
@@ -80,7 +89,8 @@ Secrètes : `grue_origami` Origami Crane (toutes zones), `dragon_papier` Golden 
 - **Paliers de temps de jeu** dans la session : 5, 10, 20 et 30 minutes. Le palier de 20 minutes donne une créature de taille `geant` de la meilleure zone atteinte.
 - **Index** : chaque espèce découverte, avec ses mutations et le géant ; une zone complète donne un multiplicateur de revenu permanent.
 - **Quêtes du jour** : trois par jour, tirées dans une liste.
-- **Événements de serveur** : toutes les dix minutes, 60 secondes de « Tailwind » (`tailwind`, distance × 1,5) ou de « Lucky Skies » (`lucky_skies`, chance × 2).
+- **Événements de serveur** : toutes les dix minutes, un événement de 60 secondes tiré au sort et annoncé 15 secondes avant. Chances : `tailwind` Tailwind 30 % (distance × 1,5), `lucky_skies` Lucky Skies 25 % (chance × 2), `coin_shower` Coin Shower 18 % (revenu × 1,25), `pattern_parade` Pattern Parade 12 % (plus de finitions légères), `giant_breeze` Giant Breeze 8 % (plus de grandes tailles), `golden_hour` Golden Hour 5 % (revenu × 1,75, plus de Golden), `celestial_eclipse` Celestial Eclipse 2 % (revenu × 3, chance × 3). Chances pendant un événement : Pattern Parade, 20 % Speckled, 14 % Gingham, 6 % Embossed (55 % sans finition) ; Giant Breeze, 15 % Large et 2,5 % Giant (72,5 % Normal) ; Golden Hour, 8 % Golden (71 % sans finition). Un bonus de chance (Lucky Skies, Celestial Eclipse) ne change pas la probabilité des Secret. Le bonus de revenu n'est payé que pour les secondes de l'événement (`contexte.debutEvenement`, `contexte.finEvenement`) et jamais hors ligne. L'événement d'un vol est fixé à son lancer.
+  Côté serveur (`Serveur/Fenetres.luau`) : une fenêtre vaut sur [début, fin[ ; à l'heure de fin, un lancer ne reçoit plus l'événement ; le bonus de revenu reste dû à un profil tant que son dernier calcul des gains précède la fin, même après un calcul en échec ; l'état complet porte l'événement en cours (`evenement`, `finEvenement`) et l'annonce en attente (`annonce`, `heureAnnonce`). Côté client (`Partage/Bandeau.luau`) : identifiant inconnu ignoré, bandeau masqué dès l'heure atteinte. Dans Studio seulement, les attributs `EssaiEvenement`, `EssaiPeriode` et `EssaiTirage` du `Workspace` forcent l'événement, la période et le nombre tiré.
 - **Bonus entre amis** : + 10 % de revenu par ami présent dans le serveur, plafonné à + 50 %.
 - **Classement** : meilleure distance et argent gagné, dans le serveur (le classement mondial viendra après la première publication).
 
@@ -120,9 +130,11 @@ avion-papier/
     Regles.luau                           Astra   toutes les règles, fonctions pures sur le profil
     Profil.luau                           Astra   profil par défaut, migration, validation
     Bestiaire.luau, Hangar.luau           Claude  apparence des créatures et des avions
+    Bandeau.luau                          Claude  choix du bandeau des événements (fonction pure)
   src/Serveur/        → ServerScriptService.Serveur
     Noyau/Sauvegarde.luau                 Astra   DataStore avec verrou de session (repris de src/ServerScriptService/Noyau)
-    Principal.server.luau, Monde/, Terrains.luau, Vol.luau, Evenements.luau   Claude
+    Principal.server.luau, Monde.luau, Terrains.luau, Vol.luau   Claude
+    Fenetres.luau                         Claude  fenêtres des événements et bonus de revenu dû (module pur)
   src/Client/         → StarterPlayer.StarterPlayerScripts.Client             Claude
   tests/                                  Astra   tests lune des modules purs
   outils/simulation.luau                  Astra   simulateur d'équilibrage et rapport
