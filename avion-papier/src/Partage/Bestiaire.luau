@@ -1307,6 +1307,24 @@ function Bestiaire.creer(espece: string, taille: string?, mutation: string?, det
 	queue(ctx :: any, recette.q, rep.arriere, rep.e)
 	ailes(ctx :: any, recette.w, rep.dos, rep.e * 1.6)
 	extras(ctx :: any, rep)
+	-- Enclos visité : quatre plis pour reconnaître ces deux espèces de loin.
+	if not ctx.detail and espece == "renard" then
+		for _, cote in { -1, 1 } do
+			local base = rep.tete + Vector3.new(cote * 0.72, 1.08, 0)
+			coin(ctx, Vector3.new(0.4, 1.15, 0.8), CFrame.new(base) * CFrame.Angles(0, cote * math.pi / 2, 0), ctx.c)
+		end
+		local pli = CFrame.new(rep.corps + Vector3.new(0, 0.42, -2.08)) * CFrame.Angles(0.52, 0, 0)
+		coin(ctx, Vector3.new(0.85, 1.18, 2.1), pli * CFrame.Angles(0, math.pi, 0), ctx.c)
+		coin(ctx, Vector3.new(0.82, 1.16, 1.15), pli * CFrame.new(0, 0, -1.57), ctx.v)
+	elseif not ctx.detail and espece == "kirin_fleuri" then
+		for _, cote in { -1, 1 } do
+			local bois = CFrame.new(rep.tete + Vector3.new(cote * 0.95, 1.4, 0))
+				* CFrame.Angles(0, 0, -cote * 0.45)
+			coin(ctx, Vector3.new(0.28, 2, 0.46), bois, ctx.a)
+			coin(ctx, Vector3.new(0.23, 1.04, 0.35), bois * CFrame.new(-cote * 0.25, 0.36, 0)
+				* CFrame.Angles(0, 0, cote * 0.76), ctx.a)
+		end
+	end
 	teinter(modele, mutation or "aucune")
 
 	local info = Catalogue.TAILLES and Catalogue.TAILLES[taille or "normal"]
